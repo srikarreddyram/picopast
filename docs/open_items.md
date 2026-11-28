@@ -199,6 +199,25 @@ Updated 16 November 2026 (week 2), evening. Ordered by how soon each one blocks 
       a winter swing of up to 0.3 SD. Their older values depend on which
       sensor is used, and the SNPP-only rise in both is not seen in NOAA-20.
       Another reason they stay exploratory.
+35. **Heatwave depth from Argo floats (29 November; rules: "Heatwave depth from Argo floats"
+    in `docs/cyclone_heatwave_preregistration.md`; report: `docs/reports/heatwave_depth.md`).**
+    - **Data:** the Argo GDAC index and 10,739 single-profile files. None failed to download
+      or open. h is the isothermal layer depth from the latest good profile within 150 km
+      and 10 days before D0.
+    - **Checks:** float surface temperature against OISST: +0.07 °C, ρ 0.92. Heatwave water
+      is 1.21 °C above WOA23 in the float data (98% of points above 0); normal water is
+      0.09 °C above.
+    - **H1 (primary):** deeper heatwaves survive storms more often: +19.1 points per
+      doubling [+11.0, +26.6]. All the descriptive variants (anomaly depth, 75 and 300 km,
+      float-confirmed heatwaves, sea level added) keep the sign.
+    - **H2:** no meaningful dependence of the bloom effect on depth (as the stated power
+      predicted). **H3:** no detectable dependence of cooling on depth after Holm (raw
+      interval above 0, Holm p 0.054). **H4:** storms mix heatwave water 4.3 m *more* deeply
+      [+1.3, +7.0], against the virtual model's −4.1 m.
+    - **Fix logged:** the first report applied the 95% interval without Holm to H2–H4.
+      Corrected to the written rule; H3 changed from "fades" to "no detectable dependence".
+    - **Open:** the virtual model's mixing mechanism is not what the floats show. Say so in
+      the paper; do not tune the model to match.
 34. **Storms end heatwaves, 1982–2026 (28 November; rules: "Storms end heatwaves" in
     `docs/cyclone_heatwave_preregistration.md`; report: `docs/reports/heatwave_end.md`).**
     - **Data:** OISST back to 1982 (1982–1990 newly downloaded), the same heatwave

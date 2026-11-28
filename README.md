@@ -74,12 +74,29 @@ difference; a large effect either way, and any real strengthening, are ruled out
 - **In context:** storms are rare, so they cause only 0.4% of all heatwave endings.
 - Report: [docs/reports/heatwave_end.md](docs/reports/heatwave_end.md).
 
+**Heatwave depth from Argo floats (2002–2026, 29 November 2026).**
+- **Method:** pre-registered; 10,739 Argo float profiles. The warm-layer depth is measured
+  within 150 km and 10 days before each storm: 509 heatwave points (121 storms) and 2,280
+  normal points (336 storms).
+- **Checks:** the floats confirm that heatwave water is 1.2 °C warmer than climatology (98%
+  of points), and they agree with satellite SST (ρ 0.92).
+- **Results:**
+  - Deep heatwaves survive storms. Survival to D0 + 5 rises by 19 points per doubling of
+    the warm layer [11, 27]: 10% where the layer is about 21 m deep, 46% where it is about
+    54 m. This holds with an anomaly-based depth, at 75 and 300 km, and with sea level added.
+  - Bloom: the heatwave's effect on the bloom does not depend on depth (+0.005 log10 per
+    doubling [−0.026, +0.037]).
+  - Mixing: storms deepen the warm layer 4.3 m *more* over heatwaves [1.3, 7.0]. This is
+    the opposite of the virtual model's mechanism (−4.1 m).
+  - Cooling: no detectable dependence on depth after the Holm correction.
+- Report: [docs/reports/heatwave_depth.md](docs/reports/heatwave_depth.md).
+
 ## Setup
 
 ```bash
 uv venv --python 3.11 .venv
 uv pip install --python .venv/bin/python -e ".[dev]"
-.venv/bin/python -m pytest          # 92 tests, no network
+.venv/bin/python -m pytest          # 99 tests, no network
 ```
 
 NASA downloads need a free Earthdata account (<https://urs.earthdata.nasa.gov>).
@@ -101,6 +118,7 @@ Log in once; the credentials go to `~/.netrc`, never into this repository:
 | `picopast cyclone-heatwave [--refresh]` | Builds the storm table and runs the pre-registered cyclone–heatwave tests → `docs/reports/cyclone_heatwave.md` | no (data on disk) |
 | `picopast final-test [--build]` | Final confirmatory test over the whole Indian Ocean (T1–T5) → `docs/reports/cyclone_heatwave_final.md` | no (data on disk) |
 | `picopast heatwave-end [--refresh]` | Storms end heatwaves, 1982–2026: ending rate, return time, suppression (pre-registered) → `docs/reports/heatwave_end.md` | no (data on disk) |
+| `picopast heatwave-depth [--refresh]` | Heatwave depth from Argo floats: survival, bloom, cooling and mixing against the pre-storm warm-layer depth (pre-registered) → `docs/reports/heatwave_depth.md` | yes (Argo GDAC, about 600 MB) |
 | `picopast virtual [--workers 6]` | Column-model virtual experiments, each storm with and without its heatwave → `docs/reports/virtual_experiments.md` | no (data on disk) |
 
 Products are named in [config/picopast.yaml](config/picopast.yaml), which is

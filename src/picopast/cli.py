@@ -157,6 +157,13 @@ def _heatwave_end(args):
     print(heatwave_end.main(refresh=args.refresh, n_boot=args.boot, n_boot_years=args.boot_years).read_text())
 
 
+def _heatwave_depth(args):
+    from picopast import heatwave_depth
+
+    print(heatwave_depth.main(download_only=args.download_only, refresh=args.refresh, n_boot=args.boot,
+                              workers=args.workers).read_text())
+
+
 def _final_test(args):
     from picopast import final_test
 
@@ -286,6 +293,12 @@ def main(argv=None):
     c.add_argument("--boot", type=int, default=5000, help="storm-resampling draws (pre-registered: 5000)")
     c.add_argument("--boot-years", type=int, default=2000, help="year-resampling draws for W1 (pre-registered: 2000)")
     c.set_defaults(func=_heatwave_end)
+    c = sub.add_parser("heatwave-depth", help="heatwave depth from Argo floats: survival, bloom, cooling, mixing")
+    c.add_argument("--refresh", action="store_true", help="rebuild the candidate and profile tables")
+    c.add_argument("--download-only", action="store_true", help="only fetch the Argo profile files")
+    c.add_argument("--boot", type=int, default=5000, help="storm-resampling draws (pre-registered: 5000)")
+    c.add_argument("--workers", type=int, default=8, help="parallel downloads")
+    c.set_defaults(func=_heatwave_depth)
     c = sub.add_parser("virtual", help="virtual experiments: each storm run with and without its heatwave (1-D model)")
     c.add_argument("--workers", type=int, default=6, help="parallel processes")
     c.set_defaults(func=_virtual)

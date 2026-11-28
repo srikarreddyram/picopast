@@ -614,6 +614,160 @@ bootstrap draws (two-sided, never below 1 / number of draws).
 - *OISST under-reads cold wakes under cloud.* This makes storm endings harder to see,
   so it works against finding an effect.
 
+## Heatwave depth from Argo floats (added 29 November 2026)
+
+**When.** Written after "Storms end heatwaves" and before any Argo temperature profile
+was downloaded or read. RQ2 stays closed. H2 below asks whether the heatwave's effect
+on the bloom *depends on depth*, which is the virtual model's mechanism. Whatever H2
+finds, T1's verdict ("no meaningful effect") stands, and H2 is never used to claim an
+overall heatwave effect.
+
+**Why.** The satellites see only the surface. The virtual model puts the heatwave into the
+whole pre-storm warm layer. When the same warm anomaly was capped at 20 m (`cap20`), its
+bloom effect fell from −0.031 to −0.014 log10, so the model says depth matters. Argo
+floats measure that depth before the storm, which no earlier part of this study could do
+(the known limits say mixed-layer depth was missing after 2017).
+
+**Already seen (disclosed).**
+- The bloom, cooling and survival results of the final test, in aggregate only, never
+  against any depth.
+- Profile counts from the GDAC index (positions and dates only), made on 28 November:
+  final-test points with an index profile within 150 km on D0 − 10 to D0 − 1:
+  - heatwave: 532 of 1,066 points, 124 storms (111 storms also with a bloom value);
+  - normal: 2,397 of 5,674 points, 349 storms (330 with a bloom value);
+  - at 75 km: 80 heatwave and 257 normal storms; at 300 km: 153 and 406.
+- Nothing has been computed from any profile's temperature or salinity.
+
+**Data.**
+- *Index:* Argo GDAC `ar_index_global_prof.txt.gz` (Ifremer mirror, downloaded
+  28 November 2026). It lists 480,301 Indian Ocean profiles, 21 October 1999 to
+  28 November 2026.
+- *Profiles:* the single-profile core files (`R…` or `D…` NetCDF) for every candidate
+  profile, plus the next profiles of the same float.
+- *Climatology (D1 only):* WOA23 monthly temperature, as already used by the virtual
+  model.
+
+**Sample.** The final-test points: primary rule, both regions, 2002–2026, heatwave
+(E ≥ 0.5) and normal (E < 0.1).
+
+**Choosing the pre-storm profile.**
+- *Candidates:* profiles within 150 km of the point and dated D0 − 10 to D0 − 1 (UTC).
+- *Choice:* the latest candidate that passes QC (ties: the nearest).
+- *Which values:* adjusted temperature and pressure where the data mode is D or A and
+  adjusted values exist; otherwise the real-time values.
+- *Levels kept:* temperature and pressure QC flags 1 or 2; position and date QC 1, 2,
+  5 or 8.
+- *A profile passes if:*
+  - its shallowest good level is at or above 12 dbar;
+  - its deepest good level is at or below 200 dbar;
+  - no gap between good levels above 200 dbar exceeds 30 dbar.
+- *Depth:* pressure in dbar is taken as depth in metres.
+
+**The depth measure h (primary): the warm-layer depth.**
+- *Definition:* the isothermal layer depth, the first depth below 10 m where the
+  temperature falls 0.5 °C below its 10 m value, with linear interpolation. If the
+  shallowest level lies between 10 and 12 m, it stands in for 10 m.
+- *Why this one:* the virtual model spreads the heatwave over exactly this layer.
+- *In models:* h enters as log2 h, so each coefficient is per doubling of h.
+
+**Tests.**
+- *Models:* OLS. Intervals resample whole storms (5,000 draws, seed 0, 95%).
+- *Covariates.* Each model also has the final-test Bay of Bengal and region-season
+  indicators, plus:
+  - *physical set* (H1, H3, H4): wind, translation speed, absolute latitude, distance
+    to land, the MODIS-era indicator, and the pre-storm excess over the heatwave
+    threshold (H1 only). Sea-level anomaly is left out because it is itself a proxy for
+    depth.
+  - *H2:* T1's covariates unchanged.
+- *Not enough data:* any test with fewer than 15 storms in a class it needs.
+
+**H1, primary: do deeper heatwaves survive storms more often?**
+- *Points:* heatwave points.
+- *Response:* survival_storm × 100, the share of the disc's heatwave cells still in a
+  heatwave on D0 + 5.
+- *Term:* log2 h.
+- *Prediction:* above 0. A thicker warm layer leaves less cold water within the storm's
+  reach.
+- *Verdict, smallest meaningful slope ±5 points per doubling:*
+  - interval above 0 → *deeper heatwaves survive storms more often* (adding *"by less
+    than 5 points per doubling"* if the upper end is below 5);
+  - interval below 0 → *deeper heatwaves survive storms less often* (with the same
+    note);
+  - interval inside ±5 → *no meaningful dependence on depth*;
+  - otherwise → *inconclusive*.
+
+**Secondary tests.** Each is decided at 95%, with Holm over H2–H4 (p-values from the
+bootstrap draws). log2 h is centred at its median, so the heatwave term is the effect at
+the median depth.
+
+**H2, the bloom: does the heatwave's bloom effect grow with depth?**
+- *Points:* all points.
+- *Model:* bloom ~ heatwave + log2 h + heatwave × log2 h + T1 covariates.
+- *Term:* the interaction.
+- *Prediction (the virtual model):* below 0.
+- *Smallest meaningful value:* ±0.05 log10 per doubling.
+- *Verdicts:*
+  - below 0 → *the heatwave weakens the bloom more where it is deeper*;
+  - above 0 → *…less where it is deeper*;
+  - inside ±0.05 → *no meaningful dependence on depth*;
+  - otherwise → *no detectable dependence on depth*.
+- *Also reported:* the heatwave effect at the 25th and 75th percentiles of h.
+- *Power, stated in advance:* the model's whole depth effect is about 0.017 log10, so the
+  most likely outcome is *no detectable dependence*.
+
+**H3, cooling: does the heatwave's extra cooling fade where the warm layer is deep?**
+- *Points:* all points.
+- *Model:* cooling ~ heatwave + log2 h + heatwave × log2 h + physical covariates.
+  Cooling is negative when the sea cools.
+- *Term:* the interaction.
+- *Prediction:* above 0.
+- *Verdicts, smallest meaningful value ±0.1 °C per doubling:* the same four-way rule as
+  H2.
+
+**H4, mixing (the model's mechanism): do storms mix heatwave water less deeply?**
+- *Points:* those with a post-storm profile.
+  - *Post profile:* the same float's first profile that passes QC, dated D0 + 1 to
+    D0 + 10 and lying within 150 km of the point.
+  - *Response:* Δh = h(post) − h(pre).
+- *Model:* Δh ~ heatwave + log2 h(pre) + physical covariates.
+- *Term:* heatwave.
+- *Prediction (the virtual model):* −4.1 m [−4.8, −3.5].
+- *Verdicts, smallest meaningful value ±2 m:*
+  - interval below 0 → *storms mix heatwave water less deeply* (the model's mechanism);
+  - interval above 0 → *…more deeply* (against the model);
+  - interval inside ±2 m → *no meaningful difference*;
+  - otherwise → *inconclusive*.
+
+**Checks, run before any test result is read.**
+- *K1:* counts of candidate, failed and chosen profiles per class.
+- *K2:* the chosen profile's shallowest temperature against OISST's pre-storm disc SST
+  (`sst_pre`): mean difference and Spearman ρ.
+- *K3:* at heatwave points, the mean near-surface anomaly against WOA23. This is an
+  independent in-situ check that heatwave water is warm. It is reported, and changes no
+  rule.
+
+**Also reported (descriptive, no verdict).**
+- *D1:* H1 with the anomaly depth in place of h. The anomaly depth is the first depth
+  where the Argo-minus-WOA23 anomaly falls below half its 0–10 m value. It is used only
+  at heatwave points whose 0–10 m anomaly is above 0.2 °C.
+- *D2:* H1–H3 with 75 km and 300 km in place of 150 km.
+- *D3:* pre-storm h, density mixed-layer depth (0.125 kg m⁻³ above its 10 m value),
+  barrier layer (h minus the mixed-layer depth) and the 26 °C depth, compared between
+  heatwave and normal points.
+- *D4:* H1 limited to heatwave points that the float confirms (0–10 m anomaly above 0).
+- *D5:* H1 adding the sea-level anomaly as a covariate.
+
+**Limits.**
+- *A float is one point:* it samples one spot up to 10 days before the storm, not the
+  whole 150 km disc on D0.
+- *Real-time data:* recent profiles are real-time, and so less checked than
+  delayed-mode ones.
+- *Depth proxy:* the isothermal layer is a proxy for the heatwave's depth. D1 checks
+  this with the anomaly depth.
+- *Association, not proof:* deep warm layers come with their own seasons and places;
+  the covariates address this only in part.
+- *Few early floats:* coverage before about 2005 is thin.
+
 ## Known limits, stated with every result
 
 - OISST has no microwave input and under-reads cold wakes beneath cloud. The
@@ -637,3 +791,4 @@ bootstrap draws (two-sided, never below 1 / number of draws).
 | 2026-11-27 | Added the virtual experiments (section above) | The simulation part of the methods plan; written before any real storm was simulated. |
 | 2026-11-27 | Bug fix in the column model, then every virtual-experiment variant rerun from scratch. The gradient-Richardson partial mix is now capped at full mixing of the two layers. The report also counts runs with non-finite outputs. | *Found:* after the first run (base and three sensitivity variants). About 4% of runs had non-physical values (NaN, a surface warming of 580 °C, nitrate of 10⁶⁸). *Cause:* below a density inversion the Richardson number is negative and the uncapped mixing fraction overshoots. *What was seen:* the base paired summary was looked at before the fix. *Why that does not bias the result:* the fix follows from the numerical failure alone; it changes no rule, input or output definition; it adds a unit test. The first run's files are kept outside the repository (`data/interim/virtual/bugged_20261127/`) and are not reported as results. |
 | 2026-11-28 | Added "Storms end heatwaves: the whole record, 1982–2026" (section above). It has a basin-scale rate ratio (W1), four secondary tests (S1–S4) and descriptive measures. | Planned for December as the project's largest robust effect. Written before any measure in it was computed, and before any 1982–2001 response. The only things seen are the disclosed survival values and point counts. |
+| 2026-11-29 | Added "Heatwave depth from Argo floats" (section above). It has a primary test H1 (heatwave survival against the pre-storm warm-layer depth), secondary tests H2–H4 (bloom, cooling and mixing against depth, with Holm), checks K1–K3 and descriptive D1–D5. | Week 2 of the December plan; it tests the virtual model's depth mechanism with independent in-situ data. Written before any Argo profile was downloaded. The only things seen are profile counts from the GDAC index and the final test's aggregate results. RQ2's verdict is unchanged by any result here. |

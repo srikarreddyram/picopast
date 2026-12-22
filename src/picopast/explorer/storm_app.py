@@ -17,8 +17,7 @@ import streamlit as st
 from picopast.explorer.storm_data import PHASES, REGIMES, VAR_LABELS, VARS, StormData
 
 FONT = {"family": "Times New Roman", "color": "black"}
-PHASE_LABEL = {"pre": "Before (last 8 days ending ≥ 2 days before)", "post1": "After, first 8 days",
-               "post2": "After, next 8 days"}
+PHASE_LABEL = {"pre": "Before the storm", "post1": "After: first 8-day period", "post2": "After: second 8-day period"}
 
 
 @st.cache_resource
@@ -137,13 +136,15 @@ def main() -> None:
             sh = D.shap(peak).head(8)
             if len(sh):
                 st.caption("SHAP at the peak-wind point (explains the model, not the ocean):")
-                st.bar_chart(pd.DataFrame({"contribution": sh}), horizontal=True, height=240)
+                st.bar_chart(pd.DataFrame({"contribution": sh}), horizontal=True, height=240, color="#404040")
         else:
             st.caption("No model predictions for this storm (missing pre- or post-storm values).")
 
     st.divider()
     st.subheader("Community response (picophytoplankton groups)")
     gc = D.group_changes(sid)
+    for c in gc.columns[2:]:
+        gc[c] = gc[c].map(lambda v: "n/a" if pd.isna(v) else f"{v:+.2f}")
     st.dataframe(gc, use_container_width=True, hide_index=True)
     st.caption("Only picoeukaryotes are a relative index; Synechococcus and Prochlorococcus are EXPLORATORY.")
 

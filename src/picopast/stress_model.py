@@ -271,6 +271,15 @@ def report(res: dict, path: Path = Path("docs/reports/stress_model.md")) -> Path
              f"**Gate: {'PASSED' if g['passes'] else 'FAILED'}.**", ""]
     for k, v in g["conditions"].items():
         lines.append(f"- {k}: {'yes' if v else 'no'}")
+    if not g["passes"]:
+        t = p["temporal"]
+        lines += ["", "**Null result.** On storms from 2020-2026 that it never saw, the model is not reliably better "
+                  f"than the seasonal climatology (skill {_s(t['skill']['lgbm vs climatology'])}), so the "
+                  "pre-registered gate fails and no prediction claim is made. It does beat persistence, which only "
+                  "says that a storm resets the pre-storm state. Ridge (RMSE "
+                  f"{t['rmse']['ridge']:.3f}) is no worse than LightGBM ({t['rmse']['lgbm']:.3f}). Per the brief's "
+                  "fallback, the headline rests on the storm tests (WP3) and the earlier results. The model is still "
+                  "shown in the Storm Explorer as a held-out illustration, labelled as failing its gate."]
     lines += ["", f"Sample: {c['points']} storm points with a valid pre- and post-storm squeeze ({c['storms']} "
               f"storms); temporal split trains on {c['train_storms_2012_2019']} storms (2012-2019) and tests on "
               f"{c['test_storms_2020_2026']} storms (2020-2026). Argo warm-layer depth available for {c['with_argo_h']} "

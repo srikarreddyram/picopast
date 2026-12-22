@@ -71,6 +71,11 @@ products:
     name_pattern: "SNPP_VIIRS.*.L3m.{period}.PAR.par.4km.nc"
     variables: from_name
     box_read: chunked        # (44, 87) chunks: fetch only the box's ~2% of each file
+  viirs_snpp_poc:                         # supply side of the stress index (2026-12-22)
+    short_name: VIIRSN_L3m_POC
+    name_pattern: "SNPP_VIIRS.*.L3m.{period}.POC.poc.4km.nc"
+    variables: from_name
+    box_read: chunked
   viirs_noaa20_rrs:
     short_name: VIIRSJ1_L3m_RRS
     name_pattern: "JPSS1_VIIRS.*.L3m.{period}.RRS.Rrs_*.4km.nc"

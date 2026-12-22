@@ -104,7 +104,7 @@ def build(cfg: Config | None = None, q10s=stress.Q10S) -> pd.DataFrame:
         row = {"point": p.point, "sid": p.sid, "region": region[j], "pre_start": starts[k_pre] if k_pre >= 0
                else pd.NaT}
         for v in VARS:
-            row[f"{v}_pre"] = float(dm[v][k_pre, j]) if k_pre >= 0 else np.nan
+            row[f"a_{v}_pre"] = float(dm[v][k_pre, j]) if k_pre >= 0 else np.nan
         for q10 in q10s:
             tag = f"q{int(q10)}"
             pre = _state_at(dm, k_pre, j, q10) if k_pre >= 0 else post_mean([])
@@ -122,7 +122,7 @@ def build(cfg: Config | None = None, q10s=stress.Q10S) -> pd.DataFrame:
                 td, ts = th[region[j]]
                 row["regime_pre"] = int(stress.classify(pre["sst"], pre["s"], td, ts))
                 row["regime_post"] = int(stress.classify(post["sst"], post["s"], td, ts))
-                row["sst_post"], row["s_post"] = post["sst"], post["s"]
+                row["a_sst_post"], row["a_s_post"] = post["sst"], post["s"]
         # control (same disc, same calendar periods, other years; no storm within 500 km; same heatwave class)
         ctrl = {f"{c}_{t}": [] for c in ("dlnD", "dlnS", "dQ") for t in (f"q{int(q)}" for q in q10s)}
         ctrl_bad = []

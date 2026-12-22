@@ -277,6 +277,12 @@ def _stress_storms(args):
     print(stress_storms.main(args.boot))
 
 
+def _stress_model(args):
+    from picopast import stress_model
+
+    print(stress_model.main(args.boot))
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="picopast", description=__doc__)
     p.add_argument("--config", default=None, help="path to picopast.yaml (default: config/)")
@@ -396,6 +402,9 @@ def main(argv=None):
     c = sub.add_parser("stress-storms", help="WP3: storms, heatwaves and the stress index (pre-registered)")
     c.add_argument("--boot", type=int, default=2000, help="storm-resampling draws (pre-registered: 2000)")
     c.set_defaults(func=_stress_storms)
+    c = sub.add_parser("stress-model", help="WP4: predict the post-storm squeeze (pre-registered gate)")
+    c.add_argument("--boot", type=int, default=2000, help="storm-resampling draws (pre-registered: 2000)")
+    c.set_defaults(func=_stress_model)
     sub.add_parser("check-e", help="check E: new HPLC stations vs the Route D record (pre-registered)").set_defaults(
         func=_check_e)
     sub.add_parser("climate-maps", help="RQ5 per 0.25° cell: ENSO, IOD and heatwave composite maps").set_defaults(

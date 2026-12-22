@@ -113,7 +113,9 @@ def report(res: dict) -> str:
         lines.append(f"| {NAMES[v]} | {_pc(c['overall'][v])} | " +
                      " | ".join(_pc(c["by_season"][s][v]) for s in sorted(c["by_season"])) + " |")
     lines += ["", "Colour variables are missing under cloud; SST (microwave plus in situ, optimally interpolated) "
-              "is gap-free. A cell keeps a 4 km average only with at least 20% valid pixels (pre-registered).", ""]
+              "is gap-free. A cell keeps a 4 km average only with at least 20% valid pixels (pre-registered). Seasons: "
+              "pre-monsoon March-June, post-monsoon September-December, other January, February, July and August.",
+              ""]
     if "storms" in res:
         s = res["storms"]
         lines += ["## 3. Storm points (primary points of the storm table)", "",
@@ -125,6 +127,14 @@ def report(res: dict) -> str:
         lines += ["", "Supply needs both chlorophyll-a and POC in the disc; a complete change in Q needs supply "
                   "before and after. Cloud selection bias for the bloom results is checked separately in "
                   "docs/reports/cloud_bias.md.", ""]
+        hw, nm = s.get("heatwave"), s.get("normal")
+        if hw and nm:
+            lines += [f"**Limitation.** A complete change in Q is available for {_pc(hw['dQ'])} of heatwave points "
+                      f"({hw['storms_with_dQ']} storms) but {_pc(nm['dQ'])} of normal points ({nm['storms_with_dQ']} "
+                      "storms): post-storm supply is missing more often over heatwaves. The pre-registered cloud check "
+                      "(WP5.1) covers the chlorophyll bloom, not this index, so the heatwave-normal comparisons of the "
+                      "change (H2b) rest on fewer heatwave storms and may carry a selection bias of unknown sign. "
+                      "Noted after the run; no new test was added.", ""]
     red = res.get("redundancy")
     if red and "corr" in red:
         lines += ["## 4. Redundancy check (pre-registered)", "",

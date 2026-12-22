@@ -95,7 +95,9 @@ def report(cfg: Config, res: dict) -> Path:
         L.append(f"| {b} | {_pct(d.get('rel_rmsd', np.nan))} | {_f(d.get('r', np.nan))} | "
                  f"{_pct(e.get('rel_rmsd', np.nan))} | {_f(e.get('r', np.nan))} |")
     n_daily = res["band_mismatch"][str(BANDS[0])].get("daily", {}).get("n", 0)
-    L += ["", f"Daily: January 2025, {n_daily:,} same-day pixel pairs. 8-day: the matched pairs above.", "",
+    L += ["", f"Daily: January 2025, {n_daily:,} same-day pixel pairs. 8-day: the matched pairs above. Caveat: "
+          "the daily pairs cover one winter month only, while the 8-day pairs span every season, so part of the "
+          "8-day drop in r may be seasonal range rather than compositing.", "",
           "## NOAA-20: does it transfer?", "",
           "Same rows where real NOAA-20 exists; skill against a climatology fitted on those rows. 'Fitted on NOAA-20' "
           "refits each harmoniser on NOAA-20 pairs (method transfer); 'SNPP map' applies the SNPP-fitted harmoniser "

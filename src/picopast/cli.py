@@ -259,6 +259,24 @@ def _route_b(args):
     print(route_b.report(load_config(args.config)).read_text())
 
 
+def _cloud_bias(args):
+    from picopast import cloud_bias
+
+    print(cloud_bias.main(args.boot))
+
+
+def _stress_index(args):
+    from picopast import stress
+
+    print(stress.main(args.refresh))
+
+
+def _stress_storms(args):
+    from picopast import stress_storms
+
+    print(stress_storms.main(args.boot))
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="picopast", description=__doc__)
     p.add_argument("--config", default=None, help="path to picopast.yaml (default: config/)")
@@ -369,6 +387,15 @@ def main(argv=None):
     c = sub.add_parser("virtual", help="virtual experiments: each storm run with and without its heatwave (1-D model)")
     c.add_argument("--workers", type=int, default=6, help="parallel processes")
     c.set_defaults(func=_virtual)
+    c = sub.add_parser("cloud-bias", help="WP5.1: cloud selection bias in post-storm chlorophyll (pre-registered)")
+    c.add_argument("--boot", type=int, default=2000, help="storm-resampling draws (pre-registered: 2000)")
+    c.set_defaults(func=_cloud_bias)
+    c = sub.add_parser("stress-index", help="WP2: ecosystem energy stress index, thresholds and regimes")
+    c.add_argument("--refresh", action="store_true", help="rebuild the 0.25 degree cube")
+    c.set_defaults(func=_stress_index)
+    c = sub.add_parser("stress-storms", help="WP3: storms, heatwaves and the stress index (pre-registered)")
+    c.add_argument("--boot", type=int, default=2000, help="storm-resampling draws (pre-registered: 2000)")
+    c.set_defaults(func=_stress_storms)
     sub.add_parser("check-e", help="check E: new HPLC stations vs the Route D record (pre-registered)").set_defaults(
         func=_check_e)
     sub.add_parser("climate-maps", help="RQ5 per 0.25° cell: ENSO, IOD and heatwave composite maps").set_defaults(

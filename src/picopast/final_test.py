@@ -42,6 +42,11 @@ def pooled_table(cfg_n: Config, cfg_s: Config | None) -> pd.DataFrame:
         path = cfg_s.path("interim") / "storms" / "storm_table_all.parquet"
         if path.exists():
             parts.append(pd.read_parquet(path))
+    return pooled_from(parts)
+
+
+def pooled_from(parts: list[pd.DataFrame]) -> pd.DataFrame:
+    """Pool already-loaded storm tables (each with an ``era`` column) into the final test's primary points."""
     cols = set.intersection(*(set(p.columns) for p in parts))
     d = pd.concat([p[sorted(cols)] for p in parts], ignore_index=True)
     d = d[d["primary"]].copy()

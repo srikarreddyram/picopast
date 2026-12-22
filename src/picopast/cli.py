@@ -188,6 +188,34 @@ def _headline(args):
     print(headline.main().read_text())
 
 
+def _serve(args):
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    from picopast.explorer import data
+
+    path = Path(args.data)
+    if args.demo:
+        path = data.synthetic(Path("data/products/explorer_demo"))
+    env = dict(os.environ, PICOPAST_EXPLORER_DATA=str(path.resolve()))
+    app = Path(data.__file__).with_name("app.py")
+    cmd = [sys.executable, "-m", "streamlit", "run", str(app), "--server.port", str(args.port),
+           "--server.headless", "true", "--browser.gatherUsageStats", "false"]
+    print(f"PicoPast Explorer on http://localhost:{args.port} (data: {path})")
+    subprocess.run(cmd, env=env, check=False)
+
+
+def _explorer_build(args):
+    from pathlib import Path
+
+    from picopast.explorer import data
+
+    print(data.build(Path("data/products/reconstruction/snpp/8D"), Path("data/interim/storms/storm_table.parquet"),
+                     Path("data/interim/shap/results.json"), Path("data/products/explorer")))
+
+
 def _final_test(args):
     from picopast import final_test
 
@@ -331,6 +359,13 @@ def main(argv=None):
     sub.add_parser("shap", help="WP2: SHAP explanations of Route A and Route D").set_defaults(func=_shap)
     sub.add_parser("headline", help="WP6: build results/headline_table.md from the score files").set_defaults(
         func=_headline)
+    c = sub.add_parser("serve", help="WP5: run the PicoPast Explorer (local Streamlit app)")
+    c.add_argument("--demo", action="store_true", help="use a small synthetic data set (no real data needed)")
+    c.add_argument("--data", default="data/products/explorer", help="Explorer data folder")
+    c.add_argument("--port", type=int, default=8501)
+    c.set_defaults(func=_serve)
+    sub.add_parser("explorer-build", help="WP5: condense the back-extension into the Explorer data file"
+                   ).set_defaults(func=_explorer_build)
     c = sub.add_parser("virtual", help="virtual experiments: each storm run with and without its heatwave (1-D model)")
     c.add_argument("--workers", type=int, default=6, help="parallel processes")
     c.set_defaults(func=_virtual)

@@ -185,3 +185,74 @@ PACE and salinity
 - Arabian Sea size classes from VIIRS, Remote Sensing 2026 — [PDF](https://mdpi-res.com/d_attachment/remotesensing/remotesensing-18-01451/article_deploy/remotesensing-18-01451.pdf)
 - PACE aerosol products released (NASA Earthdata) — [notice](https://earthdata.nasa.gov/data/alerts-outages/pace-harp2-spexone-oci-products-released)
 - SMAP and SMOS salinity under Bay of Bengal cyclones, Remote Sensing 2022 — [article](https://mdpi.com/2072-4292/14/15/3733)
+
+---
+
+## Update, 22 December 2026 (WP6): five topics the November survey did not cover
+
+**How this was done.**
+- 18 web searches on 22 December 2026, logged below.
+- Abstracts, publisher pages and repository records were read; full texts behind paywalls were not.
+- A paper is listed only if its title, venue, year and a DOI or URL were seen in the search results.
+- Figures that appeared only in press coverage are marked as such or left out. For example, the "85 typhoon cases,
+  99% of heatwaves ended" figure attributed to Pun et al. (2025) was seen only in news reports, so it is not used.
+
+### Search log
+
+| # | Date | Query (abridged) | Source | Results returned | Relevant |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 2026-12-22 | tropical cyclones terminate marine heatwaves, statistical, global | web search | 10 | 2 (Pun et al. 2025; Lian & Wang 2026) |
+| 2 | 2026-12-22 | marine heatwave persistence, mixed layer depth, Argo, subsurface decay | web search | 10 | 3 (Zhang et al. 2023; Scannell et al. 2020; de Toma et al. 2026 preprint) |
+| 3 | 2026-12-22 | metabolic index, temperature, Q10, phytoplankton supply | web search | 10 | 2 (Deutsch et al. 2015; Q10 background) |
+| 4 | 2026-12-22 | ocean stress regime classification, satellite chlorophyll and SST, compound extremes | web search | 10 | 3 (Le Grix et al. 2021, 2022; Chauhan et al. 2023) |
+| 5 | 2026-12-22 | Bay of Bengal / Arabian Sea cyclone phytoplankton response, satellite, 2023–2025 | web search | 10 | 3 (Kuttippurath et al. 2021; Shunmugapandi et al. 2020; cyclone Dana 2026) |
+| 6 | 2026-12-22 | Pun, Lin & Wu 2025 Science Advances DOI | web search | 10 | 1 (DOI confirmed) |
+| 7 | 2026-12-22 | cyclone–heatwave interaction, Indian Ocean, termination, 2024–2026 (extended) | web search | 9 | 3 (Southern Indian Ocean 2026; Rathore et al. 2022; Roxy Koll et al. 2024 slides) |
+| 8 | 2026-12-22 | machine learning prediction of post-cyclone chlorophyll | web search | 10 | 1 (AGU 2016 abstract, already listed) |
+| 9 | 2026-12-22 | Deutsch 2015 Science, metabolic constraint | web search | 10 | 1 (metadata confirmed) |
+| 10 | 2026-12-22 | heatwave + cyclone + phytoplankton, compound, 2026 (extended) | web search | 9 | 2 (Waga et al. 2026; Remote Sensing 2026 compound heatwave–bloom) |
+| 11 | 2026-12-22 | Le Grix 2022 compound heatwave and low NPP | web search | 10 | 1 (metadata confirmed) |
+| 12 | 2026-12-22 | Frontiers 2023 k-means heatwave classes and chlorophyll | web search | 10 | 1 (Chauhan et al. 2023) |
+| 13 | 2026-12-22 | Zhang 2023 vertical structures of heatwaves, Argo | web search | 10 | 1 (metadata confirmed) |
+| 14 | 2026-12-22 | gap-free MODIS chlorophyll, 31 Arabian Sea cyclones | web search | 10 | 1 (Shunmugapandi et al. 2020) |
+| 15 | 2026-12-22 | heat potential, stratification and cyclone cold wakes | web search | 10 | 2 (Cheng et al. 2015; buoy-based cooling study) |
+| 16 | 2026-12-22 | "Rare interactions … Southern Indian Ocean" (exact title) | web search | 10 | 0 (title not returned again; first seen in search 7) |
+| 17 | 2026-12-22 | Cheng 2015 Ocean Science, Argo response to cyclones | web search | 10 | 1 (metadata confirmed) |
+| 18 | 2026-12-22 | satellite temperature-versus-food "energy" index, fish habitat | web search | 10 | 1 (SST + chlorophyll habitat indices, e.g. skipjack 2023) |
+
+### Papers (Review template format)
+
+| S.No | Title | Authors, venue, year | Method | Key finding | Relevance and limitation for us |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Suppression of marine heatwave activity by tropical cyclone-induced upper ocean cooling | Pun, Lin & Wu, *Science Advances* 11, eadw8070, 2025 ([doi:10.1126/sciadv.adw8070](https://doi.org/10.1126/sciadv.adw8070)) | Satellite SST and ocean data, Typhoon Bavi case | Up to 7 °C cooling ended a mature heatwave and held back new ones for up to 8 months | Closest precedent for "storms end heatwaves". Northwest Pacific and case-led; our appendix study is a 45-year Indian Ocean count |
+| 2 | Interactions between a marine heatwave and tropical cyclone Amphan in the Bay of Bengal in 2020 | Rathore et al., *Frontiers in Climate*, 2022 ([doi:10.3389/fclim.2022.861477](https://doi.org/10.3389/fclim.2022.861477)) | Satellite and reanalysis case study | The heatwave helped Amphan intensify; the storm then dissipated the heatwave | Single storm in our basin |
+| 3 | Cyclone-induced subsurface marine heatwaves (abstract) | Lian & Wang, EMS Annual Meeting, 2026 ([EMS2026-61](https://meetingorganizer.copernicus.org/EMS2026/EMS2026-61.html)) | Reanalysis, 2001–2022 | Storm-induced warming reaches the subsurface heatwave threshold for 79.4% of cyclones | Storms can create heatwaves below the surface while ending them at the surface. We test only the surface. Abstract only |
+| 4 | Vertical structures of marine heatwaves | Zhang, Du, Feng & Hobday, *Nature Communications* 14, 6483, 2023 ([doi:10.1038/s41467-023-42219-0](https://doi.org/10.1038/s41467-023-42219-0)) | Argo profiles, global | Four vertical types; subsurface types common at low latitudes; area and depth increasing | Supports using Argo depth as a heatwave property. Does not test survival under storms |
+| 5 | Subsurface evolution of the 2019–2020 northeast Pacific marine heatwave (detrainment and re-emergence) | Scannell et al., *Geophysical Research Letters*, 2020 ([record](https://par.nsf.gov/biblio/10531838)) | Argo and mixed-layer analysis | Anomalies trapped below a shoaling mixed layer re-emerge later | A deep warm layer stores heat, consistent with our survival result. Different basin, no storms |
+| 6 | Global representation of tropical cyclone-induced short-term ocean thermal changes using Argo data | Cheng, Zhu & Sriver, *Ocean Science* 11, 719–741, 2015 ([doi:10.5194/os-11-719-2015](https://doi.org/10.5194/os-11-719-2015)) | Argo profiles before and after storms | Response is strongly intensity-dependent; hurricanes give a net ocean heat gain | Method precedent for our Argo pairing. Not heatwave-specific |
+| 7 | Climate change tightens a metabolic constraint on marine habitats | Deutsch, Ferrel, Seibel, Pörtner & Huey, *Science* 348, 1132–1135, 2015 ([doi:10.1126/science.aaa1605](https://doi.org/10.1126/science.aaa1605)) | Physiology plus climate data; metabolic index (O₂ supply / temperature-dependent demand) | Species' range edges sit near a common index value | The closest theory for a supply–demand index. It uses oxygen, not satellite food supply, and is species-specific |
+| 8 | Compound high-temperature and low-chlorophyll extremes in the ocean over the satellite period | Le Grix, Zscheischler, Laufkötter, Rousseaux & Frölicher, *Biogeosciences* 18, 2119–2137, 2021 ([article](https://bg.copernicus.org/articles/18/2119/2021/)) | Percentile thresholds on OISST and assimilated chlorophyll | Hotspots include the northern Indian Ocean | **Direct precedent for our regime definition** (high SST and low chlorophyll by percentiles). Our regime rule is therefore not novel; the storm transitions are |
+| 9 | Hotspots and drivers of compound marine heatwaves and low net primary production extremes | Le Grix et al., *Biogeosciences* 19, 5807–5835, 2022 ([doi:10.5194/bg-19-5807-2022](https://doi.org/10.5194/bg-19-5807-2022)) | Five satellite NPP products plus two large-ensemble Earth system models | Compound events frequent at low latitudes; shift towards larger phytoplankton | Supply-side precedent. No storms |
+| 10 | Distribution and impacts of long-lasting marine heat waves on phytoplankton biomass | Chauhan et al., *Frontiers in Marine Science* 10, 2023 ([doi:10.3389/fmars.2023.1177571](https://doi.org/10.3389/fmars.2023.1177571)) | K-means classes of heatwaves; satellite chlorophyll anomalies, 1° | Long, intense heatwaves had only marginal, region-dependent effects on chlorophyll | Clustering precedent; consistent with small supply effects |
+| 11 | Marine heatwaves reorganize phytoplankton bloom phenology in the Gulf of Alaska | Waga et al., *Limnology and Oceanography*, 2026 ([doi:10.1002/lno.70487](https://doi.org/10.1002/lno.70487)) | Daily satellite chlorophyll classified into bloom regimes, 21 years | Heatwave years fragment the seasonal bloom pattern | Regime-classification precedent. Different basin, no storms |
+| 12 | Satellite-observed acceleration in the occurrence of compound marine heatwave and phytoplankton bloom events in the global coastal ocean | *Remote Sensing* 18(9), 1322, 2026 ([article](https://www.mdpi.com/2072-4292/18/9/1322)) | Satellite SST and chlorophyll | Compound heatwave–bloom events rising about 4.8% a year, faster at low latitudes | Coastal (we mask the coast); shows heatwaves do not always lower chlorophyll |
+| 13 | Tropical storms trigger phytoplankton blooms in the deserts of north Indian Ocean | Kuttippurath et al., *npj Climate and Atmospheric Science*, 2021 ([doi:10.1038/s41612-021-00166-x](https://doi.org/10.1038/s41612-021-00166-x)) | All cyclones 1997–2019, satellite chlorophyll | Blooms average about 1.65 mg m⁻³; larger for slow storms; modulated by ENSO and IOD | The basin's bloom baseline. No heatwave or stress-index analysis |
+| 14 | Biogeochemical response to tropical cyclones in the northern Indian Ocean: understanding and gray areas | Bhattacharya, Ghosal & Chakraborty, *JGR Oceans*, 2025 ([doi:10.1029/2025JC022540](https://doi.org/10.1029/2025JC022540)) | Review | Synthesises the cyclone response; abstract does not mention heatwaves | Confirms the heatwave × cyclone gap in this basin |
+| 15 | Analysis of cyclone-induced phytoplankton blooms in the Arabian Sea using gap-free (DINEOF) MODIS data | Shunmugapandi, Gedam & Inamdar, *ISPRS Archives* XLIII-B3-2020, 1391, 2020 ([article](https://isprs-archives.copernicus.org/articles/XLIII-B3-2020/1391/2020/)) | DINEOF gap-filling of chlorophyll and SST, 31 Arabian Sea cyclones (2003–2018) | Only two storms in the eastern Arabian Sea produced a bloom | Cloud gaps after storms are a known problem; supports our WP5.1 cloud-bias check |
+| 16 | Marine heatwaves during the pre-monsoon season and their impact on chlorophyll-a in the north Indian Ocean, 1982–2021 | Krishnapriya et al., *Marine Pollution Bulletin*, 2023 ([PubMed](https://pubmed.ncbi.nlm.nih.gov/37988881)) | Satellite SST and chlorophyll | Heatwaves lower chlorophyll by about 10% (Arabian Sea) and 2% (Bay of Bengal) | Supply-side expectation for H1-S. No storms |
+| 17 | Rare interactions between marine heatwaves and tropical cyclone intensification in the Southern Indian Ocean | Springer journal article, 2026 ([link](https://link.springer.com/article/10.1007/s40868-026-00212-4)) | 1982–2024 cyclones and heatwaves | Only 8 of 231 cyclones met the interaction conditions; those intensified more | Shows how definitions drive heatwave–storm counts. Authors not recorded here; abstract only |
+
+### Gaps (limited evidence in the literature we reviewed)
+
+| Topic | What exists | Gap | Our answer |
+| --- | --- | --- | --- |
+| Storms ending heatwaves | Single storms (Bavi, Amphan); a press-reported Pacific sample | Limited evidence of a multi-decade statistical count for the Indian Ocean | Appendix study: 915 storms, 1982–2026 |
+| Warm-layer depth and heatwave survival | Argo vertical types (Zhang 2023); subsurface storage (Scannell 2020); Argo storm responses (Cheng 2015) | Limited evidence linking pre-storm warm-layer depth to whether a heatwave survives a storm | Appendix study: 10,739 Argo profiles |
+| Energy-balance stress index from satellites | Metabolic index (oxygen-based, species-specific); SST + chlorophyll habitat indices for fisheries | Limited evidence of a demand-versus-supply index with thresholds learnt from Indian Ocean data and tested on later years | WP2 index (hypothesised stress; no fauna data) |
+| Regime classification | Percentile compound events (Le Grix 2021, 2022); k-means heatwave classes (Chauhan 2023); bloom regimes (Waga 2026) | **The regime definition itself is established.** Limited evidence on how cyclones move water between regimes | WP3 transitions, storm against no-storm control |
+| Indian Ocean phytoplankton response to cyclones | Well studied (Kuttippurath 2021; review 2025; many cases) | The heatwave × cyclone combination: limited evidence (unchanged from November) | Final test: no meaningful effect (448 storms) |
+| Predicting the post-storm state | AGU 2016 abstract (chlorophyll during typhoons); cold-wake ML in the northwest Pacific | Limited evidence of held-out prediction of a post-storm biological or stress state | WP4 model, pre-registered gate |
+
+**Could not access:** paywalled full texts (all papers above were judged from abstracts or summaries), Scopus and Web of
+Science. Grey literature seen but not used as evidence: an IMD slide deck (Roxy Koll et al., 2024) stating that about
+90% of North Indian Ocean cyclones in 1980–2020 were preceded by marine heatwaves.

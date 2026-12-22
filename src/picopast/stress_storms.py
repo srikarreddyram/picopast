@@ -426,6 +426,9 @@ def report(res: dict, path: Path = Path("docs/reports/stress_storms.md")) -> Pat
         v = rec[k]
         med = "not reached" if not np.isfinite(v["km_median_days"]) else f"{v['km_median_days']:.0f} days"
         lines.append(f"  - {k}: {med} ({v['recovered']} of {v['points']} recovered within the window).")
+    lines += ["", "Reading (written after the run, not a test): heatwave points start from a raised squeeze, so a "
+              "return to that pre-storm level is not expected once the heatwave has ended. The longer recovery over "
+              "heatwaves is descriptive only."]
     lines += ["", "## Regime transitions (descriptive, primary thresholds)", ""]
     for name, t in res["transitions"].items():
         lines += [f"**{name}** ({t['points']} points; rows pre-storm, columns post-storm)", "",
@@ -437,6 +440,10 @@ def report(res: dict, path: Path = Path("docs/reports/stress_storms.md")) -> Pat
     lines += [f"Share of points demand-stressed or squeezed after the storm: storm {_e(b['storm'], 2)}, control "
               f"{_e(b['control'], 2)}, storm minus control {_e(b['storm_minus_control'], 2)}; heatwave minus normal "
               f"{_e(b['heatwave_minus_normal'], 2)}.", "",
+              "Reading (written after the run, not a test): points selected as squeezed or demand-stressed before "
+              "the storm tend to leave those states anyway (regression to the mean, and heatwaves end). The control "
+              "column, from the same discs and calendar periods with the same heatwave class, carries part of that; "
+              "the transitions are descriptive.", "",
               "## H4 (exploratory): groups", "", "| record | Spearman ρ [95%] | points |", "| --- | --- | --- |"]
     for k, v in res["h4"].items():
         g = k.split()[0]
@@ -445,7 +452,10 @@ def report(res: dict, path: Path = Path("docs/reports/stress_storms.md")) -> Pat
             lines.append(f"| {label} | {v['rho']:+.2f} [{v['lo']:+.2f}, {v['hi']:+.2f}] | {v['points']} |")
         else:
             lines.append(f"| {label} | too few | {v['points']} |")
-    lines += ["", "Tier labels are binding: only picoeukaryotes are a relative index."]
+    lines += ["", "Tier labels are binding: only picoeukaryotes are a relative index.", "",
+              "Reading (written after the run): the VIIRS group records are computed from the same VIIRS reflectances "
+              "as chlorophyll-a, so their correlation with the supply change is partly shared input, not independent "
+              "evidence. The PACE MOANA rows are independent of VIIRS but cover only the storms since 2024."]
     path.write_text("\n".join(lines) + "\n")
     return path
 

@@ -1,234 +1,155 @@
 # PicoPast
 
-Satellite-based evaluation and back-extension of PACE picophytoplankton
-abundance estimates for the North Indian Ocean (0–25°N, 50–100°E), 2012–2026.
+**PicoPast: Satellite-Based Evaluation and Back-Extension of PACE Picophytoplankton Abundance Estimates for the
+North Indian Ocean Using Explainable Machine Learning**
 
-Major project, B.Tech Computer Engineering, SRM Institute of Science and
-Technology. Team: Aryan Sinha, Ramachandra TejSrikar Reddy. Guide: Dr. M.
-Suganiya. The full plan is in [PicoPast_PRD.md](PicoPast_PRD.md).
+Major project, B.Tech Computer Engineering, SRM Institute of Science and Technology. Team: Aryan Sinha and
+Ramachandra TejSrikar Reddy. Guide: Dr. M. Suganiya. Plan: [PicoPast_PRD_v4.md](PicoPast_PRD_v4.md).
 
-We run NASA's MOANA algorithm ourselves over the North Indian Ocean, test it
-against ship counts, and (if it passes) extend the estimates back to 2012 with
-VIIRS. MOANA output is treated as a model estimate, not truth, and climate
-results are reported as associations, not causes.
+NASA's PACE satellite estimates three picophytoplankton groups (*Prochlorococcus*, *Synechococcus*, picoeukaryotes)
+with the MOANA algorithm. MOANA was built and checked in the Atlantic only, and PACE starts in 2024.
 
-**New direction (22 November 2026): how marine heatwaves change the phytoplankton
-response to cyclones.** The project now asks whether a marine heatwave changes how
-phytoplankton respond to tropical cyclones in the North Indian Ocean (83 storms,
-2012–2026), with NASA satellite data and PicoPast's own picophytoplankton records
-(the work below), which answer RQ3 for every storm. Literature check: [docs/literature_survey.md](docs/literature_survey.md);
-rules fixed before testing: [docs/cyclone_heatwave_preregistration.md](docs/cyclone_heatwave_preregistration.md);
-first results: [docs/reports/cyclone_heatwave.md](docs/reports/cyclone_heatwave.md).
+PicoPast evaluates MOANA in the North Indian Ocean (0–25°N, 50–100°E) and carries it back to 2012 with VIIRS SNPP and
+NOAA-20, using machine-learning models with held-out validation, calibrated intervals and SHAP explanations. MOANA output
+is treated as a model estimate, not truth, and climate results are reported as associations, not causes.
 
-First pass: storms over heatwave water cool the sea more (-0.57 °C
-[-0.86, -0.25]; about half of that remains after allowing for heatwaves
-decaying anyway) and end most of the heatwaves they cross. Whether the heatwave changes
-the plankton bloom afterwards is not settled: the pre-registered test gives
--0.058 [-0.125, +0.004] (log10 chlorophyll), leaning towards a
-weaker bloom with the interval just including zero.
-After storms, picoeukaryotes (+0.15 log10) and *Synechococcus*
-(+0.14) rise and *Prochlorococcus* (-0.16) falls in PicoPast's
-records built without sea temperature: a shift towards larger cells, with intervals
-clear of zero. A heatwave does not detectably change that shift.
-A pre-registered replication on 50 earlier storms (2002–2011, MODIS-Aqua) cannot settle
-the bloom question either: heatwaves were rare then (6% of track points against
-30% after 2012). Pooled over 2002–2026 the bloom is about 11% weaker over
-heatwave water (95% interval: 23% weaker to 1% stronger), so no detectable
-difference; a large effect either way, and any real strengthening, are ruled out.
+**One-page summary: [docs/storyline.md](docs/storyline.md). Headline numbers: [results/headline_table.md](results/headline_table.md).**
 
-**Definitive test (27 November 2026): no meaningful effect.**
-- **Design:** the pre-registered final test adds the South Indian Ocean (360 more
-  storms) and is judged on a 99% interval.
-- **Result:** across 448 storms with a usable bloom, the heatwave effect on the bloom
-  is −0.008 [−0.030, +0.014] log10 (−2% chlorophyll, between −7% and +3%). The whole
-  interval lies inside the ±0.05 threshold fixed beforehand.
-- **Caveats:**
-  - The North Indian Ocean on its own remains inconclusive (27 heatwave storms).
-  - Measured against the same water in years without a storm, the storm's own
-    contribution is about 8% smaller over heatwaves (2–12%, Holm p 0.016).
-- Report: [docs/reports/cyclone_heatwave_final.md](docs/reports/cyclone_heatwave_final.md).
+## Results by research question
 
-**Why (virtual experiments, 28 November 2026).**
-- **Method:** a 1-D ocean column model (PWP mixing plus NPZD biology) runs 484 storms
-  (610 storm points) twice: over the real pre-storm column, and with the heatwave removed
-  (or, for normal storms, added).
-- **Result:** in the model, the heatwave weakens the bloom by about 7% (−0.031
-  [−0.042, −0.021] log10). The warm surface layer makes the water more stable: the
-  storm mixes 4 m less deep and brings up less nitrate.
-- **Agreement:** the size matches the observed storm-minus-no-storm comparison
-  (about 8%).
-- **Robustness:** every sensitivity variant keeps the sign.
-- Report: [docs/reports/virtual_experiments.md](docs/reports/virtual_experiments.md).
+**RQ1: can MOANA be trusted here?**
+- No PACE-era cell counts exist in open archives, so pre-registered pattern checks against 1991–2005 Indian Ocean ship
+  counts decide ([rule](docs/trust_gate_preregistration.md), [result](docs/reports/trust_gate_fallback.md)).
+- Picoeukaryotes pass (ρ 0.51 [0.24, 0.64]). *Synechococcus* (0.18) and *Prochlorococcus* (0.09) are inconclusive
+  with MOANA.
 
-**Storms end heatwaves (1982–2026, 28 November 2026).**
-- **Method:** pre-registered; 45 years of daily heatwave maps and 915 storms over the
-  North and South Indian Ocean.
-- **Results:**
-  - A heatwave patch under a storm is 3.5 times as likely to end that day (3.1–3.8),
-    and 4.6 times for storms of 64 kt and above.
-  - Five days after a storm, 21% of its heatwave water is still in a heatwave, against
-    45% far away. This holds in 1982–2001 alone (15% against 34%).
-  - Stronger, slower storms end more of the heatwave.
-  - Storms cut heatwave days in the following month by 30%, but not beyond that.
-    Storm-ended heatwaves do not stay away longer than others.
-- **In context:** storms are rare, so they cause only 0.4% of all heatwave endings.
-- Report: [docs/appendix_cyclone_heatwave/heatwave_end.md](docs/appendix_cyclone_heatwave/heatwave_end.md).
+**RQ2: how much group information survives in VIIRS bands?**
+- The full PACE spectrum reproduces MOANA with skill 0.72–0.77. Five VIIRS bands simulated from it give 0.56–0.64.
+  Real VIIRS gives 0.11–0.41. The largest loss is the mismatch between simulated and real bands.
+- A pre-registered harmonisation step (WP1) tried to recover that loss and **failed its gate for every group**: no
+  harmoniser beats a model trained directly on real VIIRS.
+- [RQ2](docs/reports/rq2_information.md), [harmonisation](docs/reports/harmonisation.md).
 
-**Heatwave depth from Argo floats (2002–2026, 29 November 2026).**
-- **Method:** pre-registered; 10,739 Argo float profiles. The warm-layer depth is measured
-  within 150 km and 10 days before each storm: 509 heatwave points (121 storms) and 2,280
-  normal points (336 storms).
-- **Checks:** the floats confirm that heatwave water is 1.2 °C warmer than climatology (98%
-  of points), and they agree with satellite SST (ρ 0.92).
-- **Results:**
-  - Deep heatwaves survive storms. Survival to D0 + 5 rises by 19 points per doubling of
-    the warm layer [11, 27]: 10% where the layer is about 21 m deep, 46% where it is about
-    54 m. This holds with an anomaly-based depth, at 75 and 300 km, and with sea level added.
-  - Bloom: the heatwave's effect on the bloom does not depend on depth (+0.005 log10 per
-    doubling [−0.026, +0.037]).
-  - Mixing: storms deepen the warm layer 4.3 m *more* over heatwaves [1.3, 7.0]. This is
-    the opposite of the virtual model's mechanism (−4.1 m).
-  - Cooling: no detectable dependence on depth after the Holm correction.
-- Report: [docs/appendix_cyclone_heatwave/heatwave_depth.md](docs/appendix_cyclone_heatwave/heatwave_depth.md).
+**RQ3: which back-extension route, and what does it use?**
+- Route A (LightGBM on real VIIRS) beats climatology and ridge for every group: picoeukaryote skill 0.39 (ρ 0.91, 90%
+  interval coverage 89%); cyanobacteria 0.11–0.20.
+- The two-step route (B), the SST+PAR route (C) and the two-stage harmonised route all do worse.
+- SHAP: the blue/green band ratios lead every group (65% of the picoeukaryote model's mean |SHAP|). *Synechococcus*
+  also leans on position and season (30%).
+- [Reconstruction](docs/reports/reconstruction.md), [route B](docs/reports/route_b.md), [SHAP](docs/reports/shap.md).
+
+**RQ4: is the 2012–2026 record consistent with independent evidence?**
+- SNPP and NOAA-20 records agree for picoeukaryotes (typical gap 0.02 SD). The cyanobacteria records drift (+0.25 SD
+  per decade for *Prochlorococcus*), so their trends are not ocean evidence.
+- Event test: after the 66 North Indian Ocean storms with records, picoeukaryotes rise by +0.15 log10 [+0.11, +0.19].
+- Route D (global ship counts, Indian Ocean held out) ranks the 1991–2005 stations for both cyanobacteria (ρ 0.50 and
+  0.45) but is no better than chlorophyll alone. New HPLC pigments (check E) do not support its *Prochlorococcus*.
+- [Sensors](docs/reports/sensor_comparison.md), [cyclones](docs/reports/cyclone_heatwave.md),
+  [route D](docs/reports/route_d.md), [check E](docs/reports/check_e.md).
+
+**RQ5: climate.**
+- The picoeukaryote index falls with El Niño and positive IOD (study box: ONI r −0.59, DMI r −0.55).
+- A marine heatwave does **not** meaningfully change the post-cyclone bloom (−0.008 [−0.030, +0.014] log10, 448
+  storms, pre-registered, final). The storm's own bloom is about 8% weaker over heatwaves.
+- A column model reproduces that 8% through shallower mixing. Argo floats contradict that mechanism (storms mix
+  heatwave water 4.3 m deeper); the model was not tuned to match.
+- [Climate](docs/reports/climate.md), [final test](docs/reports/cyclone_heatwave_final.md),
+  [virtual experiments](docs/reports/virtual_experiments.md).
+
+**Tested and dropped:** a 1–3 month forecast of the picoeukaryote index failed its pre-registered gate on the held-out
+year ([forecast](docs/reports/forecast.md)).
+
+**Appendix (second paper, off-title):** "storms end heatwaves, 1982–2026" and "Argo warm-layer depth", in
+[docs/appendix_cyclone_heatwave/](docs/appendix_cyclone_heatwave/).
+
+## Tiers (binding, from pre-registered tests)
+
+| group | record | tier |
+| --- | --- | --- |
+| picoeukaryotes | Route A | **relative index** |
+| *Synechococcus* | Route A | EXPLORATORY |
+| *Synechococcus* | Route D | "relative index (Route D)" under the Route D rule; **team to confirm** ([open items](docs/open_items.md)) |
+| *Prochlorococcus* | Route A and Route D | EXPLORATORY |
+
+## PicoPast Explorer (the demo)
+
+```bash
+.venv/bin/picopast serve --demo        # synthetic data, runs anywhere
+.venv/bin/picopast explorer-build      # once, from data/products/reconstruction (a few minutes)
+.venv/bin/picopast serve               # real data, http://localhost:8501
+```
+
+The app shows:
+- a group selector and a month slider (2012–2026);
+- maps of the median, 5%, 95% and interval width, with a tier badge and an out-of-range overlay;
+- a SHAP panel;
+- storm tracks with 8-day before/after maps.
+
+To run it on another laptop, copy `data/products/explorer/` (64 MB).
 
 ## Setup
 
 ```bash
 uv venv --python 3.11 .venv
-uv pip install --python .venv/bin/python -e ".[dev]"
-.venv/bin/python -m pytest          # 99 tests, no network
+uv pip install --python .venv/bin/python -e ".[dev,ml,explorer]"
+.venv/bin/python -m pytest          # 115 tests, no network
 ```
 
-NASA downloads need a free Earthdata account (<https://urs.earthdata.nasa.gov>).
-Log in once; the credentials go to `~/.netrc`, never into this repository:
-
-```bash
-.venv/bin/picopast login
-```
+NASA downloads need a free Earthdata account. `picopast login` puts the credentials in `~/.netrc`, never in this
+repository.
 
 ## Commands
 
-| Command | What it does | Login |
-| --- | --- | --- |
-| `picopast check-access` | Lists what NASA holds per product for a sample month → `docs/reports/data_access.md` | no |
-| `picopast inventory` | Counts ship measurements in BCO-DMO, PANGAEA and SeaBASS → `docs/reports/data_inventory.md` | no |
-| `picopast fetch-open` | Downloads DMI, ONI and OISST v2.1 for the box → `data/raw/` | no |
-| `picopast fetch <product> <start> <end>` | Downloads a NASA product cut to the box → `data/raw/<product>/` | yes |
-| `picopast moana-check <date>` | Compares our MOANA with NASA's Atlantic L4 file for one day | yes |
-| `picopast cyclone-heatwave [--refresh]` | Builds the storm table and runs the pre-registered cyclone–heatwave tests → `docs/reports/cyclone_heatwave.md` | no (data on disk) |
-| `picopast final-test [--build]` | Final confirmatory test over the whole Indian Ocean (T1–T5) → `docs/reports/cyclone_heatwave_final.md` | no (data on disk) |
-| `picopast heatwave-end [--refresh]` | Storms end heatwaves, 1982–2026: ending rate, return time, suppression (pre-registered) → `docs/appendix_cyclone_heatwave/heatwave_end.md` | no (data on disk) |
-| `picopast heatwave-depth [--refresh]` | Heatwave depth from Argo floats: survival, bloom, cooling and mixing against the pre-storm warm-layer depth (pre-registered) → `docs/appendix_cyclone_heatwave/heatwave_depth.md` | yes (Argo GDAC, about 600 MB) |
-| `picopast virtual [--workers 6]` | Column-model virtual experiments, each storm with and without its heatwave → `docs/reports/virtual_experiments.md` | no (data on disk) |
+`picopast --help` lists them all. The ones behind the results above:
 
-Products are named in [config/picopast.yaml](config/picopast.yaml), which is
-the single place that defines the box, regions, seasons, periods, matchup
-settings and trust-gate thresholds.
+| Command | What it does |
+| --- | --- |
+| `picopast moana-run`, `moana-check` | Our MOANA run over the box; check against NASA's Atlantic L4 output |
+| `picopast reconstruct` | Route A back-extension, 2012–2026, all groups, tiered → `docs/reports/reconstruction.md` |
+| `picopast rq2` | Full PACE spectrum against simulated and real VIIRS bands → `docs/reports/rq2_information.md` |
+| `picopast harmonise` | WP1: harmonise real VIIRS onto simulated bands (pre-registered gate) → `docs/reports/harmonisation.md` |
+| `picopast shap` | WP2: SHAP explanations of Route A and Route D → `docs/reports/shap.md` |
+| `picopast forecast` | WP3: gated 1–3 month forecast → `docs/reports/forecast.md` |
+| `picopast headline` | WP6: builds `results/headline_table.md` from the score files |
+| `picopast route-b`, `route-d`, `route-d-reconstruct`, `check-e` | Other routes and their pre-registered checks |
+| `picopast climate`, `climate-maps` | RQ5 climate associations |
+| `picopast cyclone-heatwave`, `final-test`, `virtual` | RQ4/RQ5 storm work (pre-registered) |
+| `picopast heatwave-end`, `heatwave-depth` | Appendix studies |
+| `picopast explorer-build`, `serve [--demo]` | The Explorer |
+
+`config/picopast.yaml` is the single place that defines the box, regions, seasons, periods and thresholds.
 
 ## Layout
 
 ```
-config/picopast.yaml      the one study config
+config/picopast.yaml        the one study config
 src/picopast/
-  moana/                  our MOANA run, NASA's tables, the Atlantic check
-  ingest/                 NASA catalogue search, box-subset downloads, OISST, DMI, ONI
-  insitu/                 ship-count archives, common table layout, inventory
-  matchup.py              3x3 median, same day then ±1 day
-  metrics.py              log-RMSE, bias, Spearman, factor-of-2, cruise bootstrap, skill
-  trust_gate.py           RQ1 verdict per group
-  splits.py               spatial-block folds, temporal hold-out
-  virtual_viirs.py        PACE spectra through VIIRS band responses
+  moana/                    our MOANA run, NASA's tables, the Atlantic check
+  ingest/                   NASA catalogue search, box-subset downloads, OISST, DMI, ONI
+  insitu/                   ship-count archives, common table layout
+  splits.py, metrics.py     spatial-block folds, temporal hold-out, skill, bootstrap
+  reconstruct.py, rq2.py    Route A and the information budget
+  harmonise.py, shap_explain.py, forecast.py, headline.py   WP1, WP2, WP3, WP6
+  explorer/                 the Streamlit app and its data builder
 docs/
-  trust_gate_preregistration.md   the RQ1 rule, to be signed before week 3
-  moana_notes.md                  what the algorithm really does, and what is verified
-  open_items.md                   decisions and blockers
-  reports/                        generated: data access, ship-count inventory
-data/                     not in git; rebuilt from the config
+  storyline.md              the one-page story every document follows
+  *_preregistration.md      rules committed before each test
+  reports/                  generated reports
+  appendix_cyclone_heatwave/  second-paper material
+  open_items.md             decisions and blockers
+results/headline_table.md   built by `picopast headline`
+data/                       not in git; rebuilt from the config
 ```
-
-## Status (16 November 2026, week 2)
-
-Done: repository and environment; our MOANA implementation, checked against an
-independent reference written from the ATBD equations and against NASA's own
-Atlantic L4 output (within 1% median for all three groups); data-access check;
-ship-count inventory of the open archives; DMI, ONI and the complete OISST
-record (1991 to November 2026); a chunk-level PACE reader that fetches only the
-study box; matchup, metrics, trust-gate, split and virtual-VIIRS code with
-tests.
-
-Trust gate (binding rule, run 16 November): there are no PACE-era cell counts
-in the box, so the pre-registered fallback checks decided which groups go
-forward. **Picoeukaryotes pass** (same-month pattern vs 1991–2005 counts,
-ρ = 0.51 [0.24, 0.64]) and are reconstructed as a relative index.
-Synechococcus and Prochlorococcus are inconclusive with MOANA; they pass with Route D (below).
-Details in [docs/reports/trust_gate_fallback.md](docs/reports/trust_gate_fallback.md).
-
-Back-extension, first attempt (17 November): `picopast reconstruct` learns
-MOANA from VIIRS SNPP 8-day inputs in the PACE era and rebuilds all three
-groups for 2012–2026, each tagged with its trust-gate tier (Synechococcus and
-Prochlorococcus are exploratory here; use their Route D record, below). Route A beats a seasonal climatology on
-held-out blocks for every group (skill 0.39 picoeukaryotes, 0.20
-Synechococcus, 0.18 Prochlorococcus); the SST + PAR route does not. Details
-and bottlenecks in [docs/reports/reconstruction.md](docs/reports/reconstruction.md).
-An independent NOAA-20 copy (RQ4) agrees with SNPP for picoeukaryotes to
-within ±0.07 SD over 2018–2026; the two cyanobacteria records drift apart
-away from the training years
-([docs/reports/sensor_comparison.md](docs/reports/sensor_comparison.md)). A
-chlorophyll climatology matches the 1991–2005 counts about as well as MOANA
-picoeukaryotes and better than MOANA's cyanobacteria
-([docs/reports/chlorophyll_comparison.md](docs/reports/chlorophyll_comparison.md)).
-
-All data are downloaded: PACE (daily and 8-day, to NASA's last file, 30 September
-2026), VIIRS SNPP and NOAA-20, CMC SST and OISST.
-
-Climate associations (RQ5, first pass): the picoeukaryote index has no
-2012–2025 trend, is lower after El Niño and positive IOD (r ≈ −0.55 to −0.6,
-same on NOAA-20) and lower during marine heatwaves (−0.25 to −0.36 SD); most
-of each association survives a model without SST
-([docs/reports/climate.md](docs/reports/climate.md)). Mapped per 0.25° cell, the
-El Niño and IOD drops sit in the Arabian Sea while most of the Bay of Bengal does
-not move; heatwave drops cover almost the whole region; both survive without SST
-and agree on NOAA-20 ([docs/reports/climate_maps.md](docs/reports/climate_maps.md)).
-
-RQ2: the five VIIRS bands cost every group about 0.15 of skill against the full
-PACE spectrum; the larger loss, for the cyanobacteria, comes from the change of
-sensor itself ([docs/reports/rq2_information.md](docs/reports/rq2_information.md),
-[docs/reports/virtual_viirs.md](docs/reports/virtual_viirs.md)).
-
-Route D (cyanobacteria): MOANA, fitted to Atlantic cruises, does not rank the
-Indian Ocean stations for *Synechococcus* or *Prochlorococcus*. A model trained on
-ship counts from the rest of the world ocean (MAREDAT, Indian Ocean held out) and
-weighted towards this box's conditions does: ρ 0.50 and 0.45, both passing the
-same pre-registered test, and clearly better than MOANA; it is no better than
-chlorophyll alone ([docs/reports/route_d.md](docs/reports/route_d.md)).
-Both groups are now rebuilt from it for 2012–2026 as a relative index
-(`picopast route-d-reconstruct`). The two satellites agree, and the old records' rises
-over 2012–2025 were sensor drift. *Prochlorococcus* rises during marine heatwaves, with
-or without SST as an input. *Synechococcus* falls, but mostly through the SST input
-([docs/reports/route_d_reconstruction.md](docs/reports/route_d_reconstruction.md)).
-
-Check E (pre-registered): 149 new HPLC pigment stations from 12 cruises (2007–2025). Route D's
-*Prochlorococcus* record does not rank divinyl chlorophyll a (ρ −0.07 [−0.30, +0.16]), so
-*Prochlorococcus* is **exploratory** again; the pigment follows total chlorophyll, opposite to the
-cell counts, so the two tests disagree and only new counts can settle it
-([docs/reports/check_e.md](docs/reports/check_e.md)). *Synechococcus* stays a relative index.
-
-**Everything side by side** (which record each group uses, and where performance
-improved): [docs/reports/comparison.md](docs/reports/comparison.md).
-
-RQ3: on real VIIRS the direct route (A) beats the two-step route (B: rebuild
-the PACE spectrum, then MOANA) for every group, and the SST + PAR route (C)
-does no better than climatology ([docs/reports/route_b.md](docs/reports/route_b.md)).
-
-Not done yet: mixed-layer depth (Copernicus account), the MLP version of
-Route A. See
-[docs/open_items.md](docs/open_items.md).
 
 ## Rules we hold ourselves to
 
-- Scalers, PCA bases and climatologies are fitted inside training folds only.
-- No synthetic inputs; observed or reanalysis data only. (Tests use made-up
-  arrays to check arithmetic; no result is ever drawn from them.)
-- The trust-gate rule is fixed before any matchup is computed.
-- Novelty is worded as "limited evidence in the literature we reviewed".
-- Ship data come from open archives and published tables; nobody is contacted.
+- **Pre-registration.** Every test is pre-registered in `docs/` and committed before it runs. Later changes go in a
+  dated change log, labelled post-hoc.
+- **No leakage.** Scalers, climatologies, harmonisers and models are fitted inside training folds only (2° spatial
+  blocks, last-6-months hold-out).
+- **Baselines.** Every table has a seasonal climatology and ridge (persistence for forecasts) and reports 90% interval
+  coverage.
+- **Honest results.** Nulls and failures are reported as such. Tests use made-up arrays to check arithmetic; no result
+  is drawn from them.
+- **Novelty wording:** "limited evidence in the literature we reviewed".
+- **Open data only.** Ship data come from open archives and published tables; nobody is contacted.

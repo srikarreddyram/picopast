@@ -1,5 +1,23 @@
 # Open items
 
+## Team decisions for Review I (added 22 December 2026; nothing below has been decided by the team yet)
+
+- **D1. *Synechococcus* Route D label.** The Route D rule gives its record "relative index (Route D)" (passed check C).
+  The Review I brief's rule 6 says only picoeukaryotes are "relative index" unless a pre-registered test upgrades a
+  group. Check C was pre-registered, so the label can be argued either way. Decide whether slides and the paper say
+  "relative index (Route D)" or "EXPLORATORY". Until then, every document marks it "team to confirm".
+- **D2. Carbon / sustainability tool.** Which tool was chosen at Review 0 (for example CodeCarbon or another tracker)?
+  The sustainability set-up document needs the name.
+- **D3. Instruction sheet.** The Review I pack holds the "Product-oriented Projects" sheet. Confirm with the
+  coordinators whether research-oriented projects use a different sheet.
+- **D4. Scrum roles and task owners.** Product owner, Scrum master and the Sprint 1 task split between Aryan and
+  Ramachandra. Daily stand-ups are filled in by the team; nothing is backfilled.
+- **D5. Demo laptop.** Copy `data/products/explorer/` (64 MB, not in git) to the laptop used on 9 January, or run
+  `picopast explorer-build` there. `picopast serve --demo` is the fallback.
+- **D6. Dataset release.** Whether to publish the 2012–2026 record on Zenodo before or after Review I.
+- **D7. Review II/III dates** from the SRMIST calendar.
+
+
 Updated 16 November 2026 (week 2), evening. Ordered by how soon each one blocks work.
 
 ## Done since week 1 (16 November)

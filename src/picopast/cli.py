@@ -164,6 +164,18 @@ def _heatwave_depth(args):
                               workers=args.workers).read_text())
 
 
+def _harmonise(args):
+    from picopast import harmonise
+
+    print(harmonise.main(refresh=args.refresh).read_text())
+
+
+def _forecast(args):
+    from picopast import forecast
+
+    print(forecast.main().read_text())
+
+
 def _final_test(args):
     from picopast import final_test
 
@@ -299,6 +311,11 @@ def main(argv=None):
     c.add_argument("--boot", type=int, default=5000, help="storm-resampling draws (pre-registered: 5000)")
     c.add_argument("--workers", type=int, default=8, help="parallel downloads")
     c.set_defaults(func=_heatwave_depth)
+    c = sub.add_parser("harmonise", help="WP1: map real VIIRS onto virtual bands, then the virtual-band model")
+    c.add_argument("--refresh", action="store_true", help="rebuild the matched-pair table")
+    c.set_defaults(func=_harmonise)
+    sub.add_parser("forecast", help="WP3: gated 1-3 month forecast of the picoeukaryote index").set_defaults(
+        func=_forecast)
     c = sub.add_parser("virtual", help="virtual experiments: each storm run with and without its heatwave (1-D model)")
     c.add_argument("--workers", type=int, default=6, help="parallel processes")
     c.set_defaults(func=_virtual)

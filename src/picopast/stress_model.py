@@ -167,13 +167,25 @@ def temporal(d: pd.DataFrame, target: str, base_pre: str, cols: list[str], n_boo
     return res, fp["model"], te
 
 
-def grouped(d: pd.DataFrame, target: str, base_pre: str, cols: list[str], by: str, n_boot: int = N_BOOT) -> dict:
+def grouped(d: pd.DataFrame, target: str, base_pre: str, cols: list[str], by: str, n_boot: int = N_BOOT,
+            keep: Path | None = None) -> dict:
+    """Leave-one-group-out scores. With ``keep``, also save each held-out point's predictions and its SHAP
+    contributions from the model that never saw its group (for the Storm Explorer; no score depends on it)."""
     lg, rg = np.full(len(d), np.nan), np.full(len(d), np.nan)
+    contrib = np.full((len(d), len(cols)), np.nan)
     for g in d[by].unique():
         te = d[by] == g
         fp = fit_predict(d[~te], d[te], target, cols)
         lg[te.to_numpy()], rg[te.to_numpy()] = fp["lgbm"], fp["ridge"]
+        if keep is not None:
+            contrib[te.to_numpy()] = fp["model"].booster_.predict(d.loc[te, cols], pred_contrib=True)[:, :-1]
     preds = {"lgbm": lg, "ridge": rg, "climatology": np.zeros(len(d)), "persistence": d[base_pre].to_numpy(float)}
+    if keep is not None:
+        out = d[["sid", "point"]].copy()
+        out["pred_lgbm"], out["pred_ridge"] = lg, rg
+        for j, c in enumerate(cols):
+            out[f"shap_{c}"] = contrib[:, j]
+        out.to_parquet(keep, index=False)
     return skill_table(d[target], preds, d["sid"].to_numpy(), n_boot)
 
 
@@ -211,7 +223,8 @@ def run(n_boot: int = N_BOOT) -> dict:
                      "test_storms_2020_2026": int(d.loc[d["year"] >= 2020, "sid"].nunique()),
                      "with_argo_h": int(d["h"].notna().sum())}
     temp, model, te = temporal(d, "Q_post", "Q_pre", cols, n_boot)
-    loso = grouped(d, "Q_post", "Q_pre", cols, "sid", n_boot)
+    OUT.mkdir(parents=True, exist_ok=True)
+    loso = grouped(d, "Q_post", "Q_pre", cols, "sid", n_boot, keep=OUT / "loso_predictions.parquet")
     loyo = grouped(d, "Q_post", "Q_pre", cols, "year", n_boot)
     res["primary"] = {"temporal": temp, "leave_one_storm_out": loso, "leave_one_year_out": loyo,
                       "gate": gate(temp, loso), "shap": shap_importance(model, te, cols)}

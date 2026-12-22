@@ -194,17 +194,26 @@ def _serve(args):
     import sys
     from pathlib import Path
 
-    from picopast.explorer import data
+    from picopast.explorer import data, storm_data
 
-    path = Path(args.data)
+    path, storm_path = Path(args.data), Path(args.storm_data)
     if args.demo:
         path = data.synthetic(Path("data/products/explorer_demo"))
-    env = dict(os.environ, PICOPAST_EXPLORER_DATA=str(path.resolve()))
-    app = Path(data.__file__).with_name("app.py")
+        storm_path = storm_data.synthetic(Path("data/products/storm_explorer_demo"))
+    env = dict(os.environ, PICOPAST_EXPLORER_DATA=str(path.resolve()), PICOPAST_STORM_DATA=str(storm_path.resolve()))
+    app = Path(data.__file__).with_name("home.py")
     cmd = [sys.executable, "-m", "streamlit", "run", str(app), "--server.port", str(args.port),
            "--server.headless", "true", "--browser.gatherUsageStats", "false"]
-    print(f"PicoPast Explorer on http://localhost:{args.port} (data: {path})")
+    print(f"PicoPast Storm Explorer on http://localhost:{args.port} (data: {storm_path}, {path})")
     subprocess.run(cmd, env=env, check=False)
+
+
+def _storm_explorer_build(args):
+    from pathlib import Path
+
+    from picopast.explorer import storm_data
+
+    print(storm_data.build(Path("data/products/storm_explorer")))
 
 
 def _explorer_build(args):
@@ -386,8 +395,11 @@ def main(argv=None):
     c = sub.add_parser("serve", help="WP5: run the PicoPast Explorer (local Streamlit app)")
     c.add_argument("--demo", action="store_true", help="use a small synthetic data set (no real data needed)")
     c.add_argument("--data", default="data/products/explorer", help="Explorer data folder")
+    c.add_argument("--storm-data", default="data/products/storm_explorer", help="Storm Explorer data folder")
     c.add_argument("--port", type=int, default=8501)
     c.set_defaults(func=_serve)
+    sub.add_parser("storm-explorer-build", help="WP8: build the Storm Explorer data from the WP2-WP4 outputs"
+                   ).set_defaults(func=_storm_explorer_build)
     sub.add_parser("explorer-build", help="WP5: condense the back-extension into the Explorer data file"
                    ).set_defaults(func=_explorer_build)
     c = sub.add_parser("virtual", help="virtual experiments: each storm run with and without its heatwave (1-D model)")

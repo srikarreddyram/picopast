@@ -15,8 +15,6 @@ import streamlit as st
 
 from picopast.explorer.data import GROUPS, NAMES, UNITS, ExplorerData
 
-st.set_page_config(page_title="PicoPast Explorer", layout="wide")
-
 
 @st.cache_resource
 def _load(path: str) -> ExplorerData:

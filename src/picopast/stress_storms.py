@@ -260,7 +260,8 @@ def recovery(d: pd.DataFrame, tag: str = "q2") -> pd.DataFrame:
             continue
         hit = next(((q, t) for q, t in valid[1:] if q >= qpre), None)
         last = max(t for _, t in seq if np.isfinite(t))
-        rows.append({"sid": r.sid, "heatwave": r.heatwave, "days": hit[1] if hit else last, "event": hit is not None})
+        rows.append({"sid": r.sid, "point": getattr(r, "point", None), "heatwave": r.heatwave,
+                     "days": hit[1] if hit else last, "event": hit is not None})
     return pd.DataFrame(rows)
 
 

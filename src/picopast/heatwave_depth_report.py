@@ -94,7 +94,7 @@ def _row(name: str, s: dict, key: str) -> str:
 
 
 def report(cfg: Config, res: dict, frame: pd.DataFrame | None = None) -> Path:
-    docs = Path("docs/reports")
+    docs = Path("docs/appendix_cyclone_heatwave")  # second-paper material, off the registered title
     figs = docs / "figures"
     figs.mkdir(parents=True, exist_ok=True)
     if frame is None:

@@ -200,7 +200,7 @@ Updated 16 November 2026 (week 2), evening. Ordered by how soon each one blocks 
       sensor is used, and the SNPP-only rise in both is not seen in NOAA-20.
       Another reason they stay exploratory.
 35. **Heatwave depth from Argo floats (29 November; rules: "Heatwave depth from Argo floats"
-    in `docs/cyclone_heatwave_preregistration.md`; report: `docs/reports/heatwave_depth.md`).**
+    in `docs/cyclone_heatwave_preregistration.md`; report: `docs/appendix_cyclone_heatwave/heatwave_depth.md`).**
     - **Data:** the Argo GDAC index and 10,739 single-profile files. None failed to download
       or open. h is the isothermal layer depth from the latest good profile within 150 km
       and 10 days before D0.
@@ -219,7 +219,7 @@ Updated 16 November 2026 (week 2), evening. Ordered by how soon each one blocks 
     - **Open:** the virtual model's mixing mechanism is not what the floats show. Say so in
       the paper; do not tune the model to match.
 34. **Storms end heatwaves, 1982–2026 (28 November; rules: "Storms end heatwaves" in
-    `docs/cyclone_heatwave_preregistration.md`; report: `docs/reports/heatwave_end.md`).**
+    `docs/cyclone_heatwave_preregistration.md`; report: `docs/appendix_cyclone_heatwave/heatwave_end.md`).**
     - **Data:** OISST back to 1982 (1982–1990 newly downloaded), the same heatwave
       definition and fixed 1991–2020 baseline; 915 storms, both boxes.
     - **Checks passed before any result was read:** the rebuilt heatwave flags match

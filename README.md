@@ -72,7 +72,7 @@ difference; a large effect either way, and any real strengthening, are ruled out
   - Storms cut heatwave days in the following month by 30%, but not beyond that.
     Storm-ended heatwaves do not stay away longer than others.
 - **In context:** storms are rare, so they cause only 0.4% of all heatwave endings.
-- Report: [docs/reports/heatwave_end.md](docs/reports/heatwave_end.md).
+- Report: [docs/appendix_cyclone_heatwave/heatwave_end.md](docs/appendix_cyclone_heatwave/heatwave_end.md).
 
 **Heatwave depth from Argo floats (2002–2026, 29 November 2026).**
 - **Method:** pre-registered; 10,739 Argo float profiles. The warm-layer depth is measured
@@ -89,7 +89,7 @@ difference; a large effect either way, and any real strengthening, are ruled out
   - Mixing: storms deepen the warm layer 4.3 m *more* over heatwaves [1.3, 7.0]. This is
     the opposite of the virtual model's mechanism (−4.1 m).
   - Cooling: no detectable dependence on depth after the Holm correction.
-- Report: [docs/reports/heatwave_depth.md](docs/reports/heatwave_depth.md).
+- Report: [docs/appendix_cyclone_heatwave/heatwave_depth.md](docs/appendix_cyclone_heatwave/heatwave_depth.md).
 
 ## Setup
 
@@ -117,8 +117,8 @@ Log in once; the credentials go to `~/.netrc`, never into this repository:
 | `picopast moana-check <date>` | Compares our MOANA with NASA's Atlantic L4 file for one day | yes |
 | `picopast cyclone-heatwave [--refresh]` | Builds the storm table and runs the pre-registered cyclone–heatwave tests → `docs/reports/cyclone_heatwave.md` | no (data on disk) |
 | `picopast final-test [--build]` | Final confirmatory test over the whole Indian Ocean (T1–T5) → `docs/reports/cyclone_heatwave_final.md` | no (data on disk) |
-| `picopast heatwave-end [--refresh]` | Storms end heatwaves, 1982–2026: ending rate, return time, suppression (pre-registered) → `docs/reports/heatwave_end.md` | no (data on disk) |
-| `picopast heatwave-depth [--refresh]` | Heatwave depth from Argo floats: survival, bloom, cooling and mixing against the pre-storm warm-layer depth (pre-registered) → `docs/reports/heatwave_depth.md` | yes (Argo GDAC, about 600 MB) |
+| `picopast heatwave-end [--refresh]` | Storms end heatwaves, 1982–2026: ending rate, return time, suppression (pre-registered) → `docs/appendix_cyclone_heatwave/heatwave_end.md` | no (data on disk) |
+| `picopast heatwave-depth [--refresh]` | Heatwave depth from Argo floats: survival, bloom, cooling and mixing against the pre-storm warm-layer depth (pre-registered) → `docs/appendix_cyclone_heatwave/heatwave_depth.md` | yes (Argo GDAC, about 600 MB) |
 | `picopast virtual [--workers 6]` | Column-model virtual experiments, each storm with and without its heatwave → `docs/reports/virtual_experiments.md` | no (data on disk) |
 
 Products are named in [config/picopast.yaml](config/picopast.yaml), which is

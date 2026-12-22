@@ -176,6 +176,12 @@ def _forecast(args):
     print(forecast.main().read_text())
 
 
+def _shap(args):
+    from picopast import shap_explain
+
+    print(shap_explain.main().read_text())
+
+
 def _final_test(args):
     from picopast import final_test
 
@@ -316,6 +322,7 @@ def main(argv=None):
     c.set_defaults(func=_harmonise)
     sub.add_parser("forecast", help="WP3: gated 1-3 month forecast of the picoeukaryote index").set_defaults(
         func=_forecast)
+    sub.add_parser("shap", help="WP2: SHAP explanations of Route A and Route D").set_defaults(func=_shap)
     c = sub.add_parser("virtual", help="virtual experiments: each storm run with and without its heatwave (1-D model)")
     c.add_argument("--workers", type=int, default=6, help="parallel processes")
     c.set_defaults(func=_virtual)

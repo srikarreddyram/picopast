@@ -8,6 +8,8 @@ import numpy as np
 
 from picopast.config import Config
 
+APPENDIX = Path("docs/appendix_cyclone_heatwave")  # second-paper material, off the registered title
+
 STORM, CTRL = "#2a78d6", "#8d8c85"
 NORTH, SOUTH = "#eb6834", "#2a78d6"
 INK, MUTED = "#2b2b29", "#6b6a63"
@@ -101,7 +103,7 @@ def plot_encounters(res: dict, out: Path) -> Path:
 
 
 def report(cfg: Config, res: dict) -> Path:
-    figdir = cfg.path("reports") / "figures"
+    figdir = APPENDIX / "figures"
     figdir.mkdir(parents=True, exist_ok=True)
     f_surv = plot_survival(res, figdir / "heatwave_end_survival.png")
     f_enc = plot_encounters(res, figdir / "heatwave_end_encounters.png")
@@ -271,6 +273,6 @@ def report(cfg: Config, res: dict) -> Path:
           "- The fixed 1991–2020 baseline leaves fewer heatwaves in the 1980s, so S1 has fewer points.",
           "- OISST under-reads cold wakes under cloud, which hides some storm endings; this works against an effect.",
           ""]
-    out = cfg.path("reports") / "heatwave_end.md"
+    out = APPENDIX / "heatwave_end.md"
     out.write_text("\n".join(L))
     return out

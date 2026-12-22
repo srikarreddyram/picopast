@@ -177,3 +177,7 @@ def test_article_without_results_says_not_computed(tmp_path, monkeypatch):
     monkeypatch.setattr(article, "ST", tmp_path)
     N = article.results()
     assert N["bloom"] == article.NA and article.verdict(N, "H2a") == article.NA
+
+
+def test_carbon_run_interrupted_by_sleep_is_detected():
+    assert carbon.slept(616.0, 12.0) and not carbon.slept(12.3, 12.1)

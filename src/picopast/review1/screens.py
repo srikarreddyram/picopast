@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import os
+import signal
+import socket
 import subprocess
 import sys
 import time
@@ -20,13 +23,32 @@ def _wait(url: str, timeout: float = 60.0) -> None:
     raise RuntimeError("Explorer did not start")
 
 
+def port_free(port: int) -> bool:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        return s.connect_ex(("127.0.0.1", port)) != 0
+
+
+def stop(proc: subprocess.Popen) -> None:
+    """Stop ``picopast serve`` and the Streamlit server it starts (same process group)."""
+    try:
+        os.killpg(proc.pid, signal.SIGTERM)
+        proc.wait(10)
+    except (ProcessLookupError, subprocess.TimeoutExpired):
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+
+
 def capture(out: Path, demo: bool = False, port: int = 8611, storm_label: str | None = None) -> dict:
     """Start ``picopast serve`` and save screenshots of both views; returns {name: path, 'load_seconds': x}."""
     from playwright.sync_api import sync_playwright
 
+    if not port_free(port):
+        raise RuntimeError(f"port {port} is already in use; stop the other server first")
     out.mkdir(parents=True, exist_ok=True)
     cmd = [sys.executable, "-m", "picopast.cli", "serve", "--port", str(port)] + (["--demo"] if demo else [])
-    proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     shots = {}
     try:
         url = f"http://localhost:{port}"
@@ -51,9 +73,5 @@ def capture(out: Path, demo: bool = False, port: int = 8611, storm_label: str | 
             page.screenshot(path=str(shots["records"]))
             b.close()
     finally:
-        proc.terminate()
-        try:
-            proc.wait(10)
-        except subprocess.TimeoutExpired:
-            proc.kill()
+        stop(proc)
     return shots

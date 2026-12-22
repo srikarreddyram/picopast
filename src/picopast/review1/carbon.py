@@ -34,7 +34,7 @@ def main() -> dict:
     workload = "python -m pytest -q (offline test suite)"
     tr = OfflineEmissionsTracker(country_iso_code="IND", project_name="picopast-review1-test", log_level="error",
                                  output_dir=str(LOG.parent), save_to_file=True)
-    t0 = time.time()
+    t0, m0 = time.time(), time.monotonic()
     tr.start()
     subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:warnings"], check=False,
                    stdout=subprocess.DEVNULL)
@@ -42,6 +42,15 @@ def main() -> dict:
     data = tr.final_emissions_data
     raw = {"energy_kWh": round(float(data.energy_consumed), 8) if data else None,
            "emissions_kg": round(float(kg), 8) if kg is not None else None}
-    out = summarise(raw, time.time() - t0, codecarbon.__version__, workload)
+    wall, awake = time.time() - t0, time.monotonic() - m0
+    if slept(wall, awake):
+        raise RuntimeError(f"the machine slept during the run (wall {wall:.0f} s, awake {awake:.0f} s); keep it awake "
+                           "(plugged in, lid open) and rerun `picopast carbon-test`; nothing was logged")
+    out = summarise(raw, wall, codecarbon.__version__, workload)
     LOG.write_text(json.dumps(out, indent=2))
     return out
+
+
+def slept(wall: float, awake: float, tolerance: float = 5.0) -> bool:
+    """On macOS the monotonic clock stops while the machine sleeps; a gap means the run was interrupted."""
+    return wall - awake > tolerance

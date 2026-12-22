@@ -257,10 +257,10 @@ def build_static() -> list[Path]:
     return out
 
 
-def main() -> list[Path]:
+def main(capture: bool = True) -> list[Path]:
     from picopast.review1 import results_docs
 
-    paths = build_static() + results_docs.build()
+    paths = build_static() + results_docs.build(capture=capture)
     problems = {p.name: W.check_black(p) for p in paths if p.suffix == ".docx"}
     bad = {k: v for k, v in problems.items() if v}
     if bad:

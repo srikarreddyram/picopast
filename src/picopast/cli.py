@@ -292,6 +292,25 @@ def _stress_model(args):
     print(stress_model.main(args.boot))
 
 
+def _stress_audit(args):
+    from picopast import stress_audit
+
+    stress_audit.main()
+
+
+def _review_docs(args):
+    from picopast.review1 import build
+
+    for p in build.main(capture=not args.no_screens):
+        print(p)
+
+
+def _carbon_test(args):
+    from picopast.review1 import carbon
+
+    print(carbon.main())
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="picopast", description=__doc__)
     p.add_argument("--config", default=None, help="path to picopast.yaml (default: config/)")
@@ -398,6 +417,13 @@ def main(argv=None):
     c.add_argument("--storm-data", default="data/products/storm_explorer", help="Storm Explorer data folder")
     c.add_argument("--port", type=int, default=8501)
     c.set_defaults(func=_serve)
+    sub.add_parser("stress-audit", help="WP1: coverage of the five stress-index variables and storm points"
+                   ).set_defaults(func=_stress_audit)
+    c = sub.add_parser("review-docs", help="WP9: build the Review I documents into docs/review1/")
+    c.add_argument("--no-screens", action="store_true", help="skip the Explorer screenshots")
+    c.set_defaults(func=_review_docs)
+    sub.add_parser("carbon-test", help="log one CodeCarbon test run (provisional until the team confirms the tool)"
+                   ).set_defaults(func=_carbon_test)
     sub.add_parser("storm-explorer-build", help="WP8: build the Storm Explorer data from the WP2-WP4 outputs"
                    ).set_defaults(func=_storm_explorer_build)
     sub.add_parser("explorer-build", help="WP5: condense the back-extension into the Explorer data file"

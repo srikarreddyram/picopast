@@ -16,6 +16,21 @@
   `picopast explorer-build` there. `picopast serve --demo` is the fallback.
 - **D6. Dataset release.** Whether to publish the 2012–2026 record on Zenodo before or after Review I.
 - **D7. Review II/III dates** from the SRMIST calendar.
+- **D8. Title.** Working title "How Marine Heatwaves and Cyclones Reshape Ecosystem Energy Stress and Phytoplankton in
+  the North Indian Ocean" vs the registered one. See `docs/guide_note_title.md`. One constant applies it:
+  `TITLE_CHOICE` in `src/picopast/meta.py`; then rerun `picopast review-docs`. The guide decides, in the 6–13 January
+  window.
+- **D9. Course code.** 21CSP401L (15 credits) or 21CSP402L (10 credits), for the cover pages.
+- **D10. BlueEco / article venue.** Which journal or conference the IEEE draft targets, and whether the BlueEco
+  minor-project paper is cited or merged.
+- **D11. Carbon tool (same as D2).** CodeCarbon 2.8.3 is installed and `picopast carbon-test` logs one run labelled
+  provisional. Replace it if Review 0 chose another tool.
+- **D12. Task owners for Sprint 1 and Sprint 2.** The sprint backlog leaves the Owner column blank; the Scrum Master
+  fills it in MS Planner.
+- **D13. Retrospective.** `docs/review1/09_Sprint_Retrospective_DRAFT.xlsx` is drawn from the commit history; the
+  team edits and agrees it in a real meeting before submitting.
+- **D14. Main body vs appendix.** Files stay where they are until D8 is decided; `docs/storyline.md` lists which
+  material is main body under each title.
 
 
 Updated 16 November 2026 (week 2), evening. Ordered by how soon each one blocks work.

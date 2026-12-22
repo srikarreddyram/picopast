@@ -192,6 +192,10 @@ def report(cfg: Config, a: dict, d: dict, harmonised_note: str) -> Path:
          "Green/blue share for the other groups: " + "; ".join(
              f"{NAMES[g]} {100 * v['green_blue_share']:.0f}% (best {v['best_green_blue_feature']}, rank "
              f"{v['its_rank']})" for g, v in sa.items() if g != "syn") + ".", "",
+         "**Where and when.** Share of mean |SHAP| from position and season (inputs that let a model copy "
+         "MOANA's geography and calendar rather than read the water): " + "; ".join(
+             f"{NAMES[g]} {100 * r['importance'].loc[r['importance']['family'].isin(['position', 'season']), 'share'].sum():.0f}%"
+             for g, r in a.items()) + ". A large share means the record leans on MOANA's typical map and season.", "",
          f"![Route A dependence](figures/{fdep.name})", "",
          "Dependence plots: each dot is one pixel; the vertical spread at one input value is the effect of the "
          "other inputs.", "",

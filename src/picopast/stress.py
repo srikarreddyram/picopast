@@ -414,15 +414,18 @@ def report(res: dict, path: Path = Path("docs/reports/stress_index.md")) -> Path
         for r, (td, ts) in per.items():
             lines.append(f"| {k}{' (primary)' if k == '90/20' else ''} | {r} | {td:+.2f} | {ts:+.3f} |")
     lines += ["", "## Regime frequencies (reference discs)", "",
-              "| setting | region and period | neutral | supply-stressed | demand-stressed | squeezed |",
-              "| --- | --- | --- | --- | --- | --- |"]
+              "| setting | region | period | neutral | supply-stressed | demand-stressed | squeezed |",
+              "| --- | --- | --- | --- | --- | --- | --- |"]
     for k, f in res["regime_frequency"].items():
         for rp, v in f.items():
             if k != "90/20" and not rp.startswith("all"):
                 continue
             lines.append(f"| {k} | {rp} | " + " | ".join(f"{100 * v[g]:.1f}%" for g in REGIMES) + " |")
     lines += ["", "Baseline frequencies follow from the percentile rule (about 10% demand-high, 20% supply-low); the "
-              "test-period rows show how often the same thresholds are crossed after 2019.", "",
+              "test-period rows show how often the same thresholds are crossed after 2019. That rise is descriptive and "
+              "mixes the warming trend (demand) with any drift in VIIRS SNPP chlorophyll-a and POC (supply); sensor "
+              "drift was found earlier in the SNPP cyanobacteria records, so it cannot be ruled out here. The storm "
+              "tests do not depend on it: they compare each storm with controls from the same calendar periods.", "",
               "## Maps and seasonal cycle", "",
               "![maps](figures/stress_index_maps.png)", "",
               "![seasonal cycle](figures/stress_index_seasonal.png)", "",

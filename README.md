@@ -1,21 +1,36 @@
 # PicoPast
 
-**PicoPast: Satellite-Based Evaluation and Back-Extension of PACE Picophytoplankton Abundance Estimates for the
-North Indian Ocean Using Explainable Machine Learning**
+**How Marine Heatwaves and Cyclones Reshape Ecosystem Energy Stress and Phytoplankton in the North Indian Ocean**
+(working title, pending guide approval). Registered title: *PicoPast: Satellite-Based Evaluation and Back-Extension of
+PACE Picophytoplankton Abundance Estimates for the North Indian Ocean Using Explainable Machine Learning*.
 
 Major project, B.Tech Computer Engineering, SRM Institute of Science and Technology. Team: Aryan Sinha and
-Ramachandra TejSrikar Reddy. Guide: Dr. M. Suganiya. Plan: [PicoPast_PRD_v4.md](PicoPast_PRD_v4.md).
+Ramachandra TejSrikar Reddy. Guide: Dr. M. Suganiya.
 
-NASA's PACE satellite estimates three picophytoplankton groups (*Prochlorococcus*, *Synechococcus*, picoeukaryotes)
-with the MOANA algorithm. MOANA was built and checked in the Atlantic only, and PACE starts in 2024.
-
-PicoPast evaluates MOANA in the North Indian Ocean (0–25°N, 50–100°E) and carries it back to 2012 with VIIRS SNPP and
-NOAA-20, using machine-learning models with held-out validation, calibrated intervals and SHAP explanations. MOANA output
-is treated as a model estimate, not truth, and climate results are reported as associations, not causes.
+Marine heatwaves raise the energy ocean life needs; cyclones mix cool, nutrient-rich water up and can feed
+phytoplankton. PicoPast measures how the two together move the balance between temperature-driven energy demand
+(SST through a Q10 rule) and phytoplankton supply (VIIRS chlorophyll-a and POC) in the North Indian Ocean (0–25°N,
+50–100°E, 2012–2026). The index is **hypothesised ecosystem energy stress**: no animal data are used, and results are
+associations, not causes. Every test was pre-registered in `docs/` before it ran.
 
 **One-page summary: [docs/storyline.md](docs/storyline.md). Headline numbers: [results/headline_table.md](results/headline_table.md).**
 
-## Results by research question
+## Results: cyclones, heatwaves and energy stress (Review I)
+
+- **Before storms, supply is lower over heatwaves** than over normal water: −0.116 [−0.189, −0.037] ln units (H1-S,
+  passes for Q10 = 2 and 3).
+- **Storms relieve the squeeze** compared with matched no-storm controls: −0.403 [−0.510, −0.289], mostly through
+  supply (H2a, passes).
+- **No heatwave difference in that relief:** +0.034 [−0.154, +0.213] (H2b, fails). This matches the final
+  heatwave-bloom verdict, −0.008 [−0.030, +0.014] log10 over 448 storms.
+- **The relief lasts:** 87% [81%, 93%] of relieved points are still relieved one 8-day period later (H3, passes).
+- **Prediction failed its gate:** a model of the post-storm squeeze is not reliably better than climatology on
+  2020–2026 storms (+0.21 [−0.04, +0.35]); no prediction claim is made.
+- Reports: [data audit](docs/reports/stress_data.md), [index](docs/reports/stress_index.md),
+  [storm tests](docs/reports/stress_storms.md), [model](docs/reports/stress_model.md),
+  [cloud check](docs/reports/cloud_bias.md).
+
+## Earlier results: picophytoplankton records (Review 0 framing)
 
 **RQ1: can MOANA be trusted here?**
 - No PACE-era cell counts exist in open archives, so pre-registered pattern checks against 1991–2005 Indian Ocean ship
@@ -71,28 +86,36 @@ year ([forecast](docs/reports/forecast.md)).
 | *Synechococcus* | Route D | "relative index (Route D)" under the Route D rule; **team to confirm** ([open items](docs/open_items.md)) |
 | *Prochlorococcus* | Route A and Route D | EXPLORATORY |
 
-## PicoPast Explorer (the demo)
+## Storm Explorer and PicoPast Explorer (the demo)
 
 ```bash
 .venv/bin/picopast serve --demo        # synthetic data, runs anywhere
+.venv/bin/picopast storm-explorer-build  # once, after the stress commands below
 .venv/bin/picopast explorer-build      # once, from data/products/reconstruction (a few minutes)
 .venv/bin/picopast serve               # real data, http://localhost:8501
 ```
 
-The app shows:
+One app, two views. The **Storm Explorer** shows, for a chosen storm:
+- its track;
+- SST, chlorophyll-a, POC, PAR, Kd490 and the squeeze before and after;
+- the demand–supply plane with regional thresholds;
+- the held-out model prediction with SHAP, labelled with its failed gate;
+- picophytoplankton group changes with tiers.
+
+The **Picophytoplankton records** view shows:
 - a group selector and a month slider (2012–2026);
 - maps of the median, 5%, 95% and interval width, with a tier badge and an out-of-range overlay;
 - a SHAP panel;
 - storm tracks with 8-day before/after maps.
 
-To run it on another laptop, copy `data/products/explorer/` (64 MB).
+To run it on another laptop, copy `data/products/explorer/` (64 MB) and `data/products/storm_explorer/` (6 MB).
 
 ## Setup
 
 ```bash
 uv venv --python 3.11 .venv
-uv pip install --python .venv/bin/python -e ".[dev,ml,explorer]"
-.venv/bin/python -m pytest          # 115 tests, no network
+uv pip install --python .venv/bin/python -e ".[dev,ml,explorer,docs]"
+.venv/bin/python -m pytest          # all tests run offline
 ```
 
 NASA downloads need a free Earthdata account. `picopast login` puts the credentials in `~/.netrc`, never in this
@@ -115,7 +138,10 @@ repository.
 | `picopast climate`, `climate-maps` | RQ5 climate associations |
 | `picopast cyclone-heatwave`, `final-test`, `virtual` | RQ4/RQ5 storm work (pre-registered) |
 | `picopast heatwave-end`, `heatwave-depth` | Appendix studies |
-| `picopast explorer-build`, `serve [--demo]` | The Explorer |
+| `picopast stress-audit`, `stress-index`, `stress-storms`, `stress-model` | WP1–WP4: data audit, stress index, storm tests, model gate → `docs/reports/stress_*.md` |
+| `picopast cloud-bias` | WP5.1: cloud selection bias in the bloom result → `docs/reports/cloud_bias.md` |
+| `picopast storm-explorer-build`, `explorer-build`, `serve [--demo]` | The Explorer |
+| `picopast review-docs`, `carbon-test` | Review I documents into `docs/review1/`; one CodeCarbon run (provisional) |
 
 `config/picopast.yaml` is the single place that defines the box, regions, seasons, periods and thresholds.
 

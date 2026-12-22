@@ -43,3 +43,22 @@ def test_headline_table_from_score_files(tmp_path, monkeypatch):
     text = out.read_text()
     assert "| Route A (LightGBM), real VIIRS SNPP | product | 0.30 | 0.30 |" in text
     assert "relative index" in text and "EXPLORATORY" in text and "0.50 [0.20, 0.60]" in text
+
+
+def test_stress_rows_from_result_files(tmp_path):
+    import json
+
+    ci = {"effect": -0.1, "lo": -0.2, "hi": -0.05, "p": 0.01}
+    conf = {h: {"p_holm": 0.02, "passes": h != "H2b"} for h in ("H1-S", "H2a", "H2b", "H3")}
+    r = {"h1": {"lnS": ci}, "h2a": {"dQ": ci}, "h2b": {"dQ": ci}, "h3": {"effect": 0.8, "lo": 0.7, "hi": 0.9},
+         "confirmatory": conf}
+    (tmp_path / "storms_results.json").write_text(json.dumps({"counts": {"points": 9, "storms": 3}, "q2": r, "q3": r}))
+    t = {"n_points": 5, "n_storms": 2, "rmse": {"climatology": 0.4, "persistence": 0.5, "ridge": 0.3, "lgbm": 0.32},
+         "skill": {"lgbm vs climatology": {"skill": 0.2, "lo": -0.04, "hi": 0.35},
+                   "lgbm vs persistence": {"skill": 0.4, "lo": 0.2, "hi": 0.5}}}
+    (tmp_path / "model_results.json").write_text(json.dumps({"primary": {
+        "gate": {"passes": False}, "temporal": t, "leave_one_storm_out": t}}))
+    text = "\n".join(headline.stress_lines(tmp_path))
+    assert "gate FAILED" in text and "| H2b |" in text and "no / no" in text and "yes / yes" in text
+    assert "| 0.400 | 0.500 | 0.300 | 0.320 |" in text          # every baseline column present
+    assert headline.stress_lines(tmp_path / "missing") == []

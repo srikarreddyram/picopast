@@ -1,6 +1,32 @@
 # PicoPast headline results
 
-Built 2026-12-22 by `picopast headline` from the analyses' own score files (`data/interim/reconstruct/validation_*.csv`, `data/interim/harmonise/results.json`, `data/interim/rq2/scores.csv`, `data/interim/route_d/results.json`). No number here is typed by hand.
+Built 2026-12-23 by `picopast headline` from the analyses' own score files (`data/interim/reconstruct/validation_*.csv`, `data/interim/harmonise/results.json`, `data/interim/rq2/scores.csv`, `data/interim/route_d/results.json`, `data/interim/stress/*.json`). No number here is typed by hand.
+
+## Storms, marine heatwaves and hypothesised ecosystem energy stress (WP3, pre-registered)
+
+896 storm points, 83 storms, North Indian Ocean 2012-2026. 95% intervals resample storms; Holm across the four tests. Natural log units.
+
+| test | statistic | estimate [95%] (Q10 = 2) | Holm p | passes (Q10 = 2 / 3) |
+| --- | --- | --- | --- | --- |
+| H1-S | pre-storm supply ln S, heatwave minus normal (< 0) | -0.116 [-0.189, -0.037] | 0.012 | yes / yes |
+| H2a | storm minus no-storm control change in the squeeze Q (< 0) | -0.403 [-0.510, -0.289] | 0.002 | yes / yes |
+| H2b | that change, heatwave minus normal (< 0) | +0.034 [-0.154, +0.213] | 0.760 | no / no |
+| H3 | share of relieved points still relieved one period later (> 0.5) | +0.87 [+0.81, +0.93] | 0.002 | yes / yes |
+
+## Predicting the post-storm squeeze (WP4): gate FAILED
+
+Held-out RMSE of Q_post (lower is better) and skill = 1 - RMSE_model / RMSE_baseline.
+
+| validation | points / storms | climatology | persistence | ridge | LightGBM | LightGBM vs climatology | LightGBM vs persistence |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| temporal (primary) | 163 / 25 | 0.407 | 0.536 | 0.303 | 0.320 | +0.21 [-0.04, +0.35] | +0.40 [+0.24, +0.54] |
+| leave one storm out | 560 / 65 | 0.455 | 0.500 | 0.358 | 0.325 | +0.29 [+0.19, +0.35] | +0.35 [+0.26, +0.42] |
+
+## Heatwave effect on the post-cyclone bloom (final, pre-registered; not reopened)
+
+Heatwave minus normal storm bloom: -0.008 [-0.030, +0.014] log10 chlorophyll-a, 448 storms: no meaningful effect.
+
+## Picophytoplankton records (Review 0 framing)
 
 **What the numbers mean.** Skill = 1 − RMSE_model / RMSE_seasonal climatology on held-out data (0 = no better than the climatology). Spatial: 2° blocks in 5 folds; temporal: the last 6 months of the PACE era. ρ = Spearman. 90% coverage: share of held-out values inside the 5–95% interval (target 85–95%). Targets are MOANA estimates, so these scores say how well MOANA is reproduced, not how true MOANA is.
 

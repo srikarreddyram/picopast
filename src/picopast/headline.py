@@ -87,6 +87,62 @@ def _f(v, pct=False):
     return f"{100 * v:.0f}%" if pct else f"{v:.2f}"
 
 
+STRESS = Path("data/interim/stress")
+HYP = {"H1-S": "pre-storm supply ln S, heatwave minus normal (< 0)",
+       "H2a": "storm minus no-storm control change in the squeeze Q (< 0)",
+       "H2b": "that change, heatwave minus normal (< 0)",
+       "H3": "share of relieved points still relieved one period later (> 0.5)"}
+
+
+def _ci(x: dict, key: str = "effect", d: int = 3) -> str:
+    vals = [x.get(k) for k in (key, "lo", "hi")]
+    if any(v is None or not np.isfinite(v) for v in vals):
+        return "–"
+    return f"{vals[0]:+.{d}f} [{vals[1]:+.{d}f}, {vals[2]:+.{d}f}]"
+
+
+def stress_lines(stress_dir: Path = STRESS) -> list[str]:
+    """Headline rows for the storm and stress results (WP3, WP4, the final bloom test); empty if not run."""
+    def load(n):
+        p = stress_dir / n
+        return json.loads(p.read_text()) if p.exists() else None
+
+    sr, mr, cb = load("storms_results.json"), load("model_results.json"), load("cloud_bias.json")
+    L: list[str] = []
+    if sr:
+        r2, r3 = sr["q2"], sr["q3"]
+        est = {"H1-S": r2["h1"]["lnS"], "H2a": r2["h2a"]["dQ"], "H2b": r2["h2b"]["dQ"], "H3": r2["h3"]}
+        L += ["## Storms, marine heatwaves and hypothesised ecosystem energy stress (WP3, pre-registered)", "",
+              f"{sr['counts']['points']} storm points, {sr['counts']['storms']} storms, North Indian Ocean "
+              "2012-2026. 95% intervals resample storms; Holm across the four tests. Natural log units.", "",
+              "| test | statistic | estimate [95%] (Q10 = 2) | Holm p | passes (Q10 = 2 / 3) |",
+              "| --- | --- | --- | --- | --- |"]
+        for h, text in HYP.items():
+            c2, c3 = r2["confirmatory"][h], r3["confirmatory"][h]
+            L.append(f"| {h} | {text} | {_ci(est[h], d=2 if h == 'H3' else 3)} | {c2['p_holm']:.3f} | "
+                     f"{'yes' if c2['passes'] else 'no'} / {'yes' if c3['passes'] else 'no'} |")
+        L.append("")
+    if mr:
+        p = mr["primary"]
+        L += [f"## Predicting the post-storm squeeze (WP4): gate {'PASSED' if p['gate']['passes'] else 'FAILED'}",
+              "", "Held-out RMSE of Q_post (lower is better) and skill = 1 - RMSE_model / RMSE_baseline.", "",
+              "| validation | points / storms | climatology | persistence | ridge | LightGBM | LightGBM vs "
+              "climatology | LightGBM vs persistence |", "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+        for name, key in (("temporal (primary)", "temporal"), ("leave one storm out", "leave_one_storm_out")):
+            t = p[key]
+            L.append(f"| {name} | {t['n_points']} / {t['n_storms']} | {t['rmse']['climatology']:.3f} | "
+                     f"{t['rmse']['persistence']:.3f} | {t['rmse']['ridge']:.3f} | {t['rmse']['lgbm']:.3f} | "
+                     f"{_ci(t['skill']['lgbm vs climatology'], 'skill', 2)} | "
+                     f"{_ci(t['skill']['lgbm vs persistence'], 'skill', 2)} |")
+        L.append("")
+    if cb:
+        t1 = cb["q2"]["t1_original"]
+        L += ["## Heatwave effect on the post-cyclone bloom (final, pre-registered; not reopened)", "",
+              f"Heatwave minus normal storm bloom: {_ci(t1)} log10 chlorophyll-a, {t1['n_storms']} storms: no "
+              "meaningful effect.", ""]
+    return L
+
+
 def write(cfg: Config) -> Path:
     t, s = rows(cfg), ship_rows(cfg)
     out = Path("results")
@@ -95,7 +151,10 @@ def write(cfg: Config) -> Path:
     L = ["# PicoPast headline results", "",
          f"Built {date.today()} by `picopast headline` from the analyses' own score files "
          "(`data/interim/reconstruct/validation_*.csv`, `data/interim/harmonise/results.json`, "
-         "`data/interim/rq2/scores.csv`, `data/interim/route_d/results.json`). No number here is typed by hand.", "",
+         "`data/interim/rq2/scores.csv`, `data/interim/route_d/results.json`, `data/interim/stress/*.json`). "
+         "No number here is typed by hand.", ""]
+    L += stress_lines()
+    L += ["## Picophytoplankton records (Review 0 framing)", "",
          "**What the numbers mean.** Skill = 1 − RMSE_model / RMSE_seasonal climatology on held-out data (0 = no "
          "better than the climatology). Spatial: 2° blocks in 5 folds; temporal: the last 6 months of the PACE era. "
          "ρ = Spearman. 90% coverage: share of held-out values inside the 5–95% interval (target 85–95%). Targets are "

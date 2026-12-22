@@ -37,7 +37,8 @@ Can climate indices, sea temperature and the record's own recent past forecast t
 ## Validation
 
 - **Expanding-window CV.** For every origin from January 2018 to the last origin whose target lies before the held-out year:
-  - the training part is every target month strictly before the origin's target;
+  - the training part is every (origin, target) pair whose target month is at or before the origin month t,
+    so only data already observed at t is used;
   - climatology, SD, the scaler, φ and the ridge are all refitted;
   - each forecast is scored against the observed anomaly.
 - **Held-out year.** The last 12 observed target months of the record are scored once, with models trained on everything before each origin (the same expanding rule). They are not looked at before the run.
@@ -73,3 +74,4 @@ Can climate indices, sea temperature and the record's own recent past forecast t
 | Date | Change | Reason |
 | --- | --- | --- |
 | 2026-12-22 | First version, binding | Written before any forecast model was fitted. |
+| 2026-12-22 | Training rule corrected: training targets must lie at or before the origin month t (was "strictly before the origin's target", which for leads 2–3 would use months not yet observed at t). | Found while writing the code, before any model was fitted or scored. Removes leakage; no result had been seen. |

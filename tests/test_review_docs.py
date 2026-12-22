@@ -118,3 +118,62 @@ def test_storm_coverage_by_group():
 def test_carbon_summary_is_labelled_provisional():
     s = carbon.summarise({"energy_kWh": 1e-4, "emissions_kg": 7e-5}, 12.34, "2.8.3", "pytest")
     assert "provisional" in s["tool"] and s["duration_s"] == 12.3 and s["emissions_kgCO2eq"] == 7e-5
+
+
+def _ci(e, lo, hi, p=0.01):
+    return {"effect": e, "lo": lo, "hi": hi, "p": p}
+
+
+def _storm_json(passes):
+    def r():
+        return {"h1": {k: _ci(-0.1, -0.2, -0.05) for k in ("Q", "lnD", "lnS")},
+                "h2a": {k: _ci(-0.2, -0.3, -0.1) for k in ("dQ", "dlnD", "dlnS")},
+                "h2b": {k: _ci(0.01, -0.05, 0.07) for k in ("dQ", "dlnD", "dlnS")},
+                "h3": {**_ci(0.7, 0.6, 0.8), "recovery": {"all": {"km_median_days": 16}}},
+                "confirmatory": {h: {"p": 0.01, "p_holm": 0.02, "passes": passes[h]}
+                                 for h in ("H1-S", "H2a", "H2b", "H3")}}
+    return {"counts": {"storms": 80, "points": 900}, "q2": r(), "q3": r(), "transitions": {},
+            "bad_post": {"heatwave_minus_normal": _ci(0.1, 0.0, 0.2)}}
+
+
+def test_article_deck_and_questions_from_result_files(tmp_path, monkeypatch):
+    import json
+
+    from docx import Document
+
+    from picopast.review1 import article
+    from picopast.review1 import docx_util as W
+
+    st = tmp_path / "st"
+    st.mkdir()
+    passes = {"H1-S": True, "H2a": True, "H2b": False, "H3": False}
+    (st / "storms_results.json").write_text(json.dumps(_storm_json(passes)))
+    (st / "cloud_bias.json").write_text(json.dumps({"q2": {"t1_original": {**_ci(-0.008, -0.03, 0.014),
+                                                                          "n_storms": 448}}}))
+    sk = {"skill": 0.1, "lo": -0.05, "hi": 0.2}
+    (st / "model_results.json").write_text(json.dumps({"counts": {}, "primary": {
+        "gate": {"passes": False, "conditions": {"a": False}},
+        "temporal": {"skill": {k: sk for k in ("lgbm vs climatology", "lgbm vs persistence", "ridge vs persistence")}},
+        "leave_one_storm_out": {"skill": {k: sk for k in ("lgbm vs climatology", "lgbm vs persistence")}},
+        "shap": {"by_group": {"storm": 1.0}}}}))
+    monkeypatch.setattr(article, "ST", st)
+    monkeypatch.setattr(article, "OUT", tmp_path / "out")
+    N = article.results()
+    assert N["bloom"] == "-0.008 [-0.030, +0.014]" and N["gate"] is False
+    assert article.verdict(N, "H1-S") == "supported" and article.verdict(N, "H2b") == "not supported"
+    assert article.headline_sentence(N).startswith("2 of 4")
+    assert len(article.questions(N)) == 25
+    paths = article.build({"tests": (150, 150), "cases": (27, 27)})
+    for p in paths[:2]:
+        assert W.check_black(p) == []
+    text = "\n".join(p.text for p in Document(paths[0]).paragraphs)
+    assert "did not pass" in text and "first ever" not in text.lower()
+    assert article.check_pptx(paths[2]) == []
+
+
+def test_article_without_results_says_not_computed(tmp_path, monkeypatch):
+    from picopast.review1 import article
+
+    monkeypatch.setattr(article, "ST", tmp_path)
+    N = article.results()
+    assert N["bloom"] == article.NA and article.verdict(N, "H2a") == article.NA

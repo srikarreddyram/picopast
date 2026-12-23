@@ -75,9 +75,12 @@ def main() -> None:
 
     storms = D.storm_list()
     labels = {r.sid: f"{r.name} ({pd.Timestamp(r.d0):%d %b %Y}, {r.wind:.0f} kt"
-              f"{', heatwave' if r.heatwave == 1 else ''})" for r in storms.itertuples()}
+              f"{', heatwave' if r.heatwave == 1 else ''})"
+              f"{'' if r.with_dQ else ' - no post-storm data'}" for r in storms.itertuples()}
+    complete = storms.index[storms["with_dQ"] > 0]
     with st.sidebar:
-        sid = st.selectbox("Storm", list(labels), format_func=labels.get, key="storm_sid")
+        sid = st.selectbox("Storm", list(labels), format_func=labels.get, key="storm_sid",
+                           index=int(complete[0]) if len(complete) else 0)
         var = st.radio("Map variable", list(VARS), format_func=VAR_LABELS.get, key="storm_var")
     s = D.summary(sid)
     c = st.columns(5)

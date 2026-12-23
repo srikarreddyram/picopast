@@ -188,10 +188,11 @@ class StormData:
         self.synthetic = self.meta.get("source") == "SYNTHETIC"
 
     def storm_list(self) -> pd.DataFrame:
-        """One row per storm with fields: sid, name, start date, peak wind, any heatwave point."""
+        """One row per storm: sid, name, start date, peak wind, any heatwave point, points with a complete change."""
         g = self.points.groupby("sid")
         out = pd.DataFrame({"name": g["name"].first(), "d0": g["d0"].min(), "wind": g["wind"].max(),
-                            "heatwave": g["heatwave"].max(), "points": g.size()}).reset_index()
+                            "heatwave": g["heatwave"].max(), "points": g.size(),
+                            "with_dQ": g["dQ_q2"].count()}).reset_index()
         out = out[out["sid"].isin(self.fields["storm"].values)]
         return out.sort_values("d0", ascending=False).reset_index(drop=True)
 

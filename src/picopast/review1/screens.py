@@ -56,11 +56,11 @@ def capture(out: Path, demo: bool = False, port: int = 8611, storm_label: str | 
         with sync_playwright() as p:
             b = p.chromium.launch()
             page = b.new_page(viewport={"width": 1500, "height": 2300}, device_scale_factor=1)
-            t0 = time.time()
+            t0 = time.monotonic()
             page.goto(url)
             page.get_by_text("Storm Explorer", exact=True).first.wait_for(timeout=60000)
             page.locator(".js-plotly-plot").first.wait_for(timeout=60000)
-            shots["load_seconds"] = round(time.time() - t0, 1)
+            shots["load_seconds"] = round(time.monotonic() - t0, 1)
             time.sleep(4)
             if storm_label:
                 page.get_by_text(storm_label).first.click() if page.get_by_text(storm_label).count() else None

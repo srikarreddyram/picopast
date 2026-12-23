@@ -36,7 +36,8 @@ def _map(frame, title: str, colorscale: str = "Viridis", zmid=None, track: pd.Da
     fig.update_layout(title=title, height=430, margin={"l": 10, "r": 10, "t": 40, "b": 10},
                       xaxis_title="longitude (°E)", yaxis_title="latitude (°N)",
                       legend={"orientation": "h", "y": -0.15}, font={"family": "Times New Roman", "color": "black"})
-    fig.update_yaxes(scaleanchor="x", scaleratio=1)
+    fig.update_xaxes(constrain="domain")
+    fig.update_yaxes(scaleanchor="x", scaleratio=1, constrain="domain")   # shrink the plot, not stretch the axis
     return fig
 
 

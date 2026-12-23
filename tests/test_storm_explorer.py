@@ -84,3 +84,18 @@ def test_s7_home_switches_views(demo, tmp_path, monkeypatch):
     assert not at.exception and any(t.value == "Storm Explorer" for t in at.title)
     at.radio(key="view").set_value("Picophytoplankton records").run()
     assert not at.exception and any(t.value == "PicoPast Explorer" for t in at.title)
+
+
+def test_default_storm_has_post_storm_data(tmp_path):
+    import pandas as pd
+
+    from picopast.explorer import storm_data as sd
+
+    sd.synthetic(tmp_path)
+    p = pd.read_parquet(tmp_path / "points.parquet")
+    newest = p.loc[p["d0"].idxmax(), "sid"]
+    p.loc[p["sid"] == newest, "dQ_q2"] = float("nan")      # newest storm beyond the data: no change
+    p.to_parquet(tmp_path / "points.parquet", index=False)
+    L = sd.StormData(tmp_path).storm_list()
+    assert L.loc[0, "sid"] == newest and L.loc[0, "with_dQ"] == 0
+    assert (L["with_dQ"] > 0).idxmax() == 1                 # the app's default index

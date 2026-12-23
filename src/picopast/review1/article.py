@@ -147,9 +147,10 @@ def ieee(N: dict) -> Path:
                 f"{N.get('counts', {}).get('storms', NA)} storms and matched no-storm controls, all tests "
                 f"pre-registered, {headline_sentence(N)[0].lower() + headline_sentence(N)[1:]} A model that predicts "
                 f"the post-storm squeeze from pre-storm conditions "
-                f"{'passed' if N.get('gate') else 'did not pass'} its pre-registered gate on held-out storms. A "
-                f"heatwave does not meaningfully change the post-cyclone chlorophyll bloom ({N['bloom']} log10, "
-                f"{N['bloom_storms']} storms). These are associations, not causes.", size=10)
+                f"{'passed' if N.get('gate') else 'did not pass'} its pre-registered gate on held-out storms. In an "
+                f"earlier pre-registered test on a wider set of {N['bloom_storms']} Indian Ocean storms (MODIS and "
+                f"VIIRS years), a heatwave did not meaningfully change the post-cyclone chlorophyll bloom "
+                f"({N['bloom']} log10). These are associations, not causes.", size=10)
     W.two_columns(doc)
     W.heading(doc, "I. Introduction", 2)
     W.para(doc, "Compound hot and low-food extremes in the ocean were mapped globally by Le Grix et al. [5], [6], and "
@@ -195,7 +196,9 @@ def ieee(N: dict) -> Path:
                 f"verdict is unchanged ({N['bloom']}).", size=10)
     W.heading(doc, "V. Limitations", 2)
     W.bullets(doc, ["The index is hypothesised ecosystem energy stress; no animal data are used.",
-                    "Cloud gaps remove many pre-monsoon and Arabian Sea points from the supply terms.",
+                    "Cloud gaps remove many pre-monsoon and Arabian Sea points from the supply terms, and "
+                    "post-storm supply is missing more often over heatwaves, so H2b rests on fewer heatwave storms.",
+                    "Recovery times and regime transitions are descriptive; points that start high tend to fall.",
                     "Results are associations from observations, not causal effects."])
     W.heading(doc, "VI. Conclusion", 2)
     W.para(doc, headline_sentence(N) + " Code, pre-registrations and reports: github.com/srikarreddyram/picopast.",

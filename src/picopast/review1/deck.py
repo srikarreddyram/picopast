@@ -1,0 +1,483 @@
+"""The Review I deck: the story first, then the demo, then the project items the review asks for, then backup slides.
+
+Every number comes from ``evidence.facts`` or from the test run. Titles are claims; each one is backed by the slide under it.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from picopast import story
+from picopast.meta import PROJECT_TITLE, REGISTERED_TITLE, TITLE_STATUS
+from picopast.review1 import content as C
+from picopast.review1.figures import RULER_STEPS, RULER_X
+from picopast.review1.slides import BODY_W, MARGIN, TOP, Deck
+
+FIG = Path("docs/reports/figures")
+COMPARE, FORECAST, STRESS = ("docs/reports/habitat_comparison.md", "docs/reports/habitat_forecast.md",
+                             "docs/reports/stress_storms.md")
+GAP = 0.6
+THIRD = (BODY_W - 2 * GAP) / 3
+NA = "not run yet"
+
+
+def _off(text: str) -> str:
+    """A signed number as a size: '−13' -> '13'."""
+    return text.lstrip("+−")
+
+
+def _three(s, y: float, h: float, cards: list[tuple[str, str]], size: float = 19):
+    for k, (tint, text) in enumerate(cards):
+        s.card(MARGIN + k * (THIRD + GAP), y, THIRD, h, [text], tint, size)
+
+
+# ---------------------------------------------------------------- the story
+
+def opening(D: Deck, N: dict, F: dict):
+    s = D.slide(PROJECT_TITLE, (
+        "Good morning. Two kinds of weather hit the North Indian Ocean again and again: marine heatwaves and cyclones. On this "
+        "map, the darker the orange, the more often that water is in a heatwave. The blue lines are the cyclones since 2012. "
+        "Keep this picture in mind: heatwaves cover the whole sea, cyclones leave stripes. That turns out to be the answer.\n\n"
+        "Plan: the story 8 minutes, the live demo 4, the project items 5."), lines=2, number=False)
+    y = s.text(MARGIN, 3.75, BODY_W, [f"{TITLE_STATUS[0].upper() + TITLE_STATUS[1:]}. Registered title: {REGISTERED_TITLE}"], 12)
+    s.text(MARGIN, y + 0.25, BODY_W, ["**Ramachandra TejSrikar Reddy, Aryan Sinha**   |   Guide: Dr. M. Suganiya   |   Batch B38, "
+                                      "Panel 3   |   Review I"], 17)
+    s.picture(F["cover"], 0, 6.6, 33.867, 12.45, "Map of the North Indian Ocean: orange shows how often the water is in a marine "
+              "heatwave, blue lines are cyclone tracks, 2012 to 2026")
+    s.text(0.7, 7.1, 4.4, ["**Orange:** the darker, the more often the sea is in a marine heatwave", "**Blue:** cyclone tracks",
+                           "2012–2026"], 13, over=True)                          # on the land, so no water is hidden
+
+
+def question(D: Deck, N: dict, F: dict):
+    s = D.slide("Can cyclones undo what marine heatwaves do?", (
+        "First the idea. In a marine heatwave the surface is unusually warm for at least five days. Warm water floats on cold "
+        "water like a lid, and nutrients stay below, out of reach of the phytoplankton in the light. A cyclone does the "
+        "opposite: its wind stirs the sea and brings nutrients up. Phytoplankton are microscopic plants; almost everything in "
+        "the sea eats them or eats something that did. The North Indian Ocean gets both events. So who wins?\n\n"
+        "This is a drawing of the idea, not our data. Our data come next."))
+    x, y, w, h = s.picture(F["sketch"], MARGIN, TOP, BODY_W, 11.2, "Sketch, not data. Left: a warm layer lies on the sea and "
+                           "nutrients stay below. Right: a cyclone mixes the sea, nutrients rise and phytoplankton can grow")
+    s.text(MARGIN, y + h + 0.7, BODY_W, ["The North Indian Ocean gets both. Which one wins for **phytoplankton**, the microscopic plants "
+                                         "that feed the sea?"], 24)
+
+
+def answer(D: Deck, N: dict, F: dict):
+    s = D.slide("Where a cyclone strikes, yes. Across the sea, no", (
+        f"This is the whole answer in one picture. Hospitable water means water where our phytoplankton index is above that "
+        f"sea's normal. Left: where they happen, a heatwave takes {_off(N['strength_heat'])} percentage points of hospitable water "
+        f"and a cyclone adds {_off(N['strength_cyclone'])}, averaged over two months. Middle: but heatwaves reach about "
+        f"{N['times']} times as much water. Right: multiply the two and cyclones give back about {N['back']} of what heatwaves "
+        f"take, with a 95% interval from {N['back_ci'].strip('[]').replace('–', ' to ')}.\n\nThese are associations. We do not say that "
+        f"heatwaves cause all of the loss."), f"Numbers: {COMPARE}")
+    _, y, _, h = s.picture(FIG / "habitat_balance.png", MARGIN, TOP, BODY_W, 8.4, "Three bar charts. Strength: heatwaves take, cyclones "
+                           "give. Reach: heatwaves cover far more of the sea. Balance: the loss is several times the gain")
+    _three(s, y + h + 0.5, 5.5, [
+        ("plain", f"**Strength.** Where it happens, a heatwave takes {_off(N['strength_heat'])} points of hospitable water. A cyclone "
+                  f"adds {_off(N['strength_cyclone'])}, averaged over two months."),
+        ("plain", f"**Reach.** On an average day {N['reach_heat']} of these waters is in a heatwave. Only {N['reach_cyclone']} has had a "
+                  "cyclone in the past two months."),
+        ("storm", f"**Balance.** Cyclones give back about **{N['back']}** {N['back_ci']} of the hospitable water that heatwaves take.")], 20)
+
+
+def ruler(D: Deck, N: dict, F: dict):
+    s = D.slide("First, a ruler: one phytoplankton group, mapped since 2012", (
+        f"To compare the two we needed one ruler. NASA's PACE satellite, launched in 2024, lets us estimate three groups of the "
+        f"smallest phytoplankton. We checked the estimates against counts made on ships at {N['stations']} stations. One group "
+        f"passed: the picoeukaryotes. We trained a model to read that group from an older satellite, VIIRS, which gives us "
+        f"{N['periods']} maps back to 2012. Water is hospitable where the index is above that sea's 2012 to 2019 middle value. So "
+        f"about half of the sea is hospitable in a normal year, with the same room to fall as to rise.\n\n"
+        f"If asked how good the record is: on six months held back, its error is {N['record_months']['better']} below that of the "
+        f"seasonal average. The truth in that test is the PACE estimate, not a cell count.\n\n"
+        f"If asked about the other two groups: they did not pass, so everything on them is marked exploratory."),
+        "Numbers: docs/reports/trust_gate_fallback.md, reconstruction.md. Map 4: the 8 days the app opens on")
+    for k, (x, t) in enumerate(zip(RULER_X, RULER_STEPS), 1):
+        s.text(MARGIN + x * BODY_W, TOP, 7.3, [f"**{k}.** {t}"], 17, h=2.2)
+    _, y, _, h = s.picture(F["ruler_bare"], MARGIN, 5.4, BODY_W, 6.2, "Four panels: the PACE estimate, its agreement with ship counts for "
+                           "three groups, the index from 2012 to 2026, and hospitable water in one 8-day period")
+    _three(s, y + h + 0.6, 4.9, [
+        ("plain", f"**Checked** at {N['stations']} stations from {N['cruises']} cruises. The other two groups did not pass, so results on "
+                  "them are marked EXPLORATORY."),
+        ("plain", f"**Tested on months it never saw:** it puts {N['record_months']['side']} of the sea on the right side of normal. The "
+                  f"season alone gets {N['record_months']['side_season']}."),
+        ("plain", "**A relative index.** It says high or low against normal. It is never a cell count.")])
+
+
+def take_and_give(D: Deck, N: dict, F: dict):
+    s = D.slide("Heatwaves take; cyclones give back, where they strike", (
+        f"Now the two effects. Each dot is a change in hospitable water, with its 95% interval. In heatwave water, "
+        f"{N['take']} points less of the sea is hospitable. After a cyclone it rises by {N['give_normal']} points compared with "
+        f"similar water that had no cyclone. The grey dots are the placebo: the same places in years without a cyclone, and there "
+        f"nothing happens. That is why we trust the effect.\n\nA second measure agrees. Energy stress compares what warm water "
+        f"makes ocean life need with the food that is there. It is {N['stress_up'][0]} higher in heatwave water and falls by "
+        f"{N['relief'][0]} after a cyclone. It is a hypothesis about ecosystems; we measured no animals.\n\nIf asked why {N['give_normal']} "
+        f"here and {_off(N['strength_cyclone'])} on the slide before: {N['give_normal']} is the first 16 days, "
+        f"{_off(N['strength_cyclone'])} is the average over 64 days."), f"Numbers: {COMPARE}, {STRESS}")
+    _, y, _, h = s.picture(FIG / "habitat_conditions.png", MARGIN, TOP, BODY_W, 9.0, "Changes in hospitable water with 95% intervals for "
+                           "heatwaves, cyclones over normal and heatwave water, and two placebos, in all waters and in each sea")
+    _three(s, y + h + 0.5, 4.9, [
+        ("heat", f"**Heatwaves take {N['take']} points.** Phytoplankton supply is {N['supply_down'][0]} lower and energy stress "
+                 f"{N['stress_up'][0]} higher."),
+        ("storm", f"**A cyclone gives {N['give_normal']} points,** clear for {N['lasts_normal']} days. Energy stress falls by "
+                  f"{N['relief'][0]}."),
+        ("storm", "**A heatwave does not spoil the gift,** as far as we can see: three tests looked for a difference and found none.")])
+
+
+def reach(D: Deck, N: dict, F: dict):
+    first, last = N["blocks"][0], N["blocks"][-1]
+    s = D.slide("The gap is reach, and it is recent", (
+        f"So why do the books not balance? Because of reach. We counted, for every day since 1982, how much of the sea was in a "
+        f"heatwave and how much had had a cyclone in the last two months. In the eighties and nineties the two were about the "
+        f"same, {first['heat_only']} and {first['cyclone_only']}. Now heatwaves reach {last['heat_only']} on an average day; cyclones are "
+        f"still at {last['cyclone_only']}.\n\nBe open about this: a heatwave is counted against a fixed normal, 1991 to 2020. So part "
+        f"of the rise is the warming itself. And we have no phytoplankton record before 2012, so we know the reach in the "
+        f"eighties, not the balance."), f"Numbers: {COMPARE}, section \"Was it always like this?\"")
+    _, y, w, h = s.picture(FIG / "habitat_reach_history.png", MARGIN, TOP + 0.1, 22.6, 9.6, "Share of the sea reached on an average day, "
+                           "1982 to 2026. Heatwaves rise from about 2 to 17 percent; cyclones stay near 3 percent", "left")
+    x = MARGIN + w + 0.7
+    s.card(x, y, MARGIN + BODY_W - x, h / 2 - 0.3, [f"**{first['years']}**", f"About the same: heatwaves {first['heat_only']}, cyclones "
+                                                    f"{first['cyclone_only']} of the sea on an average day."], "plain", 18)
+    s.card(x, y + h / 2 + 0.3, MARGIN + BODY_W - x, h / 2 - 0.3, [f"**{last['years']}**", f"Heatwaves {last['heat_only']}. Cyclones still "
+                                                                  f"{last['cyclone_only']}."], "heat", 18)
+    s.text(MARGIN, y + h + 0.7, BODY_W, [
+        "**So the difference is mostly how much water each one reaches,** not how strongly it acts where it strikes.",
+        "Part of the rise is the warming itself: a heatwave is counted against a fixed 1991–2020 normal."], 20)
+
+
+def forecast(D: Deck, N: dict, F: dict):
+    s = D.slide(f"We can see it coming: {N['right1']} of the sea called right", (
+        f"Can we see poor water coming? Left is our forecast for one 8-day period, made the day before. Right is what the "
+        f"satellite then saw. We trained on 2012 to 2019 and scored once on 2020 to 2026: {N['tested_cells']} cells. The forecast is "
+        f"right for {N['right1']} of the sea; the season alone gets {N['season']}.\n\nTwo honest limits. It is weakest exactly where a "
+        f"cyclone has passed. And we hoped that knowing today's ocean state would help. It did not, and we say so. This example is "
+        f"not hand-picked: it is the well-covered period with the middle score."), f"Numbers: {FORECAST}")
+    _, y, _, h = s.picture(FIG / "habitat_forecast_example.png", MARGIN, TOP, BODY_W, 9.1, "Two maps: the forecast chance of hospitable "
+                           "water for one 8-day period, and what the satellite then saw")
+    _three(s, y + h + 0.5, 4.9, [
+        ("plain", f"**Next 8 days: {N['right1']} right.** Days 9 to 16: {N['right2']}. The season alone: {N['season']}."),
+        ("plain", f"**Weakest after a cyclone:** {N['right_storm']} right, against {N['right_quiet']} in quiet water."),
+        ("plain", "**It uses the recent state and the season.** Adding today's ocean state did not help, so we do not claim it does.")])
+
+
+def failures(D: Deck, N: dict, F: dict):
+    s = D.slide("What did not work, and what we do instead", (
+        "At Review 0 our question was: can we estimate three phytoplankton groups from space and carry them back? One group "
+        "worked. That gave us the ruler, and the question became: what do heatwaves and cyclones do to it?\n\nFive things failed on "
+        "the way. For each one we had written the pass mark down before we looked, so we could not talk ourselves past it. Failing "
+        "in public is part of the method. If the panel wants proof: the rules are dated files in the repository, committed before the "
+        "results."), "Rules and results: docs/*_preregistration.md, docs/reports/")
+    y = s.text(MARGIN, TOP, BODY_W, ["Review 0 asked whether three phytoplankton groups can be estimated and carried back. One can. The "
+                                     "question is now what heatwaves and cyclones do to it."], 19)
+    s.table(MARGIN, y + 0.6, [9.8, 9.2, 12.2], ["We tried", "What happened", "What we do now"], [
+        ["Use all three groups", "One passed the check against ship counts", "The other two are shown, marked EXPLORATORY"],
+        ["Match the older satellite to PACE band by band", "Failed its gate for every group", "Train on the older satellite's own data"],
+        ["Forecast the index 1–3 months ahead", "Failed its gate", "Forecast hospitable water 1–16 days ahead: passes"],
+        ["Predict energy stress after a storm", f"Failed its gate: skill {N['model_skill']}", "Shown in the app with the word \"failed\""],
+        ["Improve the forecast with the ocean state", "No gain at either lead", "Save one ocean forecast a day, to test again"]], 17,
+        pad=0.22)
+
+
+def demo(D: Deck, N: dict, F: dict, shots: dict, examples: list[dict]):
+    e = examples[0] if examples else None
+    s = D.slide("Live demo: pick a cyclone, watch the water change", (
+        "Start the app before the review with: picopast serve. It needs no network. If anything fails: picopast serve --demo, which "
+        "says DEMO MODE.\n\n1. Hospitable water: choose Amphan in \"Jump to the days after a cyclone\". Read the two maps, then the bar "
+        "\"After a cyclone\": the open circle is the same water before it.\n2. Click \"8 days on\" two or three times.\n3. Storm Explorer: "
+        "choose Amphan again. Hot water before, cold after; then the energy-stress plot.\n4. Picophytoplankton records: change the "
+        "group and point at the EXPLORATORY label.\n\nThen invite the panel to name a cyclone or a date."))
+    if shots.get("zone_maps"):
+        _, y, w, _ = s.picture(shots["zone_maps"], MARGIN, TOP, 20.6, 14.2, "The Hospitable water view after cyclone Amphan: forecast map, "
+                               "satellite map and five numbers", "left")
+    else:
+        y, w = TOP, 20.6
+        s.card(MARGIN, TOP, w, 13.8, ["Screenshot missing: run picopast review-docs with the app data in place."], dashed=True)
+    x = MARGIN + w + 0.7
+    width = MARGIN + BODY_W - x
+    story_ = (f"**1. {e['name']}, {e['span']}.** Water it crossed went from {e['before']} to {e['after']} points against normal." if e
+              else "**1. Pick a cyclone.** Forecast beside satellite.")
+    s.card(x, y, width, 4.0, [story_], "storm", 17)
+    s.card(x, y + 4.4, width, 3.3, ["**2. Storm Explorer.** The same cyclone: hot water turns cold, energy stress falls."], "plain", 17)
+    s.card(x, y + 8.1, width, 3.0, ["**3. Records.** Three groups since 2012, each with its label."], "plain", 17)
+    s.card(x, y + 11.5, width, 2.3, ["Runs offline on this laptop. Fallback: a made-up demo set."], "plain", 15)
+
+
+# ---------------------------------------------------------------- the project
+
+def architecture(D: Deck, N: dict, F: dict, shots: dict):
+    opens = f" in {shots['load_seconds']:.1f} seconds" if shots.get("load_seconds") else " quickly"
+    s = D.slide("Architecture: a file pipeline feeding one local app", (
+        "High-level design. Open archives on the left. We download only our box of ocean. Each step reads files and writes files, "
+        "so any step can be run again and checked alone. The rules come from one configuration file and from dated pre-registrations. "
+        f"The app only reads small prepared files; that is why its first maps appear{opens} and it needs no network."),
+        "Architecture Document: docs/review1/04_Architecture_Document.docx")
+    s.picture(F["hld"], MARGIN, TOP - 0.2, BODY_W, 14.8, "High-level design: data archives, ingest, analysis modules, results store, story "
+              "facts, reports, documents and the app")
+    s = D.slide("Inside the pipeline: modules, files and checks", (
+        "Low-level design. Light boxes are Python modules with their main functions; dark boxes are the files between them. Read it "
+        "row by row: the record, the comparison, the forecast, energy stress, then the story and the app. No model or climatology is "
+        "fitted on the years it is tested on, and tests check that."), "Architecture Document: docs/review1/04_Architecture_Document.docx")
+    s.picture(F["lld"], MARGIN, TOP - 0.2, BODY_W, 14.8, "Low-level design: modules and functions, and the files between them, in five rows")
+
+
+def backlog(D: Deck, N: dict, F: dict):
+    epics = sorted({s[1] for s in C.STORIES})
+    points = {(e, sp): sum(s[7] for s in C.STORIES if s[1] == e and s[8] == sp) for e in epics for sp in
+              ("Sprint 0", "Sprint 1", "Sprint 2")}
+    total = sum(s[7] for s in C.STORIES)
+    s = D.slide(f"Product backlog: {len(C.STORIES)} user stories in {len(epics)} epics", (
+        f"The backlog has {len(C.STORIES)} user stories, {total} story points. Each finished story has acceptance criteria, and each "
+        f"criterion names the automated test that checks it. {C.ADDED_NOTE}\n\nTeam: show the real Planner board here."),
+        "Product Backlog: docs/review1/01_Product_Backlog.docx; import file for Planner beside it")
+    s.text(MARGIN, TOP, 17.5, ["**Story points by epic**"], 18)
+    s.bars(MARGIN, TOP + 1.0, 17.5, 11.2, [e.split(" ", 1)[1] for e in epics], [
+        ("Sprint 0, done", [points[e, "Sprint 0"] for e in epics], "CFCDC4"),
+        ("Sprint 1, done", [points[e, "Sprint 1"] for e in epics], "9CC1F0"),
+        ("Sprint 2, candidates", [points[e, "Sprint 2"] for e in epics], "F6C3AC")],
+        "Stacked bars: story points of each epic by sprint", 15)
+    s.text(MARGIN, 15.6, 17.5, [f"{total} points in all. Priorities and points are proposals; the team confirms them in Planner. US19 to US24 "
+                                "were added on 27 December, to match what was built."], 15)
+    s.card(19.6, TOP, MARGIN + BODY_W - 19.6, 14.2, ["Team: paste the MS Planner board here"], size=18, dashed=True, align="center")
+
+
+def sprint(D: Deck, N: dict, F: dict):
+    done = [s for s in C.STORIES if s[8] == "Sprint 1"]
+    all_done = all(s[9] == "Done" for s in done)
+    s = D.slide(f"Sprint 1: {len(done)} stories{', all done' if all_done else ''}", (
+        "Sprint 1 in one table. In short: the energy-stress index and its tests, the hospitable-water comparison and forecast, the "
+        "app with three views, and the reporting that writes every document from the result files. Tasks for each story are in the "
+        "sprint backlog document. Owners are the team's to fill in on Planner."),
+        "Sprint 1 Backlog with tasks: docs/review1/02_Sprint1_Backlog.docx")
+    half = (len(done) + 1) // 2
+    w = (BODY_W - 1.0) / 2
+    for k, part in enumerate((done[:half], done[half:])):
+        s.table(MARGIN + k * (w + 1.0), TOP + 0.1, [2.1, w - 6.9, 2.3, 2.5], ["ID", "Story", "Points", "Status"],
+                [[x[0], C.SHORT[x[0]], x[7], x[9]] for x in part], 16, pad=0.24)
+    s.text(MARGIN, 16.2, BODY_W, [f"{sum(x[7] for x in done)} story points. {sum(len(C.TASKS[x[0]]) for x in done)} tasks, listed per story in "
+                                  "the Sprint 1 Backlog. Owners are assigned in MS Planner."], 17)
+
+
+def scrum(D: Deck, N: dict, F: dict):
+    s = D.slide("Daily scrum: our records in Planner and OneNote", (
+        "Team: replace the empty rows with two or three real entries from your own records, and write the roles as they were set at "
+        "Review 0. Do not present this slide with empty rows."), "Blank template: docs/review1/03_Daily_Scrum_Template.docx")
+    y = s.text(MARGIN, TOP, BODY_W, ["Scrum roles: as recorded at Review 0 (team to write the names here)."], 18)
+    y = s.table(MARGIN, y + 0.6, [3.4, 5.4, 8.8, 7.8, 5.8], ["Date", "Member", "Done since the last stand-up", "Next", "Blockers"],
+                [["", "", "", "", ""]] * 4, 17, tall=2.1)
+    s.text(MARGIN, y + 0.6, BODY_W, ["Team: copy two or three real entries here before the review."], 17)
+
+
+def functional(D: Deck, N: dict, F: dict, shots: dict):
+    s = D.slide(f"{len(C.FRS)} functional requirements, each traced to a story", (
+        f"The functional document lists the users, {len(C.FRS)} functional and {len(C.NFRS)} non-functional requirements, and who may do "
+        "what. Every requirement names its user stories. On the right are two of the app's three views; the third is the one we just "
+        "showed."), "Functional Document: docs/review1/05_Functional_Document.docx; UI Design: 06_UI_Design.docx")
+    w = 11.0
+    s.card(MARGIN, TOP, w, 4.4, ["**Users.** The review panel and guide, ocean scientists, and the project team."], "plain", 18)
+    s.card(MARGIN, TOP + 4.8, w, 4.6, [f"**{len(C.FRS)} functional.** From box-only downloads to the forecast, the app and the documents."],
+           "plain", 18)
+    s.card(MARGIN, TOP + 9.8, w, 4.9, [f"**{len(C.NFRS)} non-functional.** Reproducible, no leakage, honest about failures, offline, no "
+                                       "passwords in the repository."], "plain", 18)
+    x, room = MARGIN + w + 0.8, BODY_W - w - 0.8
+    if shots.get("storm") and shots.get("records"):
+        half = room / 2 - 0.3
+        for x0, key, name in ((x, "storm", "Storm Explorer"), (x + half + 0.6, "records", "Picophytoplankton records")):
+            s.text(x0, TOP, half, [f"**{name}**"], 16)
+            s.picture(shots[key], x0, TOP + 0.95, half, 13.6, f"The app's view called {name}", "left")
+    else:
+        s.card(x, TOP, room, 14.2, ["Screenshots missing: run picopast review-docs with the app data in place."], dashed=True)
+
+
+def tests(D: Deck, N: dict, F: dict, extra: dict):
+    rows, (n_pass, n_all) = extra.get("rows") or [], extra.get("tests", (0, 0))
+    ok = sum(r["status"] == "Pass" for r in rows)
+    epic = {s[0]: s[1] for s in C.STORIES}
+    s = D.slide(f"Functional tests: {ok} of {len(rows)} Sprint 1 cases pass" if rows else f"Functional tests: {NA}", (
+        "Every acceptance criterion of Sprint 1 is one test case, and each names the automated test behind it. The sheet is written "
+        "from the test run, so nobody can type a pass. Tests use made-up oceans with a known answer: for example, we plant a loss and "
+        "a gain and check that the method finds both, and that it finds nothing when nothing was planted."),
+        "Functional Test Cases: docs/review1/08_Functional_Test_Cases.xlsx")
+    table = []
+    for e in sorted({epic[r["story"]] for r in rows}):
+        mine = [r for r in rows if epic[r["story"]] == e]
+        table.append([e.split(" ", 1)[1], len({r["story"] for r in mine}), len(mine), sum(r["status"] == "Pass" for r in mine)])
+    if table:
+        s.table(MARGIN, TOP + 0.1, [9.6, 3.0, 3.4, 2.8], ["Epic", "Stories", "Test cases", "Pass"], table, 18, pad=0.3)
+    x = MARGIN + 19.8
+    w = MARGIN + BODY_W - x
+    s.card(x, TOP + 0.1, w, 4.6, [f"**{ok} of {len(rows)}**" if rows else NA, "Sprint 1 test cases pass"], "storm", 24, align="center")
+    s.card(x, TOP + 5.2, w, 4.6, [f"**{n_pass} of {n_all}**" if n_all else NA, "automated tests pass, without a network"], "storm", 24,
+           align="center")
+    s.text(MARGIN, 14.6, BODY_W, ["One acceptance criterion, one test case, one automated test. The sheet is written from the test run, not by "
+                                  "hand.", "The tests use made-up oceans with a known answer: plant an effect, and check that it is found; plant "
+                                  "nothing, and check that nothing is."], 18)
+
+
+def retrospective(D: Deck, N: dict, F: dict):
+    s = D.slide("Retrospective, and the plan for Sprint 2", (
+        "This is a draft from the commit history. Team: hold the retrospective, change what you disagree with, then present your own "
+        "words. The honest points are that stand-ups and task owners were not written down as we went, and that three directions failed "
+        "before the story became clear."), "Draft sheet: docs/review1/09_Sprint_Retrospective_DRAFT.xlsx")
+    w, h = (BODY_W - GAP) / 2, 7.0
+    cells = [("storm", ["**Went well**", "- Pass marks written down before every test", "- Failures reported as failures",
+                        "- Every acceptance criterion has a test"]),
+             ("heat", ["**Went poorly**", "- Three directions failed their gates", "- Slow downloads, and clouds over the storms",
+                       "- Stand-ups and task owners not recorded"]),
+             ("plain", ["**Actions**", "- Record every stand-up from day one of Sprint 2", "- Give every task an owner at planning",
+                        "- Settle the title with the guide, 6 to 13 January"]),
+             ("plain", ["**Sprint 2 candidates**", "- Argo column model: does the mixing explain the gain?",
+                        "- The same tests on the South Indian Ocean", "- The forecast again, with real ocean forecasts"])]
+    for k, (tint, lines) in enumerate(cells):
+        s.card(MARGIN + (k % 2) * (w + GAP), TOP + (k // 2) * (h + GAP), w, h, lines, tint, 19)
+
+
+def readiness(D: Deck, N: dict, F: dict, extra: dict):
+    rows = extra.get("rows") or []
+    ok = bool(rows) and all(r["status"] == "Pass" for r in rows)
+    s = D.slide("We declare TRL 3: proof of concept" if ok else "We declare TRL 2: concept formulated", (
+        "We claim a level only when we can show the evidence for it and for every level below. TRL 3 means the main features work on "
+        "our own machine: you have just seen the app, and every Sprint 1 test case passes. TRL 4 needs integration tests and people "
+        "outside the team trying it. That is for Review II."), "Declaration with evidence: docs/review1/10_TRL_Declaration.docx")
+    steps = [("TRL 1", "Basic research", "Literature survey"), ("TRL 2", "Concept", "Backlog, design, functional document"),
+             ("TRL 3", "Proof of concept", f"Live app; {sum(r['status'] == 'Pass' for r in rows)} of {len(rows)} test cases pass"),
+             ("TRL 4", "Tested in the lab", "Review II: integration tests, outside testers")]
+    w = (BODY_W - 3 * 0.5) / 4
+    for k, (level, name, evidence) in enumerate(steps):
+        top = 11.2 - 2.7 * k
+        reached = k < 2 or (k == 2 and ok)
+        s.card(MARGIN + k * (w + 0.5), top, w, 17.4 - top, [f"**{level}**", name, evidence], "storm" if reached else "plain", 20, anchor="top",
+               dashed=not reached)
+
+
+def paper(D: Deck, N: dict, F: dict, extra: dict):
+    log = extra.get("carbon") or {}
+    s = D.slide("Article drafted; first carbon run logged" if log else "Article drafted; carbon tool installed", (
+        "The article tells the same story with the same numbers, in the two-column IEEE format. The team and the guide choose the "
+        "venue.\n\nFor sustainability we logged one run of the full test suite with CodeCarbon. Please confirm that this is the tool chosen "
+        "at Review 0. The baseline for the whole pipeline is due at Review II."),
+        "docs/review1/11_Research_Article_Draft_IEEE.docx, 12_Sustainability_Setup.docx")
+    w = (BODY_W - GAP) / 2
+    s.card(MARGIN, TOP, w, 13.8, [
+        "**Research article, first draft**", "- IEEE two-column format, with the figures of this deck",
+        "- Same question, same numbers: both are written from one set of checked facts",
+        "- Novelty in careful words: limited evidence in the literature we reviewed for a comparison of both events on one measure",
+        "- Earlier work mapped hot and low-chlorophyll extremes together (Le Grix et al., 2021); we add cyclones and the balance",
+        "- Venue: the team and the guide decide"], "plain", 19, gap=10)
+    lines = ["**Sustainability**"]
+    if log:
+        lines += [f"- One run of all automated tests: {float(log['duration_s']):.0f} seconds",
+                  f"- Energy: {1000 * float(log['energy_kWh']):.2f} Wh",
+                  f"- Emissions: {1000 * float(log['emissions_kgCO2eq']):.2f} g CO₂ equivalent, with India's grid mix"]
+    lines += ["- Tool: CodeCarbon, until the team confirms the choice made at Review 0",
+              "- Full pipeline baseline: Review II"]
+    s.card(MARGIN + w + GAP, TOP, w, 13.8, lines, "plain", 19, gap=10)
+
+
+def closing(D: Deck, N: dict, F: dict):
+    s = D.slide("At today's reach, cyclones cannot make up for heatwaves", (
+        f"To close. Of every hundred parts of hospitable water that heatwaves take, cyclones give back about "
+        f"{N['back'].rstrip('%')}. A cyclone leaves a pocket of better water that lasts a few weeks. It does not repair the sea. And because "
+        "cyclones are deadly on land, nobody should read this as good news about cyclones.\n\nThank you. We are happy to take "
+        "questions."), f"Numbers: {COMPARE}")
+    _, y, w, h = s.picture(F["hundred"], MARGIN, TOP + 0.2, 13.4, 13.4, "One hundred squares, orange for what heatwaves take, with the share "
+                           "that cyclones give back in blue", "left")
+    x = MARGIN + w + 1.4
+    width = MARGIN + BODY_W - x
+    y = s.text(x, TOP + 0.6, width, [f"Of every 100 parts of hospitable water that heatwaves take, cyclones give back about "
+                                     f"**{N['back'].rstrip('%')}** {N['back_ci'].replace('%', '')}."], 28)
+    y = s.text(x, y + 1.0, width, [story.meaning(N).split(". ", 1)[1]], 22)
+    s.text(x, y + 1.0, width, ["- These are associations, not causes.", "- One phytoplankton group, seen from space since 2012.",
+                               "- Next: does the mixing explain the gain, and does it hold in the South Indian Ocean?"], 19, gap=8)
+
+
+# ---------------------------------------------------------------- backup
+
+def backup(D: Deck, N: dict, F: dict):
+    s = D.slide("Backup: every way of counting says only part comes back", (
+        f"Use this if someone asks whether 15% depends on our choices. We changed the distance, the time window, the threshold, the "
+        f"satellite record and the way of counting. The share given back runs from {N['lowest']} to {N['highest']}, and no interval "
+        f"reaches 100%. Three cases cannot be read, because there the gain alone is not clearly above zero."),
+        f"Numbers: {COMPARE}. The cell-by-cell counts and the cyclone-season run were added after the main result (post-hoc)")
+    _, y, _, h = s.picture(F["choices"], MARGIN, TOP - 0.1, BODY_W, 13.2, "Share given back under seventeen choices, with 95% intervals; none reaches "
+                           "100 percent")
+    s.text(MARGIN, y + h + 0.3, BODY_W, [f"From {N['lowest']} to {N['highest']} across {N['readable']} readable versions; the highest interval ends at "
+                                         f"{N['highest_end']}."], 18)
+
+    s = D.slide("Backup: energy stress, the idea and its four tests", (
+        "Demand rises with temperature through the Q10 rule: life needs about two to three times as much energy per 10 degrees. "
+        "Supply is chlorophyll and particulate carbon from space. Stress is demand minus supply, in logs, against 2012 to 2019.\n\n"
+        "Demand is high in heatwaves by definition, so we never test it alone. We test supply and the change after a storm. Three of "
+        "the four tests pass. The one that fails says that a heatwave does not make the relief bigger."), f"Numbers: {STRESS}")
+    s.text(MARGIN, TOP, BODY_W, ["**Stress** = ln demand − ln supply, each against its 2012–2019 normal.",
+                                 "**Demand** follows sea temperature: × 2 or × 3 for every 10 °C (Q10). **Supply** is chlorophyll-a and "
+                                 "particulate organic carbon."], 19)
+    y = s.table(MARGIN, TOP + 3.4, [2.2, 12.8, 7.4, 3.0, 2.9, 2.9], ["Test", "What it asks", "Estimate [95%], Q10 = 2", "p (Holm)", "Q10 = 2",
+                                                                "Q10 = 3"],
+                [[r["id"], r["text"], r["estimate"], r["p"], r["q2"], r["q3"]] for r in N["stress_tests"]], 17, pad=0.25)
+    s.text(MARGIN, y + 0.6, BODY_W, [f"{N['stress_points']} points of {N['stress_storms']} storms. Each is compared with the same place in years "
+                                     "without a storm. A hypothesis about ecosystems: no animals were measured."], 17)
+
+    s = D.slide("Backup: the forecast's record and its two gates", (
+        f"Gate F1 asked: does it beat the season and the rule that nothing changes? Yes, at both leads. Gate F2 asked: does today's "
+        f"ocean state add skill? No. When we gave the model the true ocean state of the target days, the error fell by "
+        f"{N['perfect1']} to {N['perfect2']}. So a real ocean forecast might help a little. Copernicus does not keep its old forecasts, so "
+        "we have saved one a day since 27 December."), f"Numbers: {FORECAST}")
+    _, y, _, h = s.picture(FIG / "habitat_forecast_skill.png", MARGIN, TOP, BODY_W, 9.8, "Left: share of cells called right by the forecast and "
+                           "by simple rules. Right: forecast chance against how often it happened")
+    half = (BODY_W - GAP) / 2
+    s.card(MARGIN, y + h + 0.5, half, 4.0, [f"**F1, usable: passes.** Error against the season (Brier skill): {N['better1']} for the next 8 "
+                                            f"days, {N['better2']} for days 9 to 16."], "storm", 17)
+    s.card(MARGIN + half + GAP, y + h + 0.5, half, 4.0, [f"**F2, today's ocean state helps: fails.** Gain {N['ocean1']} and "
+                                                         f"{N['ocean2']}. With the true future ocean state the error falls by "
+                                                         f"{N['perfect1']} to {N['perfect2']}."], "plain", 17)
+
+    s = D.slide("Backup: limits we state ourselves", (
+        "Read these before the panel does. If a question starts with \"but\", the answer is probably on this slide."),
+        "docs/storyline.md, section \"Limits we state ourselves\"")
+    left = ["**Associations, not causes.** Weak winds or El Niño can bring both a heatwave and poorer water.",
+            f"**One group, seen from space.** The zone agrees with one built from chlorophyll on {N['same_as_chlorophyll']} of cells, so the "
+            "result is as much about greener water.",
+            f"**Few heated storms.** {N['storms_hot']} cyclones over heatwave water have usable maps; clouds hide the rest.",
+            f"**Reach is a choice.** Within 300 km instead of 150, the share is {N['back_300']}."]
+    right = ["**Energy stress is a hypothesis.** No animals were measured.",
+             f"**One secondary test disagrees a little.** Against storm-free years, the bloom after a storm was {N['t4_pct'][0]} weaker over "
+             "heatwaves, below the size fixed as meaningful.",
+             f"**Counting is a choice.** Every crossed cell once gives {N['cells_back']} given back; the level afterwards, not the change, "
+             f"gives {N['level_back']}.",
+             "**No phytoplankton before 2012.** We know the reach in the 1980s, not the balance."]
+    for k, part in enumerate((left, right)):
+        s.card(MARGIN + k * (half + GAP), TOP, half, 14.4, part, "plain", 18, gap=14)
+
+    s = D.slide("Backup: every data source is open", (
+        "Nothing was requested from authors and nothing was bought. The NASA and Copernicus logins are free and personal; they stay on "
+        "the member's own machine and never enter the repository."), "Details: docs/reports/data_access.md, copernicus_data.md")
+    s.table(MARGIN, TOP + 0.1, [9.6, 10.6, 11.0], ["Data", "Source", "What we use it for"], [
+        ["Ocean colour from PACE, 2024–", "NASA OB.DAAC", "Estimates of three phytoplankton groups"],
+        ["Ocean colour from VIIRS, 2012–", "NASA OB.DAAC", "The record back to 2012; chlorophyll, carbon, light"],
+        ["Sea surface temperature, 1982–", "NOAA OISST v2.1", "Marine heatwaves"],
+        ["Cyclone tracks", "IBTrACS", "Where and when each cyclone passed"],
+        ["Counts made on ships, 1991–2005", "PANGAEA and BCO-DMO", "The check of the satellite estimates"],
+        ["Water column, daily", "Copernicus Marine ARMOR3D", "Mixing and heat below the surface; the forecast"],
+        ["Argo floats", "Argo data centres", "Warm-layer depth; a check of the Copernicus fields"]], 17, pad=0.27)
+
+
+def build(N: dict, F: dict, extra: dict, examples: list[dict], path: Path) -> Path:
+    shots = extra.get("shots") or {}
+    D = Deck()
+    D.section("The story")
+    for part in (opening, question, answer, ruler, take_and_give, reach, forecast, failures):
+        part(D, N, F)
+    D.section("Live demo")
+    demo(D, N, F, shots, examples)
+    D.section("The project")
+    architecture(D, N, F, shots)
+    backlog(D, N, F)
+    sprint(D, N, F)
+    scrum(D, N, F)
+    functional(D, N, F, shots)
+    tests(D, N, F, extra)
+    retrospective(D, N, F)
+    readiness(D, N, F, extra)
+    paper(D, N, F, extra)
+    closing(D, N, F)
+    D.section("Backup")
+    backup(D, N, F)
+    return D.save(path)

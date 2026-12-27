@@ -1,5 +1,23 @@
 # Open items
 
+## Before Review I: what only the team can do (27 December 2026)
+
+The documents in `docs/review1/` are written from the results by `picopast review-docs`. These points cannot be:
+
+1. **Backlog.** US19 to US24 were added on 27 December, after the work. The Product Owner confirms them, their priorities and
+   their points in MS Planner. Then paste the board on slide 12.
+2. **Scrum records.** Slide 14 is empty on purpose. Put in the Scrum roles and two or three real stand-up entries. Do not present
+   it empty.
+3. **Owners** for the Sprint 1 and Sprint 2 tasks, in MS Planner (D4, D12).
+4. **Retrospective.** Hold it, then change the draft sheet and slide 17 (D13).
+5. **Carbon tool.** Confirm that CodeCarbon is the one chosen at Review 0 (D2, D11).
+6. **Order of the slides.** The story comes first, then the demo, then the project items. If the review sheet fixes an order, move
+   the sections in PowerPoint.
+7. **Title.** The guide decides in the 6–13 January window (D8). The documents say "working title, pending guide approval".
+8. **The article** says in its acknowledgment that IEEE asks authors to name AI-written text, figures and code. Write that sentence
+   yourselves and truthfully, and check every reference before anything is submitted.
+9. **Rehearse with `picopast serve`** on the demo laptop (D5), and answer the panel questions in your own words.
+
 ## Team decisions for Review I (added 22 December 2026; nothing below has been decided by the team yet)
 
 - **D1. *Synechococcus* Route D label.** The Route D rule gives its record "relative index (Route D)" (passed check C).
@@ -12,8 +30,9 @@
   coordinators whether research-oriented projects use a different sheet.
 - **D4. Scrum roles and task owners.** Product owner, Scrum master and the Sprint 1 task split between Aryan and
   Ramachandra. Daily stand-ups are filled in by the team; nothing is backfilled.
-- **D5. Demo laptop.** Copy `data/products/explorer/` (64 MB, not in git) to the laptop used on 9 January, or run
-  `picopast explorer-build` there. `picopast serve --demo` is the fallback.
+- **D5. Demo laptop.** The app needs three folders that are not in git: `data/products/zone_explorer/` (8 MB),
+  `storm_explorer/` (7 MB) and `explorer/` (62 MB). Copy them to the laptop used on 9 January.
+  `picopast serve --demo` is the fallback.
 - **D6. Dataset release.** Whether to publish the 2012–2026 record on Zenodo before or after Review I.
 - **D7. Review II/III dates** from the SRMIST calendar.
 - **D8. Title.** Working title "How Marine Heatwaves and Cyclones Reshape Ecosystem Energy Stress and Phytoplankton in
@@ -23,14 +42,28 @@
 - **D9. Course code.** 21CSP401L (15 credits) or 21CSP402L (10 credits), for the cover pages.
 - **D10. BlueEco / article venue.** Which journal or conference the IEEE draft targets, and whether the BlueEco
   minor-project paper is cited or merged.
-- **D11. Carbon tool (same as D2).** CodeCarbon 2.8.3 is installed and `picopast carbon-test` logs one run labelled
-  provisional. Replace it if Review 0 chose another tool.
+- **D11. Carbon tool (same as D2).** `picopast carbon-test` logged one real run of the test suite with CodeCarbon 2.8.3 on
+  27 December, labelled provisional. Repeat it with another tool if Review 0 chose one.
 - **D12. Task owners for Sprint 1 and Sprint 2.** The sprint backlog leaves the Owner column blank; the Scrum Master
   fills it in MS Planner.
 - **D13. Retrospective.** `docs/review1/09_Sprint_Retrospective_DRAFT.xlsx` is drawn from the commit history; the
   team edits and agrees it in a real meeting before submitting.
-- **D14. Main body vs appendix.** Files stay where they are until D8 is decided; `docs/storyline.md` lists which
-  material is main body under each title.
+- **D14. Main body vs appendix.** Files stay where they are until D8 is decided. Then:
+
+  | Material | Under the working title | Under the registered title |
+  | --- | --- | --- |
+  | Hospitable water: what heatwaves take, what cyclones give, the balance, reach since 1982 | main body | main body (RQ5) |
+  | Forecast of hospitable water | main body | main body (RQ5) |
+  | Energy stress: index, storm tests, failed prediction | main body | appendix (second paper) |
+  | Final bloom test and the cloud check | main body | main body (RQ5) |
+  | Do storms end heatwaves? | one number in the story; full study in the appendix | appendix |
+  | Phytoplankton records, check against ship counts, Route A, SHAP | the ruler: one section | main body |
+  | What failed: matching the satellites, the 1–3 month forecast, the stress prediction | short section | short section |
+  | Warm-layer depth from Argo | appendix | appendix |
+
+- **D15. Saved ocean forecasts.** Copernicus does not keep its old forecasts, so a scheduled job on Ramachandra's Mac saves one a
+  day (since 27 December) for a fair test in Sprint 2. It downloads about 130 MB for each new forecast and keeps 1.6 MB. Decide
+  whether it should run until Review II. `scripts/archive_job.sh remove` stops it and keeps what was saved.
 
 
 Updated 16 November 2026 (week 2), evening. Ordered by how soon each one blocks work.
@@ -55,7 +88,8 @@ Updated 16 November 2026 (week 2), evening. Ordered by how soon each one blocks 
 
 ## Blocking now
 
-1. **Copernicus Marine account** for mixed-layer depth (week 2).
+1. ~~Copernicus Marine account for mixed-layer depth~~ **Done 27 December:** login works; ARMOR3D water column for 2012–2026
+   downloaded and checked against Argo floats (`docs/reports/copernicus_data.md`).
 2. **SeaBASS files: first pass done (16 November).** The three regional
    collections that overlap the PACE era (PVST_NORTHERN_INDIAN_OCEAN,
    EKAMSAT_Pilot_ASTRAL, OCEANX_2025) hold **no flow cytometry or cell
@@ -393,8 +427,8 @@ Updated 16 November 2026 (week 2), evening. Ordered by how soon each one blocks 
       (23% weaker to 1% stronger): **RQ2 stays *no detectable
       difference***; large effects and strengthening are ruled out. Cooling
       replicates: pooled -0.61 °C [-0.85, -0.33].
-    - **Next:** the write-up (report and paper draft); mixed-layer depth when
-      the Copernicus account arrives; chlorophyll for October–November 2026.
+    - **Next:** the write-up (report and paper draft); chlorophyll for October–November
+      2026. Mixed-layer depth: used since 27 December in `docs/reports/habitat_comparison.md`.
 30. **Check E: Prochlorococcus fails the new pigment test (21 November;
     `docs/reports/check_e.md`, rules in `docs/check_e_preregistration.md`, committed
     before the test).**
@@ -522,8 +556,8 @@ Updated 16 November 2026 (week 2), evening. Ordered by how soon each one blocks 
     - Synechococcus and Prochlorococcus show significant upward trends, but no
       larger than SNPP's drift against NOAA-20 (+0.13 and +0.25 SD/decade):
       not evidence of change in the ocean.
-    - Still to do: mixed-layer depth as a covariate (Copernicus account),
-      pixel-level composite maps, monsoon-phase composites.
+    - Still to do: mixed-layer depth as a covariate of these trends (the data are here since
+      27 December), pixel-level composite maps, monsoon-phase composites.
 22. **PACE download complete (17 November, 12:52).** 922 daily and 118
     8-day box files: everything NASA's archive holds for 5 March 2024 to
     30 September 2026. NASA has no PACE L3M data yet for October 2026, so the

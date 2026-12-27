@@ -7,6 +7,11 @@ team to assign.
 
 from __future__ import annotations
 
+#: Stories written on 27 December 2026, after the sprint's first commitment. US23 records Sprint 0 work that had no story.
+ADDED = {"US19", "US20", "US21", "US22", "US23", "US24"}
+ADDED_NOTE = ("US19 to US24 were added on 27 December 2026, after the sprint's first commitment, so that the backlog matches what "
+              "was built. The Product Owner should confirm them in MS Planner.")
+
 # (id, epic, role, want, so_that, acceptance criteria [(ac_id, text, test node)], priority, points, sprint, status)
 STORIES = [
     ("US1", "E1 Data", "developer", "to download only the study box from NASA, with retries",
@@ -20,6 +25,16 @@ STORIES = [
      [("AC2.1", "A storm disc keeps only valid cells within 150 km; pre/post periods skip the one holding the storm",
        "tests/test_storms.py")],
      "Must", 8, "Sprint 0", "Done"),
+    ("US23", "E1 Data", "ocean scientist",
+     "a record of the smallest phytoplankton from 2012 to today, with its estimates checked against counts made on ships",
+     "fourteen years of storms and heatwaves can be studied, on the groups that can be trusted",
+     [("AC23.1", "A group is used only if its check against ship counts passes the rule fixed beforehand",
+       "tests/test_fallback.py::test_decision_follows_preregistered_rule"),
+      ("AC23.2", "Whole cruises are resampled, because stations of one cruise are not independent",
+       "tests/test_fallback.py::test_spearman_bootstrap_monotone_and_clusters"),
+      ("AC23.3", "Only pixels inside NASA's stated range are used for training",
+       "tests/test_reconstruct.py::test_usable_pixels_needs_zero_flags_and_nasa_range")],
+     "Must", 13, "Sprint 0", "Done"),
     ("US3", "E2 Stress index", "ocean scientist",
      "energy demand, supply and squeeze as anomalies against 2012-2019 only",
      "later years are an honest test and the index is not tuned on them",
@@ -99,7 +114,7 @@ STORIES = [
      "or from a made-up demo set", "the live demo cannot fail for lack of data or network",
      [("S6", "The app runs headless on the demo set, shows DEMO MODE and survives storm and variable changes",
        "tests/test_storm_explorer.py::test_s6_app_runs_headless"),
-      ("S7", "One entry point switches between the Storm Explorer and the PicoPast records",
+      ("S7", "One entry point switches between the three views",
        "tests/test_storm_explorer.py::test_s7_home_switches_views"),
       ("S8", "Map windows are padded, not cut, at the box edge", "tests/test_storm_explorer.py::test_crop_pads_at_edges")],
      "Must", 3, "Sprint 1", "Done"),
@@ -108,6 +123,44 @@ STORIES = [
      [("AC1-AC6", "Group, month, interval layers, out-of-range flags, SHAP panel, storm before/after; app runs headless",
        "tests/test_explorer.py")],
      "Should", 5, "Sprint 1", "Done"),
+    ("US19", "E8 Hospitable water", "ocean scientist",
+     "heatwaves and cyclones compared on one measure, the hospitable water each takes or gives",
+     "I can tell whether cyclones make up for heatwaves",
+     [("AC19.1", "A loss and a gain planted in a made-up ocean are recovered",
+       "tests/test_habitat.py::test_known_effects_are_recovered"),
+      ("AC19.2", "Where nothing was planted, nothing is found",
+       "tests/test_habitat.py::test_nothing_is_found_when_nothing_is_there"),
+      ("AC19.3", "The balance equals the areas put in", "tests/test_habitat.py::test_balance_matches_the_areas_put_in"),
+      ("AC19.4", "Cyclones moved to years without one show no effect (placebo)",
+       "tests/test_habitat.py::test_placebo_is_near_zero_and_same_year_agrees"),
+      ("AC19.5", "The reach of heatwaves and cyclones is an area-weighted share of the sea, since 1982",
+       "tests/test_habitat_history.py")],
+     "Must", 13, "Sprint 1", "Done"),
+    ("US20", "E8 Hospitable water", "ocean scientist",
+     "a forecast of hospitable water for the next 8 days and for days 9 to 16", "poor water can be seen coming",
+     [("AC20.1", "No predictor uses anything from the forecast days or later",
+       "tests/test_habitat_forecast.py::test_predictors_never_see_the_future"),
+      ("AC20.2", "Training and test years never mix",
+       "tests/test_habitat_forecast.py::test_training_and_test_targets_do_not_mix"),
+      ("AC20.3", "Scored against the season and against no change, with both gates as pre-registered",
+       "tests/test_habitat_forecast.py::test_scores_and_gates"),
+      ("AC20.4", "A steady sea is predictable and pure noise is not",
+       "tests/test_habitat_forecast.py::test_a_persistent_sea_is_predictable_and_pure_noise_is_not")],
+     "Must", 13, "Sprint 1", "Done"),
+    ("US21", "E8 Hospitable water", "panel reviewer",
+     "to see any 8 days since 2020: the forecast, what the satellite saw, the heatwaves and the cyclones",
+     "I can check the answer on events I remember",
+     [("V1", "Any 8 days can be picked by date or by cyclone; the page runs without a network",
+       "tests/test_zone_explorer.py::test_page_runs_and_moves_through_time"),
+      ("V2", "The forecast is shown beside what the satellite then saw",
+       "tests/test_zone_explorer.py::test_maps_hold_one_period"),
+      ("V3", "Heatwave water, cyclone water and the rest add up to the whole sea",
+       "tests/test_zone_explorer.py::test_waters_add_up_and_a_cyclone_counts_first"),
+      ("V4", "Cyclone water is compared with itself before the cyclone",
+       "tests/test_zone_explorer.py::test_water_is_compared_with_itself_before_the_cyclone"),
+      ("V5", "The balance is given as numbers with their intervals, not only as bars",
+       "tests/test_zone_explorer.py::test_balance_table_carries_every_interval")],
+     "Must", 8, "Sprint 1", "Done"),
     ("US15", "E6 Reporting", "guide", "every number in a report to come from a script output",
      "nothing is typed in by hand", [("AC15.1", "The headline table is built from the score files",
                                      "tests/test_headline.py")],
@@ -116,6 +169,15 @@ STORIES = [
      "the guide's decision in the 6-13 January window takes minutes to apply",
      [("AC16.1", "Every generated document takes PROJECT_TITLE from one constant", "tests/test_meta.py")],
      "Must", 1, "Sprint 1", "Done"),
+    ("US22", "E6 Reporting", "team", "one story, with one set of numbers, in every document",
+     "the deck, the article and the answers never contradict each other",
+     [("AC22.1", "Every number in the story comes from a result file",
+       "tests/test_story.py::test_story_takes_its_numbers_from_the_result_files"),
+      ("AC22.2", "The story is refused when a result stops supporting one of its steps",
+       "tests/test_story.py::test_a_result_that_no_longer_holds_stops_the_story"),
+      ("AC22.3", "The deck, the article and the panel answers carry the same numbers",
+       "tests/test_review_docs.py::test_the_documents_tell_one_story")],
+     "Must", 5, "Sprint 1", "Done"),
     ("US17", "E7 Sprint 2", "ocean scientist", "a column model started from observed Argo profiles (v2)",
      "the model's mixing mechanism can be checked against Argo", [("-", "Pre-registered; reported whether or not "
                                                                    "it reproduces the observed mixing", "-")],
@@ -123,7 +185,23 @@ STORIES = [
     ("US18", "E7 Sprint 2", "ocean scientist", "the regime results replicated on the South Indian Ocean",
      "the North Indian Ocean findings are not a one-basin accident", [("-", "Pre-registered before running", "-")],
      "Could", 8, "Sprint 2", "To do"),
+    ("US24", "E7 Sprint 2", "ocean scientist", "the forecast tested again with real ocean forecasts",
+     "we learn whether the ocean state can help once its own forecast is used",
+     [("-", "Pre-registered; uses the Copernicus forecasts saved every day since 27 December 2026", "-")],
+     "Could", 5, "Sprint 2", "To do"),
 ]
+
+SHORT = {  # one line per story, for tables that must be read at a distance
+    "US1": "Box-only downloads", "US2": "Storm table with heatwave flags", "US23": "Phytoplankton record, checked against ships",
+    "US3": "Energy stress index", "US4": "Stress regimes from regional thresholds", "US5": "Storm tests, pre-registered",
+    "US6": "Do clouds bias the bloom result?", "US7": "Stress prediction with a gate", "US8": "Storm list and track",
+    "US9": "Maps before and after a storm", "US10": "Stress state of each storm point", "US11": "Held-out prediction, explained",
+    "US12": "Group changes with tier labels", "US13": "Offline app with a demo set", "US14": "Phytoplankton records view",
+    "US19": "What heatwaves take, what cyclones give", "US20": "Forecast of hospitable water",
+    "US21": "Hospitable water view", "US15": "Every number from a script", "US16": "Title set in one place",
+    "US22": "One story in every document", "US17": "Argo column model, version 2", "US18": "South Indian Ocean replication",
+    "US24": "Forecast with real ocean forecasts",
+}
 
 TASKS = {  # story -> tasks (Sprint 1 only)
     "US3": ["Download VIIRS POC and 8-day Kd490 (2012-2026)", "Build the 0.25 degree cube", "Baseline climatology",
@@ -137,8 +215,18 @@ TASKS = {  # story -> tasks (Sprint 1 only)
             "SHAP", "Report stress_model.md"],
     "US8": ["Storm list and track layer"], "US9": ["Window crop builder", "Six-variable map panel"],
     "US10": ["Demand-supply plane and regime table"], "US11": ["Held-out prediction and SHAP panel"],
-    "US12": ["Group change table with tiers"], "US13": ["Synthetic fixture", "Two-view entry point", "Headless tests"],
-    "US14": ["Re-use the PicoPast Explorer as a second view"], "US15": ["Headline table script"],
+    "US12": ["Group change table with tiers"], "US13": ["Synthetic fixture", "One entry point for all views", "Headless tests"],
+    "US14": ["Re-use the PicoPast Explorer as a view"],
+    "US19": ["Pre-register the four tests and the balance", "Zone, conditions and storm-free controls",
+             "Balance, placebo and sensitivity runs", "Cell-by-cell and two-halves checks (post-hoc)",
+             "Reach of both since 1982", "Report habitat_comparison.md"],
+    "US20": ["Pre-register both gates", "Copernicus ARMOR3D water column, checked against Argo", "Predictors without leakage",
+             "Train on 2012-2019, score once on 2020-2026", "Report habitat_forecast.md",
+             "Save one Copernicus forecast a day"],
+    "US21": ["Compact map files and a demo set", "Linked maps with heatwaves and cyclone tracks",
+             "Before-and-after bars and the balance", "Headless tests and browser check"],
+    "US22": ["One set of checked facts", "Storyline and README", "Deck, article and panel answers from the same facts"],
+    "US15": ["Headline table script"],
     "US16": ["meta.PROJECT_TITLE", "Guide note on the title"],
 }
 
@@ -163,24 +251,35 @@ FRS = [  # (id, requirement, stories)
     ("FR12", "Show the held-out model prediction against observation, persistence and climatology, and SHAP at the "
      "peak point.", "US11"),
     ("FR13", "Show group changes with binding tier labels.", "US12"),
-    ("FR14", "Run from local files or a synthetic demo set; switch between two views.", "US13, US14"),
+    ("FR14", "Run from local files or a synthetic demo set; switch between three views.", "US13, US14, US21"),
     ("FR15", "Generate every report, the headline table and the Review I documents from result files.", "US15, US16"),
+    ("FR16", "Estimate the smallest phytoplankton groups from PACE, check them against ship counts, and carry the group that "
+     "passes back to 2012 with VIIRS as a relative index.", "US23"),
+    ("FR17", "Mark hospitable water (index above its sea's 2012-2019 median) and compare heatwave, cyclone and undisturbed "
+     "water, with intervals that resample whole years, a placebo and sensitivity runs.", "US19"),
+    ("FR18", "Balance the hospitable water that heatwaves take against what cyclones give back, and measure the reach of both "
+     "since 1982.", "US19"),
+    ("FR19", "Forecast hospitable water for the next 8 days and for days 9 to 16; score it once on 2020-2026 against the season "
+     "and against no change; apply both gates.", "US20"),
+    ("FR20", "Show any 8 days since 2020: forecast, satellite view, heatwaves, cyclones and the balance.", "US21"),
+    ("FR21", "Take the numbers of every document from one set of checked facts; refuse to write when a result no longer "
+     "supports the story.", "US22"),
 ]
 
 NFRS = [  # (id, category, requirement, measure, stories)
     ("NFR1", "Reproducibility", "Every number in a report or document comes from a script output.",
      "Reports and documents are generated; no hand-typed results", "US15"),
     ("NFR2", "Validity (no leakage)", "Climatologies, thresholds, scalers and models are fitted on training data only.",
-     "Unit tests AC3.1, AC7.1, AC7.2", "US3, US7"),
+     "Unit tests AC3.1, AC7.1, AC7.2, AC20.1, AC20.2", "US3, US7, US20"),
     ("NFR3", "Honesty", "Pre-registration before any run; nulls and failures reported; tier labels on every view.",
-     "Dated pre-registration commits precede result commits", "US5, US7, US12"),
+     "Dated pre-registration commits precede result commits", "US5, US7, US12, US19, US20"),
     ("NFR4", "Portability", "Runs on a laptop with Python 3.11 and pinned packages, offline.",
      "picopast serve works without network", "US13"),
     ("NFR5", "Reliability", "Automated tests run without network on made-up data.", "pytest passes", "all"),
-    ("NFR6", "Security and privacy", "No credentials or personal data in the repository; NASA login only in ~/.netrc.",
-     "AC1.2; .gitignore", "US1"),
-    ("NFR7", "Performance", "The Storm Explorer opens and switches storms within a few seconds on the team laptop.",
-     "Measured load time (see functional test log)", "US13"),
+    ("NFR6", "Security and privacy", "No credentials or personal data in the repository; each member's NASA and Copernicus "
+     "logins stay in their home folder.", "AC1.2; .gitignore", "US1"),
+    ("NFR7", "Performance", "The app opens and moves between periods, storms and views within a few seconds on the team laptop.",
+     "Load time measured when the screenshots are taken (UI Design)", "US13, US21"),
     ("NFR8", "Accessibility and style", "Documents in Times New Roman, black text; maps use a diverging scale "
      "centred on zero with labelled units.", "Document check (font, colour, no hyperlinks)", "US9, US15"),
     ("NFR9", "Sustainability", "Energy use of a pipeline run is measured with the team's carbon tool.",
@@ -188,9 +287,9 @@ NFRS = [  # (id, category, requirement, measure, stories)
 ]
 
 ROLES_MATRIX = [  # (capability, developer, reviewer/viewer, guide)
-    ("Run downloads (needs a personal NASA Earthdata login)", "yes", "no", "no"),
+    ("Run downloads (needs a personal NASA Earthdata or Copernicus Marine login)", "yes", "no", "no"),
     ("Run the analysis pipeline and regenerate reports", "yes", "no", "on request"),
     ("Edit pre-registrations (dated change log only)", "yes", "no", "approves"),
-    ("Open the Storm Explorer (read-only)", "yes", "yes", "yes"),
+    ("Open the app (read-only)", "yes", "yes", "yes"),
     ("Change the project title setting", "yes", "no", "decides"),
 ]

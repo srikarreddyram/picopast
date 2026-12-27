@@ -1,401 +1,426 @@
-"""Initial research article (IEEE two-column draft), Review PPT and the panel question list.
+"""The research article: the project's story in the IEEE two-column layout.
 
-Every number is read from a result file written by an analysis script. Sentences that depend on a test's outcome are
-chosen from the pre-registered pass/fail flags, never written by hand after looking at the numbers.
+Every number comes from ``evidence.facts``, which refuses to return when a result is missing or no longer supports the
+story. References are cited by key and numbered in the order they appear; an unknown or unused key is an error.
 """
 
 from __future__ import annotations
 
-import json
-import math
+import re
 from pathlib import Path
 
-from picopast.meta import PROJECT_TITLE, REGISTERED_TITLE, TITLE_STATUS
+from picopast import story
+from picopast.meta import PROJECT_TITLE, TITLE_STATUS
 from picopast.review1 import docx_util as W
+from picopast.review1.slides import runs
 
-OUT = Path("docs/review1")
-ST = Path("data/interim/stress")
-REP_FIG = Path("docs/reports/figures")
-NA = "not computed"
+FIG = Path("docs/reports/figures")
+CODE = "github.com/srikarreddyram/picopast"
 
-
-def _load(p: Path) -> dict:
-    return json.loads(p.read_text()) if p.exists() else {}
-
-
-def _ok(x) -> bool:
-    return isinstance(x, (int, float)) and math.isfinite(x)
-
-
-def ci(x: dict | None, d: int = 3, key: str = "effect", scale: float = 1.0) -> str:
-    if not x or not all(_ok(x.get(k)) for k in (key, "lo", "hi")):
-        return NA
-    return f"{scale * x[key]:+.{d}f} [{scale * x['lo']:+.{d}f}, {scale * x['hi']:+.{d}f}]"
-
-
-def results() -> dict:
-    """Formatted numbers and pass flags from the result files (missing files give 'not computed')."""
-    cb, sr, mr, au = (_load(ST / n) for n in ("cloud_bias.json", "storms_results.json", "model_results.json",
-                                              "audit_results.json"))
-    N: dict = {"have_storms": bool(sr), "have_model": bool(mr)}
-    t1 = cb.get("q2", {}).get("t1_original", {})
-    N["bloom"] = ci(t1)
-    N["bloom_storms"] = t1.get("n_storms", NA)
-    q1 = cb.get("q1", {})
-    N["cloud_diff"] = ci(q1.get("diff"), 1, scale=100) if q1 else NA
-    N["cloud_adj"] = ci({"effect": q1.get("adjusted", {}).get("heatwave"), **q1.get("adjusted", {})}, 1, scale=100) \
-        if q1 else NA
-    if sr:
-        r2, r3, c = sr["q2"], sr["q3"], sr["counts"]
-        N["counts"] = c
-        for tag, r in (("q2", r2), ("q3", r3)):
-            conf = r["confirmatory"]
-            N[f"pass_{tag}"] = {k: v["passes"] for k, v in conf.items()}
-            N[f"p_{tag}"] = {k: v["p_holm"] for k, v in conf.items()}
-            N[f"h1_lnS_{tag}"] = ci(r["h1"]["lnS"])
-            N[f"h1_lnD_{tag}"] = ci(r["h1"]["lnD"])
-            N[f"h2a_{tag}"] = ci(r["h2a"]["dQ"])
-            N[f"h2a_lnS_{tag}"] = ci(r["h2a"]["dlnS"])
-            N[f"h2b_{tag}"] = ci(r["h2b"]["dQ"])
-            N[f"h3_{tag}"] = ci(r["h3"], 2)
-        rec = r2["h3"].get("recovery", {})
-        N["recovery"] = {k: v.get("km_median_days") for k, v in rec.items()}
-        N["transitions"] = sr.get("transitions", {})
-        N["bad_post"] = ci(sr.get("bad_post", {}).get("heatwave_minus_normal"), 2)
-    if mr:
-        p = mr["primary"]
-        N["gate"] = p["gate"]["passes"]
-        N["gate_conditions"] = p["gate"]["conditions"]
-        t = p["temporal"]["skill"]
-        N["skill_clim"] = ci(t["lgbm vs climatology"], 2, key="skill")
-        N["skill_pers"] = ci(t["lgbm vs persistence"], 2, key="skill")
-        N["skill_ridge_pers"] = ci(t["ridge vs persistence"], 2, key="skill")
-        N["loso_clim"] = ci(p["leave_one_storm_out"]["skill"]["lgbm vs climatology"], 2, key="skill")
-        N["loso_pers"] = ci(p["leave_one_storm_out"]["skill"]["lgbm vs persistence"], 2, key="skill")
-        N["model_counts"] = mr["counts"]
-        N["shap_groups"] = p["shap"]["by_group"]
-    if au.get("storms"):
-        N["audit"] = au["storms"]["all"]
-    return N
+REFS = {
+    "hobday": "A. J. Hobday et al., \"A hierarchical approach to defining marine heatwaves,\" *Prog. Oceanogr.*, vol. 141, "
+              "pp. 227–238, 2016.",
+    "oliver": "E. C. J. Oliver et al., \"Longer and more frequent marine heatwaves over the past century,\" *Nat. Commun.*, "
+              "vol. 9, 1324, 2018.",
+    "legrix21": "N. Le Grix et al., \"Compound high-temperature and low-chlorophyll extremes in the ocean over the satellite "
+                "period,\" *Biogeosciences*, vol. 18, pp. 2119–2137, 2021.",
+    "legrix22": "N. Le Grix et al., \"Hotspots and drivers of compound marine heatwaves and low net primary production "
+                "extremes,\" *Biogeosciences*, vol. 19, pp. 5807–5835, 2022.",
+    "krishnapriya": "M. S. Krishnapriya et al., \"Marine heatwaves during the pre-monsoon season and their impact on "
+                    "chlorophyll-a in the north Indian Ocean in 1982–2021,\" *Mar. Pollut. Bull.*, vol. 197, 115783, 2023.",
+    "kuttippurath": "J. Kuttippurath et al., \"Tropical storms trigger phytoplankton blooms in the deserts of north Indian "
+                    "Ocean,\" *npj Clim. Atmos. Sci.*, vol. 4, 11, 2021.",
+    "pun": "I.-F. Pun, I.-I. Lin and C.-R. Wu, \"Suppression of marine heatwave activity by tropical cyclone-induced upper "
+           "ocean cooling,\" *Sci. Adv.*, vol. 11, eadw8070, 2025.",
+    "rathore": "S. Rathore et al., \"Interactions between a marine heatwave and tropical cyclone Amphan in the Bay of Bengal "
+               "in 2020,\" *Front. Clim.*, vol. 4, 861477, 2022.",
+    "werdell": "P. J. Werdell et al., \"The Plankton, Aerosol, Cloud, Ocean Ecosystem mission: Status, science, advances,\" "
+               "*Bull. Amer. Meteor. Soc.*, vol. 100, no. 9, pp. 1775–1794, 2019.",
+    "lange": "P. K. Lange et al., \"Radiometric approach for the detection of picophytoplankton assemblages across oceanic "
+             "fronts,\" *Opt. Express*, vol. 28, no. 18, pp. 25682–25705, 2020.",
+    "obpg": "NASA Ocean Biology Processing Group, *VIIRS-SNPP and PACE OCI Level-3 mapped data*, NASA OB.DAAC, accessed "
+            "2026.",
+    "oisst": "B. Huang et al., \"Improvements of the Daily Optimum Interpolation Sea Surface Temperature (DOISST) version "
+             "2.1,\" *J. Climate*, vol. 34, pp. 2923–2939, 2021.",
+    "ibtracs": "K. R. Knapp et al., \"The International Best Track Archive for Climate Stewardship (IBTrACS),\" *Bull. Amer. "
+               "Meteor. Soc.*, vol. 91, pp. 363–376, 2010.",
+    "armor": "S. Guinehut, A.-L. Dhomps, G. Larnicol and P.-Y. Le Traon, \"High resolution 3-D temperature and salinity fields "
+             "derived from in situ and satellite observations,\" *Ocean Sci.*, vol. 8, pp. 845–857, 2012.",
+    "lgbm": "G. Ke et al., \"LightGBM: A highly efficient gradient boosting decision tree,\" in *Proc. NeurIPS*, 2017.",
+    "deutsch": "C. Deutsch et al., \"Climate change tightens a metabolic constraint on marine habitats,\" *Science*, vol. 348, "
+               "pp. 1132–1135, 2015.",
+}
 
 
-HYP = {"H1-S": "pre-storm supply is lower over heatwaves than over normal water",
-       "H2a": "storms lower the squeeze more than matched no-storm controls",
-       "H2b": "that storm effect is larger over heatwaves",
-       "H3": "most points relieved after one 8-day period are still relieved after two"}
+class Paper:
+    """One column for the title and the wide figures, two for the text; numbers headings, figures, tables and references."""
+
+    def __init__(self):
+        self.doc = W.base(margins=(1.5, 1.9))
+        self.order: list[str] = []
+        self.parts = self.sub = self.figures = self.tables = 0
+        self.wide = True
+
+    # -- text
+
+    def cite(self, text: str) -> str:
+        def number(m) -> str:
+            keys = [k.strip().lstrip("@") for k in m.group(1).split(",")]
+            for k in keys:
+                if k not in REFS:
+                    raise KeyError(f"no reference called {k}")
+                if k not in self.order:
+                    self.order.append(k)
+            return ", ".join(f"[{self.order.index(k) + 1}]" for k in keys)
+        return re.sub(r"\[(@[^\]]+)\]", number, text)
+
+    def line(self, text: str, size: float = 10, align: str = "justify", indent: float = 0.0, before: float = 0, after: float = 0,
+             hang: float = 0.0, bold: bool = False, italic: bool = False, keep: bool = False):
+        from docx.enum.text import WD_ALIGN_PARAGRAPH as A
+        from docx.shared import Cm, Pt
+
+        p = self.doc.add_paragraph()
+        for part, b, i in runs(self.cite(text)):
+            W._font(p.add_run(part), size, bold=b or bold, italic=i or italic)
+        f = p.paragraph_format
+        f.alignment = {"justify": A.JUSTIFY, "center": A.CENTER, "left": A.LEFT}[align]
+        f.space_before, f.space_after, f.line_spacing, f.keep_with_next = Pt(before), Pt(after), 1.0, keep
+        f.first_line_indent = Cm(indent - hang)
+        f.left_indent = Cm(hang)
+        return p
+
+    def body(self, *paragraphs: str):
+        for t in paragraphs:
+            self.line(t, indent=0.4)
+
+    def points(self, items: list[str]):
+        for k, t in enumerate(items, 1):
+            self.line(f"{k}) {t}", hang=0.55, indent=0.0)
+
+    def head(self, text: str, numbered: bool = True):
+        h = self.doc.add_heading(level=1)
+        self.parts, self.sub = self.parts + numbered, 0
+        self._heading(h, (f"{_roman(self.parts)}. " if numbered else "") + text.upper(), "center", False, 8, 4)
+
+    def subhead(self, text: str):
+        self.sub += 1
+        self._heading(self.doc.add_heading(level=2), f"{chr(64 + self.sub)}. {text}", "left", True, 5, 2)
+
+    def _heading(self, h, text: str, align: str, italic: bool, before: float, after: float):
+        from docx.enum.text import WD_ALIGN_PARAGRAPH as A
+        from docx.shared import Pt
+
+        W._font(h.add_run(text), 10, bold=False, italic=italic)
+        h.paragraph_format.alignment = A.CENTER if align == "center" else A.LEFT
+        h.paragraph_format.space_before, h.paragraph_format.space_after = Pt(before), Pt(after)
+
+    # -- figures and tables
+
+    def columns(self, n: int):
+        if self.wide != (n == 1):
+            W.columns(self.doc, n)
+            self.wide = n == 1
+
+    def figure(self, path: Path, caption: str, width: float = 17.6):
+        from docx.enum.text import WD_ALIGN_PARAGRAPH as A
+        from docx.shared import Cm, Pt
+
+        self.columns(1)
+        self.figures += 1
+        self.doc.add_picture(str(path), width=Cm(width))
+        p = self.doc.paragraphs[-1]
+        p.paragraph_format.alignment, p.paragraph_format.keep_with_next = A.CENTER, True
+        p.paragraph_format.space_before = Pt(6)
+        self.doc.inline_shapes[-1]._inline.docPr.set("descr", re.sub(r"[*]", "", caption))
+        self.line(f"Fig. {self.figures}. {caption}", size=8, after=8)
+        self.columns(2)
+
+    def table(self, title: str, header: list[str], rows: list[list], widths: list[float], note: str = ""):
+        self.tables += 1
+        self.line(f"TABLE {_roman(self.tables)}", size=8, align="center", before=6, keep=True)
+        self.line(title.upper(), size=8, align="center", after=3, keep=True)
+        rows = [[self.cite(str(v)) for v in r] for r in rows]
+        W.table(self.doc, header, rows, widths, size=8, pad_cm=0.1)
+        last = self.doc.paragraphs[-1]                                          # the spacer that W.table leaves behind
+        if note:
+            for part, b, i in runs(self.cite(note)):
+                W._font(last.add_run(part), 8, bold=b, italic=i)
+        from docx.shared import Pt
+        last.paragraph_format.space_after = Pt(6)
+
+    def references(self):
+        unused = [k for k in REFS if k not in self.order]
+        if unused:
+            raise KeyError(f"references never cited: {unused}")
+        self.head("References", numbered=False)
+        for k, key in enumerate(self.order, 1):
+            self.line(f"[{k}] {REFS[key]}", size=8, hang=0.6)
 
 
-def verdict(N: dict, h: str, tag: str = "q2") -> str:
-    if f"pass_{tag}" not in N:
-        return NA
-    return "supported" if N[f"pass_{tag}"][h] else "not supported"
+def _roman(n: int) -> str:
+    return ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"][n]
 
 
-def headline_sentence(N: dict) -> str:
-    if not N.get("have_storms"):
-        return "The storm tests have not been run yet."
-    ok = [h for h in HYP if N["pass_q2"][h]]
-    robust = [h for h in ok if N["pass_q3"][h]]
-    if not ok:
-        return ("None of the four pre-registered storm hypotheses passed after Holm correction; the results are "
-                "reported as nulls.")
-    return (f"{len(ok)} of 4 pre-registered storm hypotheses passed after Holm correction ({', '.join(ok)}); "
-            f"{len(robust)} of them also pass with Q10 = 3.")
+def _size(text: str) -> str:
+    """'−13' -> '13'."""
+    return text.lstrip("+−")
 
 
-# ---------------------------------------------------------------- IEEE article
-
-REFS = [
-    "A. J. Hobday et al., \"A hierarchical approach to defining marine heatwaves,\" Prog. Oceanogr., vol. 141, "
-    "pp. 227-238, 2016.",
-    "B. Huang et al., \"Improvements of the Daily Optimum Interpolation Sea Surface Temperature (DOISST) Version "
-    "2.1,\" J. Climate, vol. 34, pp. 2923-2939, 2021.",
-    "K. R. Knapp et al., \"The International Best Track Archive for Climate Stewardship (IBTrACS),\" Bull. Amer. "
-    "Meteor. Soc., vol. 91, pp. 363-376, 2010.",
-    "C. Deutsch et al., \"Climate change tightens a metabolic constraint on marine habitats,\" Science, vol. 348, "
-    "pp. 1132-1135, 2015.",
-    "N. Le Grix et al., \"Compound high-temperature and low-chlorophyll extremes in the ocean over the satellite "
-    "period,\" Biogeosciences, vol. 18, pp. 2119-2137, 2021.",
-    "N. Le Grix et al., \"Hotspots and drivers of compound marine heatwaves and low net primary production "
-    "extremes,\" Biogeosciences, vol. 19, pp. 5807-5835, 2022.",
-    "I.-F. Pun, I.-I. Lin and C.-R. Wu, \"Suppression of marine heatwave activity by tropical cyclone-induced upper "
-    "ocean cooling,\" Sci. Adv., vol. 11, eadw8070, 2025.",
-    "J. Kuttippurath et al., \"Tropical storms trigger phytoplankton blooms in the deserts of north Indian Ocean,\" "
-    "npj Clim. Atmos. Sci., 2021.",
-    "S. Rathore et al., \"Interactions between a marine heatwave and tropical cyclone Amphan in the Bay of Bengal in "
-    "2020,\" Front. Clim., 2022.",
-    "L. Cheng, J. Zhu and R. L. Sriver, \"Global representation of tropical cyclone-induced short-term ocean thermal "
-    "changes using Argo data,\" Ocean Sci., vol. 11, pp. 719-741, 2015.",
-    "G. Ke et al., \"LightGBM: A highly efficient gradient boosting decision tree,\" in Proc. NeurIPS, 2017.",
-    "S. M. Lundberg et al., \"From local explanations to global understanding with explainable AI for trees,\" "
-    "Nat. Mach. Intell., vol. 2, pp. 56-67, 2020.",
-    "NASA Ocean Biology Processing Group, VIIRS-SNPP Level-3 mapped chlorophyll-a, POC, Kd490 and PAR, 8-day, "
-    "4 km, NASA OB.DAAC, accessed December 2026.",
-]
+def _words(text: str) -> str:
+    return text.strip("[]").replace("–", " to ")
 
 
-def ieee(N: dict) -> Path:
-    doc = W.new("Initial Research Article (IEEE format, first draft)")
-    W.para(doc, f"**{PROJECT_TITLE}**", size=14)
-    W.para(doc, "Ramachandra TejSrikar Reddy, Aryan Sinha, M. Suganiya. Department of Computing, SRM Institute of "
-                "Science and Technology. DRAFT for the guide's review; venue to be decided by the team.", size=10)
-    W.para(doc, f"**Abstract.** Marine heatwaves raise the energy that ocean life needs, while cyclones mix cool, "
-                f"nutrient-rich water upward and can feed phytoplankton. We build a satellite index of hypothesised "
-                f"ecosystem energy stress for the North Indian Ocean (0-25 N, 50-100 E, 2012-2026): demand from SST "
-                f"through a Q10 rule (Q10 = 2 and 3) against supply from VIIRS chlorophyll-a and particulate organic "
-                f"carbon, with anomalies and regime thresholds fitted on 2012-2019 only. Using "
-                f"{N.get('counts', {}).get('storms', NA)} storms and matched no-storm controls, all tests "
-                f"pre-registered, {headline_sentence(N)[0].lower() + headline_sentence(N)[1:]} A model that predicts "
-                f"the post-storm squeeze from pre-storm conditions "
-                f"{'passed' if N.get('gate') else 'did not pass'} its pre-registered gate on held-out storms. In an "
-                f"earlier pre-registered test on a wider set of {N['bloom_storms']} Indian Ocean storms (MODIS and "
-                f"VIIRS years), a heatwave did not meaningfully change the post-cyclone chlorophyll bloom "
-                f"({N['bloom']} log10). These are associations, not causes.", size=10)
-    W.two_columns(doc)
-    W.heading(doc, "I. Introduction", 2)
-    W.para(doc, "Compound hot and low-food extremes in the ocean were mapped globally by Le Grix et al. [5], [6], and "
-                "the metabolic index of Deutsch et al. [4] ties warming to the energy animals need. Cyclones can end "
-                "marine heatwaves [7] and trigger blooms in the oligotrophic North Indian Ocean [8], and one storm, "
-                "Amphan, was studied crossing a heatwave [9]. In the literature we reviewed we found limited evidence "
-                "of a storm-by-storm test of how cyclones move the balance of temperature-driven demand and "
-                "phytoplankton supply, with storm-resampled intervals and matched controls. That is our question.",
-           size=10)
-    W.heading(doc, "II. Data", 2)
-    W.bullets(doc, [
-        "SST and heatwaves: NOAA OISST v2.1 daily 0.25 degree [2]; heatwaves by Hobday et al. [1].",
-        "Supply and optics: VIIRS SNPP 8-day 4 km chlorophyll-a, POC, Kd490 and PAR [13], averaged to 0.25 degree "
-        "where at least 20% of pixels are valid.",
-        "Storms: IBTrACS [3], North Indian Ocean, 6-hourly points of tropical storm strength or more.",
-        "Argo profiles for the warm-layer depth before each storm [10]."])
-    W.heading(doc, "III. Methods", 2)
-    W.para(doc, "Demand: ln D = (SST'/10) ln Q10. Supply: ln S = ln 10 x mean(chl', POC'), where a prime is the "
-                "anomaly against a 2012-2019 8-day climatology. Squeeze: Q = ln D - ln S. Regimes (neutral, "
-                "supply-stressed, demand-stressed, squeezed) use regional 90th (demand) and 20th (supply) baseline "
-                "percentiles of 150 km disc means. Heatwaves are defined from SST, so demand is high in heatwaves by "
-                "construction; the tests therefore target supply and the net change. Each storm point is compared "
-                "with the same disc and calendar periods in other years with no storm within 500 km and the same "
-                "heatwave class. Intervals: 2000 storm-resampled bootstraps; Holm correction over four confirmatory "
-                "hypotheses. The prediction model (LightGBM [11], fixed settings, TreeSHAP [12]) trains on "
-                "2012-2019 storms and is tested on 2020-2026 storms against climatology, persistence and ridge.",
-           size=10)
-    W.heading(doc, "IV. Results", 2)
-    if N.get("have_storms"):
-        est = {"H1-S": N["h1_lnS_q2"], "H2a": N["h2a_q2"], "H2b": N["h2b_q2"], "H3": N["h3_q2"]}
-        rows = [[h, HYP[h], est[h], f"{N['p_q2'][h]:.3f}", verdict(N, h), verdict(N, h, "q3")] for h in HYP]
-        W.table(doc, ["", "Hypothesis", "Estimate [95%]", "p (Holm)", "Q10 = 2", "Q10 = 3"], rows,
-                [1, 3.2, 2.4, 1.2, 1.4, 1.4], size=7.5)
-        W.para(doc, headline_sentence(N), size=10)
-    else:
-        W.para(doc, "Storm tests: not yet run.", size=10)
-    if N.get("have_model"):
-        W.para(doc, f"Prediction (temporal split, Q_post, Q10 = 2): skill against climatology {N['skill_clim']}, "
-                    f"against persistence {N['skill_pers']}; ridge against persistence {N['skill_ridge_pers']}. "
-                    f"The pre-registered gate {'passed' if N['gate'] else 'failed'}.", size=10)
-    W.para(doc, f"Cloud gaps: the share of missing post-storm chlorophyll is {N['cloud_diff']} percentage points "
-                f"higher over heatwaves, {N['cloud_adj']} after adjusting for season and basin; the heatwave-bloom "
-                f"verdict is unchanged ({N['bloom']}).", size=10)
-    W.heading(doc, "V. Limitations", 2)
-    W.bullets(doc, ["The index is hypothesised ecosystem energy stress; no animal data are used.",
-                    "Cloud gaps remove many pre-monsoon and Arabian Sea points from the supply terms, and "
-                    "post-storm supply is missing more often over heatwaves, so H2b rests on fewer heatwave storms.",
-                    "Recovery times and regime transitions are descriptive; points that start high tend to fall.",
-                    "Results are associations from observations, not causal effects."])
-    W.heading(doc, "VI. Conclusion", 2)
-    W.para(doc, headline_sentence(N) + " Code, pre-registrations and reports: github.com/srikarreddyram/picopast.",
-           size=10)
-    W.heading(doc, "References", 2)
-    for i, r in enumerate(REFS, 1):
-        W.para(doc, f"[{i}] {r}", size=8.5)
-    return W.save(doc, OUT / "11_Research_Article_Draft_IEEE.docx")
+# ---------------------------------------------------------------- the text
+
+def abstract(N: dict) -> str:
+    return (f"A marine heatwave puts a warm layer on the sea and keeps nutrients below; a cyclone breaks that layer. The North "
+            f"Indian Ocean gets both, but their effects on phytoplankton are mostly studied apart, on different measures. We compare "
+            f"them on one: the area of *hospitable water*, where a satellite index of picoeukaryotes, a group of very small "
+            f"phytoplankton, is above its 2012–2019 median. The index follows estimates from NASA's PACE mission that agree in "
+            f"pattern with counts from {N['stations']} ship stations, and an older satellite carries it back to 2012. In heatwave "
+            f"water, {N['take']} percentage points less of the sea is hospitable. After a cyclone the share rises by "
+            f"{N['give_normal']} points over normal water and {N['give_hot']} over heatwave water, compared with similar water "
+            f"without a cyclone, and we found no difference between the two. Yet cyclones give back only {N['back']} "
+            f"{N['back_ci']} of what heatwaves take, mostly because heatwaves reach about {N['times']} times as much water. In "
+            f"{N['blocks'][0]['years']} the two reached about the same share of the sea. A forecast from the recent state and the "
+            f"season is right for {N['right1']} of the sea over the next 8 days, against {N['season']} for the season alone, and is "
+            f"weakest after cyclones. The main tests and their pass marks were fixed before the results were computed. The results are "
+            f"associations, not causes.")
 
 
-# ---------------------------------------------------------------- panel questions
-
-def questions(N: dict) -> list[tuple[str, str]]:
-    g = N.get("gate")
-    return [
-        ("Why change the title now?", f"The registered title's main route stalled: harmonisation and the forecast "
-         f"failed their gates and are reported. The new framing reuses the same data and storm table. The title is "
-         f"the {TITLE_STATUS}; the registered one is kept until the guide decides."),
-        ("Is this still about phytoplankton?", "Yes. Supply is phytoplankton biomass (chlorophyll-a, POC), and the "
-         "picophytoplankton group records are shown per storm with their tier labels."),
-        ("Isn't high demand in heatwaves circular?", "Yes, by construction, because heatwaves are defined from SST. "
-         "So we test supply (H1-S) and the net change against controls (H2a, H2b), never demand alone."),
-        ("Why Q10 = 2 and 3?", "They bracket typical values for metabolism; every result is reported for both, and a "
-         "result counts as robust only if it holds for both."),
-        ("Do you measure fish or animal stress?", "No. The index is hypothesised ecosystem energy stress. Fauna data "
-         "(for example tuna catch per effort) are future work."),
-        ("How are thresholds set without leakage?", "Climatologies and percentiles use 2012-2019 only; 2020-2026 is "
-         "never seen when fitting. A unit test checks this (AC3.1)."),
-        ("Why 150 km discs?", "It matches the storm table used for the final heatwave-bloom test, so results are "
-         "comparable; it was fixed in the pre-registration."),
-        ("What is the control?", "The same disc and calendar periods in other years, with no storm within 500 km and "
-         "the same heatwave class three days before."),
-        ("Why resample storms, not points?", "Points from one storm are not independent; resampling whole storms "
-         "keeps that dependence in the interval."),
-        ("Why Holm correction?", "Four confirmatory hypotheses; Holm controls the family-wise error without the "
-         "extra conservatism of Bonferroni."),
-        ("What was the headline result?", headline_sentence(N)),
-        ("Did the model work?", (f"The gate {'passed' if g else 'failed'}: temporal skill vs climatology "
-                                 f"{N.get('skill_clim', NA)}, vs persistence {N.get('skill_pers', NA)}.")
-         if N.get("have_model") else "Not yet run."),
-        ("Why should we believe a null?", "The intervals are narrow enough to rule out large effects, the test was "
-         "fixed in advance, and the same code finds the known post-storm bloom."),
-        ("Clouds hide the ocean after storms. Doesn't that bias you?", f"We tested it (WP5.1, pre-registered): the "
-         f"heatwave-normal difference in missing data is {N['cloud_diff']} points and {N['cloud_adj']} after "
-         f"adjustment; with relaxed windows the bloom verdict does not change."),
-        ("You said heatwaves don't change the bloom. Is that final?", f"Yes: {N['bloom']} log10 over "
-         f"{N['bloom_storms']} storms, pre-registered. It is not reopened."),
-        ("Why not use MODIS too?", "The stress index needs POC and Kd490 on one sensor for 2012-2026; VIIRS SNPP "
-         "covers it. MODIS was used for the earlier bloom test."),
-        ("Why LightGBM and not deep learning?", "A few thousand storm points; boosted trees are strong on small "
-         "tabular data and TreeSHAP explains them exactly. Ridge is the linear baseline."),
-        ("What does SHAP tell us?", "Which inputs the model leans on, not what causes the ocean change."),
-        ("How is this novel?", "Limited evidence in the literature we reviewed for a storm-by-storm, controlled, "
-         "pre-registered test of demand-supply transitions. Le Grix et al. defined similar compound regimes; we do "
-         "not claim the regime idea."),
-        ("What is the MVP?", "The pipeline plus the Storm Explorer: pick a storm, see before/after maps, the stress "
-         "plane, the held-out prediction and the group changes. It runs offline, with a demo set."),
-        ("How do you test the app?", "Functional tests drive the real Streamlit app headless (AppTest) for each "
-         "acceptance criterion; the suite runs offline."),
-        ("Why TRL 3?", "The MVP's critical features work on our laptop with real data and every Sprint 1 test case "
-         "passes; integration and outside testers come at TRL 4-5."),
-        ("Who did what?", "To be answered by each member from the MS Planner board."),
-        ("What is the carbon tool?", "CodeCarbon is installed and one run is logged as provisional; the team "
-         "confirms the Review 0 choice."),
-        ("What next in Sprint 2?", "Pre-register and run the Argo-initialised column model (v2) and a South Indian "
-         "Ocean replication; finish the paper."),
-    ]
+def introduction(P: Paper):
+    P.head("Introduction")
+    P.body(
+        "A marine heatwave is a spell of at least five days in which the sea surface is warmer than 90% of past values for that "
+        "place and date [@hobday]. Heatwaves have become longer and more frequent [@oliver]. Warm surface water floats on the "
+        "colder water below and weakens the mixing that lifts nutrients into the light. Hot extremes and low chlorophyll often "
+        "occur together [@legrix21, @legrix22], also in the North Indian Ocean [@krishnapriya].",
+        "A tropical cyclone does the opposite. Its wind stirs the upper ocean and lifts cold, nutrient-rich water. Phytoplankton "
+        "blooms follow many storms in the nutrient-poor North Indian Ocean [@kuttippurath], and cyclones can suppress heatwaves "
+        "by cooling the sea [@pun]. In May 2020 one storm, Amphan, crossed a heatwave in the Bay of Bengal [@rathore].",
+        f"So the two events pull in opposite directions. {story.QUESTION} In the literature we reviewed we found limited evidence on "
+        "this question. Le Grix et al. [@legrix21] already mapped hot and low-chlorophyll extremes together. We add cyclones, "
+        "one measure for both events, and the balance between them. This paper presents:")
+    P.points([
+        "a satellite record of picoeukaryotes for 2012–2026, checked against counts made on ships;",
+        "a comparison of heatwaves and cyclones on one measure, and the share of the loss that cyclones give back;",
+        "the reach of both events since 1982;",
+        "a forecast of hospitable water up to 16 days ahead, tested on years it never saw."])
 
 
-def panel(N: dict) -> Path:
-    doc = W.new("Panel Questions: likely attacks and our answers")
-    W.para(doc, "Internal preparation, not a submission item. Answers use only numbers from the result files.")
-    for i, (q, a) in enumerate(questions(N), 1):
-        W.para(doc, f"**{i}. {q}**")
-        W.para(doc, a)
-    return W.save(doc, OUT / "14_Panel_Questions.docx")
+def data(P: Paper):
+    P.head("Data")
+    P.body("The study box is 0–25°N, 50–100°E. Table I lists the data. All of them are open.")
+    P.table("Data sources", ["Data", "Source", "Used for"], [
+        ["Very small phytoplankton, 2024–", "PACE satellite, MOANA algorithm [@werdell, @lange]", "Target of the record"],
+        ["Ocean colour, 2012–", "VIIRS on SNPP, 8-day, 4 km [@obpg]", "The record; chlorophyll-a, particulate organic carbon"],
+        ["Sea surface temperature, 1982–", "NOAA OISST v2.1 [@oisst]", "Heatwaves; energy demand"],
+        ["Cyclone tracks", "IBTrACS [@ibtracs]", "Cyclones"],
+        ["Counts from ships, 1991–2005", "PANGAEA and BCO-DMO archives", "Check of the PACE estimates"],
+        ["Water column", "Copernicus ARMOR3D [@armor]", "Mixing, temperature at 100 m; forecast input"]], [2.6, 3.0, 3.0])
 
 
-# ---------------------------------------------------------------- deck
-
-def _slide(prs, title: str, bullets: list[str] | None = None, image: Path | None = None, note: str = ""):
-    from pptx.dml.color import RGBColor
-    from pptx.util import Cm, Pt
-
-    s = prs.slides.add_slide(prs.slide_layouts[6])
-    tb = s.shapes.add_textbox(Cm(1.2), Cm(0.6), Cm(31), Cm(2)).text_frame
-    tb.text = title
-    r = tb.paragraphs[0].runs[0]
-    r.font.size, r.font.bold, r.font.name, r.font.color.rgb = Pt(28), True, "Times New Roman", RGBColor(0, 0, 0)
-    left_w = 14.5 if image else 31
-    if bullets:
-        tf = s.shapes.add_textbox(Cm(1.2), Cm(3), Cm(left_w), Cm(15)).text_frame
-        tf.word_wrap = True
-        for i, b in enumerate(bullets):
-            p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
-            p.text = "- " + b
-            for rr in p.runs:
-                rr.font.size, rr.font.name, rr.font.color.rgb = Pt(17), "Times New Roman", RGBColor(0, 0, 0)
-            p.space_after = Pt(8)
-    if image and Path(image).exists():
-        x = Cm(16.5) if bullets else Cm(4)
-        s.shapes.add_picture(str(image), x, Cm(3), height=Cm(14.5))
-    if note:
-        s.notes_slide.notes_text_frame.text = note
-    return s
-
-
-def deck(N: dict, extra: dict) -> Path:
-    from pptx import Presentation
-    from pptx.util import Cm
-
-    prs = Presentation()
-    prs.slide_width, prs.slide_height = Cm(33.867), Cm(19.05)
-    fig = OUT / "figures"
-    n_pass, n_suite = extra.get("tests", (NA, NA))
-    c_pass, c_n = extra.get("cases", (NA, NA))
-    S = [
-        (PROJECT_TITLE, [f"({TITLE_STATUS}; registered: {REGISTERED_TITLE})",
-                         "Ramachandra TejSrikar Reddy, Aryan Sinha. Guide: Dr. M. Suganiya.",
-                         "Scrum roles: as recorded at Review 0 (team to confirm on this slide)."], None),
-        ("Vision and what changed since Review 0", [
-            "Review 0: evaluate and back-extend PACE picophytoplankton estimates.",
-            "Harmonisation and the forecast failed their gates (reported, not hidden).",
-            "Now: how heatwaves and cyclones move ecosystem energy stress and phytoplankton.",
-            "Same data, storm table and tests; the stress index is new."], None),
-        ("Product backlog (MS Planner)", ["18 user stories, each with acceptance criteria tied to a test.",
-                                          "MoSCoW priority and story points (team confirms in Planner).",
-                                          "Screenshot of the Planner board: to be added by the team."], None),
-        ("Sprint 1 backlog", ["14 committed stories: stress index, storm tests, model, Storm Explorer, reporting.",
-                              "Tasks listed per story; owners assigned in Planner by the Scrum Master."], None),
-        ("Daily scrum", ["Stand-ups recorded in OneNote linked to MS Planner (team's own records).",
-                         "Show 2-3 real entries here."], None),
-        ("Architecture: HLD", ["Data layer: NASA / NOAA / IBTrACS / Argo open archives.",
-                               "Processing: cube, index, storm tests, model.", "Presentation: Storm Explorer."],
-         fig / "hld.png"),
-        ("Architecture: LLD", ["Modules, files and the tests that check each."], fig / "lld.png"),
-        ("Functional document and UI", ["15 functional and 9 non-functional requirements, traced to stories.",
-                                        "UI: storm list, phase maps, stress plane, model panel, group table."],
-         fig / "ui_storm_explorer.png"),
-        ("Method: the squeeze", ["ln D = (SST'/10) ln Q10, Q10 = 2 and 3.", "ln S = ln10 x mean(chl', POC').",
-                                 "Q = ln D - ln S; anomalies and thresholds from 2012-2019 only.",
-                                 "Circularity: heatwaves are SST-defined, so we test supply and the net change."],
-         REP_FIG / "stress_index_maps.png"),
-        ("Results: storm tests (pre-registered)", [f"{h}: {HYP[h]}: {verdict(N, h)} (Q10 = 3: {verdict(N, h, 'q3')})"
-                                                   for h in HYP] + [headline_sentence(N)], None),
-        ("Results: can we predict the post-storm squeeze?", [
-            f"Gate: {'PASSED' if N.get('gate') else 'FAILED' if N.get('have_model') else NA}.",
-            f"Temporal skill vs climatology: {N.get('skill_clim', NA)}.",
-            f"vs persistence: {N.get('skill_pers', NA)}.",
-            f"Earlier, final: heatwave effect on the bloom {N['bloom']} ({N['bloom_storms']} storms)."], None),
-        ("Live MVP demonstration", ["picopast serve: pick a storm; before/after maps; stress plane; held-out "
-                                    "prediction and SHAP; group changes with tiers.",
-                                    "Fallback: picopast serve --demo."], None),
-        ("Functional test results", [f"Sprint 1 test cases: {c_pass} of {c_n} pass.",
-                                     f"Full automated suite: {n_pass} of {n_suite} pass, offline.",
-                                     "Each case traces to an acceptance criterion (08_Functional_Test_Cases.xlsx)."],
-         None),
-        ("Sprint retrospective and Sprint 2 plan", [
-            "Went well: pre-registration, honest gates, offline tests, demo mode.",
-            "Went poorly: two failed directions, slow downloads, cloud gaps, unrecorded stand-ups.",
-            "Sprint 2: Argo column model v2 (pre-registered), South Indian Ocean replication, paper."], None),
-        ("TRL declaration", ["TRL 1: literature survey. TRL 2: backlog, HLD/LLD, functional document, UI.",
-                             f"TRL 3: live MVP on our laptop; {c_pass} of {c_n} Sprint 1 test cases pass."], None),
-        ("Research article and sustainability", ["IEEE two-column first draft (venue: team decision).",
-                                                 "CodeCarbon installed, one test run logged (provisional tool).",
-                                                 "Baseline full-pipeline measurement at Review II."], None),
-    ]
-    for title, bullets, img in S:
-        _slide(prs, title, bullets, img)
-    p = OUT / "13_Review1_Presentation.pptx"
-    prs.save(str(p))
-    return p
+def methods(P: Paper, N: dict):
+    P.head("Methods")
+    P.subhead("A record of very small phytoplankton")
+    P.body(
+        "The MOANA algorithm [@lange] estimates three groups from PACE data: *Prochlorococcus*, *Synechococcus* and picoeukaryotes. "
+        "It was built on Atlantic data, so we first tested it in our region. We compared the PACE-era mean of each month with "
+        "surface counts made on ships in the same place and month of 1991–2005. We accepted a group only if the 95% interval of its "
+        "rank correlation, from resampling whole cruises, lay above zero, with at least 30 stations. This tests where and when values are high or low. It "
+        "cannot test today's values, because the counts are twenty years older.",
+        "For the accepted group we trained gradient-boosted trees [@lgbm] on the 8-day periods since March 2024 that both "
+        "satellites saw. The inputs are VIIRS reflectances and their ratios, light, position and season; the target is the PACE "
+        f"estimate. Applied to all VIIRS data, the model gives {N['periods']} maps from January 2012 to September 2026. Sea "
+        "temperature is not an input, so a heatwave cannot lower the index by construction. The result is a relative index, not a "
+        "cell count.")
+    P.subhead("Hospitable water")
+    P.body(
+        "On a 0.25° grid, water is *hospitable* where the index is above the 2012–2019 median of its sea (Arabian Sea or Bay of "
+        "Bengal). The median leaves as much room for a loss as for a gain. From each cell's state (1 or 0) we subtract how "
+        "often that cell was hospitable at that time of year in 2012–2019. Averages of this difference are changes in percentage "
+        f"points of area. The study waters are the {N['waters']} of sea north of 5°N and within 300 km of a cyclone track.")
+    P.subhead("Heatwaves and cyclones")
+    P.body(
+        "Heatwaves follow [@hobday] against a fixed 1991–2020 normal. Cyclones are storms with winds of at least 34 kt, at least "
+        "50 km from land. Water counts as reached by a cyclone within 150 km of its track, for 64 days.")
+    P.subhead("The comparison")
+    P.body(
+        "We compare circles of 150 km radius. Test Q1 is the level in heatwave water minus the level in normal water, both without a "
+        "cyclone. Tests Q2 (normal water) and Q3 (heatwave water) are the change from the last 8-day period before a cyclone to "
+        "the first two after it, minus the change in water of the same kind, sea and season with no cyclone within 500 km. "
+        "Intervals (95%) come from resampling whole calendar years, so that everything in a year moves together. The p-values are "
+        "corrected for four tests (Holm). As a placebo, we moved every cyclone to the same dates in other years.")
+    P.subhead("The balance")
+    P.body(
+        "Test Q4 is the share given back: the hospitable area-days gained in the 64 days after cyclones, divided by the hospitable "
+        "area-days lost in heatwaves. Both are a strength times a reach: how much the water changes where the event happens, and how "
+        "much water the event covers.")
+    P.subhead("Energy stress")
+    P.body(
+        "A second measure asks whether food keeps up with need. Energy demand grows with temperature: ln D = (T′/10) ln Q10, with "
+        "Q10 = 2 and 3 [@deutsch]. Supply, ln S, is the mean log anomaly of chlorophyll-a and particulate organic carbon. Stress is "
+        "ln D − ln S. Anomalies are taken against 2012–2019. Demand is high in heatwaves by definition, so we test supply and the "
+        f"change after a storm, never demand alone. The tests use {N['stress_points']} points of {N['stress_storms']} storms, "
+        "each compared with the same place in years without a storm. The index is a hypothesis about ecosystems. We measured no animals.")
+    P.subhead("The forecast")
+    P.body(
+        "At the end of an 8-day period we predict which cells will be hospitable in the next period and in the one after. "
+        "Gradient-boosted trees with fixed settings are trained on 2012–2019 and scored once on 2020–2026. The inputs are the "
+        "recent index, the normal state, place and season, the ocean state (temperature at the surface and at 100 m, heatwaves, "
+        "mixed layer, salinity) and recent cyclones. Gate F1 asks whether the forecast beats both the season and the rule that "
+        "nothing changes. Gate F2 asks whether the ocean state and cyclones add skill.")
+    P.subhead("Rules fixed in advance")
+    P.body(
+        "For each analysis, the questions, thresholds, tests and gates were committed to the project's version history before the "
+        "results were computed. The signs of Q1 to Q3 were expected, because earlier work on the same record had pointed that way; "
+        "their size on one scale, the balance and the forecast were new. Checks that we added later are marked *post-hoc* below.")
 
 
-def check_pptx(path: Path) -> list[str]:
-    from pptx import Presentation
+def results(P: Paper, N: dict, F: dict):
+    g, months, places = N["raw"]["gate"]["groups"], N["record_months"], N["record_places"]
+    first, last = N["blocks"][0], N["blocks"][-1]
+    P.head("Results")
+    P.subhead("One group of three passes the check")
+    P.body(
+        f"The picoeukaryote estimates agree with the ship counts (rank correlation {N['gate']}, {N['stations']} stations, "
+        f"{N['cruises']} cruises). *Synechococcus* ({g['syn']['moana_stats']['rho']:.2f}) and *Prochlorococcus* "
+        f"({g['pro']['moana_stats']['rho']:.2f}) do not pass, so we do not use them here. On six months that the record's model never "
+        f"saw, its error is {months['better']} below that of the seasonal average, and it puts {months['side']} of the pixels on the "
+        f"right side of the median; the season alone gets {months['side_season']} (post-hoc). On places it never saw, the error is "
+        f"{places['better']} lower. The truth in this test is the PACE estimate (Fig. 1).")
+    P.figure(F["ruler"], "How the record was made. Left to right: mean PACE estimate; rank agreement with ship counts for three groups, "
+             "with 95% intervals; the index averaged over the study box; hospitable water in one 8-day period.")
+    P.subhead("Heatwaves take, cyclones give back")
+    tests = {r[0]: r for r in N["zone_tests"]}
+    P.body(
+        f"In heatwave water, {N['take']} points less of the sea is hospitable (Table II, Fig. 2). After a cyclone the share rises by "
+        f"{N['give_normal']} points over normal water and by {N['give_hot']} over heatwave water. The gain is clear for "
+        f"{N['lasts_normal']} days over normal water and {N['lasts_hot']} days over heatwave water. The placebo shows "
+        f"{N['placebo_normal']} and {N['placebo_hot']} points: where no cyclone passed, nothing changed. The water column fits this "
+        f"picture. The mixed layer is {N['thinner']} thinner in heatwaves, and after a cyclone the water at 100 m is "
+        f"{N['colder']} colder.")
+    P.table("Hospitable water: the four tests", ["Test", "What is compared", "Estimate [95%]", "p"], [
+        ["Q1", "Level: heatwave minus normal water (points)", tests["Q1"][2], tests["Q1"][3]],
+        ["Q2", "Change after a cyclone, normal water (points)", tests["Q2"][2], tests["Q2"][3]],
+        ["Q3", "Change after a cyclone, heatwave water (points)", tests["Q3"][2], tests["Q3"][3]],
+        ["Q4", "Share given back (gain ÷ loss)", tests["Q4"][2], tests["Q4"][3]]], [0.8, 4.0, 2.95, 0.85],
+        note=f"Q2 rests on {N['storms_normal']} storms, Q3 on {N['storms_hot']}. p: Holm-corrected; for Q4, against a share of 1.")
+    P.figure(FIG / "habitat_conditions.png", "Change in hospitable water, with 95% intervals, in all study waters and in each sea. "
+             "Heatwave: level against normal water. Cyclone: change against similar water without a cyclone.")
+    P.body(
+        f"Energy stress agrees (Table III). Before a storm, supply is {N['supply_down'][0]} {N['supply_down'][1]} lower in heatwave "
+        f"water and stress is {N['stress_up'][0]} {N['stress_up'][1]} higher. A storm lowers stress by {N['relief'][0]} "
+        f"{N['relief'][1]} compared with storm-free years, mostly because supply rises by {N['supply_up'][0]}. Of the places relieved "
+        f"in the first 8 days, {N['h3']} are still relieved 8 days later.")
+    P.table("Energy stress: the four tests", ["Test", "What it asks", "Estimate [95%]", "p", "Passes"], [
+        [r["id"], r["text"], r["estimate"], r["p"], "yes" if r["passes"] else "no"] for r in N["stress_tests"]],
+        [0.85, 2.85, 3.15, 0.85, 0.9], note="Natural logs, Q10 = 2 (H3: a share). *Passes* means that it passes for Q10 = 2 and for Q10 = 3.")
+    P.subhead("No sign that a heatwave changes what a cyclone gives")
+    P.body(
+        f"Three tests looked for a difference, and none found one: {N['interaction']} points in hospitable water, {N['h2b']} in the "
+        f"relief of stress, and {N['bloom']} log10 (99% interval) in the chlorophyll bloom after {N['bloom_storms']} storms of the "
+        f"whole Indian Ocean. Only the bloom test is precise enough to rule out a meaningful effect: {N['bloom_pct'][0]} "
+        f"{N['bloom_pct'][1]}. Heatwave water that a cyclone hits goes from {N['before']} points below normal to {N['after']} points "
+        "above it.")
+    P.subhead("Yet only a small part comes back")
+    P.body(
+        f"Cyclones give back {N['back']} {N['back_ci']} of the hospitable water that heatwaves take (Fig. 3). On an average day "
+        f"heatwaves remove {N['lost_km2']} km² of it and cyclones add {N['gained_km2']} km². Strength differs less than reach: a heatwave "
+        f"takes {_size(N['strength_heat'])} points where it happens and a cyclone, averaged over 64 days, adds "
+        f"{_size(N['strength_cyclone'])}. But on an average day {N['reach_heat']} of the study waters is in a "
+        f"heatwave and {N['reach_cyclone']} has had a cyclone in the past 64 days, a ratio of {N['times_ci']}.")
+    P.figure(FIG / "habitat_balance.png", "Strength, reach and balance of heatwaves and cyclones, with 95% intervals. The balance is "
+             "the area of hospitable water taken or given on an average day.")
+    P.body(
+        f"The answer does not depend on one choice (Fig. 4). We changed the distance, the time window, the threshold, the satellite "
+        f"record and the way of counting. The share given back runs from {N['lowest']} to {N['highest']}, and no interval reaches "
+        f"100%; the highest ends at {N['highest_end']}. Another {len(N['counted']) - N['readable']} cases cannot be read, because there "
+        "the gain alone is not clearly above zero. One of them is the Arabian Sea alone, which has few cyclones.",
+        f"The heat itself tells the same story. Heatwave water under a cyclone is {N['ends_times_ci']} times as likely to leave the "
+        f"heatwave that day. But cyclones account for only {N['ends_share']} of all heatwave endings in the North Indian Ocean since 1982.")
+    P.figure(F["choices"], "Share of the lost hospitable water that cyclones give back, with 95% intervals, under every choice we tried. "
+             "The cell-by-cell counts, the cyclone-season run and the same-year run are post-hoc.", 16.0)
+    P.subhead("The gap in reach is recent")
+    P.body(
+        f"In {first['years']}, heatwaves and cyclones reached about the same share of the sea on an average day: "
+        f"{first['heat']} and {first['cyclone']} (Fig. 5; descriptive, post-hoc). This counts all sea in the box north of 5°N, because "
+        f"the study waters were chosen by recent storm tracks. In {last['years']} heatwaves reach {last['heat']} "
+        f"and cyclones {last['cyclone']}. Part of this rise is the warming itself, because heatwaves are counted against a fixed "
+        "1991–2020 normal. We have no phytoplankton record before 2012, so we know the reach in those years, not the balance.")
+    P.figure(FIG / "habitat_reach_history.png", "Share of the sea in a heatwave, and share within 64 days of a cyclone, on an average "
+             "day of each year. Thick lines are means of 15 years.", 13.5)
+    P.subhead("Hospitable water can be forecast")
+    f = N["raw"]["forecast"]
+    right = [f"{100 * f[h]['levels'][m]['right']['estimate']:.0f}%" for m in ("full model", "persistence", "climatology")
+             for h in ("h1", "h2")]
+    P.body(
+        f"On {N['tested_cells']} cell-periods of 2020–2026 the forecast passes gate F1 at both leads (Table IV, Fig. 6). Its Brier skill "
+        f"against the season is {N['better1']} for the next 8 days and {N['better2']} for days 9 to 16. It fails gate F2: the ocean "
+        f"state and cyclones add {N['ocean1']} and {N['ocean2']}. So the forecast rests on the recent state and the season. It is "
+        f"weakest where a cyclone has just passed: {N['right_storm']} right, against {N['right_quiet']} in quiet water. When the model "
+        f"was given the true ocean state of the target days, the error fell by {N['perfect1']} and {N['perfect2']}. A real ocean "
+        "forecast could therefore help a little.")
+    P.table("Share of cells called right, 2020–2026", ["", "Next 8 days", "Days 9 to 16"], [
+        ["Forecast", right[0], right[1]], ["Rule: it stays as it was", right[2], right[3]],
+        ["Rule: normal for the season", right[4], right[5]]], [4.3, 2.1, 2.1])
+    P.figure(FIG / "habitat_forecast_example.png", "One forecast and what the satellite then saw. It is not hand-picked: among the "
+             "well-covered periods it is the one with the middle score.", 16.5)
+    P.subhead("What did not work")
+    P.body(
+        f"Four other attempts failed gates fixed in advance. A model that predicts energy stress after a storm did not clearly beat the "
+        f"season (skill {N['model_skill']}). A forecast of the index one to three months ahead failed. Matching VIIRS to PACE band by "
+        "band failed for all three groups; the record above is trained on VIIRS data directly instead. And two of the three groups did "
+        "not pass the ship check.")
 
-    bad = set()
-    for s in Presentation(str(path)).slides:
-        for sh in s.shapes:
-            if not sh.has_text_frame:
-                continue
-            for p in sh.text_frame.paragraphs:
-                for r in p.runs:
-                    if r.font.name not in (None, "Times New Roman"):
-                        bad.add(f"font {r.font.name}")
-                    if r.font.color and r.font.color.type is not None and str(r.font.color.rgb) != "000000":
-                        bad.add(f"colour {r.font.color.rgb}")
-    return sorted(bad)
+
+def discussion(P: Paper, N: dict):
+    P.head("Discussion")
+    P.body(
+        f"{story.meaning(N)} This agrees with earlier work and adds the scale. Blooms after storms [@kuttippurath] and heatwaves "
+        "ended by cyclones [@pun] are strong local effects. Seen over the whole sea they are small, because few places are touched at "
+        f"any time, while heatwaves now cover {N['blocks'][-1]['heat_only']} of it on an average day. Cyclones are deadly on land. Nothing here is an argument for more of them.",
+        "The results have limits. They are associations: weak winds or El Niño can bring both a heatwave and poorer water. One group is "
+        f"measured, by satellite, at the surface. Its hospitable zone agrees with a zone built from chlorophyll in "
+        f"{N['same_as_chlorophyll']} of cases, so the result is as much about greener water as about one group. Clouds hide many "
+        f"storms: only {N['storms_hot']} cyclones over heatwave water have usable maps. After allowing for season and sea, though, "
+        f"chlorophyll was missing about equally often after storms over heatwave and over normal water ({N['cloud_adjusted']} points).",
+        f"Two results need care. Against storm-free years, the bloom after a storm was {N['t4_pct'][0]} {N['t4_pct'][1]} weaker over "
+        "heatwaves; this is below the size we had fixed as meaningful. And counting every crossed cell once, instead of averaging along "
+        f"the track, gives a share of {N['cells_back']}, or {N['level_back']} if only the level after the storm counts. Every way "
+        "of counting says that a small part comes back.")
 
 
-def build(extra: dict | None = None) -> list[Path]:
-    extra = extra or {}
-    N = results()
-    (OUT / "figures").mkdir(parents=True, exist_ok=True)
-    paths = [ieee(N), panel(N), deck(N, extra)]
-    bad = check_pptx(paths[-1])
-    if bad:
-        raise RuntimeError(f"deck style problems: {bad}")
-    return paths
+def conclusion(P: Paper, N: dict):
+    P.head("Conclusion")
+    P.body(
+        f"Can cyclones undo what marine heatwaves do to phytoplankton in the North Indian Ocean? {story.answer(N)} Next we will test whether a mixing model started from Argo float profiles explains the gain, "
+        "whether the result holds in the South Indian Ocean, and whether real ocean forecasts improve the forecast after cyclones.")
+    P.head("Data and code", numbered=False)
+    P.body(f"Code, rules fixed in advance and all reports: {CODE}. The data are open at the sources in Table I.")
+    P.head("Acknowledgment", numbered=False)
+    P.body("We thank NASA, NOAA, the IBTrACS team, the Copernicus Marine Service, the Argo programme, and the cruise teams whose counts are "
+           "archived in PANGAEA and BCO-DMO. *[Team, before submission: IEEE asks authors to disclose here any text, figures or code made "
+           "with AI tools. Add funding, if any.]*")
+
+
+def build(N: dict, F: dict, path: Path) -> Path:
+    """`N`: ``evidence.facts``. `F`: ``figures.all_figures``."""
+    P = Paper()
+    P.line(PROJECT_TITLE, size=20, align="center", after=6)
+    P.line("Ramachandra TejSrikar Reddy, Aryan Sinha and M. Suganiya", size=11, align="center")
+    P.line("SRM Institute of Science and Technology", size=10, align="center", italic=True)
+    P.line(f"First draft for the guide's review ({TITLE_STATUS}). The team and the guide choose the venue.", size=9, align="center",
+           after=8)
+    P.columns(2)
+    P.line(f"*Abstract*—{abstract(N)}", size=9, after=4, bold=True)
+    P.line("*Index Terms*—marine heatwaves, tropical cyclones, phytoplankton, ocean colour, PACE, VIIRS, North Indian Ocean, "
+           "forecasting.", size=9, after=2, bold=True)
+    introduction(P)
+    data(P)
+    methods(P, N)
+    results(P, N, F)
+    discussion(P, N)
+    conclusion(P, N)
+    P.references()
+    return W.save(P.doc, path)

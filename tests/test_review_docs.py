@@ -1,6 +1,9 @@
-"""Review I generators and the WP1 audit, on synthetic inputs (no network, no real data)."""
+"""Review I generators and the WP1 audit, on made-up results (no network, no real data)."""
 
 from __future__ import annotations
+
+import json
+import re
 
 import numpy as np
 import openpyxl
@@ -8,9 +11,20 @@ import pandas as pd
 import pytest
 import xarray as xr
 
-from picopast import stress_audit
-from picopast.review1 import carbon, results_docs
+from picopast import story, stress_audit
+from picopast.review1 import (
+    article,
+    build,
+    carbon,
+    deck,
+    evidence,
+    figures,
+    panel,
+    results_docs,
+    slides,
+)
 from picopast.review1 import content as C
+from picopast.review1 import docx_util as W
 
 JUNIT = """<?xml version="1.0" encoding="utf-8"?><testsuites><testsuite name="pytest">
 <testcase classname="tests.test_stress" name="test_index_algebra_and_q10" time="0.10"/>
@@ -18,6 +32,8 @@ JUNIT = """<?xml version="1.0" encoding="utf-8"?><testsuites><testsuite name="py
 <testcase classname="tests.test_headline" name="test_a" time="0.01"/>
 <testcase classname="tests.test_headline" name="test_b" time="0.02"><skipped message="no data"/></testcase>
 <testcase classname="tests.test_meta.TestTitle" name="test_x" time="0.01"/>
+<testcase classname="tests.test_story" name="test_stops[one-a]" time="0.01"/>
+<testcase classname="tests.test_story" name="test_stops[two-b]" time="0.01"/>
 </testsuite></testsuites>"""
 
 
@@ -41,6 +57,8 @@ def test_resolve_aggregates_file_nodes(junit):
     assert (r["status"], r["n"], r["passed"]) == ("Pass", 2, 1)
     assert results_docs.resolve("tests/test_stress.py", junit)["status"] == "Fail"
     assert results_docs.resolve("tests/test_nothing.py", junit)["status"] == "Not run"
+    r = results_docs.resolve("tests/test_story.py::test_stops", junit)      # a test with parameters: all its cases count
+    assert (r["status"], r["n"], r["passed"]) == ("Pass", 2, 2)
 
 
 def test_every_sprint1_criterion_becomes_a_test_case(junit):
@@ -120,64 +138,166 @@ def test_carbon_summary_is_labelled_provisional():
     assert "provisional" in s["tool"] and s["duration_s"] == 12.3 and s["emissions_kgCO2eq"] == 7e-5
 
 
-def _ci(e, lo, hi, p=0.01):
-    return {"effect": e, "lo": lo, "hi": hi, "p": p}
-
-
-def _storm_json(passes):
-    def r():
-        return {"h1": {k: _ci(-0.1, -0.2, -0.05) for k in ("Q", "lnD", "lnS")},
-                "h2a": {k: _ci(-0.2, -0.3, -0.1) for k in ("dQ", "dlnD", "dlnS")},
-                "h2b": {k: _ci(0.01, -0.05, 0.07) for k in ("dQ", "dlnD", "dlnS")},
-                "h3": {**_ci(0.7, 0.6, 0.8), "recovery": {"all": {"km_median_days": 16}}},
-                "confirmatory": {h: {"p": 0.01, "p_holm": 0.02, "passes": passes[h]}
-                                 for h in ("H1-S", "H2a", "H2b", "H3")}}
-    return {"counts": {"storms": 80, "points": 900}, "q2": r(), "q3": r(), "transitions": {},
-            "bad_post": {"heatwave_minus_normal": _ci(0.1, 0.0, 0.2)}}
-
-
-def test_article_deck_and_questions_from_result_files(tmp_path, monkeypatch):
-    import json
-
-    from docx import Document
-
-    from picopast.review1 import article
-    from picopast.review1 import docx_util as W
-
-    st = tmp_path / "st"
-    st.mkdir()
-    passes = {"H1-S": True, "H2a": True, "H2b": False, "H3": False}
-    (st / "storms_results.json").write_text(json.dumps(_storm_json(passes)))
-    (st / "cloud_bias.json").write_text(json.dumps({"q2": {"t1_original": {**_ci(-0.008, -0.03, 0.014),
-                                                                          "n_storms": 448}}}))
-    sk = {"skill": 0.1, "lo": -0.05, "hi": 0.2}
-    (st / "model_results.json").write_text(json.dumps({"counts": {}, "primary": {
-        "gate": {"passes": False, "conditions": {"a": False}},
-        "temporal": {"skill": {k: sk for k in ("lgbm vs climatology", "lgbm vs persistence", "ridge vs persistence")}},
-        "leave_one_storm_out": {"skill": {k: sk for k in ("lgbm vs climatology", "lgbm vs persistence")}},
-        "shap": {"by_group": {"storm": 1.0}}}}))
-    monkeypatch.setattr(article, "ST", st)
-    monkeypatch.setattr(article, "OUT", tmp_path / "out")
-    N = article.results()
-    assert N["bloom"] == "-0.008 [-0.030, +0.014]" and N["gate"] is False
-    assert article.verdict(N, "H1-S") == "supported" and article.verdict(N, "H2b") == "not supported"
-    assert article.headline_sentence(N).startswith("2 of 4")
-    assert len(article.questions(N)) == 25
-    paths = article.build({"tests": (150, 150), "cases": (27, 27)})
-    for p in paths[:2]:
-        assert W.check_black(p) == []
-    text = "\n".join(p.text for p in Document(paths[0]).paragraphs)
-    assert "did not pass" in text and "first ever" not in text.lower()
-    assert article.check_pptx(paths[2]) == []
-
-
-def test_article_without_results_says_not_computed(tmp_path, monkeypatch):
-    from picopast.review1 import article
-
-    monkeypatch.setattr(article, "ST", tmp_path)
-    N = article.results()
-    assert N["bloom"] == article.NA and article.verdict(N, "H2a") == article.NA
-
-
 def test_carbon_run_interrupted_by_sleep_is_detected():
     assert carbon.slept(616.0, 12.0) and not carbon.slept(12.3, 12.1)
+
+
+# ---------------------------------------------------------------- the story in every document
+
+def _text(path) -> str:
+    """All text of a Word file or a deck, with its tables and speaker notes."""
+    if path.suffix == ".docx":
+        from docx import Document
+
+        d = Document(path)
+        return "\n".join([p.text for p in d.paragraphs] + [c.text for t in d.tables for r in t.rows for c in r.cells])
+    from pptx import Presentation
+
+    out = []
+    for s in Presentation(str(path)).slides:
+        for sh in s.shapes:
+            out += [sh.text_frame.text] if sh.has_text_frame else []
+            out += [c.text for r in sh.table.rows for c in r.cells] if getattr(sh, "has_table", False) and sh.has_table else []
+        out.append(s.notes_slide.notes_text_frame.text)
+    return "\n".join(out)
+
+
+SHAPES = {"balance": 3.78, "conditions": 3.52, "reach_history": 2.46, "forecast_example": 3.47, "forecast_skill": 2.91}  # width over height of the real pictures
+
+
+@pytest.fixture
+def workshop(results_root, tmp_path, monkeypatch):
+    """The generators pointed at made-up results and at empty folders; pictures that need satellite files are blank."""
+    from PIL import Image
+
+    out, figs = tmp_path / "docs", tmp_path / "figs"
+    figs.mkdir()
+
+    def blank(path, *_, shape=2.7, **__):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        Image.new("RGB", (400, round(400 / shape)), "white").save(path)
+        return path
+    for name, shape in SHAPES.items():
+        blank(figs / f"habitat_{name}.png", shape=shape)
+    real = evidence.facts
+    monkeypatch.setattr(evidence, "facts", lambda root=results_root: real(root))
+    monkeypatch.setattr(evidence, "examples", lambda: [
+        {"name": "Amphan", "span": "24 to 31 May 2020", "before": "−2", "after": "+54"},
+        {"name": "Mocha", "span": "17 to 24 May 2023", "before": "0", "after": "+72"}])
+    monkeypatch.setattr(figures, "cover", blank)
+    monkeypatch.setattr(figures, "ruler", lambda path, *_, **__: blank(path, shape=5.3))
+    monkeypatch.setattr(article, "FIG", figs)
+    monkeypatch.setattr(deck, "FIG", figs)
+    monkeypatch.setattr(build, "OUT", out)
+    monkeypatch.setattr(results_docs, "OUT", out)
+    monkeypatch.setattr(results_docs, "FIG", out / "figures")
+    monkeypatch.setattr(results_docs, "JUNIT", tmp_path / "junit.xml")
+    monkeypatch.setattr(results_docs, "CARBON", tmp_path / "carbon_log.json")
+    monkeypatch.setattr(results_docs, "run_tests", lambda path: path.write_text(JUNIT))
+    return out
+
+
+def test_the_documents_tell_one_story(workshop, results_root):
+    paths = {p.name: p for p in build.main(capture=False)}
+    assert len(paths) == 16 and all(p.exists() for p in paths.values())
+    N = evidence.facts()
+    texts = {n: _text(p) for n, p in paths.items() if p.suffix in (".docx", ".pptx")}
+    told = [n for n in texts if n[:2] in ("07", "11", "13", "14")]             # the script, the article, the deck, the answers
+    assert len(told) == 4
+    for n in told:
+        assert N["back"] in texts[n] or f"{N['back'].rstrip('%')} " in texts[n], n     # the same share given back
+        assert "undo what" in texts[n] or "make up for" in texts[n], n                 # the same question
+    for n in ("11_Research_Article_Draft_IEEE.docx", "14_Panel_Questions.docx"):
+        assert story.answer(N) in texts[n] or N["back_ci"].strip("[]") in texts[n], n
+    assert "limited evidence" in texts["11_Research_Article_Draft_IEEE.docx"]         # careful words on novelty
+    for n, t in texts.items():
+        assert not re.search(r"first ever|for the first time ever|equally strong|\bnan\b|\bNone\b|\{N\[", t), n
+    assert all(W.check_black(p) == [] for p in paths.values() if p.suffix == ".docx")
+    assert slides.check(paths["13_Review1_Presentation.pptx"]) == []
+
+
+def test_no_document_is_written_when_a_result_no_longer_holds(workshop, results_root):
+    f = results_root / story.FILES["zone"][0]
+    z = json.loads(f.read_text())
+    z["main"]["Q1"] = {"estimate": 0.02, "lo": -0.03, "hi": 0.07, "p": 0.4}         # heatwaves no longer take anything
+    f.write_text(json.dumps(z))
+    with pytest.raises(story.StoryError):
+        build.main(capture=False)
+    assert not workshop.exists()
+
+
+def test_evidence_reads_the_files_and_names_what_is_missing(results_root):
+    N = evidence.facts(results_root)
+    assert (N["stations"], N["cruises"], N["periods"], N["stress_points"]) == (180, 12, 674, 896)
+    assert N["record_months"] == {"better": "37%", "rho": "0.84", "side": "86%", "side_season": "79%"}
+    assert N["passed"] == 3 and [r["id"] for r in N["stress_tests"] if not r["passes"]] == ["H2b"]
+    assert N["cloud"].startswith("−21") and N["gate_passed"] is False
+    assert N["lost_km2"] == "164,000" and N["gained_km2"] == "33,000"               # 6e7 and 1.2e7 km² × days over a year
+    (results_root / evidence.EXTRA["record"][0]).unlink()
+    with pytest.raises(story.StoryError, match="picopast record-check"):
+        evidence.facts(results_root)
+
+
+def test_shares_the_rule_forbids_to_read_are_not_shown(results_root):
+    rows = {r["label"]: r["ratio"] for r in evidence.facts(results_root)["counted"]}
+    assert len(rows) == 17 and sum(v is None for v in rows.values()) == 3
+    assert rows["Water within 75 km of the track"] is None and rows["Arabian Sea alone"] is None
+    assert rows["Water within 300 km of the track"]["estimate"] == 0.3
+    N = evidence.facts(results_root)
+    assert (N["lowest"], N["highest"], N["readable"]) == ("10%", "33%", 14)     # the unreadable 7% and 8% do not count
+
+
+def test_article_numbers_its_references_and_refuses_loose_ends():
+    P = article.Paper()
+    assert P.cite("one [@hobday], two [@legrix21], again [@hobday, @oliver]") == "one [1], two [2], again [1], [3]"
+    with pytest.raises(KeyError):
+        P.cite("[@nobody1999]")
+    with pytest.raises(KeyError, match="never cited"):
+        P.references()                                                          # most of the list has not been cited here
+
+
+def test_panel_answers_cover_the_hard_questions(results_root):
+    N = evidence.facts(results_root)
+    groups = panel.questions(N, {"tests": (150, 150), "rows": [{"status": "Pass"}] * 45})
+    asked = [q for _, items in groups for q, _ in items]
+    assert len(asked) == len(set(asked)) >= 40
+    text = " ".join(a for _, items in groups for _, a in items)
+    for word in ("circular", "title", "cause"):
+        assert any(word in q.lower() for q in asked) or word in text.lower(), word
+    assert "45 of 45" in text and N["back_ci"] in text
+
+
+def test_pictures_that_need_no_satellite_files(results_root, tmp_path):
+    N = evidence.facts(results_root)
+    made = [figures.choices(tmp_path / "choices.png", N), figures.hundred(tmp_path / "hundred.png", 0.15)]
+    assert all(p.stat().st_size > 2000 for p in made)
+    t = pd.date_range("2020-05-16", periods=4, freq="6h").tolist() + [pd.Timestamp("2020-05-19")]
+    points = pd.DataFrame({"sid": "a", "time": t, "lon": [85.0, 85.5, 86.0, 86.5, 88.0], "lat": 12.0})
+    lines = figures.track_lines(points)
+    assert [len(x) for x in lines] == [4]                                       # a gap ends a line; a lone point draws none
+
+
+def test_carbon_table_uses_units_a_reader_knows():
+    log = {"tool": "CodeCarbon", "date": "2026-12-27", "workload": "tests", "machine": "Darwin arm64", "duration_s": 13.2,
+           "energy_kWh": 0.00017762, "emissions_kgCO2eq": 0.00012672, "grid": "India", "method note": "estimated"}
+    rows = dict(build.carbon_rows(log))
+    assert (rows["Duration"], rows["Energy"], rows["Emissions"]) == ("13 seconds", "0.18 Wh", "0.13 g CO2 equivalent")
+
+
+def test_long_tables_repeat_their_header_and_never_split_a_row(tmp_path):
+    from docx import Document
+
+    doc = W.new("A title")
+    W.table(doc, ["Head"], [["row"]] * 3, [5])
+    xml = [r._tr.xml for r in Document(W.save(doc, tmp_path / "t.docx")).tables[0].rows]
+    assert "w:tblHeader" in xml[0] and "w:tblHeader" not in xml[1] and all("w:cantSplit" in x for x in xml)
+
+
+def test_the_test_sheet_says_when_the_code_has_changed_since_the_commit(monkeypatch):
+    from types import SimpleNamespace
+
+    changed = {"rev-parse": "abc1234\n", "status": " M src/picopast/story.py\n"}
+    monkeypatch.setattr(results_docs.subprocess, "run", lambda cmd, **_: SimpleNamespace(stdout=changed[cmd[1]]))
+    assert results_docs.commit() == "abc1234 with later changes"
+    changed["status"] = ""
+    assert results_docs.commit() == "abc1234"

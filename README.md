@@ -65,6 +65,9 @@ This was the Review 0 work. The story stands on it.
 **RQ3: which back-extension route, and what does it use?**
 - Route A (LightGBM on real VIIRS) beats climatology and ridge for every group: picoeukaryote skill 0.39 (ρ 0.91, 90%
   interval coverage 89%); cyanobacteria 0.11–0.20.
+- The story uses the same model without sea temperature, so that a heatwave cannot lower the index by construction. On six
+  held-back months its error is 38% below the seasonal average's (ρ 0.83), and it puts 88% of the pixels on the right
+  side of the median; the season alone gets 80% (`picopast record-check`).
 - The two-step route (B), the SST+PAR route (C) and the two-stage harmonised route all do worse.
 - SHAP: the blue/green band ratios lead every group (65% of the picoeukaryote model's mean |SHAP|). *Synechococcus*
   also leans on position and season (30%).
@@ -142,7 +145,7 @@ The Copernicus water column needs its own free login and environment; `picopast 
 | `picopast stress-audit`, `stress-index`, `stress-storms`, `stress-model` | Energy stress: data audit, index, storm tests, model gate |
 | `picopast cyclone-heatwave`, `final-test`, `cloud-bias`, `virtual` | The storm table, the final bloom test, its cloud check, the column model |
 | `picopast heatwave-end`, `heatwave-depth` | Storms ending heatwaves since 1982; Argo warm-layer depth |
-| `picopast moana-run`, `moana-check`, `reconstruct` | PACE estimates over the box; the 2012–2026 record |
+| `picopast moana-run`, `moana-check`, `reconstruct`, `record-check` | PACE estimates over the box; the 2012–2026 record; the score of the version without sea temperature, which the story uses |
 | `picopast rq2`, `harmonise`, `shap`, `route-b`, `route-d`, `route-d-reconstruct`, `check-e` | How the record was tested, and the routes that did worse |
 | `picopast climate`, `climate-maps`, `forecast` | El Niño and Indian Ocean Dipole links; the failed monthly forecast |
 | `picopast fetch-copernicus`, `copernicus-check` | The ARMOR3D water column and its check against Argo floats |
@@ -171,6 +174,7 @@ docs/
   storyline.md              the story every document follows
   *_preregistration.md      rules committed before each test
   reports/                  generated reports
+  review1/                  generated Review I documents: backlog, design, tests, article, deck, panel answers
   appendix_cyclone_heatwave/  the two longer heatwave studies
   open_items.md             decisions and blockers
 results/headline_table.md   built by `picopast headline`

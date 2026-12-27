@@ -1,31 +1,39 @@
 """Review I documents that depend on a real run: UI design (screenshots), MVP demo script, functional test cases
-(from a pytest JUnit run), sprint retrospective draft, TRL declaration. The article, deck and panel questions are in
-``article.py``.
+(from a pytest JUnit run), sprint retrospective draft, TRL declaration; and the entry point that also writes the article,
+the deck and the panel answers from one set of checked facts.
 
-Nothing here is typed in as a result: test outcomes come from the JUnit file, timings from the screenshot run.
+Nothing here is typed in as a result: test outcomes come from the JUnit file, timings from the screenshot run, numbers from
+``evidence.facts``.
 """
 
 from __future__ import annotations
 
+import json
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
 from datetime import date
 from pathlib import Path
 
+from picopast import story
 from picopast.review1 import content as C
 from picopast.review1 import docx_util as W
 
 OUT = Path("docs/review1")
 FIG = OUT / "figures"
-STORM_DATA = Path("data/products/storm_explorer")
+APP_DATA = (Path("data/products/zone_explorer"), Path("data/products/storm_explorer"))
+CARBON = Path("data/interim/review1/carbon_log.json")
+JUNIT = Path("data/interim/review1/junit.xml")
 FONT = "Times New Roman"
+ON_SCREEN = {"US8", "US9", "US10", "US11", "US12", "US13", "US14", "US21"}          # stories a person can check in the browser
 
 
 def commit() -> str:
+    """The commit the tests ran on; it says so when the code has changed since."""
+    def git(*args) -> str:
+        return subprocess.run(["git", *args], capture_output=True, text=True, check=True).stdout.strip()
     try:
-        return subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True,
-                              check=True).stdout.strip()
+        return git("rev-parse", "--short", "HEAD") + (" with later changes" if git("status", "--porcelain", "--", "src", "tests") else "")
     except (OSError, subprocess.CalledProcessError):
         return "unknown"
 
@@ -60,8 +68,8 @@ def parse_junit(junit: Path) -> dict[str, dict]:
 
 
 def resolve(node: str, results: dict[str, dict]) -> dict:
-    """Outcome of an acceptance-criterion test node; a file or class node aggregates its tests."""
-    hits = {k: v for k, v in results.items() if k == node or k.startswith(node + "::")}
+    """Outcome of an acceptance-criterion test node; a file, a class or a parametrised test adds up all its cases."""
+    hits = {k: v for k, v in results.items() if k == node or k.startswith((node + "::", node + "["))}
     if not hits:
         return {"status": "Not run", "n": 0, "passed": 0, "seconds": 0.0, "message": "test not found in the run"}
     passed = sum(v["status"] == "Pass" for v in hits.values())
@@ -80,10 +88,9 @@ def test_cases(results: dict[str, dict], sprint: str = "Sprint 1") -> list[dict]
             if node == "-":
                 continue
             r = resolve(node, results)
-            ui = sid in {"US8", "US9", "US10", "US11", "US12", "US13", "US14"}
             steps = ["Open a terminal in the project folder with the virtual environment active.",
                      f"Run: python -m pytest {node}"]
-            if ui:
+            if sid in ON_SCREEN:
                 steps.append("Manual check: run `picopast serve` (or `picopast serve --demo`), open "
                              "http://localhost:8501 and repeat the action in the browser.")
             steps.append("Read the pytest result line.")
@@ -149,28 +156,32 @@ def functional_tests(results: dict[str, dict], run_date: str) -> tuple[Path, lis
 
 RETRO = {
     "well": [
-        "Every test was pre-registered in a dated, committed file before it ran; nothing was tuned after results.",
-        "Failed gates were reported as failures (harmonisation, the bloom forecast) instead of being reworded.",
-        "Automated tests cover each acceptance criterion; the whole suite runs offline in seconds.",
-        "The Storm Explorer has a synthetic demo set, so the live demo does not depend on network or large data.",
+        "Every test had its pass mark written down in a dated, committed file before it ran.",
+        "Failed gates were reported as failures: matching the satellites, the 1-3 month forecast, the stress prediction, and "
+        "the ocean state in the new forecast.",
+        "One story now runs through every document, and the documents cannot be built when a result stops supporting it.",
+        "Automated tests cover every acceptance criterion and run without a network in under a minute.",
+        "The app has a made-up demo set, so the live demo does not depend on a network or on large files.",
     ],
     "poorly": [
-        "Two Sprint 0 directions failed their gates, which cost time and forced a change of framing mid-sprint.",
-        "Downloads of POC and Kd490 over a ~3 MB/s line took days and hit NASA server errors (HTTP 502).",
-        "Cloud gaps remove many pre-monsoon and Arabian Sea storm points from the colour-based variables.",
-        "The title changed mid-sprint and still awaits the guide's approval.",
+        "Three directions failed their gates before the story became clear. That cost time and changed the question mid-sprint.",
+        "The backlog fell behind the work: six stories (US19 to US24) were written only on 27 December.",
         "Task owners and daily stand-ups were not recorded in MS Planner / OneNote as the sprint went on.",
+        "Downloads over a slow line took days and met server errors.",
+        "Clouds hide many storms, most of all over heatwave water and in the Arabian Sea.",
+        "The title changed mid-sprint and still awaits the guide's decision.",
     ],
     "ideas": [
-        "Start long downloads at the start of a sprint, with retries, and check coverage before writing code.",
-        "Write the null report together with the pre-registration, so a failed gate has a ready outcome.",
-        "Use the Argo column model (v2) to check the mixing mechanism instead of adding more satellite tests.",
+        "Write the question and the story first, then choose the methods.",
+        "Start long downloads on day one of a sprint, and check what the data cover before writing code.",
+        "Use the Argo column model to test the mixing itself, instead of adding more satellite tests.",
+        "Let someone outside the team try the app before Review II.",
     ],
     "actions": [
         "Scrum Master records every stand-up in OneNote from the first day of Sprint 2.",
-        "Product Owner assigns an owner to every Sprint 2 task in MS Planner at sprint planning.",
-        "Pre-register US17 (Argo column model v2) before any code runs.",
-        "Confirm the title with the guide in the 6-13 January window and apply it via PROJECT_TITLE.",
+        "Product Owner gives every Sprint 2 task an owner in MS Planner at sprint planning, and adds a story before work starts.",
+        "Write the rules for US17, US18 and US24 before any of their code runs.",
+        "Settle the title with the guide in the 6-13 January window; it is then changed in one place.",
     ],
 }
 
@@ -204,68 +215,100 @@ def retrospective() -> Path:
 
 # ---------------------------------------------------------------- UI design
 
-UI_MAP = [
-    ("Sidebar: storm list (newest first), variable, Q10", "US8, US9", "Presentation layer reads products/"),
-    ("Metrics row: date, peak wind, heatwave points, recovery days", "US8, US10", "storms_results / points"),
-    ("Three phase maps: before, first and second 8-day period after, track drawn", "US9", "fields.nc"),
-    ("Stress plane: demand vs supply anomaly with regional thresholds and regime counts", "US10", "points.parquet"),
-    ("Model panel: observed vs held-out prediction vs persistence; SHAP at the peak-wind point", "US11",
-     "loso_predictions"),
-    ("Community table: picophytoplankton group changes with tier labels", "US12", "group changes"),
-    ("View switch: Storm Explorer / Picophytoplankton records; DEMO MODE banner on synthetic data", "US13, US14",
-     "home.py"),
-]
+UI_MAP = {
+    "Hospitable water (the opening view)": [
+        ("The question, the answer, and five numbers for the chosen 8 days", "US21", "zones.nc, meta.json"),
+        ("Two linked maps: the forecast, and what the satellite then saw. Dots mark heatwaves; outlines and tracks mark cyclones",
+         "US20, US21", "zones.nc, tracks.parquet"),
+        ("\"These 8 days\": hospitable water against normal in cyclone, heatwave and other water; cyclone water also as it was before "
+         "the cyclone", "US21", "zones.nc"),
+        ("\"All of 2012 to 2026\": strength, reach and balance, with intervals, as bars and as numbers", "US19, US21", "meta.json"),
+        ("Sidebar: jump to a cyclone or a date, step 8 days, choose the forecast's lead and what the second map shows", "US21",
+         "zones.nc, tracks.parquet")],
+    "Storm Explorer": [
+        ("Sidebar: storm list (newest first), variable, Q10", "US8, US9", "points.parquet"),
+        ("Numbers: peak wind, speed, points over a heatwave, change in squeeze, recovery time", "US8, US10", "points.parquet"),
+        ("Three maps: before the storm, and the first and second 8-day period after it, with the track", "US8, US9", "fields.nc, tracks.parquet"),
+        ("Demand against supply for each storm point, before and after, with the regional thresholds", "US10", "points.parquet"),
+        ("Observed against the held-out prediction, with its explanation (SHAP)", "US11", "points.parquet"),
+        ("Changes in the three phytoplankton groups, with their labels", "US12", "points.parquet")],
+    "Picophytoplankton records": [
+        ("Maps of each group by month since 2012, with intervals and labels; storms before and after", "US14", "explorer.nc, storms.parquet, shap.json")],
+    "All views": [
+        ("View switch in the sidebar; a DEMO MODE banner whenever the data are made up", "US13", "home.py")],
+}
 
 
 def ui_design(shots: dict) -> Path:
     real = shots.get("real", False)
     doc = W.new("UI Design")
-    W.para(doc, "The interface is a local Streamlit application started with `picopast serve`. It only reads files "
-                "written by the pipeline (the presentation layer in the Architecture Document); it never downloads "
-                "data or refits a model.")
-    W.heading(doc, "1. Screens and the user stories they serve")
-    W.table(doc, ["Screen element", "User stories", "Data it reads"], [list(r) for r in UI_MAP], [9, 2.6, 5.4])
-    W.heading(doc, "2. Storm Explorer")
-    note = ("real Sprint 1 output" if real else
-            "the synthetic demo set (`picopast serve --demo`); the storms and values are made up")
-    if shots.get("storm"):
-        W.figure(doc, Path(shots["storm"]), f"Figure 1. Storm Explorer, captured from {note}.", width_cm=15)
-    W.heading(doc, "3. Picophytoplankton records")
-    if shots.get("records"):
-        W.figure(doc, Path(shots["records"]), f"Figure 2. Picophytoplankton records view, captured from {note}.",
-                 width_cm=15)
-    W.heading(doc, "4. Design rules")
+    W.para(doc, "The interface is a local web application started with `picopast serve`. It has three views, from the whole sea to one "
+                "storm to the record itself. It only reads files written by the pipeline (see the Architecture Document); it never "
+                "downloads data or refits a model.")
+    W.heading(doc, "1. What is on the screen, and the user stories it serves")
+    rows = [[view if k == 0 else "", *r] for view, parts in UI_MAP.items() for k, r in enumerate(parts)]
+    W.table(doc, ["View", "Screen element", "User stories", "Data it reads"], rows, [3.2, 8.3, 2.3, 3.2])
+    note = "real Sprint 1 output" if real else "the made-up demo set (`picopast serve --demo`); its storms and values are not results"
+    pictures = [("zone", "Hospitable water", "The opening view. It asks the project's question, gives the answer, and lets the user check "
+                 "it on any 8 days since 2020."),
+                ("storm", "Storm Explorer", "One cyclone, before and after: the sea around its track and the energy stress at each of its "
+                 "points."),
+                ("records", "Picophytoplankton records", "The satellite record behind the other two views, for three groups.")]
+    for k, (key, name, what) in enumerate(pictures, 1):
+        W.heading(doc, f"{k + 1}. {name}")
+        W.para(doc, what).paragraph_format.keep_with_next = True
+        if shots.get(key):
+            W.figure(doc, Path(shots[key]), f"Figure {k}. {name}, captured from {note}.", width_cm=16)
+        else:
+            W.para(doc, "No screenshot was taken in this run.")
+    W.heading(doc, "5. Design rules")
     W.bullets(doc, [
-        "Every claim shown carries its tier label (for example EXPLORATORY for the cyanobacteria).",
-        "Colour scales are diverging around zero for anomalies; regimes are also named in text, not by colour alone.",
-        "Held-out predictions only: a storm is never shown with a prediction from a model that saw it.",
-        f"Load time to the first map on the team laptop: {shots.get('load_seconds', 'not measured')} s.",
-    ])
+        "**One colour, one meaning.** Orange is what heatwaves take, blue is what cyclones give. The app, the deck and the reports agree.",
+        "**Never by colour alone.** Values are written on the bars, heatwave water has dots, cyclone water has an outline.",
+        "**White means no view.** Water under cloud is left white and never filled in.",
+        "**Every claim carries its label,** for example EXPLORATORY for *Synechococcus* and *Prochlorococcus*.",
+        "**Held-out predictions only.** No forecast or prediction is shown from a model that saw that period or that storm.",
+        "**Fast enough to talk over.** " + (f"The first maps appear after {shots['load_seconds']} s on the team laptop."
+                                          if shots.get("load_seconds") else "The loading time was not measured in this run.")])
     return W.save(doc, OUT / "06_UI_Design.docx")
 
 
 # ---------------------------------------------------------------- MVP demo script
 
-def demo_script(storm: str | None) -> Path:
+def demo_script(N: dict, examples: list[dict]) -> Path:
+    e = examples[0] if examples else None
+    name = e["name"] if e else "a cyclone"
     doc = W.new("MVP Demonstration Script (about 5 minutes)")
-    W.para(doc, "Run on the team laptop with no network. Start the app before the review: `picopast serve`. If the "
-                "real data folder is missing, use `picopast serve --demo`, which shows a DEMO MODE banner.")
+    W.para(doc, "Run on the team laptop, with no network. Start the app before the review with `picopast serve` and leave it on the first "
+                "view. Say the sentences in your own words.")
     steps = [
-        ["1", "Open http://localhost:8501; the Storm Explorer view is shown.", "US13", "S6, S7"],
-        ["2", f"Pick a storm in the sidebar{f' (suggested: {storm})' if storm else ''}; its track is drawn.", "US8",
-         "S1"],
-        ["3", "Switch the variable (SST, chlorophyll-a, POC, squeeze); the three phase maps update.", "US9", "S2"],
-        ["4", "Show the stress plane: points before and after, thresholds, regime counts.", "US10", "S3"],
-        ["5", "Show the held-out prediction and SHAP bars; state whether the WP4 gate passed.", "US11", "S4"],
-        ["6", "Show the community table and its tier labels.", "US12", "S5"],
-        ["7", "Switch to Picophytoplankton records; change group and month.", "US14", "AC1-AC6"],
-        ["8", "In a terminal: `python -m pytest -q` (all tests pass offline).", "All", "-"],
-    ]
-    W.table(doc, ["Step", "Action and what the panel sees", "Story", "Test"], steps, [1.2, 11.5, 1.8, 2.5])
+        ["1", "Show the first view, Hospitable water.", f"\"The question is on the screen. {story.QUESTION}\"", "US21"],
+        ["2", f"In \"Jump to the days after a cyclone\", choose {name}.",
+         "\"Left is our forecast, made the day before. Right is what the satellite then saw. Blue is hospitable water, white is cloud. "
+         "The black line is the cyclone.\"", "US20, US21"],
+        ["3", "Point at the bar \"After a cyclone\" and the open circle.",
+         (f"\"This is the water it crossed, {e['span']}. The circle is the same water before: {e['before']} points against normal. "
+          f"Now: {e['after']}.\"" if e else "\"The open circle is the same water before the cyclone; the bar is the water now.\""), "US21"],
+        ["4", "Point at \"All of 2012 to 2026\".",
+         f"\"One cyclone is an example. Over all years heatwaves reach about {N['times']} times as much water, so cyclones give back about "
+         f"{N['back']} of what heatwaves take.\"", "US19"],
+        ["5", "Click \"8 days on\" two or three times.", "\"You can watch how long it lasts.\"", "US21"],
+        ["6", f"Switch to Storm Explorer and choose {name}. Change the variable from sea temperature to the squeeze.",
+         "\"The same cyclone, close up. The water was warm before and is cooler after, and energy stress falls.\" Check on the screen "
+         "that it does before you say it.", "US8, US9, US10"],
+        ["7", "Point at the model panel.", "\"This model failed its test on new storms. We show it, and we say so.\"", "US11"],
+        ["8", "Switch to Picophytoplankton records and change the group.", "\"Only the picoeukaryotes passed our check against ship counts. "
+         "The other two are marked EXPLORATORY.\"", "US12, US14"],
+        ["9", "Go back to Hospitable water.", "\"Name a cyclone or a date since 2020, and we will look at it together.\"", "US21"]]
+    W.table(doc, ["Step", "Do", "Say", "Story"], steps, [1.1, 5.2, 8.7, 2.0])
+    if len(examples) > 1:
+        W.para(doc, "Other cyclones that are well seen, if the panel wants one more: " + "; ".join(
+            f"{x['name']} ({x['span']}): {x['before']} to {x['after']} points" for x in examples[1:]) + ". Single storms differ; some show no "
+                                                                                                  "gain, and many are under cloud.")
     W.heading(doc, "If something fails")
-    W.bullets(doc, ["App does not start: run `picopast serve --demo` (no data needed).",
-                    "Browser shows an old page: reload; the app keeps no state.",
-                    "A question needs a number: open results/headline_table.md (every number comes from a script)."])
+    W.bullets(doc, ["The app does not start: run `picopast serve --demo`. It needs no data and shows DEMO MODE.",
+                    "The browser shows an old page: reload it. The app keeps nothing.",
+                    "Someone asks for a number: every number of the story, with its interval, is in docs/storyline.md."])
     return W.save(doc, OUT / "07_MVP_Demo_Script.docx")
 
 
@@ -280,13 +323,13 @@ def trl(rows: list[dict], n_suite: int, n_pass: int, shots: dict) -> Path:
                 "evidence for it and for every level below it.")
     W.table(doc, ["TRL", "What must be shown", "Our evidence", "Shown"], [
         ["1 Basic Research", "Literature survey; principles the product relies on",
-         "docs/literature_survey.md (with the 22 December update and gap table)", "Yes"],
+         "docs/literature_survey.md, with its gap table", "Yes"],
         ["2 Concept Formulation", "Vision, HLD and LLD, backlog with acceptance criteria, UI design, feasibility",
-         "01 Product Backlog, 04 Architecture, 05 Functional Document, 06 UI Design; the pipeline runs on the full "
-         "2012-2026 data", "Yes"],
+         "01 Product Backlog, 04 Architecture, 05 Functional Document, 06 UI Design; the pipeline runs on all data of 2012-2026",
+         "Yes"],
         ["3 Proof of Concept", "Sprint 1 MVP on the team's own machine; functional test cases passing",
-         f"07 MVP demo (load {shots.get('load_seconds', '-')} s); {n_ok} of {len(rows)} Sprint 1 test cases pass; "
-         f"full suite {n_pass} of {n_suite}", "Yes" if claim == 3 else "No"],
+         f"07 MVP demo (first maps in {shots.get('load_seconds', '-')} s); {n_ok} of {len(rows)} Sprint 1 test cases pass; "
+         f"{n_pass} of {n_suite} automated tests pass", "Yes" if claim == 3 else "No"],
         ["4 Lab Validation", "All modules integrated; integration tests", "Due at Review II", "No"],
     ], [3, 5, 7, 1.5])
     W.para(doc, "Environment: laboratory (the team's own laptop, real open satellite data plus a synthetic demo set, "
@@ -297,22 +340,30 @@ def trl(rows: list[dict], n_suite: int, n_pass: int, shots: dict) -> Path:
 # ---------------------------------------------------------------- entry point
 
 def build(capture: bool = True) -> list[Path]:
-    from picopast.review1 import article, screens
+    from picopast.review1 import article, deck, diagrams, evidence, figures, panel, screens, slides
 
+    N = evidence.facts()                                        # first: nothing is written on results that no longer hold
     run_date = date.today().isoformat()
-    junit = Path("data/interim/review1/junit.xml")
-    run_tests(junit)
-    results = parse_junit(junit)
+    run_tests(JUNIT)
+    results = parse_junit(JUNIT)
     n_suite, n_pass = len(results), sum(v["status"] == "Pass" for v in results.values())
     xlsx, rows = functional_tests(results, run_date)
-    real = (STORM_DATA / "meta.json").exists()
+    real = all((d / "meta.json").exists() for d in APP_DATA)
     shots: dict = {"real": real}
     if capture:
         try:
             shots.update(screens.capture(FIG, demo=not real))
-        except Exception as e:  # noqa: BLE001 - screenshots are optional; say so in the document
+        except Exception as e:  # noqa: BLE001 - screenshots are optional; the documents say when one is missing
             shots["error"] = str(e)
-    paths = [xlsx, retrospective(), ui_design(shots), demo_script(None), trl(rows, n_suite, n_pass, shots)]
-    paths += article.build({"tests": (n_pass, n_suite), "cases": (sum(r["status"] == "Pass" for r in rows),
-                                                                    len(rows)), "shots": shots})
+            print(f"no screenshots: {e}")
+    F, shown = {**figures.all_figures(FIG, N), **diagrams.all_diagrams(FIG)}, evidence.examples()
+    extra = {"tests": (n_pass, n_suite), "rows": rows, "shots": shots,
+             "carbon": json.loads(CARBON.read_text()) if CARBON.exists() else None}
+    paths = [xlsx, retrospective(), ui_design(shots), demo_script(N, shown), trl(rows, n_suite, n_pass, shots),
+             article.build(N, F, OUT / "11_Research_Article_Draft_IEEE.docx"),
+             deck.build(N, F, extra, shown, OUT / "13_Review1_Presentation.pptx"),
+             panel.build(N, extra, OUT / "14_Panel_Questions.docx")]
+    bad = [f"{p.name}: {x}" for p in paths if p.suffix == ".pptx" for x in slides.check(p)]
+    if bad:
+        raise RuntimeError(f"deck style problems: {bad}")
     return paths

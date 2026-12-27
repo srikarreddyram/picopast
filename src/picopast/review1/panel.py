@@ -1,0 +1,150 @@
+"""Panel questions and our answers, for the team's preparation. The answers use the same checked facts as the deck."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from picopast import story
+from picopast.meta import REGISTERED_TITLE, TITLE_CHOICE, TITLE_STATUS
+from picopast.review1 import docx_util as W
+
+
+def _size(text: str) -> str:
+    return text.lstrip("+−")
+
+
+def _title() -> str:
+    if TITLE_CHOICE == "registered":
+        return "It did not. We use the registered title."
+    return (f"The new one says what the project now asks. It is the {TITLE_STATUS}. The registered title stays valid until the guide "
+            f"decides: {REGISTERED_TITLE}. The record of phytoplankton that the registered title promises is the ruler this work stands on.")
+
+
+def questions(N: dict, extra: dict | None = None) -> list[tuple[str, list[tuple[str, str]]]]:
+    """[(group, [(question, answer), ...]), ...]; `extra` holds the test run and the carbon log."""
+    extra = extra or {}
+    c, last, first = {r["label"]: r["ratio"] for r in N["counted"]}, N["blocks"][-1], N["blocks"][0]
+
+    def back(label: str) -> str:
+        return f"{100 * c[label]['estimate']:.0f}%" if c[label] else "not readable"
+    rows, (n_pass, n_all), log = extra.get("rows") or [], extra.get("tests") or (0, 0), extra.get("carbon") or {}
+    good = sum(r["status"] == "Pass" for r in rows)
+    carbon = (f"CodeCarbon. One run of the whole test suite used {1000 * float(log['energy_kWh']):.2f} Wh and "
+              f"{1000 * float(log['emissions_kgCO2eq']):.2f} g of CO₂ equivalent. " if log else "CodeCarbon; no run is logged yet. ")
+    return [
+        ("The story", [
+            ("What did you ask, and what did you find?", f"{story.QUESTION} {story.answer(N)}"),
+            ("What is \"hospitable water\"?", "Water where our index of the picoeukaryotes, a group of very small phytoplankton, is above "
+             "the 2012–2019 middle value of that sea. In a normal year about half of the sea is hospitable. It is a satellite index of one "
+             "group, not a statement about all marine life."),
+            ("Is that not circular? You call water hospitable because the phytoplankton are there.", f"It is a description, not an "
+             f"explanation: it marks where the group does better than its normal. Why it does better is a separate question. The water column "
+             f"gives a hint: heatwave water has a mixed layer {N['thinner']} thinner, and after a cyclone the water at 100 m is "
+             f"{N['colder']} colder. A model of the mixing is our next step."),
+            ("What is new here?", "We found limited evidence in the literature we reviewed for a comparison of heatwaves and cyclones on one "
+             "measure, with a balance over a whole sea. Le Grix et al. (2021) already mapped hot and low-chlorophyll extremes together. "
+             "Kuttippurath et al. (2021) already showed blooms after storms here. We do not claim either of those ideas."),
+            ("So would more cyclones be good?", f"No. They kill people and destroy homes. And even today's cyclones give back only about "
+             f"{N['back']}. What they leave is a pocket of better water that lasts a few weeks."),
+            ("Why did your question change after Review 0?", "Review 0 asked whether three phytoplankton groups can be estimated from space and "
+             "carried back to 2012. One can. That gave us the ruler. The natural next question was what heatwaves and cyclones do to it."),
+            ("Why is the title different from the registered one?", _title())]),
+        ("The ruler", [
+            ("Is this real phytoplankton or a model?", "It is a satellite estimate. PACE estimates the group from the colour of the sea. A model "
+             "then learns to read the same estimate from an older satellite, VIIRS. We checked the PACE estimate against counts made on ships."),
+            ("The ship counts are from 1991–2005 and PACE is from 2024. How can you compare them?", "We compare patterns, not today's values: in "
+             "the same places and months, are high counts where the satellite says high? The gap of twenty years is a limit, and we state it."),
+            (f"A rank correlation of {N['gate'].split(' ')[0]} is not high. Why trust it?", f"The pass rule was fixed before we looked: the 95% "
+             f"interval must be above zero. It is {N['gate'].split(' ', 1)[1]}, from {N['stations']} stations. And on months it never saw, "
+             f"the record puts {N['record_months']['side']} of the water on the right side of the middle value; the season alone gets "
+             f"{N['record_months']['side_season']}."),
+            ("Is your index not just chlorophyll?", f"Nearly. The two zones agree on {N['same_as_chlorophyll']} of cells, and we say so. Built "
+             f"from chlorophyll, the share given back is {back('Hospitable zone built from chlorophyll')} instead of {N['back']}. So the "
+             "result is as much about greener water as about one group. The gain from our record is that this group was checked against "
+             "ship counts."),
+            ("Why is the middle value the limit for \"hospitable\"?", "It leaves the same room for a loss as for a gain. A higher limit would "
+             f"favour gains. With the top 40% of the index the share given back is {back('Hospitable means the top 40% of the index')}, with "
+             f"the top 25% it is {back('Hospitable means the top 25%')}."),
+            ("Heatwaves are defined by temperature. Does temperature go into the index?", "No. We use a version of the record trained without sea "
+             "temperature, so a heatwave cannot lower the index by construction."),
+            ("What about the other two groups?", "*Synechococcus* and *Prochlorococcus* did not pass the check against ship counts. The app shows "
+             "them, marked EXPLORATORY. No result of the story uses them.")]),
+        ("The comparison", [
+            ("How do you know it was the cyclone and not the season?", f"Each cyclone is compared with water of the same sea, season and kind that "
+             f"had no cyclone. As a placebo we moved every cyclone to other years: the change is then {N['placebo_normal']} points in normal "
+             f"water and {N['placebo_hot']} in heatwave water. Nothing happens where nothing happened. It is still an association."),
+            (f"Is {N['back']} just the result of choosing 150 km and 64 days?", f"No. The interval of that result is {N['back_ci']}. Then we changed "
+             f"the distance, the time, the limit, the satellite record and the way of counting: the share runs from {N['lowest']} to "
+             f"{N['highest']}. No interval reaches 100%; the highest ends at {N['highest_end']}."),
+            (f"You say a cyclone gives {N['give_normal']} points, and elsewhere {_size(N['strength_cyclone'])}. Which one is right?",
+             f"Both. {N['give_normal']} is the first 16 days, over normal water. {_size(N['strength_cyclone'])} is the average over 64 days, "
+             "which is what the balance needs."),
+            ("Does the water really recover, or does it only get less bad?", f"Heatwave water that a cyclone hits goes from {N['before']} points "
+             f"below normal to {N['after']} points above it. Over heatwave water that gain is clear for {N['lasts_hot']} days, over normal "
+             f"water for {N['lasts_normal']}."),
+            ("You say a heatwave does not spoil the gift. Is that proven?", f"No. We looked three times and found no difference. Only one of the "
+             f"three tests, on the chlorophyll bloom of {N['bloom_storms']} storms, is precise enough to rule out a meaningful effect. One "
+             f"secondary test did find the bloom {N['t4_pct'][0]} weaker over heatwaves, below the size we had fixed as meaningful."),
+            ("Clouds hide the sea after a storm. Does that bias you?", f"We tested it for the bloom. Chlorophyll is missing {N['cloud']} points more "
+             f"often after storms over heatwaves, and {N['cloud_adjusted']} after allowing for season and sea. The verdict stays the same. "
+             f"Clouds do cost us storms: only {N['storms_hot']} over heatwave water have usable maps."),
+            ("Heatwaves reach more water now. Is that not simply warming?", f"Partly, yes. A heatwave is counted against a fixed 1991–2020 normal, so "
+             f"a warmer sea has more of them. In {first['years']} heatwaves reached {first['heat_only']} of the sea on an average day, in "
+             f"{last['years']} {last['heat_only']}. Cyclones stayed at about {last['cyclone_only']}."),
+            ("Why do you resample whole years?", "Everything in one year is connected: its storms, its heatwaves, El Niño. Resampling single points "
+             "would pretend that we have far more independent evidence than we do, and the intervals would be too narrow."),
+            ("Is energy stress not high in heatwaves by definition?", f"The demand half is, because heatwaves are warm. So we test the supply half, "
+             f"which is {N['supply_down'][0]} lower, and the change after a storm, which is {N['relief'][0]} less stress."),
+            ("Did you measure stress in any animal?", "No. It is a hypothesis about ecosystems, built from temperature and phytoplankton. We say so "
+             "wherever it appears."),
+            ("Is it the same in both seas?", f"Heatwaves take about the same in both. The balance can be read only in the Bay of Bengal: {N['back_bay']} "
+             "given back. The Arabian Sea has too few cyclones to say.")]),
+        ("The forecast", [
+            (f"{N['right1']} right sounds high. How good is it really?", f"Compare it with simple rules. The season alone gets {N['season']}; "
+             f"\"nothing changes\" gets {N['stays1']}. So the gain is real but modest. It is weakest after a cyclone: {N['right_storm']}."),
+            ("What does it use, if the ocean state did not help?", "The recent index, the season and the place. We gave it sea temperature, "
+             "heatwaves, the mixed layer and cyclones too. They added nothing, and we report that as a failed gate."),
+            ("Could someone use it today?", f"Satellite maps arrive a few days late, so days 9 to 16 are the realistic range: {N['right2']} right. "
+             "It is a research forecast. Nobody should plan fishing with it."),
+            ("How do you make sure it never saw the test years?", "It is trained on 2012–2019 and scored once on 2020–2026. Every normal is "
+             "computed from training years only. Automated tests check that no input comes from the forecast days or later."),
+            ("Why boosted trees and not deep learning?", "They are strong on tables of this kind, quick to train on a laptop, and we can see which "
+             "inputs they use. We also fixed the settings before the first run, so there was nothing to tune."),
+            ("What failed?", "Five things: two of three groups, matching the two satellites band by band, forecasting the index one to three months "
+             "ahead, predicting energy stress after a storm, and improving the forecast with the ocean state. For each we had written down the "
+             "pass mark first.")]),
+        ("The product and the project", [
+            ("What is your MVP?", "An app that runs on this laptop without a network. Pick any 8 days since 2020 or any cyclone: it shows the "
+             "forecast, what the satellite saw, the heatwaves and the cyclones. Two more views show each storm and the phytoplankton records."),
+            ("I picked a cyclone and the water did not get better. Why?", f"The result is an average over {N['storms_normal']} storms on normal water "
+             f"and {N['storms_hot']} on heatwave water. Single storms differ, and clouds hide part of the water. The app shows them as they are."),
+            ("How do you test it?", (f"Every acceptance criterion has an automated test: {good} of {len(rows)} Sprint 1 test cases pass, and "
+                                     f"{n_pass} of {n_all} tests in all. " if rows else "Every acceptance criterion has an automated test. ") +
+             "The tests use made-up oceans in which we planted a known effect, so we know what the method must find."),
+            ("Why TRL 3?", "The main features work on our own laptop with real data, and the Sprint 1 test cases show it. TRL 4 needs integration tests "
+             "and people outside the team. That is for Review II."),
+            ("Can we trust that you did not pick the nice results?", "The rules are dated files in the repository, committed before the results. "
+             "Everything added later is marked post-hoc. And the failures are on a slide."),
+            ("What is your carbon tool, and what did you measure?", carbon + "Team: confirm that this is the tool chosen at Review 0."),
+            ("What comes next?", "Three things: a mixing model started from Argo float profiles, to test whether mixing explains the gain; the same "
+             "tests on the South Indian Ocean; and the forecast again with real ocean forecasts, which we have saved every day since 27 December."),
+            ("Who did what?", "Team: each member answers for their own tasks, from the Planner board."),
+            ("Did you use AI tools?", "Team: answer this yourselves, and truthfully. The commit history names an AI coding assistant as co-author. "
+             "Be ready to explain any rule, number or function in your own words.")]),
+    ]
+
+
+def build(N: dict, extra: dict | None, path: Path) -> Path:
+    from docx.shared import Pt
+
+    doc = W.new("Panel Questions and Our Answers", subtitle="Internal preparation, not a submission item. Every number comes from the "
+                                                           "result files. Answer in one or two sentences first; add detail if asked.")
+    k = 0
+    for group, items in questions(N, extra):
+        W.heading(doc, group)
+        for q, a in items:
+            k += 1
+            p = W.para(doc, f"**{k}. {q}**")
+            p.paragraph_format.keep_with_next, p.paragraph_format.space_after = True, Pt(1)
+            W.para(doc, a).paragraph_format.space_after = Pt(8)
+    return W.save(doc, path)

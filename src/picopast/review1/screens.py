@@ -1,4 +1,4 @@
-"""Screenshots of the running Explorer for the UI design document (headless Chromium via Playwright)."""
+"""Screenshots of the running app for the UI design document and the deck (headless Chromium via Playwright)."""
 
 from __future__ import annotations
 
@@ -40,8 +40,19 @@ def stop(proc: subprocess.Popen) -> None:
             pass
 
 
-def capture(out: Path, demo: bool = False, port: int = 8611, storm_label: str | None = None) -> dict:
-    """Start ``picopast serve`` and save screenshots of both views; returns {name: path, 'load_seconds': x}."""
+DEMO_CYCLONE = "Amphan"                       # one well-seen cyclone carries the whole demonstration
+VIEWS = {  # key -> (view, its heading, plots drawn, page height)
+    "zone": ("Hospitable water", "Hospitable water", 3, 1620), "storm": ("Storm Explorer", "Storm Explorer", 5, 1780),
+    "records": ("Picophytoplankton records", "PicoPast Explorer", 2, 1480)}
+NAMES = {"zone": "ui_hospitable_water.png", "storm": "ui_storm_explorer.png", "records": "ui_picophytoplankton_records.png"}
+MAPS = {"x": 350, "y": 70, "width": 1130, "height": 760}                          # question, numbers and maps, for the deck
+
+
+def capture(out: Path, demo: bool = False, port: int = 8611) -> dict:
+    """Start ``picopast serve`` and photograph its three views, after one named cyclone where real data are shown.
+
+    The views load side by side. Returns {"zone", "zone_maps", "storm", "records": path, "load_seconds": time to the first
+    maps of the opening view, alone}."""
     from playwright.sync_api import sync_playwright
 
     if not port_free(port):
@@ -49,28 +60,37 @@ def capture(out: Path, demo: bool = False, port: int = 8611, storm_label: str | 
     out.mkdir(parents=True, exist_ok=True)
     cmd = [sys.executable, "-m", "picopast.cli", "serve", "--port", str(port)] + (["--demo"] if demo else [])
     proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-    shots = {}
+    shots: dict = {}
     try:
         url = f"http://localhost:{port}"
         _wait(url)
         with sync_playwright() as p:
             b = p.chromium.launch()
-            page = b.new_page(viewport={"width": 1500, "height": 2300}, device_scale_factor=1)
+            pages = {k: b.new_page(viewport={"width": 1500, "height": h}, device_scale_factor=1.4)
+                     for k, (_, _, _, h) in VIEWS.items()}
             t0 = time.monotonic()
-            page.goto(url)
-            page.get_by_text("Storm Explorer", exact=True).first.wait_for(timeout=60000)
-            page.locator(".js-plotly-plot").first.wait_for(timeout=60000)
+            pages["zone"].goto(url)
+            pages["zone"].locator(".js-plotly-plot").nth(2).wait_for(timeout=60000)
             shots["load_seconds"] = round(time.monotonic() - t0, 1)
-            time.sleep(4)
-            if storm_label:
-                page.get_by_text(storm_label).first.click() if page.get_by_text(storm_label).count() else None
-            shots["storm"] = out / "ui_storm_explorer.png"
-            page.screenshot(path=str(shots["storm"]))
-            page.get_by_text("Picophytoplankton records").first.click()
-            page.locator(".js-plotly-plot").first.wait_for(timeout=60000)
-            time.sleep(5)
-            shots["records"] = out / "ui_picophytoplankton_records.png"
-            page.screenshot(path=str(shots["records"]))
+            for k in ("storm", "records"):
+                pages[k].goto(url)
+            for k in ("storm", "records"):
+                pages[k].get_by_text(VIEWS[k][0], exact=True).first.click(timeout=60000)
+            for k, (_, heading, plots, _) in VIEWS.items():
+                pages[k].get_by_role("heading", name=heading).first.wait_for(timeout=60000)
+                pages[k].locator(".js-plotly-plot").nth(plots - 1).wait_for(timeout=60000)
+            if not demo:
+                for k in ("zone", "storm"):                                       # both lists hold the same cyclone
+                    box = pages[k].get_by_role("combobox").first
+                    box.click()
+                    box.fill(DEMO_CYCLONE)
+                    pages[k].keyboard.press("Enter")
+            time.sleep(5)                                                         # let every page finish drawing
+            for k, name in NAMES.items():
+                shots[k] = out / name
+                pages[k].screenshot(path=str(shots[k]))
+            shots["zone_maps"] = out / "ui_hospitable_maps.png"
+            pages["zone"].screenshot(path=str(shots["zone_maps"]), clip=MAPS)
             b.close()
     finally:
         stop(proc)

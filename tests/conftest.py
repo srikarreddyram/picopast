@@ -28,19 +28,33 @@ def _zone():
     read = {"Q1": "as expected", "Q2": "as expected", "Q3": "as expected",
             "Q4": "cyclones give back only part of what heatwaves take"}
     lags = [ci(0.2 - 0.02 * i, 0.15 - 0.04 * i, 0.3) for i in range(8)]        # clear for four periods
+
+    def back(share, lo, hi, readable=True):
+        """The balance under another choice, as the two shapes the comparison writes it in."""
+        return {"loss": ci(-6e7, -8e7, -4e7), "gain": ci(1.2e7, 4e6, 1.6e7), "readable": readable, **ci(share, lo, hi)}
     return {"main": main, "verdicts": {q: {"p": 0.0005, "holm_p": 0.002, "clear": True, "reading": t}
                                        for q, t in read.items()},
             "class_lags": {"C": lags, "B": [ci(0.2, 0.1, 0.3), ci(0.1, 0.02, 0.2)] + [ci(0.0, -0.1, 0.1)] * 6},
             "placebo": {"Q2": ci(0.0, -0.02, 0.02), "Q3": ci(0.0, -0.05, 0.05)},
-            "sensitivity": {"discs of 300 km": {"Q4": {**ci(0.3, 0.1, 0.6)}}},
-            "by_sea": {"Bay of Bengal": {"Q4": {"ratio": ci(0.33, 0.1, 0.7)}}},
+            "sensitivity": {"discs of 300 km": {"Q4": back(0.3, 0.1, 0.6)}, "discs of 75 km": {"Q4": back(0.08, 0.01, 0.15, False)},
+                            "threshold at the 60th percentile": {"Q4": back(0.17, 0.05, 0.36)},
+                            "threshold at the 75th percentile": {"Q4": back(0.16, 0.02, 0.4, False)}},
+            "by_sea": {"Bay of Bengal": {"Q4": {**back(0.33, 0.1, 0.7), "ratio": ci(0.33, 0.1, 0.7)}},
+                       "Arabian Sea": {"Q4": {**back(0.07, -0.02, 0.2, False), "ratio": ci(0.07, -0.02, 0.2)}}},
+            "lags_32_days": {"ratio": ci(0.11, 0.06, 0.2), "readable": True},
+            "post_hoc": {k: {"loss": ci(-5e7, -7e7, -3e7), "ratio": ci(r, 0.06, hi)}
+                         for k, r, hi in (("same_year_loss", 0.18, 0.37), ("cyclone_seasons_only", 0.29, 0.64))},
+            "index_sd": {"Q4": back(0.17, 0.06, 0.33)},
+            "records": {k: {"Q4": back(0.2, 0.05, 0.4)} for k in
+                        ("main record (with sea temperature), SNPP", "main record, SNPP, 2018-2026 only", "main record, NOAA-20, 2018-2026")},
             "cell_by_cell": {"change": {"first_two": ci(0.18, 0.12, 0.24), "strength": ci(0.09, 0.03, 0.15),
                                         "ratio": ci(0.18, 0.05, 0.35)},
                              "level": {"first_two": ci(0.12, 0.08, 0.16), "strength": ci(0.05, 0.01, 0.09),
                                        "ratio": ci(0.1, 0.02, 0.2)}},
             "halves": {k: {"Q1": ci(-0.15, -0.18, -0.1), "Q2": ci(0.2, 0.1, 0.3), "Q3": ci(0.2, 0.1, 0.3),
                            "cells": ci(0.17, 0.1, 0.24)} for k in ("2012–2019", "2020–2026")},
-            "chlorophyll": {"agreement": {"share": 0.9}}, "facts": {"study_area_km2": 7.1e6},
+            "chlorophyll": {"agreement": {"share": 0.9}, "Q4": back(0.19, 0.08, 0.35)},
+            "facts": {"study_area_km2": 7.1e6, "periods": 678, "missing_periods": 4, "storms_in_record": 90},
             "mechanism": {"mld": {"Q1": ci(-2.1, -2.7, -1.5)}, "t100": {"Q2": ci(-0.7, -0.9, -0.5)}}}
 
 
@@ -102,7 +116,8 @@ def _ends():
 
 
 def _gate():
-    ok, no = {"rho": 0.51, "lo": 0.24, "hi": 0.64}, {"rho": 0.1, "lo": -0.1, "hi": 0.3}
+    n = {"n": 180, "n_clusters": 12}
+    ok, no = {"rho": 0.51, "lo": 0.24, "hi": 0.64, **n}, {"rho": 0.1, "lo": -0.1, "hi": 0.3, **n}
     return {"groups": {"peuk": {"moana_stats": ok, "moana_verdict": "pattern consistent"},
                        **{g: {"moana_stats": no, "moana_verdict": "inconclusive"} for g in ("syn", "pro")}}}
 
@@ -117,7 +132,13 @@ def write_results(root):
         (root / file).parent.mkdir(parents=True, exist_ok=True)
         (root / file).write_text(json.dumps(data[name]))
     t1 = data["bloom"]["t1"]
-    (root / "stress" / "cloud_bias.json").write_text(json.dumps({"q2": {"t1_original": t1}}))
+    clouds = {"diff": effect(-0.21, -0.28, -0.13), "adjusted": {"heatwave": -0.15, "lo": -0.22, "hi": -0.09, "p": 0.001}}
+    (root / "stress" / "cloud_bias.json").write_text(json.dumps({"q1": clouds, "q2": {"t1_original": t1}}))
+    (root / "climate").mkdir()
+    (root / "climate" / "peuk_no_sst_snpp_validation.csv").write_text(
+        "group,split,model,n,rmse,skill,spearman,right_side,right_side_season\n"
+        "peuk,spatial,A without sst,1000,0.13,0.41,0.90,0.87,0.81\n"
+        "peuk,temporal,A without sst,1000,0.14,0.37,0.84,0.86,0.79\n")
     return data
 
 

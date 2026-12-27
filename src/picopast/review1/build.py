@@ -291,5 +291,7 @@ def main(capture: bool = True) -> list[Path]:
         raise RuntimeError(f"style problems: {bad}")
     (OUT / "README.md").write_text(
         f"# Review I documents\n\nGenerated {date.today().isoformat()} by `picopast review-docs` from the result files. "
-        f"Title: {PROJECT_TITLE} ({TITLE_STATUS}).\n\n" + "\n".join(f"- {n}" for n in sorted(p.name for p in paths)) + "\n")
+        f"Title: {PROJECT_TITLE} ({TITLE_STATUS}).\n\nDo not edit the files here and then run the command again: it writes them "
+        "anew. What only the team can fill in (Planner board, Scrum records, owners, retrospective) is listed at the top of "
+        "[open_items.md](../open_items.md).\n\n" + "\n".join(f"- {n}" for n in sorted(p.name for p in paths)) + "\n")
     return paths

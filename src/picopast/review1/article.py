@@ -410,7 +410,7 @@ def build(N: dict, F: dict, path: Path) -> Path:
     P.line(PROJECT_TITLE, size=20, align="center", after=6)
     P.line("Ramachandra TejSrikar Reddy, Aryan Sinha and M. Suganiya", size=11, align="center")
     P.line("SRM Institute of Science and Technology", size=10, align="center", italic=True)
-    P.line(f"First draft for the guide's review ({TITLE_STATUS}). The team and the guide choose the venue.", size=9, align="center",
+    P.line(f"First draft for the guide's review ({TITLE_STATUS}). The team and the guide confirm the authors and choose the venue.", size=9, align="center",
            after=8)
     P.columns(2)
     P.line(f"*Abstract*—{abstract(N)}", size=9, after=4, bold=True)

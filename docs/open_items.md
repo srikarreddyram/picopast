@@ -14,8 +14,9 @@ The documents in `docs/review1/` are written from the results by `picopast revie
 6. **Order of the slides.** The story comes first, then the demo, then the project items. If the review sheet fixes an order, move
    the sections in PowerPoint.
 7. **Title.** The guide decides in the 6–13 January window (D8). The documents say "working title, pending guide approval".
-8. **The article** says in its acknowledgment that IEEE asks authors to name AI-written text, figures and code. Write that sentence
-   yourselves and truthfully, and check every reference before anything is submitted.
+8. **The article** lists the guide as an author, as the earlier draft did. Ask first, and agree on the order of names. It also
+   says that IEEE asks authors to name AI-made text, figures and code: write that sentence yourselves and truthfully, and check
+   every reference before anything is submitted.
 9. **Rehearse with `picopast serve`** on the demo laptop (D5), and answer the panel questions in your own words.
 
 ## Team decisions for Review I (added 22 December 2026; nothing below has been decided by the team yet)

@@ -18,8 +18,8 @@ The documents in `docs/review1/` are written from the results by `picopast revie
    says that IEEE asks authors to name AI-made text, figures and code: write that sentence yourselves and truthfully, and check
    every reference before anything is submitted.
 9. **Rehearse with `picopast serve`** on the demo laptop (D5), and answer the panel questions in your own words.
-10. **Batch number.** The title slide of the Review 0 deck says B34. All other Review 0 files, their names and the Review I
-    documents say B38. Check which one is right. If it is B34, change `BATCH` in `src/picopast/meta.py` and run
+10. **Batch number.** The title slide of the submitted Review 0 deck and the header of its speaking script say B34. The other
+    Review 0 files, all file names and the Review I documents say B38. Check which one is right. If it is B34, change `BATCH` in `src/picopast/meta.py` and run
     `picopast review-docs`.
 11. **Title slide.** The Review 0 deck also showed the registration numbers and the department. Add them if the Review I template
     asks for them.

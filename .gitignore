@@ -9,6 +9,7 @@ data/
 
 # Python
 .venv/
+.venv-copernicus/
 __pycache__/
 *.egg-info/
 .pytest_cache/

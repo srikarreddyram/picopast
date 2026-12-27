@@ -1,0 +1,209 @@
+# Pre-registration: hospitable zones for picoeukaryotes, compared across heatwaves and cyclones, and forecast
+
+Written 27 December 2026 and committed **before** any zone, zone change, budget or forecast score in this file was
+computed. Before writing it we looked only at exposure and coverage: heatwave flags, storm tracks, and which cells
+have a value at all. Later changes go in the change log at the end, dated and labelled post-hoc.
+
+## The question
+
+Heatwaves and cyclones have so far been measured in this project with different yardsticks. Here both are put on one:
+**how much of the sea is hospitable to picoeukaryotes, and how much does each event take away or give back?**
+
+- **Hospitable zone** (habitat suitability): water where the picoeukaryote relative index is above its sea's normal
+  level, taken as the 2012–2019 median. By this definition about half of each sea is hospitable on average.
+- It is a satellite index of one phytoplankton group, not a cell count and not a statement about all marine life.
+
+## What we already knew (so this is not blind)
+
+Earlier results on the same record, all in `docs/reports/`:
+- The index is lower during heatwaves: −0.25 SD (central and eastern Arabian Sea) and −0.19 SD (Bay of Bengal), in the
+  version without sea temperature (`climate.md`).
+- The index rises after storms: +0.144 log10 over normal water and +0.153 over heatwave water, with no detectable
+  difference between them (`cyclone_heatwave.md`).
+
+So the **signs** of Q1, Q2 and Q3 below are expected. What those tests add is their size on one common measure. **Q4 (the
+balance) and the forecast gates (F1, F2) are new: nothing like them has been computed.**
+
+**Not reopened.** The final verdict on the heatwave effect on the post-cyclone chlorophyll bloom (T1: no meaningful
+effect, 448 storms) stands whatever is found here.
+
+## Part A. The comparison
+
+### A1. Record
+
+- Picoeukaryote relative index, VIIRS SNPP, the version trained **without sea temperature**
+  (`data/interim/climate/cells_peuk_no_sst_snpp.nc`): 0.25°, 8-day periods starting 2012-01-01 to 2026-09-22, SD units.
+- MOANA's picoeukaryote equation has no temperature term either. A heatwave therefore cannot lower the index by
+  construction.
+- The record is placed on the full 8-day calendar. A missing period stays missing; it is never skipped over.
+
+### A2. Waters
+
+- **Arabian Sea:** west of 77.5°E. **Bay of Bengal** (with the Andaman Sea): east of it. This is the storm table's split.
+- **Study cells:** cells of the record at 5°N or higher, within 300 km of at least one primary storm point of 2012–2026
+  (JTWC ≥ 34 kt, ≥ 50 km from land). This keeps the comparison to waters that cyclones reach.
+
+### A3. Zone and anomaly
+
+- Threshold per sea: the **median** of the index over study cells and baseline periods (2012-01-01 to 2019-12-31). The
+  median is chosen because it leaves the same room for a loss as for a gain. A higher threshold would favour gains.
+- I = 1 where the index is above its sea's threshold, 0 where it is not, missing under cloud.
+- F = the baseline frequency of I in the same cell and 8-day slot (slots s − 1, s, s + 1; at least 6 values).
+- **Zone anomaly A = I − F**, in percentage points of area after averaging. Comparing each cell with its own normal
+  removes place, season and the bias from which cells happen to be cloud-free.
+
+### A4. Units: four conditions
+
+Discs of 150 km. A disc value is the mean of A over its valid study cells and needs at least 20% of them. Months:
+March–June and September–December, the cyclone seasons.
+
+- **Storm discs:** the primary points of the storm table at 5°N or higher.
+  - Class: the existing flag, i.e. the disc's heatwave share three days before the storm (≥ 50% heatwave, < 10% normal).
+  - Windows: *pre* = the latest period ending on or before D0 − 2; *post* = the mean of the valid ones of the first two
+    periods starting on or after D0 + 1. This is the storm table's rule.
+- **Storm-free discs:** centres on a 1° grid at 5°N or higher, within 300 km of a primary storm point, with at least 20
+  study cells. The event period k plays the part of the storm's period.
+  - Class: the disc's heatwave share on the first day of period k, with the same cut-offs.
+  - Windows: *pre* = k − 1; *post* = the mean of the valid ones of k + 1 and k + 2.
+  - No storm fix of any strength within 500 km from the start of k − 1 to the end of k + 2.
+- A disc counts only if its *pre* value and at least one *post* value are valid.
+
+| Condition | Discs |
+| --- | --- |
+| Normal (N) | storm-free, normal water |
+| Heatwave only (H) | storm-free, heatwave water |
+| Cyclone only (C) | storm, normal water |
+| Both (B) | storm, heatwave water |
+
+### A5. Estimates and intervals
+
+- **Strata:** sea × season (four). Each storm disc is compared with the mean storm-free disc of its own stratum, and
+  the differences are averaged over storm discs. For H against N, the strata are weighted as the storm discs are.
+- **Intervals:** 95%, from 2,000 resamples of whole calendar years (15 years, seed 0). Everything in a year moves
+  together: storms, heatwaves, storm-free discs and exposure. Two-sided bootstrap p-values.
+- **Holm correction** across the four confirmatory tests, α = 0.05.
+
+### A6. Confirmatory tests
+
+| Test | Statistic | Expected |
+| --- | --- | --- |
+| **Q1. What heatwaves take** | *pre* level, H minus N | below 0 |
+| **Q2. What cyclones give, normal water** | change (*post* − *pre*), C minus N | above 0 |
+| **Q3. What cyclones give, heatwave water** | change, B minus H | above 0 |
+| **Q4. The balance** | R = area-days gained after cyclones ÷ area-days lost in heatwaves, per year | not known; tested against 1 |
+
+**Q4 in detail.**
+- *Loss.* A cell-period is in a heatwave when at least 50% of its days are, and normal below 10%. In each sea × season
+  (four seasons: January–February, March–June, July–August, September–December):
+  - effect = area-weighted mean A in heatwave cell-periods minus that in normal ones, both with no storm fix within
+    500 km in periods t − 2 to t;
+  - exposure = area × days of all heatwave cell-periods.
+  - Loss = Σ effect × exposure, over study cells, per year.
+- *Gain.* For each lag ℓ = 1 to 8 periods after the storm (64 days):
+  - effect Eℓ = the change from *pre* at that lag, storm disc minus the mean storm-free disc of the same class and
+    stratum. Storm-free discs must stay free of storms from k − 1 to k + ℓ. A storm disc drops out once another
+    storm's primary point comes within 150 km;
+  - exposure = the area of study cells within 150 km of the storm's primary points, counted once per storm;
+  - storms over partly heated water (10–50%) have no class. They are left out of Eℓ, but their area is counted. The
+    same holds for the few storms outside the cyclone seasons.
+  - Gain = Σ over storms of area × 8 days × Σ Eℓ, per year.
+- R is read only if the loss is below 0 and the gain above 0, each with an interval excluding 0. Otherwise the report
+  says the balance could not be estimated.
+- Reading: interval below 1, "cyclones give back only part of what heatwaves take"; above 1, "cyclones give back more
+  than heatwaves take"; containing 1, "we cannot tell which is larger".
+- A test whose interval includes 0, or whose Holm p is 0.05 or more, is reported as "no detectable effect".
+- Loss and gain are also given as the hospitable area missing or added on an average day (km²) and as a share of the
+  normal hospitable area.
+
+### A7. Secondary and sensitivity results (reported, no verdict)
+
+- **Reset:** the *post* level, B minus N. Is heatwave water back to normal after a cyclone?
+- **Does a heatwave change what the cyclone gives?** (B − H) minus (C − N), in change. This is descriptive and does not
+  touch T1.
+- **Sea against sea:** Q1–Q4 in each sea, and the Arabian Sea minus the Bay of Bengal for Q1 and Q2. Any class with
+  fewer than 15 storms in a sea is marked *not enough data*. We know already that the Arabian Sea has 8 usable
+  heatwave storms, so its "both" row will carry that mark.
+- **Same-year comparison for Q1:** heatwave and normal discs compared only within the same year, sea and season. This
+  guards against slow drift of the sensor and against El Niño years.
+- Thresholds at the 60th and 75th percentile; radii of 75 and 300 km (the heatwave class then uses the same radius);
+  lags of 32 days in Q4; storm-resampled intervals for Q2 and Q3.
+- The index itself (SD units) in place of the zone.
+- Other records: the main record (with sea temperature), SNPP and NOAA-20 (2018–2026); and a zone built the same way
+  from chlorophyll-a, with the share of cells on which the two zones agree.
+- **EXPLORATORY groups:** *Synechococcus* and *Prochlorococcus* (Route D without sea temperature), always labelled.
+- **Placebo:** each storm disc moved to the same calendar periods of other years, where no storm came within 500 km. Q2
+  and Q3 should then be near 0. If a placebo interval excludes 0, the report must say so next to the result.
+
+### A8. Why: the water column (descriptive)
+
+From Copernicus ARMOR3D (observation-based, daily): mixed-layer depth, temperature at 100 m, surface salinity. 8-day
+means on the 0.25° grid, as anomalies from the same baseline slots.
+- From July 2025 the near-real-time version is used. In each cell it is shifted by its mean difference from the
+  multi-year version over their overlap (8 September 2024 to 30 June 2025).
+- The same contrasts as Q1–Q3, and Spearman correlations between a storm's zone change and its mixed-layer and 100 m
+  temperature changes, with storm-resampled intervals.
+- ARMOR3D smooths storm wakes, and it already contains the Argo floats. It is used to explain, not to prove.
+
+## Part B. The forecast
+
+**Question.** Standing at the end of an 8-day period, can we say which cells will be hospitable in the next one, better
+than simple rules?
+
+- **Target:** I in each study cell at h = 1 period ahead (primary) and h = 2.
+  - Satellite composites arrive a few days late, so h = 2 is the realistic working lead. h = 1 assumes no delay.
+- **Split:** train on target periods in 2012–2019; test once on target periods from 2020-01-01 on.
+- **Leakage guard:** for a training row, every climatology used (index, F, ocean anomalies) leaves out that row's own
+  year. For test rows it is the 2012–2019 one. The two sea thresholds are one number each and use all baseline years.
+
+**Predictors, all known at the end of period k:**
+
+| Group | Variables |
+| --- | --- |
+| History | index anomaly at k and k − 1; mean anomaly at k over 3 × 3 and 7 × 7 cells; last valid anomaly within 4 periods and its age |
+| Normal state | F and (index climatology − threshold) at the target slot |
+| Place and season | latitude, longitude, sea; sine and cosine of the target slot |
+| Ocean state | sea temperature anomaly; heatwave share of the period; mixed-layer depth and its anomaly; 100 m temperature anomaly; surface salinity anomaly |
+| Cyclones | strongest wind within 150 km and within 300 km in period k and in k − 1 (0 if none); days since the last ≥ 34 kt fix within 300 km, capped at 64 |
+
+**Models (settings fixed, no tuning):**
+- *Full model, the candidate:* LightGBM classifier with the project's Route A settings (400 trees, learning rate 0.05,
+  63 leaves, 200 samples per leaf, 0.8 row and column sampling, seed 0). Missing inputs are left to LightGBM. At most
+  2 million training rows, drawn with seed 0.
+- *History model:* the same, with only the first three predictor groups.
+- *Climatology:* F. *Persistence:* the last valid state within 4 periods, as 0 or 1, else F.
+- *Logistic regression* on all predictors: reported, not gated.
+
+**Scores:** Brier skill (1 − Brier score of the model ÷ that of the baseline) and the share of cells called right
+(probability ≥ 0.5). Intervals: 95%, resampling blocks of 8 consecutive test periods (64 days), 2,000 draws, seed 0.
+
+**Gates, judged separately for h = 1 and h = 2:**
+- **F1, a usable forecast:** the full model beats climatology **and** persistence on both scores, all four intervals
+  excluding 0.
+- **F2, the ocean state helps:** the full model beats the history model on Brier skill, interval excluding 0. Only then
+  may we say that knowing about heatwaves, cyclones and the mixed layer improves the forecast.
+
+**What follows:**
+- F1 fails at a lead: no forecast product at that lead, and the failure is reported.
+- F1 passes, F2 fails: the forecast is offered as "recent state plus season".
+- Both pass: the forecast is offered as driven by the ocean state as well.
+
+**Reported, no gate:**
+- scores inside heatwaves and within 32 days and 300 km of a cyclone;
+- reliability by probability bin;
+- predictor-group shares (SHAP);
+- a "perfect ocean forecast" run that also sees the ocean state and cyclones of the target period. It shows the most a
+  Copernicus ocean forecast could add.
+
+**Copernicus forecast archive.** Past forecasts are not kept by the service. From late December 2026 each day's 10-day
+forecast is saved, so a later test can use real forecasts. That test needs its own dated entry here before it runs.
+
+## Outputs
+
+- `picopast habitat-compare` → `docs/reports/habitat_comparison.md`, `data/interim/habitat/comparison.json`
+- `picopast habitat-forecast` → `docs/reports/habitat_forecast.md`, `data/interim/habitat/forecast.json`
+
+## Change log
+
+| Date | Change | Label |
+| --- | --- | --- |
+| 2026-12-27 | First version, before any computation | pre-registered |

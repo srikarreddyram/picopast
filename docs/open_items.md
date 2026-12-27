@@ -5,11 +5,11 @@
 The documents in `docs/review1/` are written from the results by `picopast review-docs`. These points cannot be:
 
 1. **Backlog.** US19 to US24 were added on 27 December, after the work. The Product Owner confirms them, their priorities and
-   their points in MS Planner. Then paste the board on slide 12.
-2. **Scrum records.** Slide 14 is empty on purpose. Put in the Scrum roles and two or three real stand-up entries. Do not present
+   their points in MS Planner. Then paste the board on slide 13 (Product backlog).
+2. **Scrum records.** Slide 15 (Daily scrum) is empty on purpose. Put in the Scrum roles and two or three real stand-up entries. Do not present
    it empty.
 3. **Owners** for the Sprint 1 and Sprint 2 tasks, in MS Planner (D4, D12).
-4. **Retrospective.** Hold it, then change the draft sheet and slide 17 (D13).
+4. **Retrospective.** Hold it, then change the draft sheet and slide 18 (D13).
 5. **Carbon tool.** Confirm that CodeCarbon is the one chosen at Review 0 (D2, D11).
 6. **Order of the slides.** The story comes first, then the demo, then the project items. If the review sheet fixes an order, move
    the sections in PowerPoint.

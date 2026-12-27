@@ -200,7 +200,10 @@ def test_ocean_grid_and_near_real_time_shift():
     starts, ends = H.calendar("2024-01-01", "2025-12-31")
     early = pd.date_range("2024-01-01", "2025-06-30")
     late = pd.date_range("2024-09-08", "2025-12-31")
-    truth = lambda d: np.full((len(d), 1, 1), 20.0) + 0.01 * d.dayofyear.to_numpy()[:, None, None]
+
+    def truth(d):
+        return np.full((len(d), 1, 1), 20.0) + 0.01 * d.dayofyear.to_numpy()[:, None, None]
+
     my = [(early[:300], truth(early[:300])), (early[290:], truth(early[290:]))]           # overlapping files
     nrt = [(late, truth(late) + 1.5)]                                                      # a constant bias
     v, shift, facts = O.combine(my, nrt, starts, ends, (1, 1))

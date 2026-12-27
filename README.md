@@ -7,30 +7,47 @@ PACE Picophytoplankton Abundance Estimates for the North Indian Ocean Using Expl
 Major project, B.Tech Computer Engineering, SRM Institute of Science and Technology. Team: Aryan Sinha and
 Ramachandra TejSrikar Reddy. Guide: Dr. M. Suganiya.
 
-Marine heatwaves raise the energy ocean life needs; cyclones mix cool, nutrient-rich water up and can feed
-phytoplankton. PicoPast measures how the two together move the balance between temperature-driven energy demand
-(SST through a Q10 rule) and phytoplankton supply (VIIRS chlorophyll-a and POC) in the North Indian Ocean (0–25°N,
-50–100°E, 2012–2026). The index is **hypothesised ecosystem energy stress**: no animal data are used, and results are
-associations, not causes. Every test was pre-registered in `docs/` before it ran.
+## The story
 
-**One-page summary: [docs/storyline.md](docs/storyline.md). Headline numbers: [results/headline_table.md](results/headline_table.md).**
+<!-- story:start (written by `picopast story`; change src/picopast/story.py, not this block) -->
 
-## Results: cyclones, heatwaves and energy stress (Review I)
+A marine heatwave puts a warm lid on the sea and keeps nutrients below. A cyclone breaks the lid. The North Indian Ocean gets both. **Can cyclones undo what marine heatwaves do to phytoplankton, the microscopic plants that feed the sea?**
 
-- **Before storms, supply is lower over heatwaves** than over normal water: −0.116 [−0.189, −0.037] ln units (H1-S,
-  passes for Q10 = 2 and 3).
-- **Storms relieve the squeeze** compared with matched no-storm controls: −0.403 [−0.510, −0.289], mostly through
-  supply (H2a, passes).
-- **No heatwave difference in that relief:** +0.034 [−0.154, +0.213] (H2b, fails). This matches the final
-  heatwave-bloom verdict, −0.008 [−0.030, +0.014] log10 over 448 storms.
-- **The relief lasts:** 87% [81%, 93%] of relieved points are still relieved one 8-day period later (H3, passes).
-- **Prediction failed its gate:** a model of the post-storm squeeze is not reliably better than climatology on
-  2020–2026 storms (+0.21 [−0.04, +0.35]); no prediction claim is made.
-- Reports: [data audit](docs/reports/stress_data.md), [index](docs/reports/stress_index.md),
-  [storm tests](docs/reports/stress_storms.md), [model](docs/reports/stress_model.md),
-  [cloud check](docs/reports/cloud_bias.md).
+**Where a cyclone strikes, yes, for a few weeks. Across the sea, no. The two are about equally strong, but heatwaves reach about 5 times as much water, so cyclones give back only about 15% of the hospitable water that heatwaves take.**
 
-## Earlier results: picophytoplankton records (Review 0 framing)
+![Heatwaves and cyclones: strength, reach and balance](docs/reports/figures/habitat_balance.png)
+
+1. **We built a ruler:** a satellite record of the picoeukaryotes from 2012 to 2026, the only group of three whose estimates passed our check against ship counts.
+2. **Heatwaves take:** 15 points less of the sea is hospitable, and phytoplankton supply is 11% lower.
+3. **Cyclones give back:** 18 points more is hospitable for a few weeks, and energy stress falls by 33%.
+4. **A heatwave does not spoil the gift,** as far as we can see: three tests found no difference, and heated water goes from 11 points below normal to 13 above.
+5. **Yet the books do not balance:** only about 15% [5–32%] comes back. Cyclones are about as strong as heatwaves where they strike, but heatwaves reach about 5 times as much water.
+6. **The gap is recent:** in 1982–1996 both reached about the same share of the sea; in 2012–2026 heatwaves reach 17% and cyclones 3%.
+7. **We can see it coming, though less well after a cyclone:** the forecast is right for 88% of the sea over the next 8 days and 86% for days 9 to 16; the season alone gets 83%.
+
+At today's reach, cyclones cannot make up for heatwaves. What a cyclone leaves behind is a pocket of better water that lasts a few weeks, not a recovery of the sea. These are associations, not causes.
+
+<!-- story:end -->
+
+The evidence for each step, what failed and the limits: **[docs/storyline.md](docs/storyline.md)**. Every headline
+number: [results/headline_table.md](results/headline_table.md).
+
+## Where each step was worked out
+
+| Step | Report | Rules, committed before the run |
+| --- | --- | --- |
+| 1. The ruler | [trust gate](docs/reports/trust_gate_fallback.md), [reconstruction](docs/reports/reconstruction.md) | [trust gate](docs/trust_gate_preregistration.md) |
+| 2–5. Take, give back, balance | [hospitable water](docs/reports/habitat_comparison.md) | [hospitable water](docs/habitat_preregistration.md) |
+| 2–4. Energy stress | [index](docs/reports/stress_index.md), [storm tests](docs/reports/stress_storms.md), [data audit](docs/reports/stress_data.md) | [stress index](docs/stress_index_preregistration.md) |
+| 4. The bloom (final) | [final test](docs/reports/cyclone_heatwave_final.md), [cloud check](docs/reports/cloud_bias.md) | [cyclones and heatwaves](docs/cyclone_heatwave_preregistration.md) |
+| 5. Heatwave endings | [1982–2026](docs/appendix_cyclone_heatwave/heatwave_end.md) | same file |
+| 6. Reach since 1982 | [hospitable water](docs/reports/habitat_comparison.md#has-the-reach-always-been-so-uneven) | descriptive, added afterwards |
+| 7. The forecast | [forecast](docs/reports/habitat_forecast.md) | [hospitable water](docs/habitat_preregistration.md), Part B |
+| What failed | [stress model](docs/reports/stress_model.md), [monthly forecast](docs/reports/forecast.md), [harmonisation](docs/reports/harmonisation.md) | one file each in [docs/](docs/) |
+
+## The ruler: how the phytoplankton record was built and checked
+
+This was the Review 0 work. The story stands on it.
 
 **RQ1: can MOANA be trusted here?**
 - No PACE-era cell counts exist in open archives, so pre-registered pattern checks against 1991–2005 Indian Ocean ship
@@ -71,11 +88,8 @@ associations, not causes. Every test was pre-registered in `docs/` before it ran
 - [Climate](docs/reports/climate.md), [final test](docs/reports/cyclone_heatwave_final.md),
   [virtual experiments](docs/reports/virtual_experiments.md).
 
-**Tested and dropped:** a 1–3 month forecast of the picoeukaryote index failed its pre-registered gate on the held-out
-year ([forecast](docs/reports/forecast.md)).
-
-**Appendix (second paper, off-title):** "storms end heatwaves, 1982–2026" and "Argo warm-layer depth", in
-[docs/appendix_cyclone_heatwave/](docs/appendix_cyclone_heatwave/).
+**More on cyclones, heatwaves and depth:** [docs/appendix_cyclone_heatwave/](docs/appendix_cyclone_heatwave/) holds the
+two longer studies, "storms end heatwaves, 1982–2026" and "Argo warm-layer depth".
 
 ## Tiers (binding, from pre-registered tests)
 
@@ -86,29 +100,22 @@ year ([forecast](docs/reports/forecast.md)).
 | *Synechococcus* | Route D | "relative index (Route D)" under the Route D rule; **team to confirm** ([open items](docs/open_items.md)) |
 | *Prochlorococcus* | Route A and Route D | EXPLORATORY |
 
-## Storm Explorer and PicoPast Explorer (the demo)
+## The app (the demo)
 
 ```bash
-.venv/bin/picopast serve --demo        # synthetic data, runs anywhere
-.venv/bin/picopast storm-explorer-build  # once, after the stress commands below
-.venv/bin/picopast explorer-build      # once, from data/products/reconstruction (a few minutes)
-.venv/bin/picopast serve               # real data, http://localhost:8501
+.venv/bin/picopast serve --demo          # made-up data, runs anywhere
+.venv/bin/picopast serve                 # real data, http://localhost:8501
 ```
 
-One app, two views. The **Storm Explorer** shows, for a chosen storm:
-- its track;
-- SST, chlorophyll-a, POC, PAR, Kd490 and the squeeze before and after;
-- the demand–supply plane with regional thresholds;
-- the held-out model prediction with SHAP, labelled with its failed gate;
-- picophytoplankton group changes with tiers.
+One app, three views:
+- **Hospitable water:** the story on a map. Pick any 8 days from 2020 on and see the forecast, what the satellite then
+  saw, where the heatwaves were and which cyclones passed, next to the balance of what is taken and given back.
+- **Storm Explorer:** one storm at a time. Its track, the sea before and after, energy stress, and the prediction of a
+  model that never saw it (labelled with its failed gate).
+- **Picophytoplankton records:** monthly maps of each group, 2012–2026, with intervals and tier labels.
 
-The **Picophytoplankton records** view shows:
-- a group selector and a month slider (2012–2026);
-- maps of the median, 5%, 95% and interval width, with a tier badge and an out-of-range overlay;
-- a SHAP panel;
-- storm tracks with 8-day before/after maps.
-
-To run it on another laptop, copy `data/products/explorer/` (64 MB) and `data/products/storm_explorer/` (6 MB).
+Build the data once with `picopast zone-explorer-build`, `storm-explorer-build` and `explorer-build`. To run the app on
+another laptop, copy `data/products/zone_explorer/`, `storm_explorer/` and `explorer/` there.
 
 ## Setup
 
@@ -121,47 +128,50 @@ uv pip install --python .venv/bin/python -e ".[dev,ml,explorer,docs]"
 NASA downloads need a free Earthdata account. `picopast login` puts the credentials in `~/.netrc`, never in this
 repository.
 
+The Copernicus water column needs its own free login and environment; `picopast fetch-copernicus` says how.
+
 ## Commands
 
-`picopast --help` lists them all. The ones behind the results above:
+`picopast --help` lists them all. The ones behind the results:
 
 | Command | What it does |
 | --- | --- |
-| `picopast moana-run`, `moana-check` | Our MOANA run over the box; check against NASA's Atlantic L4 output |
-| `picopast reconstruct` | Route A back-extension, 2012–2026, all groups, tiered → `docs/reports/reconstruction.md` |
-| `picopast rq2` | Full PACE spectrum against simulated and real VIIRS bands → `docs/reports/rq2_information.md` |
-| `picopast harmonise` | WP1: harmonise real VIIRS onto simulated bands (pre-registered gate) → `docs/reports/harmonisation.md` |
-| `picopast shap` | WP2: SHAP explanations of Route A and Route D → `docs/reports/shap.md` |
-| `picopast forecast` | WP3: gated 1–3 month forecast → `docs/reports/forecast.md` |
-| `picopast headline` | WP6: builds `results/headline_table.md` from the score files |
-| `picopast route-b`, `route-d`, `route-d-reconstruct`, `check-e` | Other routes and their pre-registered checks |
-| `picopast climate`, `climate-maps` | RQ5 climate associations |
-| `picopast cyclone-heatwave`, `final-test`, `virtual` | RQ4/RQ5 storm work (pre-registered) |
-| `picopast heatwave-end`, `heatwave-depth` | Appendix studies |
-| `picopast stress-audit`, `stress-index`, `stress-storms`, `stress-model` | WP1–WP4: data audit, stress index, storm tests, model gate → `docs/reports/stress_*.md` |
-| `picopast cloud-bias` | WP5.1: cloud selection bias in the bloom result → `docs/reports/cloud_bias.md` |
-| `picopast storm-explorer-build`, `explorer-build`, `serve [--demo]` | The Explorer |
+| `picopast story`, `headline` | The story (`docs/storyline.md` and the block above) and `results/headline_table.md`, from the result files |
+| `picopast habitat-compare`, `habitat-history` | What heatwaves take and cyclones give back; reach since 1982 |
+| `picopast habitat-forecast` | The gated forecast of hospitable water |
+| `picopast stress-audit`, `stress-index`, `stress-storms`, `stress-model` | Energy stress: data audit, index, storm tests, model gate |
+| `picopast cyclone-heatwave`, `final-test`, `cloud-bias`, `virtual` | The storm table, the final bloom test, its cloud check, the column model |
+| `picopast heatwave-end`, `heatwave-depth` | Storms ending heatwaves since 1982; Argo warm-layer depth |
+| `picopast moana-run`, `moana-check`, `reconstruct` | PACE estimates over the box; the 2012–2026 record |
+| `picopast rq2`, `harmonise`, `shap`, `route-b`, `route-d`, `route-d-reconstruct`, `check-e` | How the record was tested, and the routes that did worse |
+| `picopast climate`, `climate-maps`, `forecast` | El Niño and Indian Ocean Dipole links; the failed monthly forecast |
+| `picopast fetch-copernicus`, `copernicus-check` | The ARMOR3D water column and its check against Argo floats |
+| `picopast serve`, `zone-explorer-build`, `storm-explorer-build`, `explorer-build` | The app and its data |
 | `picopast review-docs`, `carbon-test` | Review I documents into `docs/review1/`; one CodeCarbon run (provisional) |
 
 `config/picopast.yaml` is the single place that defines the box, regions, seasons, periods and thresholds.
+
+`scripts/archive_job.sh install | status | remove` manages a small daily job on a Mac that saves the Copernicus ocean
+forecast, so the zone forecast can later be tested with real forecasts.
 
 ## Layout
 
 ```
 config/picopast.yaml        the one study config
 src/picopast/
-  moana/                    our MOANA run, NASA's tables, the Atlantic check
-  ingest/                   NASA catalogue search, box-subset downloads, OISST, DMI, ONI
-  insitu/                   ship-count archives, common table layout
-  splits.py, metrics.py     spatial-block folds, temporal hold-out, skill, bootstrap
-  reconstruct.py, rq2.py    Route A and the information budget
-  harmonise.py, shap_explain.py, forecast.py, headline.py   WP1, WP2, WP3, WP6
-  explorer/                 the Streamlit app and its data builder
+  story.py, headline.py     the story and the headline table, from the result files
+  habitat*.py               hospitable water: comparison, reach since 1982, forecast, reports
+  stress*.py                energy stress: index, storm tests, model
+  storms*.py, final_test.py, heatwave_*.py    storm table, final bloom test, heatwave endings and depth
+  moana/, reconstruct.py    our PACE estimates and the 2012–2026 record
+  ingest/, insitu/          downloads from open archives; ship counts
+  explorer/                 the Streamlit app and its data builders
+  review1/                  generators of the Review I documents
 docs/
-  storyline.md              the one-page story every document follows
+  storyline.md              the story every document follows
   *_preregistration.md      rules committed before each test
   reports/                  generated reports
-  appendix_cyclone_heatwave/  second-paper material
+  appendix_cyclone_heatwave/  the two longer heatwave studies
   open_items.md             decisions and blockers
 results/headline_table.md   built by `picopast headline`
 data/                       not in git; rebuilt from the config

@@ -430,7 +430,8 @@ def placebo(v: dict, sc: dict, W: np.ndarray) -> dict:
             c = H.heatwave_class(hot[day, oidx[j]].mean())
             x = _mean2(st[k[1], j], st[k[2], j]) - st[k[0], j]
             if np.isfinite(c) and np.isfinite(x):
-                val.append(float(x)); year.append(int(np.searchsorted(sc["years"], y)))
+                val.append(float(x))
+                year.append(int(np.searchsorted(sc["years"], y)))
                 group.append(int(s["stratum"][j] + 4 * int(c)))
     ps, pn = (W @ x for x in sums(np.array(val), np.array(year), np.array(group, int), len(sc["years"]), 8))
     rs, rn = (W @ x for x in _ref_sums(v, "change", sc))

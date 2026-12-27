@@ -1,87 +1,93 @@
-# Storyline (one page; every other document must match this)
+# The story
 
-Updated 23 December 2026 after WP1–WP4 ran. **Version in force: the FALLBACK.** The WP4 prediction gate failed, so
-the headline is the storm-stress findings (WP3) plus the existing results. There is no prediction claim.
+*How Marine Heatwaves and Cyclones Reshape Ecosystem Energy Stress and Phytoplankton in the North Indian Ocean*  
+(working title, pending guide approval)
 
-**Title.** Working title, pending guide approval: *How Marine Heatwaves and Cyclones Reshape Ecosystem Energy Stress
-and Phytoplankton in the North Indian Ocean*. The registered title stays until the guide decides (see
-`guide_note_title.md`). One constant switches it: `TITLE_CHOICE` in `src/picopast/meta.py`.
-
-**Area, years and data (all open).**
-- Region and years: 0–25°N, 50–100°E, 2012–2026.
-- SST: NOAA OISST v2.1.
-- Heatwaves: Hobday et al. (2016).
-- Ocean colour: VIIRS SNPP 8-day chlorophyll-a, POC, Kd490 and PAR.
-- Storms: IBTrACS.
-- Subsurface: Argo.
+Written 2026-12-27 by `picopast story` from the result files. **Every other document tells this story with these numbers.** If a result stops supporting a step, the command fails instead of writing it.
 
 ## The question
 
-Marine heatwaves raise the energy ocean life needs. Cyclones mix cool, nutrient-rich water up and can feed
-phytoplankton. How do the two together move the balance between energy demand and phytoplankton supply? That balance
-is **hypothesised ecosystem energy stress**; no animal data are used.
+A marine heatwave puts a warm lid on the sea and keeps nutrients below. A cyclone breaks the lid. The North Indian Ocean gets both. **Can cyclones undo what marine heatwaves do to phytoplankton, the microscopic plants that feed the sea?**
 
-## Method in three lines
+## The answer
 
-- Demand: ln D = (SST′/10)·ln Q10, with Q10 = 2 and 3.
-- Supply: ln S = ln10·mean(chl′, POC′). Squeeze: Q = ln D − ln S.
-- Anomalies and regime thresholds come from 2012–2019 only.
+**Where a cyclone strikes, yes, for a few weeks. Across the sea, no. The two are about equally strong, but heatwaves reach about 5 times as much water, so cyclones give back only about 15% of the hospitable water that heatwaves take.**
 
-Heatwaves are defined from SST, so demand is high in heatwaves **by construction**. The tests therefore target supply
-and the net change.
+![Strength, reach and balance](reports/figures/habitat_balance.png)
 
-## Findings (all pre-registered; numbers from `results/headline_table.md`)
+## Seven steps
 
-| | Finding | Estimate [95%] | Status |
+**1. First we built a ruler.** NASA's PACE satellite lets us estimate the smallest phytoplankton, but only since 2024. We checked its estimates against ship counts, and one group of three passed: the picoeukaryotes (ρ 0.51 [0.24, 0.64]). We then carried that group back to 2012 with an older satellite, one map every 8 days. Water is **hospitable** where the index is above that sea's normal level.
+
+**2. Heatwaves take.** In heatwave water, 15 percentage points less of the sea is hospitable. Energy stress compares the energy that warm water makes ocean life demand with the phytoplankton there to supply it. Before a storm it is 19% [10–29%] higher in heatwave water. The demand half is true by definition, because heatwaves are warm, so we tested the supply half: it is 11% [4–17%] lower.
+
+**3. Cyclones give back.** After a cyclone, 18 points more water is hospitable than in the same waters without one. Energy stress falls by 33% [25–40%], mostly because supply rises by 43%. It lasts: 87% of relieved places are still relieved 8 days later. The extra hospitable water is clear for 32 days, or 16 days over heatwave water.
+
+**4. We found no sign that a heatwave spoils the gift.** Three tests looked for a difference and none found one: in energy stress, in hospitable water, and in the chlorophyll bloom. Only the bloom test is precise enough to rule out a meaningful effect (−2% [−7%, +3%], 448 storms, whole Indian Ocean). Heatwave water that a cyclone hits goes from 11 points below normal to 13 points above it.
+
+**5. Yet the books do not balance.** Cyclones give back only about **15%** [5–32%] of what heatwaves take. The reason is reach, not strength. On an average day 18% of these waters is in a heatwave, while only 4% has had a cyclone within the past two months. The heat itself tells the same story: heatwave water under a cyclone is 4.0 times as likely to leave the heatwave that day, yet cyclones account for only 0.5% of heatwave endings in the North Indian Ocean since 1982.
+
+**6. The gap in reach is recent.** In 1982–1996 heatwaves and cyclones reached about the same share of the sea on an average day (2% and 3%). In 2012–2026 heatwaves reach 17% and cyclones still 3%. Part of that rise is the warming itself, because a heatwave is counted against a fixed 1991–2020 normal.
+
+**7. We can see it coming, though less well after a cyclone.** A forecast made from the recent state and the season calls 88% of the sea right for the next 8 days and 86% for days 9 to 16; the season alone gets 83%. It is weakest where a cyclone has passed: 83% right against 89% in quiet water, and beyond 8 days no better there than the season. Adding today's ocean state did not help, so we do not claim it does.
+
+**What it means.** At today's reach, cyclones cannot make up for heatwaves. What a cyclone leaves behind is a pocket of better water that lasts a few weeks, not a recovery of the sea.
+
+## What each step rests on
+
+| Step | Result | Estimate [95%] | Status |
 | --- | --- | --- | --- |
-| WP1 | All 674 periods present for all five variables; colour data cover 72% of ocean cells (cloud) | — | data |
-| WP2 | Kd490 is redundant with chlorophyll-a (r = 0.91); supply = chl + POC, as fixed in advance | — | rule applied |
-| H1-S | Before storms, supply is lower over heatwaves than over normal water | −0.116 [−0.189, −0.037] | **passes** (Q10 2 and 3) |
-| H2a | Storms relieve the squeeze compared with matched no-storm controls, mostly through supply | −0.403 [−0.510, −0.289] | **passes** (Q10 2 and 3) |
-| H2b | That relief is larger over heatwaves | +0.034 [−0.154, +0.213] | **fails** (no detectable difference) |
-| H3 | The relief lasts: points relieved after one 8-day period are still relieved after two | 87% [81%, 93%] | **passes** (Q10 2 and 3) |
-| WP4 | A model predicting the post-storm squeeze from pre-storm conditions | skill vs climatology +0.21 [−0.04, +0.35] | **gate failed** |
-| final | Heatwaves do not meaningfully change the post-cyclone chlorophyll bloom (448 storms) | −0.008 [−0.030, +0.014] log10 | final, not reopened |
-| WP5.1 | Cloud gaps do not change that verdict (relaxed windows −0.007 [−0.026, +0.011]) | — | check passed |
+| 1 | [PACE picoeukaryote estimate against ship counts, Spearman ρ](reports/trust_gate_fallback.md) | 0.51 [0.24, 0.64] | passes the trust gate |
+| 2 | [Q1: hospitable water, heatwave minus normal (points)](reports/habitat_comparison.md) | −15.1 [−17.4, −12.1] | pre-registered, clear |
+|  | [H1-S: supply before a storm, heatwave minus normal (ln)](reports/stress_storms.md) | −0.116 [−0.189, −0.037] | pre-registered, passes |
+| 3 | [Q2: change after a cyclone, normal water (points)](reports/habitat_comparison.md) | +18.0 [+11.9, +27.3] | pre-registered, clear |
+|  | [H2a: change in energy stress, storm minus no-storm years (ln)](reports/stress_storms.md) | −0.403 [−0.510, −0.289] | pre-registered, passes |
+|  | [H3: relieved places still relieved one period later](reports/stress_storms.md) | 87% [81, 93] | pre-registered, passes |
+| 4 | [Q3: change after a cyclone, heatwave water (points)](reports/habitat_comparison.md) | +19.0 [+9.2, +27.6] | pre-registered, clear |
+|  | [Heatwave minus normal water in that change (points)](reports/habitat_comparison.md) | +1.0 [−11.3, +11.1] | no detectable difference |
+|  | [H2b: heatwave minus normal in the relief (ln)](reports/stress_storms.md) | +0.034 [−0.154, +0.213] | pre-registered, fails |
+|  | [T1: heatwave effect on the bloom, 448 storms (log10, 99%)](reports/cyclone_heatwave_final.md) | −0.008 [−0.030, +0.014] | final: no meaningful effect |
+| 5 | [Q4: share given back](reports/habitat_comparison.md) | 0.15 [0.05, 0.32] | pre-registered, clear |
+|  | [Strength where it happens: heatwave (points)](reports/habitat_comparison.md) | −12.9 [−14.5, −10.8] | descriptive |
+|  | [Strength where it happens: cyclone (points)](reports/habitat_comparison.md) | +9.8 [+3.0, +16.6] | descriptive |
+|  | [Reach: heatwaves ÷ cyclones](reports/habitat_comparison.md) | 4.9 [3.1, 8.1] | descriptive |
+|  | [Heatwave ending rate under a storm ÷ elsewhere, 1982–2026](appendix_cyclone_heatwave/heatwave_end.md) | 4.0 [3.3, 4.8] | pre-registered, clear |
+|  | [Share of heatwave endings due to storms](appendix_cyclone_heatwave/heatwave_end.md) | 0.5% [0.4, 0.6] | pre-registered |
+| 6 | [Reach 1982–1996: heatwaves; cyclones](reports/habitat_comparison.md) | 2.1% [1.2, 3.1]; 2.8% [2.1, 3.7] | descriptive, post-hoc |
+|  | [Reach 1997–2011: heatwaves; cyclones](reports/habitat_comparison.md) | 4.8% [3.1, 7.1]; 2.6% [2.2, 3.1] | descriptive, post-hoc |
+|  | [Reach 2012–2026: heatwaves; cyclones](reports/habitat_comparison.md) | 17.0% [11.5, 23.5]; 3.3% [2.5, 4.2] | descriptive, post-hoc |
+| 7 | [F1: error against the season, next 8 days; days 9–16 (Brier skill)](reports/habitat_forecast.md) | +0.30 [+0.26, +0.33]; +0.16 [+0.13, +0.20] | gate passes |
+|  | [F2: gain from today's ocean state (Brier skill)](reports/habitat_forecast.md) | +0.00 [−0.00, +0.01]; −0.00 [−0.02, +0.01] | gate fails |
 
-**One-sentence result.** Heatwave water enters a cyclone with less phytoplankton supply. Storms relieve the squeeze
-and the relief lasts, but storms over heatwaves do not detectably relieve more than storms over normal water, which
-matches the final bloom verdict.
+*Pre-registered* means the rule was committed before the result was computed. *ln* values are natural logs, for Q10 = 2; H1-S, H2a and H3 also pass, and H2b also fails, with Q10 = 3.
+
+## What did not work
+
+- **The ocean state adds nothing to the forecast.** Gate F2 failed at both leads. Told the ocean state of the target days, the error falls by 6% to 9%, so a real ocean forecast might help. Copernicus does not keep its past forecasts, so we have saved one a day since 27 December 2026.
+- **Predicting energy stress after a storm** failed its gate: skill over the season +0.21 [−0.04, +0.35].
+- **Forecasting the index 1–3 months ahead** failed its gate.
+- **Matching the old satellite to PACE** (harmonisation) failed its gate for every group.
+- ***Synechococcus* and *Prochlorococcus*** did not pass the check against ship counts. Results on them are EXPLORATORY.
+- **The balance in the Arabian Sea alone** cannot be read: too few cyclones there. In the Bay of Bengal the share given back is 31% [9–70%].
 
 ## Limits we state ourselves
 
-- Associations, not causes; hypothesised stress, not measured effects on animals.
-- Post-storm supply is missing more often over heatwaves (complete change for 55% vs 70% of points; 25 heatwave storms).
-  H2b therefore rests on fewer storms (`reports/stress_data.md`).
-- Recovery times and regime transitions are descriptive. Heatwave points start high, and regression to the mean is
-  expected.
-- VIIRS group records share inputs with chlorophyll-a; only the PACE MOANA rows (33 points) are independent.
-- The test-period rise in squeezed periods mixes warming with possible VIIRS drift.
+- **Associations, not causes.** Weak winds or El Niño can bring both a heatwave and poorer water.
+- **One group, seen from space.** It is a relative index, not a cell count. The zone agrees with a zone built from chlorophyll on 90% of cell-periods, so the result is as much about greener water as about one group.
+- **Energy stress is a hypothesis** about ecosystems. No animals were measured.
+- **Few heated storms.** Only 23 cyclones over heatwave water have usable maps, mostly because of cloud.
+- **One secondary test disagrees a little.** Against storm-free years, the storm's own bloom was 8% weaker over heatwaves (T4). That is below the size we had fixed as meaningful, and the decisive test stands.
+- **How far a cyclone reaches is a choice.** We count water within 150 km for 64 days. With 300 km the share given back is 28% [9–59%]: larger, still well short of all of it.
+- **No phytoplankton before 2012.** The reach since 1982 is known; the balance in those years is not.
 
-## Tiers (binding)
+## Data
 
-- picoeukaryotes: *relative index*.
-- *Prochlorococcus*: *EXPLORATORY*.
-- *Synechococcus*: *EXPLORATORY* in Route A. Its Route D label is a team decision (D1 in `open_items.md`).
+North Indian Ocean, 0–25°N and 50–100°E, 2012–2026; the balance covers 7.1 million km² of sea that cyclones reach. All open: VIIRS and PACE ocean colour (NASA), OISST sea temperature (NOAA), cyclone tracks (IBTrACS), Argo floats, ship counts, and the Copernicus ARMOR3D water column.
 
-## Main body vs appendix (applied once the title is decided, D14)
+## Rules for telling it
 
-| Material | Under the working title | Under the registered title |
-| --- | --- | --- |
-| Stress index, storm tests H1–H3, failed model (WP1–WP4) | main body | appendix (second paper) |
-| Heatwave-bloom final test, cloud check | main body | main body (RQ5) |
-| Picophytoplankton records, trust gate, Route A, SHAP (Review 0 work) | community component, one section | main body |
-| Harmonisation and forecast (failed gates) | short "what failed" section | "what failed" section |
-| Storms end heatwaves 1982–2026; Argo warm-layer depth | appendix | appendix |
-
-## Results that failed (reported, not hidden)
-
-- **WP4 prediction gate:** see `reports/stress_model.md`. Ridge is no worse than LightGBM.
-- **H2b:** no heatwave difference in storm relief.
-- **Earlier: harmonisation gate and bloom forecast:** both failed.
-
-## Wording rules
-
-- Novelty: "limited evidence in the literature we reviewed". Le Grix et al. (2021) already defined compound regimes,
-  so we claim only the storm-by-storm, controlled test.
-- Associations, not causes. Report Q10 = 2 and 3. MOANA estimates are not cell counts.
+- Say "associated with", not "caused by". "Take" and "give back" are shorthand for the measured differences.
+- Only picoeukaryotes are a *relative index*. *Synechococcus* and *Prochlorococcus* are always *EXPLORATORY*.
+- Novelty: "limited evidence in the literature we reviewed". Le Grix et al. (2021) already mapped hot and low-chlorophyll extremes together.
+- The heatwave effect on the post-cyclone bloom is final and is not reopened.
+- The title is set in one place, `src/picopast/meta.py`; the guide decides on it (`guide_note_title.md`).

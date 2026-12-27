@@ -100,7 +100,9 @@ def nitrate(cfg: Config) -> dict:
             a = w["n_an"].isel(time=0).interp(depth=depth).sel(lat=slice(0, 25), lon=slice(50, 100)).load() * 1.025
         c = m.sel(month=month).interp(latitude=a["lat"].values, longitude=a["lon"].values)
         lon2 = np.broadcast_to(a["lon"].values, a.shape)
-        field.append(c.values.ravel()); atlas.append(a.values.ravel()); west.append(lon2.ravel() < 77.5)
+        field.append(c.values.ravel())
+        atlas.append(a.values.ravel())
+        west.append(lon2.ravel() < 77.5)
     x, y, w = (np.concatenate(v) for v in (field, atlas, west))
     ok = np.isfinite(x) & np.isfinite(y)
     out = {"depth_m": depth, "months": len(field), "n": int(ok.sum()), "r": float(np.corrcoef(x[ok], y[ok])[0, 1])}
@@ -128,7 +130,9 @@ def run(cfg: Config) -> dict:
 def report(res: dict) -> Path:
     from picopast.meta import PROJECT_TITLE
 
-    sign = lambda v, d: f"{v:+.{d}f}".replace("-", "−")
+    def sign(v, d):
+        return f"{v:+.{d}f}".replace("-", "−")
+
     L = ["# Copernicus Marine data: what we use and why", "", f"*{PROJECT_TITLE}*", "",
          f"Generated {date.today().isoformat()} by `picopast copernicus-check`. Download: `picopast fetch-copernicus` "
          "(needs the user's own free Copernicus Marine login).", "", "## In short", "",

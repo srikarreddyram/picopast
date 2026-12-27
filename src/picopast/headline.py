@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 
 from picopast.config import Config, load_config
+from picopast.habitat_report import km2, minus, num, pts, share, span
 
 NAMES = {"peuk": "picoeukaryotes", "syn": "Synechococcus", "pro": "Prochlorococcus"}
 #: Binding tier labels, from the pre-registered trust gate, check C, Route D and check E (see each report).
@@ -98,7 +99,7 @@ def _ci(x: dict, key: str = "effect", d: int = 3) -> str:
     vals = [x.get(k) for k in (key, "lo", "hi")]
     if any(v is None or not np.isfinite(v) for v in vals):
         return "–"
-    return f"{vals[0]:+.{d}f} [{vals[1]:+.{d}f}, {vals[2]:+.{d}f}]"
+    return minus(f"{vals[0]:+.{d}f} [{vals[1]:+.{d}f}, {vals[2]:+.{d}f}]")
 
 
 def stress_lines(stress_dir: Path = STRESS) -> list[str]:
@@ -143,6 +144,66 @@ def stress_lines(stress_dir: Path = STRESS) -> list[str]:
     return L
 
 
+HABITAT, ENDS = Path("data/interim/habitat"), Path("data/interim/heatwave_end")
+ZONE_TESTS = {"Q1": "hospitable water before any storm, heatwave minus normal (points)",
+              "Q2": "change after a cyclone over normal water, against no cyclone (points)",
+              "Q3": "change after a cyclone over heatwave water, against no cyclone (points)",
+              "Q4": "share of what heatwaves take that cyclones give back"}
+
+
+def habitat_lines(habitat: Path = HABITAT, ends: Path = ENDS) -> list[str]:
+    """Hospitable water: the four tests, the balance, reach since 1982 and the forecast; empty where not run."""
+    def load(p):
+        return json.loads(p.read_text()) if p.exists() else None
+
+    zone, fc = load(habitat / "comparison.json"), load(habitat / "forecast.json")
+    hist, we = load(habitat / "reach_history.json"), load(ends / "results.json")
+    L: list[str] = []
+    if zone:
+        m, v, q = zone["main"], zone["verdicts"], zone["main"]["Q4"]
+        L += ["## Hospitable water: what heatwaves take and cyclones give back (pre-registered)", "",
+              "Hospitable: the picoeukaryote relative index is above its sea's 2012–2019 median. Points are percentage "
+              "points of area. 95% intervals resample whole years; Holm across the four tests.", "",
+              "| test | statistic | estimate [95%] | Holm p | reading |", "| --- | --- | --- | --- | --- |"]
+        L += [f"| {k} | {text} | {num(m[k], 2, sign=False) if k == 'Q4' else pts(m[k])} | {v[k]['holm_p']:.3f} | "
+              f"{v[k]['reading']} |" for k, text in ZONE_TESTS.items()]
+        L += ["", "| the balance | heatwaves | cyclones |", "| --- | --- | --- |",
+              f"| strength where it happens (points) | {pts(q['strength']['heatwave'])} | "
+              f"{pts(q['strength']['cyclone'])} |",
+              f"| reach: share of the study waters on an average day | {share(q['reach']['heatwave'], 1)} | "
+              f"{share(q['reach']['cyclone'], 1)} |",
+              f"| hospitable water on an average day (km²) | −{km2(q['loss']['estimate'])} | "
+              f"+{km2(q['gain']['estimate'])} |", ""]
+    if hist:
+        L += ["Reach since 1982, all sea in the box north of 5°N (descriptive, post-hoc):", "",
+              "| years | in a heatwave | within 64 days of a cyclone | heatwaves ÷ cyclones |", "| --- | --- | --- | --- |"]
+        L += [f"| {span(b)} | {share(b['heatwave'], 1)} | {share(b['cyclone'], 1)} | {num(b['times'], 1, sign=False)} |"
+              for b in hist["sea"]["blocks"]] + [""]
+    if we:
+        L += ["## Do storms end heatwaves? 1982–2026 (pre-registered)", "",
+              "| region | ending rate under a storm ÷ elsewhere | share of all endings due to storms |",
+              "| --- | --- | --- |"]
+        for key, name in (("north", "North Indian Ocean"), ("pooled", "whole Indian Ocean")):
+            r = {k: {"estimate": x["value"], "lo": x["lo"], "hi": x["hi"]}
+                 for k, x in we["W1"]["primary"][key]["all"].items()}
+            L.append(f"| {name} | {num(r['hr'], 1, sign=False)} | {share(r['share'], 1)} |")
+        L.append("")
+    if fc:
+        L += ["## Forecast of hospitable water (pre-registered gates)", "",
+              f"Trained on 2012–2019, scored once on 2020–2026: {fc['h1']['test_rows']:,} cell-periods. Brier skill: 0 = no "
+              "better than the rule.", "",
+              "| forecast for | cells right | season alone | stays as it was | skill over season | skill over stays | "
+              "F1: usable | F2: ocean state helps |", "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+        for k, name in (("h1", "next 8 days"), ("h2", "days 9 to 16")):
+            r = fc[k]
+            right = [f"{100 * r['levels'][n]['right']['estimate']:.1f}%" for n in ("full model", "climatology", "persistence")]
+            L.append(f"| {name} | {' | '.join(right)} | {num(r['versus']['climatology']['brier_skill'])} | "
+                     f"{num(r['versus']['persistence']['brier_skill'])} | {'passes' if r['gates']['F1'] else 'fails'} | "
+                     f"{'passes' if r['gates']['F2'] else 'fails'} |")
+        L.append("")
+    return L
+
+
 def write(cfg: Config) -> Path:
     t, s = rows(cfg), ship_rows(cfg)
     out = Path("results")
@@ -151,10 +212,11 @@ def write(cfg: Config) -> Path:
     L = ["# PicoPast headline results", "",
          f"Built {date.today()} by `picopast headline` from the analyses' own score files "
          "(`data/interim/reconstruct/validation_*.csv`, `data/interim/harmonise/results.json`, "
-         "`data/interim/rq2/scores.csv`, `data/interim/route_d/results.json`, `data/interim/stress/*.json`). "
-         "No number here is typed by hand.", ""]
-    L += stress_lines()
-    L += ["## Picophytoplankton records (Review 0 framing)", "",
+         "`data/interim/rq2/scores.csv`, `data/interim/route_d/results.json`, `data/interim/stress/*.json`, "
+         "`data/interim/habitat/*.json`, `data/interim/heatwave_end/results.json`). No number here is typed by hand. The "
+         "story they tell: `docs/storyline.md`.", ""]
+    L += habitat_lines() + stress_lines()
+    L += ["## The picophytoplankton records behind it (Review 0 work)", "",
          "**What the numbers mean.** Skill = 1 − RMSE_model / RMSE_seasonal climatology on held-out data (0 = no "
          "better than the climatology). Spatial: 2° blocks in 5 folds; temporal: the last 6 months of the PACE era. "
          "ρ = Spearman. 90% coverage: share of held-out values inside the 5–95% interval (target 85–95%). Targets are "

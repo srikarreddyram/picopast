@@ -7,6 +7,7 @@ from datetime import date
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 
 from picopast import habitat as H
 
@@ -127,7 +128,7 @@ def plot_conditions(res: dict) -> Path:
     fig, axes = plt.subplots(1, 3, figsize=(10.2, 2.9), sharex=True, layout="constrained")
     for ax, (name, t) in zip(axes, cols):
         few = {"Q2": t["counts"]["C"]["storms"], "Q3": t["counts"]["B"]["storms"]}
-        for y, (label, q, col) in enumerate(rows):
+        for y, (_, q, col) in enumerate(rows):
             n = few.get(q, 99)
             if n < 15:
                 ax.text(0, y, f"not enough data ({n} storms)", ha="center", va="center", fontsize=9.5, style="italic")
@@ -138,7 +139,7 @@ def plot_conditions(res: dict) -> Path:
             ax.annotate(minus(f"{100 * s['estimate']:+.0f}"), (100 * s["estimate"], y), xytext=(0, 7),
                         textcoords="offset points", ha="center", fontsize=11, fontweight="bold")
         if ax is axes[0]:
-            for y, (q, label) in enumerate((("Q2", ""), ("Q3", ""))):
+            for y, q in enumerate(("Q2", "Q3")):
                 s = res["placebo"][q]
                 ax.plot([100 * s["lo"], 100 * s["hi"]], [3 + y, 3 + y], color=GREY, lw=2, solid_capstyle="round")
                 ax.plot(100 * s["estimate"], 3 + y, "o", ms=7, color=GREY, mec="white", mew=1.5)
@@ -171,6 +172,38 @@ def plot_after_storm(res: dict) -> Path:
     ax.set_ylabel("hospitable water, change against\nthe same water without a cyclone (points)")
     _bare(ax, "y")
     return _save(fig, "habitat_after_storm.png")
+
+
+def plot_history(hist: dict) -> Path:
+    """Share of the sea reached each year (thin) and in three equal blocks of years (thick, labelled)."""
+    from matplotlib.patheffects import withStroke
+
+    plt = _plt()
+    halo = [withStroke(linewidth=3, foreground="white")]
+    fig, ax = plt.subplots(figsize=(8.6, 3.5), layout="constrained")
+    y = [r["year"] for r in hist["yearly"]]
+    for k, c, side in (("heatwave", TAKE, 1), ("cyclone", GIVE, -1)):
+        ax.plot(y, [100 * r[k] for r in hist["yearly"]], color=c, linewidth=1.1, alpha=0.55)
+        for b in hist["blocks"]:
+            v, x = 100 * b[k]["estimate"], (b["from"] - 0.4, b["to"] + 0.4)
+            ax.plot(x, (v, v), color=c, linewidth=3.2, solid_capstyle="butt")
+            up = side if b["heatwave"]["estimate"] >= b["cyclone"]["estimate"] else -side
+            ax.annotate(f"{v:.0f}%", (sum(x) / 2, v), xytext=(0, 5 * up), textcoords="offset points", ha="center",
+                        va="bottom" if up > 0 else "top", fontsize=12, fontweight="bold", path_effects=halo)
+    peak = max(hist["yearly"], key=lambda r: r["heatwave"])
+    ax.annotate(f"{peak['year']}: {100 * peak['heatwave']:.0f}%", (peak["year"], 100 * peak["heatwave"]),
+                xytext=(-6, -1), textcoords="offset points", ha="right", va="center", fontsize=11, path_effects=halo)
+    last = hist["blocks"][-1]
+    for k, name in (("heatwave", "heatwaves"), ("cyclone", "cyclones")):
+        ax.annotate(name, (last["to"] + 0.4, 100 * last[k]["estimate"]), xytext=(6, 0), textcoords="offset points",
+                    va="center", fontsize=12)
+    ax.set_xlim(1981, 2031.5)
+    ax.set_ylim(-3.2, None)
+    ax.set_yticks(range(0, 51, 10))
+    ax.set_xticks([1982, 1990, 1997, 2005, 2012, 2020, 2026])
+    ax.set_ylabel("share of the sea reached\non an average day (%)")
+    _bare(ax, "y")
+    return _save(fig, "habitat_reach_history.png")
 
 
 def _ramp(name: str, colours: list[str]):
@@ -210,7 +243,7 @@ def plot_maps() -> Path:
     lat, lon, land = m["lat"].values, m["lon"].values, _land()
     blues = _ramp("b", ["#eef5fd", "#84b9f3", "#257de0", "#0e3d7e"])
     div = _ramp("d", ["#8c3a12", TAKE, "#efefef", GIVE, "#173f73"])
-    fig, axes = plt.subplots(2, 2, figsize=(10.4, 5.0), layout="constrained")
+    fig, axes = plt.subplots(2, 2, figsize=(10.4, 4.3), layout="constrained")
     a = _map(axes[0, 0], lat, lon, 100 * m["normal all year"].values, land, blues, 0, 100,
              "(a) How often the water is hospitable, 2012–2019")
     fig.colorbar(a, ax=axes[0, 0], shrink=0.62, label="% of periods")
@@ -275,7 +308,6 @@ def example_period(lead: int = 1) -> tuple[int, dict]:
 
 
 def plot_example(lead: int = 1) -> tuple[Path, dict]:
-    import pandas as pd
     import xarray as xr
     from matplotlib.patches import Patch
 
@@ -285,17 +317,18 @@ def plot_example(lead: int = 1) -> tuple[Path, dict]:
         t = pd.Timestamp(m["time"].values[k])
         p, o, lat, lon = m["probability"].values[k], m["observed"].values[k], m["lat"].values, m["lon"].values
     last = min(t + pd.Timedelta(days=7), pd.Timestamp(t.year, 12, 31))
-    span = f"{t:%-d %B} to {last:%-d %B %Y}"
+    when = f"{t:%-d %B} to {last:%-d %B %Y}"
     land = _land()
-    fig, axes = plt.subplots(1, 2, figsize=(10.4, 3.0), layout="constrained")
+    fig = plt.figure(figsize=(10.4, 3.0))
+    axes = [fig.add_axes([x, 0.29, 0.44, 0.61]) for x in (0.045, 0.545)]
     a = _map(axes[0], lat, lon, 100 * p, land, _ramp("d", ["#8c3a12", TAKE, "#efefef", GIVE, "#173f73"]), 0, 100,
-             f"Forecast for {span}, made the day before")
-    fig.colorbar(a, ax=axes[0], orientation="horizontal", shrink=0.7, aspect=38, pad=0.03,
+             f"Forecast for {when}, made the day before")
+    fig.colorbar(a, cax=fig.add_axes([0.115, 0.155, 0.30, 0.035]), orientation="horizontal",
                  label="chance of hospitable water (%)")
     _map(axes[1], lat, lon, o, land, _ramp("o", [TAKE, GIVE]), 0, 1, "What the satellite then saw (blank: cloud)")
-    axes[1].legend(handles=[Patch(color=TAKE, label="not hospitable"), Patch(color=GIVE, label="hospitable")],
-                   frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.13), ncol=2, fontsize=11)
-    info["span"] = span
+    fig.legend(handles=[Patch(color=TAKE, label="not hospitable"), Patch(color=GIVE, label="hospitable")],
+               frameon=False, loc="center", bbox_to_anchor=(0.765, 0.14), ncol=2, fontsize=11)
+    info["span"] = when
     return _save(fig, "habitat_forecast_example.png"), info
 
 
@@ -307,7 +340,7 @@ def _title() -> str:
     return PROJECT_TITLE
 
 
-def compare_lines(res: dict) -> list[str]:
+def compare_lines(res: dict, hist: dict | None = None) -> list[str]:
     m, v, q = res["main"], res["verdicts"], res["main"]["Q4"]
     r, f = q["ratio"], res["facts"]
     cB, cC = m["counts"]["B"], m["counts"]["C"]
@@ -378,7 +411,7 @@ def compare_lines(res: dict) -> list[str]:
           f"| Share given back | {ratio(a)} | {ratio(b)} |", "",
           f"The two seas do not differ detectably: heatwave effect {pts(res['sea_gap']['Q1'])}, cyclone effect "
           f"{pts(res['sea_gap']['Q2'])} points (Arabian Sea minus Bay of Bengal).", ""]
-    L += _guards(res) + _why(res) + _limits(res)
+    L += _guards(res) + _why(res) + (history_lines(hist) if hist else []) + _limits(res)
     return L
 
 
@@ -451,6 +484,36 @@ def _why(res: dict) -> list[str]:
     return L
 
 
+def span(block: dict) -> str:
+    return f"{block['from']}–{block['to']}"
+
+
+def history_lines(hist: dict) -> list[str]:
+    """Was the balance of reach always like this? Exposure only (added after the results, tests nothing)."""
+    a, b, c = hist["sea"]["blocks"]
+    end = pd.Timestamp(hist["record"][1])
+    even = a["times"]["lo"] <= 1 <= a["times"]["hi"]
+    L = ["## Has the reach always been so uneven?", "", "![Reach since 1982](figures/habitat_reach_history.png)", "",
+         "| Years | In a heatwave | Within 64 days of a cyclone | Heatwaves ÷ cyclones |", "| --- | --- | --- | --- |"]
+    L += [f"| {span(x)} | {share(x['heatwave'], 1)} | {share(x['cyclone'], 1)} | {num(x['times'], 1, sign=False)} |"
+          for x in (a, b, c)]
+    s = hist["study_waters"]["blocks"]
+    L += ["", f"Share of the sea on an average day. In {span(a)} the two reached "
+          + ("about the same share of the sea. " if even else "different shares of the sea. ")
+          + f"In {span(c)} heatwaves reached {c['times']['estimate']:.0f} times more.", "",
+          "- **Exposure only, added after the results (post-hoc).** It uses sea temperature and storm tracks. "
+          "Phytoplankton before 2012 was not measured, so this says nothing about the balance in earlier years.",
+          "- **Part of the rise is the warming itself.** A heatwave is defined against a fixed 1991–2020 normal, so a "
+          "sea that has warmed counts more heatwave days.",
+          f"- Waters: all sea in the box north of 5°N ({hist['area_km2'] / 1e6:.1f} million km²), because the study "
+          f"waters were chosen by recent storm tracks. In the study waters the picture is the same: "
+          f"{100 * s[0]['heatwave']['estimate']:.1f}% against {100 * s[0]['cyclone']['estimate']:.1f}% at first, "
+          f"{100 * s[2]['heatwave']['estimate']:.1f}% against {100 * s[2]['cyclone']['estimate']:.1f}% now.",
+          f"- {hist['storms']} storms, {hist['record'][0][:4]} to {end:%-d %B %Y}. Storm winds before about 2000 are less "
+          "certain.", ""]
+    return L
+
+
 def _limits(res: dict) -> list[str]:
     f = res["facts"]
     b = res["main"]["counts"]["B"]["storms"]
@@ -469,18 +532,28 @@ def report_compare(res: dict | None = None) -> Path:
     for p in (plot_balance, plot_conditions, plot_after_storm):
         p(res)
     plot_maps()
-    COMPARE_MD.write_text("\n".join(compare_lines(res)).rstrip() + "\n")
+    path = H.OUT / "reach_history.json"
+    hist = json.loads(path.read_text()) if path.exists() else None
+    if hist:
+        plot_history(hist["sea"])
+    COMPARE_MD.write_text("\n".join(compare_lines(res, hist)).rstrip() + "\n")
     return COMPARE_MD
 
 
 # ---------------------------------------------------------------- the forecast report
 
+def pct(x: dict) -> str:
+    return f"{100 * x['estimate']:.0f}%"
+
+
+def word(passed: bool) -> str:
+    return "**passes**" if passed else "**fails**"
+
+
 def forecast_lines(res: dict, info: dict) -> list[str]:
     a, b = res["h1"], res["h2"]
-    pct = lambda x: f"{100 * x['estimate']:.0f}%"
     f1 = [r["gates"]["F1"] for r in (a, b)]
     f2 = [r["gates"]["F2"] for r in (a, b)]
-    word = lambda ok: "**passes**" if ok else "**fails**"
     L = ["# Where will the water be hospitable next?", "", f"*{_title()}*", "",
          f"Generated {date.today().isoformat()} by `picopast habitat-forecast`. Rules: {RULES}.", "",
          "Standing at the end of an 8-day period, the forecast gives every cell its chance of being hospitable to "

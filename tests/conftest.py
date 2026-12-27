@@ -1,0 +1,122 @@
+"""Shared fixture: a complete set of made-up result files that supports the story. No real result is used in tests."""
+
+import json
+
+import pytest
+
+
+def ci(estimate, lo, hi, p=0.0005):
+    return {"estimate": estimate, "lo": lo, "hi": hi, "p": p}
+
+
+def effect(e, lo, hi, p=0.01):
+    return {"effect": e, "lo": lo, "hi": hi, "p": p}
+
+
+def value(v, lo, hi):
+    return {"value": v, "lo": lo, "hi": hi}
+
+
+def _zone():
+    q4 = {"loss": ci(-6e7, -8e7, -4e7), "gain": ci(1.2e7, 4e6, 1.6e7), "ratio": ci(0.2, 0.1, 0.4), "readable": True,
+          "strength": {"heatwave": ci(-0.13, -0.15, -0.11), "cyclone": ci(0.10, 0.03, 0.17)},
+          "reach": {"heatwave": ci(0.18, 0.12, 0.25), "cyclone": ci(0.04, 0.03, 0.05), "times": ci(4.5, 3.1, 8.1)},
+          "estimate": 0.2, "lo": 0.1, "hi": 0.4, "p": 0.0005}
+    main = {"Q1": ci(-0.16, -0.18, -0.12), "Q2": ci(0.21, 0.12, 0.27), "Q3": ci(0.19, 0.09, 0.28), "Q4": q4,
+            "reset": ci(0.14, 0.04, 0.22), "before_storm": ci(-0.12, -0.20, -0.03), "interaction": ci(0.01, -0.11, 0.11),
+            "counts": {"C": {"storms": 45}, "B": {"storms": 23}}}
+    read = {"Q1": "as expected", "Q2": "as expected", "Q3": "as expected",
+            "Q4": "cyclones give back only part of what heatwaves take"}
+    lags = [ci(0.2 - 0.02 * i, 0.15 - 0.04 * i, 0.3) for i in range(8)]        # clear for four periods
+    return {"main": main, "verdicts": {q: {"p": 0.0005, "holm_p": 0.002, "clear": True, "reading": t}
+                                       for q, t in read.items()},
+            "class_lags": {"C": lags, "B": [ci(0.2, 0.1, 0.3), ci(0.1, 0.02, 0.2)] + [ci(0.0, -0.1, 0.1)] * 6},
+            "placebo": {"Q2": ci(0.0, -0.02, 0.02), "Q3": ci(0.0, -0.05, 0.05)},
+            "sensitivity": {"discs of 300 km": {"Q4": {**ci(0.3, 0.1, 0.6)}}},
+            "by_sea": {"Bay of Bengal": {"Q4": {"ratio": ci(0.33, 0.1, 0.7)}}},
+            "chlorophyll": {"agreement": {"share": 0.9}}, "facts": {"study_area_km2": 7.1e6},
+            "mechanism": {"mld": {"Q1": ci(-2.1, -2.7, -1.5)}, "t100": {"Q2": ci(-0.7, -0.9, -0.5)}}}
+
+
+def _forecast():
+    def lead(right):
+        levels = {n: {"brier": ci(0.1, 0.09, 0.11), "right": ci(r, r - 0.01, r + 0.01)} for n, r in
+                  (("full model", right), ("climatology", 0.82), ("persistence", 0.80))}
+        skill = {"brier_skill": ci(0.3, 0.2, 0.4), "right_gain": ci(0.05, 0.04, 0.06)}
+        none = {"brier_skill": ci(0.0, -0.01, 0.01), "right_gain": ci(0.0, -0.01, 0.01)}
+
+        def cond(r, versus):
+            return {"cells": 10, "level": {"right": ci(r, r - 0.01, r + 0.01)}, "versus": {"climatology": versus}}
+        return {"levels": levels, "versus": {"climatology": skill, "persistence": skill, "history model": none},
+                "gates": {"F1": True, "F2": False}, "perfect_over_full": {"brier_skill": ci(0.06, 0.05, 0.07)},
+                "conditions": {"after cyclones": cond(0.80, none), "elsewhere": cond(right, skill)}, "test_rows": 1234567}
+    return {"h1": lead(0.89), "h2": lead(0.87)}
+
+
+def _history():
+    spans = ((1982, 1996, 0.02, 0.03, (0.7, 0.4, 1.2)), (1997, 2011, 0.05, 0.03, (1.8, 1.3, 2.5)),
+             (2012, 2026, 0.17, 0.03, (5.2, 3.2, 8.3)))
+    b = [{"from": a, "to": z, "years": 15, "heatwave": ci(h, h / 2, h * 1.5), "cyclone": ci(c, c / 2, c * 1.5),
+          "times": ci(*t)} for a, z, h, c, t in spans]
+    return {"sea": {"blocks": b, "yearly": []}, "study_waters": {"blocks": b, "yearly": []}, "storms": 200,
+            "area_km2": 8.1e6, "record": ["1982-01-01", "2026-11-14"]}
+
+
+def _stress(h2b=False):
+    def one():
+        return {"h1": {"Q": effect(0.18, 0.10, 0.25), "lnD": effect(0.06, 0.05, 0.07), "lnS": effect(-0.12, -0.19, -0.04)},
+                "h2a": {"dQ": effect(-0.40, -0.51, -0.29), "dlnD": effect(-0.04, -0.06, -0.03),
+                        "dlnS": effect(0.36, 0.25, 0.46)},
+                "h2b": {k: effect(0.03, -0.15, 0.21) for k in ("dQ", "dlnD", "dlnS")},
+                "h3": {**effect(0.87, 0.81, 0.93), "recovery": {"all": {"km_median_days": 16}}},
+                "confirmatory": {h: {"p": 0.01, "p_holm": 0.02, "passes": h != "H2b" or h2b}
+                                 for h in ("H1-S", "H2a", "H2b", "H3")}}
+    return {"counts": {"storms": 83, "points": 896}, "q2": one(), "q3": one(), "transitions": {},
+            "bad_post": {"heatwave_minus_normal": effect(0.1, 0.0, 0.2)}}
+
+
+def _model():
+    sk = {"skill": 0.21, "lo": -0.04, "hi": 0.35}
+    both = {k: sk for k in ("lgbm vs climatology", "lgbm vs persistence", "ridge vs persistence")}
+    t = {"n_points": 5, "n_storms": 2, "rmse": {"climatology": 0.4, "persistence": 0.5, "ridge": 0.3, "lgbm": 0.32},
+         "skill": both}
+    return {"counts": {}, "primary": {"gate": {"passes": False, "conditions": {"a": False}}, "temporal": t,
+                                      "leave_one_storm_out": t, "shap": {"by_group": {"storm": 1.0}}}}
+
+
+def _bloom():
+    t1 = {**effect(-0.008, -0.030, 0.014), "n_storms": 448, "verdict": "no meaningful effect"}
+    return {"t1": t1, "secondary": {"T4 storm minus no-storm control": effect(-0.035, -0.057, -0.011)}}
+
+
+def _ends():
+    one = {"all": {"hr": value(4.0, 3.3, 4.8), "share": value(0.005, 0.004, 0.006),
+                   "exposed_share_of_days": value(0.0016, 0.001, 0.002)}, "verdict": "storms make heatwaves end more often"}
+    return {"W1": {"primary": {"north": one, "pooled": one}}}
+
+
+def _gate():
+    ok, no = {"rho": 0.51, "lo": 0.24, "hi": 0.64}, {"rho": 0.1, "lo": -0.1, "hi": 0.3}
+    return {"groups": {"peuk": {"moana_stats": ok, "moana_verdict": "pattern consistent"},
+                       **{g: {"moana_stats": no, "moana_verdict": "inconclusive"} for g in ("syn", "pro")}}}
+
+
+def write_results(root):
+    """Every file the story reads, under `root` (the stand-in for data/interim). Returns the contents by name."""
+    from picopast import story
+
+    data = {"zone": _zone(), "forecast": _forecast(), "history": _history(), "stress": _stress(), "model": _model(),
+            "bloom": _bloom(), "ends": _ends(), "gate": _gate()}
+    for name, (file, _) in story.FILES.items():
+        (root / file).parent.mkdir(parents=True, exist_ok=True)
+        (root / file).write_text(json.dumps(data[name]))
+    t1 = data["bloom"]["t1"]
+    (root / "stress" / "cloud_bias.json").write_text(json.dumps({"q2": {"t1_original": t1}}))
+    return data
+
+
+@pytest.fixture
+def results_root(tmp_path):
+    root = tmp_path / "interim"
+    write_results(root)
+    return root

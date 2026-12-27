@@ -306,6 +306,13 @@ def _habitat_compare(args):
     print(habitat_report.report_compare())
 
 
+def _habitat_history(args):
+    from picopast import habitat_history, habitat_report
+
+    habitat_history.run(load_config(args.config))
+    print(habitat_report.report_compare())
+
+
 def _habitat_forecast(args):
     from picopast import habitat_forecast, habitat_report
 
@@ -334,6 +341,13 @@ def _copernicus_check(args):
     from picopast.ingest import copernicus_check
 
     print(copernicus_check.main())
+
+
+def _story(args):
+    from picopast import story
+
+    for p in story.main():
+        print(p)
 
 
 def _review_docs(args):
@@ -461,6 +475,8 @@ def main(argv=None):
                        "(pre-registered)")
     c.add_argument("--report-only", action="store_true", help="rebuild the report from the saved scores")
     c.set_defaults(func=_habitat_compare)
+    sub.add_parser("habitat-history", help="reach of heatwaves and cyclones since 1982 (descriptive; needs heatwave-end)"
+                   ).set_defaults(func=_habitat_history)
     c = sub.add_parser("habitat-forecast", help="forecast the hospitable zone 1-8 and 9-16 days ahead (pre-registered "
                        "gates)")
     c.add_argument("--report-only", action="store_true", help="rebuild the report from the saved scores")
@@ -471,6 +487,8 @@ def main(argv=None):
     c.set_defaults(func=_fetch_copernicus)
     sub.add_parser("copernicus-check", help="check the Copernicus fields against Argo floats and WOA23"
                    ).set_defaults(func=_copernicus_check)
+    sub.add_parser("story", help="write docs/storyline.md and the README's story from the result files; fails if a result "
+                   "no longer supports it").set_defaults(func=_story)
     c = sub.add_parser("review-docs", help="WP9: build the Review I documents into docs/review1/")
     c.add_argument("--no-screens", action="store_true", help="skip the Explorer screenshots")
     c.set_defaults(func=_review_docs)

@@ -235,7 +235,10 @@ def logistic(X: np.ndarray, y: np.ndarray, Xt: np.ndarray) -> np.ndarray:
 
     m, s = np.nanmean(X, axis=0), np.nanstd(X, axis=0)
     s = np.where(s > 0, s, 1.0)
-    z = lambda a: np.nan_to_num((a - m) / s)
+
+    def z(a):
+        return np.nan_to_num((a - m) / s)
+
     return LogisticRegression(max_iter=300).fit(z(X), y).predict_proba(z(Xt))[:, 1]
 
 

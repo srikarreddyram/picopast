@@ -1,6 +1,47 @@
 # PicoPast headline results
 
-Built 2026-12-23 by `picopast headline` from the analyses' own score files (`data/interim/reconstruct/validation_*.csv`, `data/interim/harmonise/results.json`, `data/interim/rq2/scores.csv`, `data/interim/route_d/results.json`, `data/interim/stress/*.json`). No number here is typed by hand.
+Built 2026-12-27 by `picopast headline` from the analyses' own score files (`data/interim/reconstruct/validation_*.csv`, `data/interim/harmonise/results.json`, `data/interim/rq2/scores.csv`, `data/interim/route_d/results.json`, `data/interim/stress/*.json`, `data/interim/habitat/*.json`, `data/interim/heatwave_end/results.json`). No number here is typed by hand. The story they tell: `docs/storyline.md`.
+
+## Hospitable water: what heatwaves take and cyclones give back (pre-registered)
+
+Hospitable: the picoeukaryote relative index is above its sea's 2012–2019 median. Points are percentage points of area. 95% intervals resample whole years; Holm across the four tests.
+
+| test | statistic | estimate [95%] | Holm p | reading |
+| --- | --- | --- | --- | --- |
+| Q1 | hospitable water before any storm, heatwave minus normal (points) | −15.1 [−17.4, −12.1] | 0.002 | as expected |
+| Q2 | change after a cyclone over normal water, against no cyclone (points) | +18.0 [+11.9, +27.3] | 0.002 | as expected |
+| Q3 | change after a cyclone over heatwave water, against no cyclone (points) | +19.0 [+9.2, +27.6] | 0.002 | as expected |
+| Q4 | share of what heatwaves take that cyclones give back | 0.15 [0.05, 0.32] | 0.002 | cyclones give back only part of what heatwaves take |
+
+| the balance | heatwaves | cyclones |
+| --- | --- | --- |
+| strength where it happens (points) | −12.9 [−14.5, −10.8] | +9.8 [+3.0, +16.6] |
+| reach: share of the study waters on an average day | 17.8% [12.3, 24.5] | 3.6% [2.7, 4.6] |
+| hospitable water on an average day (km²) | −163,000 | +25,000 |
+
+Reach since 1982, all sea in the box north of 5°N (descriptive, post-hoc):
+
+| years | in a heatwave | within 64 days of a cyclone | heatwaves ÷ cyclones |
+| --- | --- | --- | --- |
+| 1982–1996 | 2.1% [1.2, 3.1] | 2.8% [2.1, 3.7] | 0.7 [0.4, 1.2] |
+| 1997–2011 | 4.8% [3.1, 7.1] | 2.6% [2.2, 3.1] | 1.8 [1.3, 2.5] |
+| 2012–2026 | 17.0% [11.5, 23.5] | 3.3% [2.5, 4.2] | 5.2 [3.2, 8.3] |
+
+## Do storms end heatwaves? 1982–2026 (pre-registered)
+
+| region | ending rate under a storm ÷ elsewhere | share of all endings due to storms |
+| --- | --- | --- |
+| North Indian Ocean | 4.0 [3.3, 4.8] | 0.5% [0.4, 0.6] |
+| whole Indian Ocean | 3.5 [3.1, 3.8] | 0.4% [0.3, 0.5] |
+
+## Forecast of hospitable water (pre-registered gates)
+
+Trained on 2012–2019, scored once on 2020–2026: 1,677,322 cell-periods. Brier skill: 0 = no better than the rule.
+
+| forecast for | cells right | season alone | stays as it was | skill over season | skill over stays | F1: usable | F2: ocean state helps |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| next 8 days | 88.2% | 83.1% | 85.3% | +0.30 [+0.26, +0.33] | +0.43 [+0.40, +0.45] | passes | fails |
+| days 9 to 16 | 86.0% | 83.1% | 80.6% | +0.16 [+0.13, +0.20] | +0.48 [+0.44, +0.52] | passes | fails |
 
 ## Storms, marine heatwaves and hypothesised ecosystem energy stress (WP3, pre-registered)
 
@@ -8,9 +49,9 @@ Built 2026-12-23 by `picopast headline` from the analyses' own score files (`dat
 
 | test | statistic | estimate [95%] (Q10 = 2) | Holm p | passes (Q10 = 2 / 3) |
 | --- | --- | --- | --- | --- |
-| H1-S | pre-storm supply ln S, heatwave minus normal (< 0) | -0.116 [-0.189, -0.037] | 0.012 | yes / yes |
-| H2a | storm minus no-storm control change in the squeeze Q (< 0) | -0.403 [-0.510, -0.289] | 0.002 | yes / yes |
-| H2b | that change, heatwave minus normal (< 0) | +0.034 [-0.154, +0.213] | 0.760 | no / no |
+| H1-S | pre-storm supply ln S, heatwave minus normal (< 0) | −0.116 [−0.189, −0.037] | 0.012 | yes / yes |
+| H2a | storm minus no-storm control change in the squeeze Q (< 0) | −0.403 [−0.510, −0.289] | 0.002 | yes / yes |
+| H2b | that change, heatwave minus normal (< 0) | +0.034 [−0.154, +0.213] | 0.760 | no / no |
 | H3 | share of relieved points still relieved one period later (> 0.5) | +0.87 [+0.81, +0.93] | 0.002 | yes / yes |
 
 ## Predicting the post-storm squeeze (WP4): gate FAILED
@@ -19,14 +60,14 @@ Held-out RMSE of Q_post (lower is better) and skill = 1 - RMSE_model / RMSE_base
 
 | validation | points / storms | climatology | persistence | ridge | LightGBM | LightGBM vs climatology | LightGBM vs persistence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| temporal (primary) | 163 / 25 | 0.407 | 0.536 | 0.303 | 0.320 | +0.21 [-0.04, +0.35] | +0.40 [+0.24, +0.54] |
+| temporal (primary) | 163 / 25 | 0.407 | 0.536 | 0.303 | 0.320 | +0.21 [−0.04, +0.35] | +0.40 [+0.24, +0.54] |
 | leave one storm out | 560 / 65 | 0.455 | 0.500 | 0.358 | 0.325 | +0.29 [+0.19, +0.35] | +0.35 [+0.26, +0.42] |
 
 ## Heatwave effect on the post-cyclone bloom (final, pre-registered; not reopened)
 
-Heatwave minus normal storm bloom: -0.008 [-0.030, +0.014] log10 chlorophyll-a, 448 storms: no meaningful effect.
+Heatwave minus normal storm bloom: −0.008 [−0.030, +0.014] log10 chlorophyll-a, 448 storms: no meaningful effect.
 
-## Picophytoplankton records (Review 0 framing)
+## The picophytoplankton records behind it (Review 0 work)
 
 **What the numbers mean.** Skill = 1 − RMSE_model / RMSE_seasonal climatology on held-out data (0 = no better than the climatology). Spatial: 2° blocks in 5 folds; temporal: the last 6 months of the PACE era. ρ = Spearman. 90% coverage: share of held-out values inside the 5–95% interval (target 85–95%). Targets are MOANA estimates, so these scores say how well MOANA is reproduced, not how true MOANA is.
 

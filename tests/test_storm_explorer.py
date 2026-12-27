@@ -77,13 +77,17 @@ def test_s7_home_switches_views(demo, tmp_path, monkeypatch):
     from streamlit.testing.v1 import AppTest
 
     from picopast.explorer import data as xd
+    from picopast.explorer import zone_data as zd
 
     monkeypatch.setenv("PICOPAST_STORM_DATA", str(demo))
     monkeypatch.setenv("PICOPAST_EXPLORER_DATA", str(xd.synthetic(tmp_path / "ex")))
+    monkeypatch.setenv("PICOPAST_ZONE_DATA", str(zd.synthetic(tmp_path / "zone")))
     at = AppTest.from_file(str(sd.Path(sd.__file__).with_name("home.py")), default_timeout=60).run()
-    assert not at.exception and any(t.value == "Storm Explorer" for t in at.title)
-    at.radio(key="view").set_value("Picophytoplankton records").run()
-    assert not at.exception and any(t.value == "PicoPast Explorer" for t in at.title)
+    assert not at.exception and any(t.value == "Hospitable water" for t in at.title)      # the story opens the app
+    for view, title in (("Storm Explorer", "Storm Explorer"), ("Picophytoplankton records", "PicoPast Explorer"),
+                        ("Hospitable water", "Hospitable water")):
+        at.radio(key="view").set_value(view).run()
+        assert not at.exception and any(t.value == title for t in at.title), view
 
 
 def test_default_storm_has_post_storm_data(tmp_path):

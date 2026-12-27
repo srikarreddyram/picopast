@@ -17,13 +17,14 @@ FORECAST_MD = Path("docs/reports/habitat_forecast.md")
 TAKE, GIVE = "#eb6834", "#2a78d6"            # heat orange, storm blue: the project's fixed pair
 LEAD = {1: "next 8 days", 2: "days 9 to 16"}
 GREY, GRID, LAND = "#8d8c85", "#e6e5e0", "#d6d4cc"
+MINUS = "\N{MINUS SIGN}"
 RULES = "`docs/habitat_preregistration.md` (committed 27 December 2026, before any value here was computed)"
 
 
 # ---------------------------------------------------------------- numbers as text
 
 def minus(text: str) -> str:
-    return text.replace("-", "\N{MINUS SIGN}")
+    return text.replace("-", MINUS)
 
 
 def pts(s: dict, digits: int = 1) -> str:
@@ -343,6 +344,7 @@ def _title() -> str:
 def compare_lines(res: dict, hist: dict | None = None) -> list[str]:
     m, v, q = res["main"], res["verdicts"], res["main"]["Q4"]
     r, f = q["ratio"], res["facts"]
+    takes, gives = (minus(f"{100 * q['strength'][k]['estimate']:+.0f}") for k in ("heatwave", "cyclone"))
     cB, cC = m["counts"]["B"], m["counts"]["C"]
     dC, dB = lasting(res["class_lags"]["C"]), lasting(res["class_lags"]["B"])
     L = ["# What heatwaves take and what cyclones give back", "", f"*{_title()}*", "",
@@ -352,12 +354,13 @@ def compare_lines(res: dict, hist: dict | None = None) -> list[str]:
          "estimate of one phytoplankton group, not a cell count.", "", "## In short", "",
          f"- **Heatwaves take.** In heatwave water, {abs(100 * m['Q1']['estimate']):.0f} points less of the sea is "
          f"hospitable than in normal water.",
-         f"- **Cyclones give.** After a cyclone, {100 * m['Q2']['estimate']:.0f} points more is hospitable over normal "
-         f"water and {100 * m['Q3']['estimate']:.0f} points more over heatwave water.",
+         f"- **Cyclones give.** After a cyclone, hospitable water rises by {100 * m['Q2']['estimate']:.0f} points over "
+         f"normal water and by {100 * m['Q3']['estimate']:.0f} over heatwave water, compared with similar waters that had "
+         "no cyclone.",
          f"- **The balance.** Across the study waters, cyclones give back about {100 * r['estimate']:.0f}% "
          f"[{100 * r['lo']:.0f}–{100 * r['hi']:.0f}%] of what heatwaves take.",
-         f"- **Why so little.** The two are of similar strength where they happen. Heatwaves cover about "
-         f"{q['reach']['times']['estimate']:.0f} times more water-days.", "",
+         f"- **Why so little.** Mostly reach: heatwaves cover about {q['reach']['times']['estimate']:.0f} times as many "
+         f"water-days. Strength differs less ({takes} against {gives} points where they happen).", "",
          "![Strength, reach and balance](figures/habitat_balance.png)", "", "## The four tests", "",
          "| Test | What is compared | Estimate [95%] | Holm p | Reading |", "| --- | --- | --- | --- | --- |"]
     what = {"Q1": "level before any cyclone: heatwave minus normal water", "Q2": "change after a cyclone, normal water, "
@@ -435,7 +438,8 @@ def _guards(res: dict) -> list[str]:
          f"{num(res['lags_32_days']['ratio'], 2, sign=False)}.", "",
          "Added after the result was seen (post-hoc, no verdict changes):",
          f"- Loss counted with same-year comparisons only: share given back {num(h['same_year_loss']['ratio'], 2, sign=False)}.",
-         f"- Loss counted in the cyclone seasons only: {num(h['cyclone_seasons_only']['ratio'], 2, sign=False)}.", "",
+         f"- Loss counted in the cyclone seasons only: {num(h['cyclone_seasons_only']['ratio'], 2, sign=False)}."]
+    L += _by_cell(res) + ["",
          "| Choice | Q1 heatwave | Q2 cyclone, normal | Q3 cyclone, heatwave | Q4 share given back |",
          "| --- | --- | --- | --- | --- |", row("**as pre-registered**", res["main"])]
     L += [row(n, t) for n, t in res["sensitivity"].items()]
@@ -460,6 +464,21 @@ def _guards(res: dict) -> list[str]:
     L += ["", "*Prochlorococcus* moves the other way, which fits a group that does well in warm, nutrient-poor water. Its "
           "record failed an independent check (check E), so this is a hint, not a finding.", ""]
     return L
+
+
+def _by_cell(res: dict) -> list[str]:
+    """The gain counted over the crossed water instead of averaged over storm points, and in each half of the record."""
+    c, v, h = res["cell_by_cell"]["change"], res["cell_by_cell"]["level"], res["halves"]
+    L = [f"- **Every crossed cell counted once** instead of averaging over points along the track, where slow storms have "
+         f"more points: {pts(c['first_two'])} points in the first two periods, {pts(c['strength'])} over 64 days, share "
+         f"given back {num(c['ratio'], 2, sign=False)}.",
+         f"- **The level afterwards instead of the change:** {pts(v['first_two'])}, {pts(v['strength'])} and "
+         f"{num(v['ratio'], 2, sign=False)}. Cyclones tend to cross water that is already poorer than normal, so the level "
+         "understates what they add.",
+         "- **The gain is there in both halves of the record:**", "",
+         "| Years | Q1 heatwave | Q2 cyclone, normal | Q3 cyclone, heatwave | Cyclone, cell by cell |",
+         "| --- | --- | --- | --- | --- |"]
+    return L + [f"| {k} | {pts(x['Q1'])} | {pts(x['Q2'])} | {pts(x['Q3'])} | {pts(x['cells'])} |" for k, x in h.items()]
 
 
 def _why(res: dict) -> list[str]:

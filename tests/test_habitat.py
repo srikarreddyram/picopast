@@ -141,6 +141,45 @@ def test_balance_matches_the_areas_put_in(world):
     assert abs(q["ratio"]["estimate"] / (given / -lost) - 1) < 0.15 and q["readable"]
 
 
+def test_cell_by_cell_gain_recovers_what_was_put_in(world):
+    sc, field, hw = world
+    c = HC.cell_by_cell(field, sc, W)
+    q = HC.balance(field, None, HC.disc_values(field, sc), sc, W)
+    for m in HC.MEASURES:
+        assert abs(c[m]["first_two"]["estimate"] - GIVE[:2].mean()) < 0.015, m
+        assert abs(c[m]["strength"]["estimate"] - GIVE.mean()) < 0.01, m
+        assert abs(c[m]["ratio"]["estimate"] / q["ratio"]["estimate"] - 1) < 0.2, m
+    h = HC.halves(HC.disc_values(field, sc), sc, HC.cell_sums(field, sc, 2), 200)
+    assert list(h) == ["2012–2019", "2020–2026"]
+    assert all(abs(x["cells"]["estimate"] - GIVE[:2].mean()) < 0.02 and x["Q1"]["hi"] < 0 for x in h.values())
+
+
+def test_crossed_cells_count_once_per_storm(world):
+    sc, _, _ = world
+    r, s = HC.crossed(sc), sc["storm"]
+    assert not r.duplicated(["sid", "cell"]).any() and (r["pre"] < r["post1"]).all()
+    area = sc["area"][sc["cells"]][r["cell"]].sum()
+    assert np.isclose(area, sc["footprint_km2"].sum(), rtol=1e-6)               # the same water the balance counts
+    i = r["sid"].iloc[0]
+    mine = s["sid"] == i
+    assert r.loc[r["sid"] == i, "pre"].min() == s["pre"][mine].min()
+    again = r[r["next_pre"] < len(sc["starts"])]
+    after = r.set_index(["cell", "pre"]).index
+    assert all((c, p) in after for c, p in zip(again["cell"][:50], again["next_pre"][:50]))
+
+
+def test_the_change_ignores_where_the_water_started():
+    """Storms that prefer poor water: the level is pulled down, the change is not."""
+    sc, field, hw = _world(take=0.0, noise=0.03)
+    poor = np.zeros_like(field)
+    for x in HC.crossed(sc).itertuples():
+        iy, ix = np.unravel_index(np.flatnonzero(sc["cells"].ravel())[x.cell], sc["cells"].shape)
+        poor[max(x.pre - 1, 0):x.post1 + HC.LAGS, iy, ix] = -0.05
+    c = HC.cell_by_cell(field + poor, sc, W)
+    assert abs(c["change"]["first_two"]["estimate"] - 0.08) < 0.02
+    assert abs(c["level"]["first_two"]["estimate"] - 0.03) < 0.02
+
+
 def test_nothing_is_found_when_nothing_is_there():
     sc, field, _ = _world(take=0.0, give=np.zeros(8), seed=3)
     t = HC.tests(field, None, sc, W)

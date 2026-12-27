@@ -34,6 +34,12 @@ def _zone():
             "placebo": {"Q2": ci(0.0, -0.02, 0.02), "Q3": ci(0.0, -0.05, 0.05)},
             "sensitivity": {"discs of 300 km": {"Q4": {**ci(0.3, 0.1, 0.6)}}},
             "by_sea": {"Bay of Bengal": {"Q4": {"ratio": ci(0.33, 0.1, 0.7)}}},
+            "cell_by_cell": {"change": {"first_two": ci(0.18, 0.12, 0.24), "strength": ci(0.09, 0.03, 0.15),
+                                        "ratio": ci(0.18, 0.05, 0.35)},
+                             "level": {"first_two": ci(0.12, 0.08, 0.16), "strength": ci(0.05, 0.01, 0.09),
+                                       "ratio": ci(0.1, 0.02, 0.2)}},
+            "halves": {k: {"Q1": ci(-0.15, -0.18, -0.1), "Q2": ci(0.2, 0.1, 0.3), "Q3": ci(0.2, 0.1, 0.3),
+                           "cells": ci(0.17, 0.1, 0.24)} for k in ("2012–2019", "2020–2026")},
             "chlorophyll": {"agreement": {"share": 0.9}}, "facts": {"study_area_km2": 7.1e6},
             "mechanism": {"mld": {"Q1": ci(-2.1, -2.7, -1.5)}, "t100": {"Q2": ci(-0.7, -0.9, -0.5)}}}
 

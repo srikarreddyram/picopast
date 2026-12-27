@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
-from picopast.habitat_report import lasting, minus, num, pts, share, span
+from picopast.habitat_report import MINUS, lasting, minus, num, pts, share, span
 from picopast.meta import PROJECT_TITLE, TITLE_STATUS
 
 ROOT = Path("data/interim")
@@ -104,6 +104,12 @@ def facts(root: Path = ROOT) -> dict:
         "reach_heat": _whole(q4["reach"]["heatwave"]) + "%", "reach_cyclone": _whole(q4["reach"]["cyclone"]) + "%",
         "reach_heat_ci": share(q4["reach"]["heatwave"], 1), "reach_cyclone_ci": share(q4["reach"]["cyclone"], 1),
         "times": _whole(q4["reach"]["times"], 1), "times_ci": num(q4["reach"]["times"], 1, sign=False),
+        "cells_first": pts(z["cell_by_cell"]["change"]["first_two"]), "cells_gain": _whole(z["cell_by_cell"]["change"]
+                                                                                           ["first_two"], sign=True),
+        "cells_back": _back(z["cell_by_cell"]["change"]), "level_back": _back(z["cell_by_cell"]["level"]),
+        "cells_num": num(z["cell_by_cell"]["change"]["ratio"], 2, sign=False),
+        "level_num": num(z["cell_by_cell"]["level"]["ratio"], 2, sign=False),
+        "halves": [(k, _whole(x["cells"], sign=True)) for k, x in z["halves"].items()],
         "back_300": _back(z["sensitivity"]["discs of 300 km"]["Q4"]), "back_bay": _back(z["by_sea"]["Bay of Bengal"]["Q4"]),
         "same_as_chlorophyll": f"{100 * z['chlorophyll']['agreement']['share']:.0f}%",
         "placebo_normal": pts(z["placebo"]["Q2"]), "placebo_hot": pts(z["placebo"]["Q3"]),
@@ -173,7 +179,7 @@ def steps(N: dict) -> list[Step]:
              for h in ("H1-S", "H2a", "H2b", "H3")}
     gates = [R["forecast"][k]["gates"] for k in ("h1", "h2")]
     first, last = R["history"]["sea"]["blocks"][0], R["history"]["sea"]["blocks"][-1]
-    lose, gain = q4["strength"]["heatwave"], q4["strength"]["cyclone"]
+    lose, gain, by_cell = q4["strength"]["heatwave"], q4["strength"]["cyclone"], R["zone"]["cell_by_cell"]
     groups = R["gate"]["groups"]
     a, c = N["blocks"][0], N["blocks"][-1]
     zone, stress = "reports/habitat_comparison.md", "reports/stress_storms.md"
@@ -203,18 +209,20 @@ def steps(N: dict) -> list[Step]:
              (("Q1 is clear and negative", v["Q1"]["clear"] and _below(m["Q1"])), ("H1-S passes", holds["H1-S"]),
               ("stress is higher in heatwaves", _above(R["stress"]["q2"]["h1"]["Q"])))),
         Step("Cyclones give back",
-             f"After a cyclone, {N['give_normal']} points more water is hospitable than in the same waters without one. "
-             f"Energy stress falls by {N['relief'][0]} {N['relief'][1]}, mostly because supply rises by "
+             f"After a cyclone passes, hospitable water rises by {N['give_normal']} points compared with similar waters "
+             f"that had no cyclone. Energy stress falls by {N['relief'][0]} {N['relief'][1]}, mostly because supply rises by "
              f"{N['supply_up'][0]}. It lasts: {N['h3'].split(' ')[0]} of relieved places are still relieved 8 days "
              f"later. The extra hospitable water is clear for {N['lasts_normal']} days, or {N['lasts_hot']} days over "
              "heatwave water.",
-             f"**Cyclones give back:** {N['give_normal']} points more is hospitable for a few weeks, and energy stress "
-             f"falls by {N['relief'][0]}.",
+             f"**Cyclones give back:** hospitable water rises by {N['give_normal']} points for a few weeks, and energy "
+             f"stress falls by {N['relief'][0]}.",
              (("Q2: change after a cyclone, normal water (points)", N["q2"], "pre-registered, clear", zone),
               ("H2a: change in energy stress, storm minus no-storm years (ln)", N["h2a"], "pre-registered, passes", stress),
               ("H3: relieved places still relieved one period later", N["h3"], "pre-registered, passes", stress)),
              (("Q2 is clear and positive", v["Q2"]["clear"] and _above(m["Q2"])), ("H2a passes", holds["H2a"]),
-              ("H3 passes", holds["H3"]), ("the gain lasts a few weeks", 16 <= N["lasts_hot"] <= N["lasts_normal"] <= 40),
+              ("H3 passes", holds["H3"]),
+              ("the gain is there cell by cell, in both halves of the record", _above(by_cell["change"]["first_two"])
+               and all(_above(x["cells"]) for x in R["zone"]["halves"].values())), ("the gain lasts a few weeks", 16 <= N["lasts_hot"] <= N["lasts_normal"] <= 40),
               ("supply carries most of the relief", abs(R["stress"]["q2"]["h2a"]["dlnS"]["effect"])
                > abs(R["stress"]["q2"]["h2a"]["dlnD"]["effect"])))),
         Step("We found no sign that a heatwave spoils the gift",
@@ -235,24 +243,32 @@ def steps(N: dict) -> list[Step]:
               ("heated water starts below normal", _below(m["before_storm"])),
               ("and ends above it", _above(m["reset"])))),
         Step("Yet the books do not balance",
-             f"Cyclones give back only about **{N['back']}** {N['back_ci']} of what heatwaves take. The reason is reach, "
-             f"not strength. On an average day {N['reach_heat']} of these waters is in a heatwave, while only "
-             f"{N['reach_cyclone']} has had a cyclone within the past two months. The heat itself tells the same story: "
+             f"Cyclones give back only about **{N['back']}** {N['back_ci']} of what heatwaves take. The reason is mostly "
+             f"reach. Where they strike, a heatwave takes {N['strength_heat'].lstrip(MINUS)} points and a cyclone, averaged "
+             f"over two months, adds {N['strength_cyclone'].lstrip('+')}. But on an average day {N['reach_heat']} of "
+             f"these waters is in a heatwave, while only {N['reach_cyclone']} has had a cyclone within the past two "
+             "months. The heat itself tells the same story: "
              f"heatwave water under a cyclone is {N['ends_times']} times as likely to leave the heatwave that day, yet "
              f"cyclones account for only {N['ends_share_only']} of heatwave endings in the North Indian Ocean since 1982.",
-             f"**Yet the books do not balance:** only about {N['back']} {N['back_ci']} comes back. Cyclones are about as "
-             f"strong as heatwaves where they strike, but heatwaves reach about {N['times']} times as much water.",
+             f"**Yet the books do not balance:** only about {N['back']} {N['back_ci']} comes back, mostly because "
+             f"heatwaves reach about {N['times']} times as much water.",
              (("Q4: share given back", N["back_num"], "pre-registered, clear", zone),
               ("Strength where it happens: heatwave (points)", N["strength_heat_ci"], "descriptive", zone),
               ("Strength where it happens: cyclone (points)", N["strength_cyclone_ci"], "descriptive", zone),
               ("Reach: heatwaves ÷ cyclones", N["times_ci"], "descriptive", zone),
+              ("Q4 counted cell by cell: as a change; as a level", f"{N['cells_num']}; {N['level_num']}", "post-hoc check",
+               zone),
               ("Heatwave ending rate under a storm ÷ elsewhere, 1982–2026", N["ends_times_ci"], "pre-registered, clear",
                "appendix_cyclone_heatwave/heatwave_end.md"),
               ("Share of heatwave endings due to storms", N["ends_share"], "pre-registered",
                "appendix_cyclone_heatwave/heatwave_end.md")),
              (("Q4 is clear and below 1", v["Q4"]["clear"] and _below(q4["ratio"], 1.0)),
-              ("the two strengths overlap", gain["hi"] >= -lose["hi"] and gain["lo"] <= -lose["lo"]),
+              ("so do both cell-by-cell counts", all(_below(by_cell[k]["ratio"], 1.0) for k in ("change", "level"))),
               ("heatwaves reach further", _above(q4["reach"]["times"], 1.0)),
+              ("reach explains more of the gap than strength", all(
+                  q4["reach"]["times"]["estimate"] > -lose["estimate"] / x > 0
+                  for x in (gain["estimate"], by_cell["change"]["strength"]["estimate"],
+                            by_cell["level"]["strength"]["estimate"]))),
               ("storms make heatwaves end more often",
                R["ends"]["W1"]["primary"]["north"]["verdict"] == "storms make heatwaves end more often"),
               ("but cause under 1% of the endings", R["ends"]["W1"]["primary"]["north"]["all"]["share"]["hi"] < 0.01))),
@@ -304,14 +320,21 @@ QUESTION = ("Can cyclones undo what marine heatwaves do to phytoplankton, the mi
 
 
 def answer(N: dict) -> str:
-    return ("Where a cyclone strikes, yes, for a few weeks. Across the sea, no. The two are about equally strong, but "
-            f"heatwaves reach about {N['times']} times as much water, so cyclones give back only about {N['back']} of the "
-            "hospitable water that heatwaves take.")
+    return (f"Where a cyclone strikes, yes, for a few weeks. Across the sea, no. Heatwaves reach about {N['times']} times as "
+            f"much water as cyclones do, so cyclones give back only about {N['back']} of the hospitable water that heatwaves "
+            "take.")
 
 
 def meaning(N: dict) -> str:
     return ("At today's reach, cyclones cannot make up for heatwaves. What a cyclone leaves behind is a pocket of better "
             "water that lasts a few weeks, not a recovery of the sea.")
+
+
+def forecast_note(N: dict) -> str:
+    """The forecast's record in four sentences, for a caption under its map."""
+    return (f"Since 2020 the forecast has been right for {N['right1']} of the sea for the next 8 days and {N['right2']} for "
+            f"days 9 to 16. The season alone gets {N['season']}. It is weakest where a cyclone has passed "
+            f"({N['right_storm']}). It uses the recent state and the season; adding today's ocean state did not help.")
 
 
 def failures(N: dict) -> list[str]:
@@ -339,6 +362,10 @@ def limits(N: dict) -> list[str]:
             f"**One secondary test disagrees a little.** Against storm-free years, the storm's own bloom was "
             f"{N['t4_pct'][0]} weaker over heatwaves (T4). That is below the size we had fixed as meaningful, and the "
             "decisive test stands.",
+            "**How the gain is counted is a choice too.** The main result averages over points along each track. Counting "
+            f"every crossed cell once instead gives {N['cells_gain']} points in the first 16 days and {N['cells_back']} given "
+            f"back. Counting only the level afterwards, not the change, gives {N['level_back']}. Every way of counting says "
+            "that only a small part comes back.",
             f"**How far a cyclone reaches is a choice.** We count water within 150 km for 64 days. With 300 km the share "
             f"given back is {N['back_300']}: larger, still well short of all of it.",
             "**No phytoplankton before 2012.** The reach since 1982 is known; the balance in those years is not."]

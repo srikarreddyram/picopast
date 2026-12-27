@@ -13,15 +13,15 @@ Ramachandra TejSrikar Reddy. Guide: Dr. M. Suganiya.
 
 A marine heatwave puts a warm lid on the sea and keeps nutrients below. A cyclone breaks the lid. The North Indian Ocean gets both. **Can cyclones undo what marine heatwaves do to phytoplankton, the microscopic plants that feed the sea?**
 
-**Where a cyclone strikes, yes, for a few weeks. Across the sea, no. The two are about equally strong, but heatwaves reach about 5 times as much water, so cyclones give back only about 15% of the hospitable water that heatwaves take.**
+**Where a cyclone strikes, yes, for a few weeks. Across the sea, no. Heatwaves reach about 5 times as much water as cyclones do, so cyclones give back only about 15% of the hospitable water that heatwaves take.**
 
 ![Heatwaves and cyclones: strength, reach and balance](docs/reports/figures/habitat_balance.png)
 
 1. **We built a ruler:** a satellite record of the picoeukaryotes from 2012 to 2026, the only group of three whose estimates passed our check against ship counts.
 2. **Heatwaves take:** 15 points less of the sea is hospitable, and phytoplankton supply is 11% lower.
-3. **Cyclones give back:** 18 points more is hospitable for a few weeks, and energy stress falls by 33%.
+3. **Cyclones give back:** hospitable water rises by 18 points for a few weeks, and energy stress falls by 33%.
 4. **A heatwave does not spoil the gift,** as far as we can see: three tests found no difference, and heated water goes from 11 points below normal to 13 above.
-5. **Yet the books do not balance:** only about 15% [5–32%] comes back. Cyclones are about as strong as heatwaves where they strike, but heatwaves reach about 5 times as much water.
+5. **Yet the books do not balance:** only about 15% [5–32%] comes back, mostly because heatwaves reach about 5 times as much water.
 6. **The gap is recent:** in 1982–1996 both reached about the same share of the sea; in 2012–2026 heatwaves reach 17% and cyclones 3%.
 7. **We can see it coming, though less well after a cyclone:** the forecast is right for 88% of the sea over the next 8 days and 86% for days 9 to 16; the season alone gets 83%.
 

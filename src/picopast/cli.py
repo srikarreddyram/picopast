@@ -194,18 +194,31 @@ def _serve(args):
     import sys
     from pathlib import Path
 
-    from picopast.explorer import data, storm_data
+    from picopast.explorer import data, storm_data, zone_data
 
-    path, storm_path = Path(args.data), Path(args.storm_data)
+    path, storm_path, zone_path = Path(args.data), Path(args.storm_data), Path(args.zone_data)
     if args.demo:
         path = data.synthetic(Path("data/products/explorer_demo"))
         storm_path = storm_data.synthetic(Path("data/products/storm_explorer_demo"))
-    env = dict(os.environ, PICOPAST_EXPLORER_DATA=str(path.resolve()), PICOPAST_STORM_DATA=str(storm_path.resolve()))
+        zone_path = zone_data.synthetic(Path("data/products/zone_explorer_demo"))
+    env = dict(os.environ, PICOPAST_EXPLORER_DATA=str(path.resolve()), PICOPAST_STORM_DATA=str(storm_path.resolve()),
+               PICOPAST_ZONE_DATA=str(zone_path.resolve()))
     app = Path(data.__file__).with_name("home.py")
     cmd = [sys.executable, "-m", "streamlit", "run", str(app), "--server.port", str(args.port),
-           "--server.headless", "true", "--browser.gatherUsageStats", "false"]
-    print(f"PicoPast Storm Explorer on http://localhost:{args.port} (data: {storm_path}, {path})")
+           "--server.headless", "true", "--browser.gatherUsageStats", "false",
+           # the charts have black text: keep the page light on laptops set to dark mode
+           "--theme.base", "light", "--theme.primaryColor", "#2a78d6", "--theme.textColor", "#000000",
+           "--client.toolbarMode", "minimal"]
+    print(f"PicoPast on http://localhost:{args.port} (data: {zone_path}, {storm_path}, {path})")
     subprocess.run(cmd, env=env, check=False)
+
+
+def _zone_explorer_build(args):
+    from pathlib import Path
+
+    from picopast.explorer import zone_data
+
+    print(zone_data.build(Path("data/products/zone_explorer")))
 
 
 def _storm_explorer_build(args):
@@ -467,6 +480,7 @@ def main(argv=None):
     c.add_argument("--demo", action="store_true", help="use a small synthetic data set (no real data needed)")
     c.add_argument("--data", default="data/products/explorer", help="Explorer data folder")
     c.add_argument("--storm-data", default="data/products/storm_explorer", help="Storm Explorer data folder")
+    c.add_argument("--zone-data", default="data/products/zone_explorer", help="Hospitable water data folder")
     c.add_argument("--port", type=int, default=8501)
     c.set_defaults(func=_serve)
     sub.add_parser("stress-audit", help="WP1: coverage of the five stress-index variables and storm points"
@@ -494,6 +508,8 @@ def main(argv=None):
     c.set_defaults(func=_review_docs)
     sub.add_parser("carbon-test", help="log one CodeCarbon test run (provisional until the team confirms the tool)"
                    ).set_defaults(func=_carbon_test)
+    sub.add_parser("zone-explorer-build", help="build the data of the Hospitable water view from the zone forecast and "
+                   "the story").set_defaults(func=_zone_explorer_build)
     sub.add_parser("storm-explorer-build", help="WP8: build the Storm Explorer data from the WP2-WP4 outputs"
                    ).set_defaults(func=_storm_explorer_build)
     sub.add_parser("explorer-build", help="WP5: condense the back-extension into the Explorer data file"

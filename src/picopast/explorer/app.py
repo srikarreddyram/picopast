@@ -22,7 +22,7 @@ def _load(path: str) -> ExplorerData:
 
 
 def _map(frame, title: str, colorscale: str = "Viridis", zmid=None, track: pd.DataFrame | None = None,
-         overlay=None, unit: str = "") -> go.Figure:
+         overlay=None, unit: str = "", height: int = 430) -> go.Figure:
     fig = go.Figure(go.Heatmap(z=frame.values, x=frame.lon, y=frame.lat, colorscale=colorscale, zmid=zmid,
                                colorbar={"title": unit}, hovertemplate="lat %{y:.2f}, lon %{x:.2f}: %{z:.3f}"
                                "<extra></extra>"))
@@ -33,7 +33,7 @@ def _map(frame, title: str, colorscale: str = "Viridis", zmid=None, track: pd.Da
     if track is not None and len(track):
         fig.add_trace(go.Scatter(x=track["lon"], y=track["lat"], mode="lines+markers", name="storm track",
                                  line={"color": "white", "width": 2}, marker={"size": 5, "color": "white"}))
-    fig.update_layout(title=title, height=430, margin={"l": 10, "r": 10, "t": 40, "b": 10},
+    fig.update_layout(title=title, height=height, margin={"l": 10, "r": 10, "t": 40, "b": 10},
                       xaxis_title="longitude (°E)", yaxis_title="latitude (°N)",
                       legend={"orientation": "h", "y": -0.15}, font={"family": "Times New Roman", "color": "black"})
     fig.update_xaxes(constrain="domain")
@@ -104,10 +104,10 @@ def main() -> None:
     tr = D.track(sid)
     c1, c2, c3 = st.columns(3)
     c1.plotly_chart(_map(ba["before"], f"Before: 8 days from {ba['before_period']:%d %b %Y}", track=tr,
-                         unit=UNITS[group]), use_container_width=True, key="before")
+                         unit=UNITS[group], height=280), use_container_width=True, key="before")
     c2.plotly_chart(_map(ba["after"], f"After: 8 days from {ba['after_period']:%d %b %Y}", track=tr,
-                         unit=UNITS[group]), use_container_width=True, key="after")
-    c3.plotly_chart(_map(ba["diff"], "After − before", colorscale="RdBu_r", zmid=0, track=tr, unit="change"),
+                         unit=UNITS[group], height=280), use_container_width=True, key="after")
+    c3.plotly_chart(_map(ba["diff"], "After − before", colorscale="RdBu_r", zmid=0, track=tr, unit="change", height=280),
                     use_container_width=True, key="diff")
     change = ba["mean_change_near_track"]
     st.metric("Mean change within 3° of the track", "n/a" if not np.isfinite(change) else f"{change:+.3f}",

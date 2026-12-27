@@ -9,9 +9,9 @@ Generated 2026-12-27 by `picopast habitat-compare`. Rules: `docs/habitat_preregi
 ## In short
 
 - **Heatwaves take.** In heatwave water, 15 points less of the sea is hospitable than in normal water.
-- **Cyclones give.** After a cyclone, 18 points more is hospitable over normal water and 19 points more over heatwave water.
+- **Cyclones give.** After a cyclone, hospitable water rises by 18 points over normal water and by 19 over heatwave water, compared with similar waters that had no cyclone.
 - **The balance.** Across the study waters, cyclones give back about 15% [5–32%] of what heatwaves take.
-- **Why so little.** The two are of similar strength where they happen. Heatwaves cover about 5 times more water-days.
+- **Why so little.** Mostly reach: heatwaves cover about 5 times as many water-days. Strength differs less (−13 against +10 points where they happen).
 
 ![Strength, reach and balance](figures/habitat_balance.png)
 
@@ -76,6 +76,14 @@ The two seas do not differ detectably: heatwave effect −2.2 [−10.0, +7.6], c
 Added after the result was seen (post-hoc, no verdict changes):
 - Loss counted with same-year comparisons only: share given back 0.18 [0.06, 0.37].
 - Loss counted in the cyclone seasons only: 0.29 [0.09, 0.64].
+- **Every crossed cell counted once** instead of averaging over points along the track, where slow storms have more points: +16.2 [+11.7, +21.4] points in the first two periods, +8.2 [+2.6, +14.0] over 64 days, share given back 0.13 [0.04, 0.27].
+- **The level afterwards instead of the change:** +12.4 [+8.6, +15.9], +5.3 [+1.1, +8.5] and 0.08 [0.02, 0.16]. Cyclones tend to cross water that is already poorer than normal, so the level understates what they add.
+- **The gain is there in both halves of the record:**
+
+| Years | Q1 heatwave | Q2 cyclone, normal | Q3 cyclone, heatwave | Cyclone, cell by cell |
+| --- | --- | --- | --- | --- |
+| 2012–2019 | −16.0 [−18.3, −7.8] | +18.7 [+11.3, +30.6] | +13.4 [+2.6, +26.0] | +16.5 [+11.2, +22.8] |
+| 2020–2026 | −11.4 [−15.9, −7.6] | +15.7 [+3.0, +21.5] | +25.6 [+13.7, +34.3] | +15.9 [+8.6, +22.9] |
 
 | Choice | Q1 heatwave | Q2 cyclone, normal | Q3 cyclone, heatwave | Q4 share given back |
 | --- | --- | --- | --- | --- |

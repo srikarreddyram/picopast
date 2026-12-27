@@ -127,7 +127,7 @@ def scene(starts, ends, lat, lon, cells, pts: pd.DataFrame, fixes: pd.DataFrame,
     return {"starts": starts, "ends": ends, "lat": np.asarray(lat), "lon": np.asarray(lon), "cells": cells,
             "years": years, "year_of_period": np.array([y_of[y] for y in starts.year]),
             "days": ((ends - starts).days + 1).to_numpy(float), "pts": pts, "storm": storm, "storm_idx": storm_idx,
-            "refs": refs, "ref_idx": ref_idx, "ref": ref, "area": area, "cell_free": cell_free, "cell_sea": cell_sea,
+            "refs": refs, "ref_idx": ref_idx, "ref": ref, "area": area, "cell_free": cell_free, "cell_dist": cell_dist, "cell_sea": cell_sea,
             "hw_cells": hw[:, cells], "footprint_km2": foot, "r_km": r_km, "is_ocean": is_ocean, "hot": hot,
             "hot_day": day, "fixes": fixes}
 
@@ -506,6 +506,95 @@ def post_hoc(field: np.ndarray, v: dict, sc: dict, W: np.ndarray) -> dict:
     return out
 
 
+# ---------------------------------------------------------------- the cyclone's gain cell by cell (post-hoc)
+
+MEASURES = ("change", "level")
+
+
+def crossed(sc: dict) -> pd.DataFrame:
+    """Every study cell a storm crossed, once per storm: the last period before the storm came within reach of the cell
+    (``pre``), the first one after it left (``post1``), and the ``pre`` of the next storm to cross the same cell."""
+    s, flat = sc["storm"], np.full(sc["cells"].size, -1)
+    flat[np.flatnonzero(sc["cells"].ravel())] = np.arange(int(sc["cells"].sum()))
+    use = np.flatnonzero((s["pre"] >= 0) & (s["post1"] >= 0) & np.array([i.size > 0 for i in sc["storm_idx"]]))
+    size = [sc["storm_idx"][j].size for j in use]
+    t = pd.DataFrame({k: np.repeat(np.asarray(s[k])[use], size) for k in ("sid", "pre", "post1", "year")})
+    t["season"] = np.repeat(np.where(s["stratum"] >= 0, s["stratum"] % 2, -1)[use], size)
+    t["cell"] = flat[np.concatenate([sc["storm_idx"][j] for j in use])]
+    t = t[t["cell"] >= 0].groupby(["sid", "cell"], as_index=False).agg(
+        pre=("pre", "min"), post1=("post1", "max"), year=("year", "min"), season=("season", "max"))
+    t = t.sort_values(["cell", "post1"]).reset_index(drop=True)
+    t["next_pre"] = t.groupby("cell")["pre"].shift(-1).fillna(len(sc["starts"])).astype(int)
+    return t
+
+
+def cell_sums(field: np.ndarray, sc: dict, lags: int = LAGS) -> dict:
+    """{(measure, lag): (storm sums, storm areas, storm-free sums, storm-free areas)} per year and stratum x class.
+
+    Every crossed cell counts once per storm, by its area, as every heated cell does in the loss. Its class is its own
+    heatwave share in the ``pre`` period. Storm-free cells take period k as the storm's: pre k - 1, value k + lag."""
+    A, area, sea = field[:, sc["cells"]], sc["area"][sc["cells"]], sc["cell_sea"]
+    T, Y, year = A.shape[0], len(sc["years"]), sc["year_of_period"]
+    cls, free = H.heatwave_class(sc["hw_cells"]), sc["cell_dist"] > H.FREE_KM
+    season = pd.Series(storms.season(sc["starts"].month)).map({x: i for i, x in enumerate(SEASONS)}).fillna(-1).to_numpy(int)
+    r = {k: v.to_numpy() for k, v in crossed(sc).items()}
+    before, c = A[r["pre"], r["cell"]], cls[r["pre"], r["cell"]]
+    group = np.where((r["season"] >= 0) & np.isfinite(c), 2 * sea[r["cell"]] + r["season"] + 4 * np.nan_to_num(c), -1).astype(int)
+    out = {}
+    for n in range(1, lags + 1):
+        k = r["post1"] + n - 1
+        ok = (k < T) & (k <= r["next_pre"]) & np.isfinite(before)
+        now = np.where(ok, A[np.where(ok, k, 0), r["cell"]], np.nan)
+        w = area[r["cell"]]
+        free_sum = {m: np.zeros((Y, 8)) for m in MEASURES}
+        free_area = np.zeros((Y, 8))
+        for t in np.flatnonzero(season[1:T - n] >= 0) + 1:
+            use = np.isfinite(A[t + n]) & np.isfinite(A[t - 1]) & np.isfinite(cls[t - 1]) & free[t - 1:t + n + 1].all(axis=0)
+            g = (2 * sea + season[t] + 4 * np.nan_to_num(cls[t - 1])).astype(int)[use]
+            free_sum["level"][year[t]] += np.bincount(g, (area * A[t + n])[use], 8)
+            free_sum["change"][year[t]] += np.bincount(g, (area * (A[t + n] - A[t - 1]))[use], 8)
+            free_area[year[t]] += np.bincount(g, area[use], 8)
+        seen = sums(np.where(np.isfinite(now), w, np.nan), r["year"], group, Y, 8)[0]
+        for m, x in (("level", now), ("change", now - before)):
+            out[m, n] = (sums(x * w, r["year"], group, Y, 8)[0], seen, free_sum[m], free_area)
+    return out
+
+
+def cell_effect(cs: dict, W: np.ndarray, measure: str, n: int) -> np.ndarray:
+    """Crossed minus storm-free cells of the same sea, season and class at lag n, weighted by the crossed area."""
+    s, a, fs, fa = (W @ x for x in cs[measure, n])
+    return weighted(mean_of(s, a) - mean_of(fs, fa), a)
+
+
+def cell_by_cell(field: np.ndarray, sc: dict, W: np.ndarray, cs: dict | None = None) -> dict:
+    """The gain measured like the loss: over the area crossed, not averaged over storm points. ``change`` is against the
+    same cells before the storm; ``level`` leaves out where they started."""
+    cs, L = cs or cell_sums(field, sc), loss(field, None, sc, W)["per_year"]
+    foot = W @ sc["footprint_km2"].sum(axis=1) / record_years(sc, W)
+    out = {}
+    for m in MEASURES:
+        E = np.stack([cell_effect(cs, W, m, n) for n in range(1, LAGS + 1)], axis=1)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            r = np.where(L < 0, E.sum(axis=1) * 8 * foot / -L, np.inf)
+        out[m] = {"first_two": summary(E[:, :2].mean(axis=1)), "strength": summary(E.mean(axis=1)),
+                  "ratio": {"estimate": float(r[0]), "lo": float(np.percentile(r[1:], 2.5)),
+                            "hi": float(np.percentile(r[1:], 97.5))}}
+    return out
+
+
+def halves(v: dict, sc: dict, cs: dict, n_boot: int = N_BOOT, split: int = 2020) -> dict:
+    """Q1-Q3 and the cell-by-cell change (first two periods) before and from `split`, each with its own years resampled."""
+    out, years = {}, np.asarray(sc["years"])
+    for mine in (np.flatnonzero(years < split), np.flatnonzero(years >= split)):
+        w = np.zeros((n_boot + 1, years.size))
+        w[:, mine] = year_weights(mine.size, n_boot)
+        out[f"{years[mine[0]]}–{years[mine[-1]]}"] = {
+            "Q1": summary(q1(v, sc, w)), "Q2": summary(storm_minus_free(v, sc, w, 0)),
+            "Q3": summary(storm_minus_free(v, sc, w, 1)),
+            "cells": summary(np.mean([cell_effect(cs, w, "change", n) for n in (1, 2)], axis=0))}
+    return out
+
+
 def _slim(t: dict) -> dict:
     """A sensitivity row: the four tests without the detail."""
     keep = ("estimate", "lo", "hi", "p")
@@ -596,6 +685,8 @@ def run(cfg, n_boot: int = N_BOOT) -> dict:
     res["class_lags"] = {n: [summary(lag_effect(v, sc, W, k, classes=(c,))) for k in range(1, LAGS + 1)]
                          for n, c in (("C", 0), ("B", 1))}
     res["post_hoc"] = post_hoc(z["A"], v, sc, W)
+    cs = cell_sums(z["A"], sc)
+    res["cell_by_cell"], res["halves"] = cell_by_cell(z["A"], sc, W, cs), halves(v, sc, cs, n_boot)
     # other choices
     sens = {}
     for q in (60.0, 75.0):

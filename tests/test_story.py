@@ -18,7 +18,7 @@ def test_story_takes_its_numbers_from_the_result_files(results_root):
     N = story.facts(results_root)
     text = "\n".join(story.storyline(N))
     assert "about 20% of the" in story.answer(N)                     # the made-up balance, not the real one
-    assert "16 percentage points less" in text and "21 points more" in text
+    assert "16 percentage points less" in text and "rises by 21 points" in text
     assert "11% [4–17%] lower" in text                               # exp(-0.12) = 0.887
     assert "89% of the sea right" in text and "87% for days 9 to 16" in text
     assert text.count("\n**") >= 7 and len(story.steps(N)) == 7
@@ -30,6 +30,9 @@ def test_story_takes_its_numbers_from_the_result_files(results_root):
     ("zone", lambda d: d["verdicts"]["Q1"].update(clear=False), "Heatwaves take"),
     ("zone", lambda d: d["main"]["interaction"].update(lo=0.02), "spoils the gift"),
     ("stress", lambda d: d["q3"]["confirmatory"]["H2a"].update(passes=False), "Cyclones give back"),
+    ("zone", lambda d: d["halves"]["2020–2026"]["cells"].update(lo=-0.01), "Cyclones give back"),
+    ("zone", lambda d: d["cell_by_cell"]["level"]["ratio"].update(hi=1.1), "books do not balance"),
+    ("zone", lambda d: d["main"]["Q4"]["reach"]["times"].update(estimate=1.2), "books do not balance"),
     ("bloom", lambda d: d["t1"].update(verdict="weaker bloom over heatwaves"), "spoils the gift"),
     ("forecast", lambda d: d["h2"]["gates"].update(F2=True), "see it coming"),
     ("history", lambda d: d["sea"]["blocks"][-1]["times"].update(lo=0.9), "gap in reach"),

@@ -11,7 +11,7 @@ A marine heatwave puts a warm lid on the sea and keeps nutrients below. A cyclon
 
 ## The answer
 
-**Where a cyclone strikes, yes, for a few weeks. Across the sea, no. The two are about equally strong, but heatwaves reach about 5 times as much water, so cyclones give back only about 15% of the hospitable water that heatwaves take.**
+**Where a cyclone strikes, yes, for a few weeks. Across the sea, no. Heatwaves reach about 5 times as much water as cyclones do, so cyclones give back only about 15% of the hospitable water that heatwaves take.**
 
 ![Strength, reach and balance](reports/figures/habitat_balance.png)
 
@@ -21,11 +21,11 @@ A marine heatwave puts a warm lid on the sea and keeps nutrients below. A cyclon
 
 **2. Heatwaves take.** In heatwave water, 15 percentage points less of the sea is hospitable. Energy stress compares the energy that warm water makes ocean life demand with the phytoplankton there to supply it. Before a storm it is 19% [10–29%] higher in heatwave water. The demand half is true by definition, because heatwaves are warm, so we tested the supply half: it is 11% [4–17%] lower.
 
-**3. Cyclones give back.** After a cyclone, 18 points more water is hospitable than in the same waters without one. Energy stress falls by 33% [25–40%], mostly because supply rises by 43%. It lasts: 87% of relieved places are still relieved 8 days later. The extra hospitable water is clear for 32 days, or 16 days over heatwave water.
+**3. Cyclones give back.** After a cyclone passes, hospitable water rises by 18 points compared with similar waters that had no cyclone. Energy stress falls by 33% [25–40%], mostly because supply rises by 43%. It lasts: 87% of relieved places are still relieved 8 days later. The extra hospitable water is clear for 32 days, or 16 days over heatwave water.
 
 **4. We found no sign that a heatwave spoils the gift.** Three tests looked for a difference and none found one: in energy stress, in hospitable water, and in the chlorophyll bloom. Only the bloom test is precise enough to rule out a meaningful effect (−2% [−7%, +3%], 448 storms, whole Indian Ocean). Heatwave water that a cyclone hits goes from 11 points below normal to 13 points above it.
 
-**5. Yet the books do not balance.** Cyclones give back only about **15%** [5–32%] of what heatwaves take. The reason is reach, not strength. On an average day 18% of these waters is in a heatwave, while only 4% has had a cyclone within the past two months. The heat itself tells the same story: heatwave water under a cyclone is 4.0 times as likely to leave the heatwave that day, yet cyclones account for only 0.5% of heatwave endings in the North Indian Ocean since 1982.
+**5. Yet the books do not balance.** Cyclones give back only about **15%** [5–32%] of what heatwaves take. The reason is mostly reach. Where they strike, a heatwave takes 13 points and a cyclone, averaged over two months, adds 10. But on an average day 18% of these waters is in a heatwave, while only 4% has had a cyclone within the past two months. The heat itself tells the same story: heatwave water under a cyclone is 4.0 times as likely to leave the heatwave that day, yet cyclones account for only 0.5% of heatwave endings in the North Indian Ocean since 1982.
 
 **6. The gap in reach is recent.** In 1982–1996 heatwaves and cyclones reached about the same share of the sea on an average day (2% and 3%). In 2012–2026 heatwaves reach 17% and cyclones still 3%. Part of that rise is the warming itself, because a heatwave is counted against a fixed 1991–2020 normal.
 
@@ -51,6 +51,7 @@ A marine heatwave puts a warm lid on the sea and keeps nutrients below. A cyclon
 |  | [Strength where it happens: heatwave (points)](reports/habitat_comparison.md) | −12.9 [−14.5, −10.8] | descriptive |
 |  | [Strength where it happens: cyclone (points)](reports/habitat_comparison.md) | +9.8 [+3.0, +16.6] | descriptive |
 |  | [Reach: heatwaves ÷ cyclones](reports/habitat_comparison.md) | 4.9 [3.1, 8.1] | descriptive |
+|  | [Q4 counted cell by cell: as a change; as a level](reports/habitat_comparison.md) | 0.13 [0.04, 0.27]; 0.08 [0.02, 0.16] | post-hoc check |
 |  | [Heatwave ending rate under a storm ÷ elsewhere, 1982–2026](appendix_cyclone_heatwave/heatwave_end.md) | 4.0 [3.3, 4.8] | pre-registered, clear |
 |  | [Share of heatwave endings due to storms](appendix_cyclone_heatwave/heatwave_end.md) | 0.5% [0.4, 0.6] | pre-registered |
 | 6 | [Reach 1982–1996: heatwaves; cyclones](reports/habitat_comparison.md) | 2.1% [1.2, 3.1]; 2.8% [2.1, 3.7] | descriptive, post-hoc |
@@ -77,6 +78,7 @@ A marine heatwave puts a warm lid on the sea and keeps nutrients below. A cyclon
 - **Energy stress is a hypothesis** about ecosystems. No animals were measured.
 - **Few heated storms.** Only 23 cyclones over heatwave water have usable maps, mostly because of cloud.
 - **One secondary test disagrees a little.** Against storm-free years, the storm's own bloom was 8% weaker over heatwaves (T4). That is below the size we had fixed as meaningful, and the decisive test stands.
+- **How the gain is counted is a choice too.** The main result averages over points along each track. Counting every crossed cell once instead gives +16 points in the first 16 days and 13% [4–27%] given back. Counting only the level afterwards, not the change, gives 8% [2–16%]. Every way of counting says that only a small part comes back.
 - **How far a cyclone reaches is a choice.** We count water within 150 km for 64 days. With 300 km the share given back is 28% [9–59%]: larger, still well short of all of it.
 - **No phytoplankton before 2012.** The reach since 1982 is known; the balance in those years is not.
 

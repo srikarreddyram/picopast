@@ -6,8 +6,8 @@ The documents in `docs/review1/` are written from the results by `picopast revie
 
 1. **Backlog.** US19 to US24 were added on 27 December, after the work. The Product Owner confirms them, their priorities and
    their points in MS Planner. Then paste the board on slide 13 (Product backlog).
-2. **Scrum records.** Slide 15 (Daily scrum) is empty on purpose. Put in the Scrum roles and two or three real stand-up entries. Do not present
-   it empty.
+2. **Scrum records.** Slide 15 (Daily scrum) is empty on purpose. Put in the Scrum roles and two or three real stand-up entries.
+   Do not present it empty.
 3. **Owners** for the Sprint 1 and Sprint 2 tasks, in MS Planner (D4, D12).
 4. **Retrospective.** Hold it, then change the draft sheet and slide 18 (D13).
 5. **Carbon tool.** Confirm that CodeCarbon is the one chosen at Review 0 (D2, D11).
@@ -19,8 +19,8 @@ The documents in `docs/review1/` are written from the results by `picopast revie
    every reference before anything is submitted.
 9. **Rehearse with `picopast serve`** on the demo laptop (D5), and answer the panel questions in your own words.
 10. **Batch number.** The title slide of the submitted Review 0 deck and the header of its speaking script say B34. The other
-    Review 0 files, all file names and the Review I documents say B38. Check which one is right. If it is B34, change `BATCH` in `src/picopast/meta.py` and run
-    `picopast review-docs`.
+    Review 0 files, all file names and the Review I documents say B38. Check which one is right. If it is B34, change `BATCH` in
+    `src/picopast/meta.py` and run `picopast review-docs`.
 11. **Title slide.** The Review 0 deck also showed the registration numbers and the department. Add them if the Review I template
     asks for them.
 
@@ -67,9 +67,10 @@ The documents in `docs/review1/` are written from the results by `picopast revie
   | What failed: matching the satellites, the 1–3 month forecast, the stress prediction | short section | short section |
   | Warm-layer depth from Argo | appendix | appendix |
 
-- **D15. Saved ocean forecasts.** Copernicus does not keep its old forecasts, so a scheduled job on Ramachandra's Mac saves one a
-  day (since 27 December) for a fair test in Sprint 2. It downloads about 130 MB for each new forecast and keeps 1.6 MB. Decide
-  whether it should run until Review II. `scripts/archive_job.sh remove` stops it and keeps what was saved.
+- **D15. Saved ocean forecasts.** Copernicus does not keep its old forecasts, so a scheduled job on Ramachandra's Mac has been
+  saving them since 27 December, for a fair test in Sprint 2. A day on which the Mac is off is missed. It downloads about 130 MB
+  for each new forecast and keeps 1.6 MB. `scripts/archive_job.sh status` shows how many there are: look before you tell the panel.
+  Decide whether it should run until Review II. `scripts/archive_job.sh remove` stops it and keeps what was saved.
 
 
 Updated 16 November 2026 (week 2), evening. Ordered by how soon each one blocks work.

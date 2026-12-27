@@ -199,7 +199,8 @@ def architecture() -> Path:
         "No credentials in the repository. Downloads need each member's own NASA Earthdata or Copernicus Marine login.",
         "The app reads only small prepared files, so it starts quickly and needs no network.",
         "A made-up demo set exists, so the app and its tests run without real data; the app then says DEMO MODE.",
-        "Copernicus does not keep its past forecasts, so a scheduled job on one laptop saves one ocean forecast a day for Sprint 2."])
+        "Copernicus does not keep its past forecasts, so a scheduled job on one laptop saves new ones for Sprint 2. Days when the laptop is "
+        "off are missed."])
     return W.save(doc, OUT / "04_Architecture_Document.docx")
 
 

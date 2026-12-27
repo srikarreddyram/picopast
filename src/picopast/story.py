@@ -427,7 +427,7 @@ def failures(N: dict) -> list[str]:
     """What did not work. Reported everywhere the story is told."""
     return [f"**The ocean state adds nothing to the forecast.** Gate F2 failed at both leads. Told the ocean state of the "
             f"target days, the error falls by {N['perfect1']} to {N['perfect2']}, so a real ocean forecast might help. "
-            "Copernicus does not keep its past forecasts, so we have saved one a day since 27 December 2026.",
+            "Copernicus does not keep its past forecasts, so a scheduled job has been saving them since 27 December 2026.",
             f"**Predicting energy stress after a storm** failed its gate: skill over the season {N['model_skill']}.",
             "**Forecasting the index 1–3 months ahead** failed its gate.",
             "**Matching the old satellite to PACE** (harmonisation) failed its gate for every group.",

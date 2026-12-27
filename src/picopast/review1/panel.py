@@ -144,7 +144,8 @@ def questions(N: dict, extra: dict | None = None) -> list[tuple[str, list[tuple[
              "Everything added later is marked post-hoc. And the failures are on a slide."),
             ("What is your carbon tool, and what did you measure?", carbon + "Team: confirm that this is the tool chosen at Review 0."),
             ("What comes next?", "Three things: a mixing model started from Argo float profiles, to test whether mixing explains the gain; the same "
-             "tests on the South Indian Ocean; and the forecast again with real ocean forecasts, which we have saved every day since 27 December."),
+             "tests on the South Indian Ocean; and the forecast again with real ocean forecasts, which a scheduled job has been saving since "
+             "27 December. Team: look up how many there are with `scripts/archive_job.sh status`."),
             ("Which Sustainable Development Goals does it serve?", "The ones named at Review 0. Mainly 14.a, knowledge of the ocean, and 13.3, "
              "awareness of climate change; also 9.5, research, and 14.2, managing marine ecosystems. The limit is the same for all: we add "
              "knowledge. We do not protect the sea, and we show associations, not causes."),

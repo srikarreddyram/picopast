@@ -181,7 +181,7 @@ def failures(D: Deck, N: dict, F: dict):
         ["Match the older satellite to PACE band by band", "Failed its gate for every group", "Train on the older satellite's own data"],
         ["Forecast the index 1–3 months ahead", "Failed its gate", "Forecast hospitable water 1–16 days ahead: passes"],
         ["Predict energy stress after a storm", f"Failed its gate: skill {N['model_skill']}", "Shown in the app with the word \"failed\""],
-        ["Improve the forecast with the ocean state", "No gain at either lead", "Save one ocean forecast a day, to test again"]], 17,
+        ["Improve the forecast with the ocean state", "No gain at either lead", "Save real ocean forecasts, to test again"]], 17,
         pad=0.22)
 
 
@@ -445,7 +445,7 @@ def backup(D: Deck, N: dict, F: dict):
         f"Gate F1 asked: does it beat the season and the rule that nothing changes? Yes, at both leads. Gate F2 asked: does today's "
         f"ocean state add skill? No. When we gave the model the true ocean state of the target days, the error fell by "
         f"{N['perfect1']} to {N['perfect2']}. So a real ocean forecast might help a little. Copernicus does not keep its old forecasts, so "
-        "we have saved one a day since 27 December."), f"Numbers: {FORECAST}")
+        "a scheduled job has been saving them since 27 December."), f"Numbers: {FORECAST}")
     _, y, _, h = s.picture(FIG / "habitat_forecast_skill.png", MARGIN, TOP, BODY_W, 9.8, "Left: share of cells called right by the forecast and "
                            "by simple rules. Right: forecast chance against how often it happened")
     half = (BODY_W - GAP) / 2

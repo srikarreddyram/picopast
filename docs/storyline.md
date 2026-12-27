@@ -78,7 +78,7 @@ Errors are for months the models never saw, for the picoeukaryotes, against the 
 
 ## What did not work
 
-- **The ocean state adds nothing to the forecast.** Gate F2 failed at both leads. Told the ocean state of the target days, the error falls by 6% to 9%, so a real ocean forecast might help. Copernicus does not keep its past forecasts, so we have saved one a day since 27 December 2026.
+- **The ocean state adds nothing to the forecast.** Gate F2 failed at both leads. Told the ocean state of the target days, the error falls by 6% to 9%, so a real ocean forecast might help. Copernicus does not keep its past forecasts, so a scheduled job has been saving them since 27 December 2026.
 - **Predicting energy stress after a storm** failed its gate: skill over the season +0.21 [−0.04, +0.35].
 - **Forecasting the index 1–3 months ahead** failed its gate.
 - **Matching the old satellite to PACE** (harmonisation) failed its gate for every group.

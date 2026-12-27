@@ -187,7 +187,7 @@ STORIES = [
      "Could", 8, "Sprint 2", "To do"),
     ("US24", "E7 Sprint 2", "ocean scientist", "the forecast tested again with real ocean forecasts",
      "we learn whether the ocean state can help once its own forecast is used",
-     [("-", "Pre-registered; uses the Copernicus forecasts saved every day since 27 December 2026", "-")],
+     [("-", "Pre-registered; uses the Copernicus forecasts that a scheduled job has been saving since 27 December 2026", "-")],
      "Could", 5, "Sprint 2", "To do"),
 ]
 

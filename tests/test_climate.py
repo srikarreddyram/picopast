@@ -79,3 +79,23 @@ def test_index_lead_and_heatwave_classes():
 def test_8d_starts():
     s = all_8d_starts(2015, 2016)
     assert len(s) == 92 and s[45] == pd.Timestamp("2015-12-27") and s[46] == pd.Timestamp("2016-01-01")
+
+
+def test_record_without_temperature_is_scored_on_places_and_months_it_never_saw():
+    from picopast.climate import score_sst_free
+    from picopast.reconstruct import FEATURES
+
+    rng = np.random.default_rng(0)
+    n = 3000
+    t = pd.Timestamp("2024-03-01") + pd.to_timedelta(rng.integers(0, 720, n), unit="D")
+    d = pd.DataFrame({f: rng.normal(size=n) for f in FEATURES["A"]})
+    d["lat"], d["lon"], d["time"], d["month"] = rng.uniform(0, 25, n), rng.uniform(50, 100, n), t, t.month
+    d["peuk"] = d["mbr"] + 0.1 * rng.normal(size=n)                    # one predictor carries the signal
+    d.loc[:9, "peuk"] = np.nan                                         # a gap in the truth is left out, not filled
+    s = score_sst_free(d).set_index("split")
+    assert s.loc["spatial", "n"] == n - 10 and s.loc["temporal", "n"] < n / 2
+    assert (s["skill"] > 0.6).all() and (s["right_side"] > 0.9).all()
+    assert s["right_side_season"].between(0.4, 0.6).all()              # the season knows nothing here
+    d["peuk"] = d["sst"]                                               # temperature carries it: this model must not see it
+    s = score_sst_free(d).set_index("split")
+    assert (s["spearman"].abs() < 0.1).all() and s["right_side"].between(0.4, 0.6).all()

@@ -33,8 +33,14 @@ def pts(s: dict, digits: int = 1) -> str:
 
 
 def num(s: dict, digits: int = 2, scale: float = 1.0, sign: bool = True) -> str:
-    f = f"+.{digits}f" if sign else f".{digits}f"
-    return minus(f"{scale * s['estimate']:{f}} [{scale * s['lo']:{f}}, {scale * s['hi']:{f}}]")
+    mid, lo, hi = (_text(scale * s[k], digits, sign) for k in ("estimate", "lo", "hi"))
+    return f"{mid} [{lo}, {hi}]"
+
+
+def _text(v: float, digits: int, sign: bool) -> str:
+    """A number that rounds to zero is written without a sign: "0.00", never "-0.00"."""
+    t = f"{v:+.{digits}f}" if sign else f"{v:.{digits}f}"
+    return minus(t) if float(t) else f"{0:.{digits}f}"
 
 
 def share(s: dict, digits: int = 0) -> str:
@@ -439,6 +445,7 @@ def _guards(res: dict) -> list[str]:
          "Added after the result was seen (post-hoc, no verdict changes):",
          f"- Loss counted with same-year comparisons only: share given back {num(h['same_year_loss']['ratio'], 2, sign=False)}.",
          f"- Loss counted in the cyclone seasons only: {num(h['cyclone_seasons_only']['ratio'], 2, sign=False)}."]
+    L += record_check(H.OUT.parent / "climate" / "peuk_no_sst_snpp_validation.csv")
     L += _by_cell(res) + ["",
          "| Choice | Q1 heatwave | Q2 cyclone, normal | Q3 cyclone, heatwave | Q4 share given back |",
          "| --- | --- | --- | --- | --- |", row("**as pre-registered**", res["main"])]
@@ -464,6 +471,19 @@ def _guards(res: dict) -> list[str]:
     L += ["", "*Prochlorococcus* moves the other way, which fits a group that does well in warm, nutrient-poor water. Its "
           "record failed an independent check (check E), so this is a hint, not a finding.", ""]
     return L
+
+
+def record_check(path: Path) -> list[str]:
+    """How well the record without sea temperature does on places and months it never saw (`picopast record-check`)."""
+    if not Path(path).exists():
+        return []
+    v = pd.read_csv(path).set_index("split")
+    t, s = v.loc["temporal"], v.loc["spatial"]
+    return [f"- **The record itself.** This comparison uses the version trained without sea temperature, which had not been scored on "
+            f"its own. On six months held back, its error is {100 * t['skill']:.0f}% below that of the seasonal average "
+            f"(ρ {t['spearman']:.2f}); on places held back, {100 * s['skill']:.0f}% (ρ {s['spearman']:.2f}). It puts "
+            f"{100 * t['right_side']:.0f}% of the held-back months' pixels on the right side of the median; the season alone "
+            f"{100 * t['right_side_season']:.0f}%. The truth here is the PACE estimate, not a cell count."]
 
 
 def _by_cell(res: dict) -> list[str]:

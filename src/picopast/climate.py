@@ -186,6 +186,44 @@ def sst_free_maps(cfg: Config, sensor: str = "snpp", group: str = "peuk"):
         yield p.start, z.reshape(ok.shape), lat, lon
 
 
+def score_sst_free(table: pd.DataFrame, group: str = "peuk", n_folds: int = 5, block_deg: float = 2.0,
+                   holdout_months: int = 6) -> pd.DataFrame:
+    """Out-of-sample scores of the model behind ``sst_free_maps``, on the folds that ``reconstruct.evaluate`` uses.
+
+    ``right_side`` is the share of held-out pixels placed on the correct side of the training median: the yes-or-no that
+    the hospitable zone rests on. ``right_side_season`` is the same for the seasonal climatology.
+    """
+    from picopast import reconstruct as R
+    from picopast.splits import spatial_block_folds, temporal_holdout
+
+    d = table[np.isfinite(table[group])].reset_index(drop=True)
+    y, feats = d[group].values, [f for f in R.FEATURES["A"] if f != "sst"]
+    splits = {"spatial": list(spatial_block_folds(d["lat"].values, d["lon"].values, n_folds, block_deg)),
+              "temporal": [temporal_holdout(d["time"].values, holdout_months)]}
+    rows = []
+    for kind, folds in splits.items():
+        pred, clim, middle = (np.full(y.size, np.nan) for _ in range(3))
+        for tr, te in folds:                                       # everything is fitted on the training part only
+            pred[te] = R._lgbm().fit(d.loc[tr, feats], y[tr]).predict(d.loc[te, feats])
+            clim[te] = R.SeasonalClimatology().fit(d.iloc[tr], y[tr]).predict(d.iloc[te])
+            middle[te] = np.median(y[tr])
+        m = np.isfinite(pred)
+        up = y[m] > middle[m]
+        rows.append({"group": group, "split": kind, "model": "A without sst", "n": int(m.sum()), **R._scores(y[m], pred[m], clim[m]),
+                     "right_side": float(np.mean((pred[m] > middle[m]) == up)),
+                     "right_side_season": float(np.mean((clim[m] > middle[m]) == up))})
+    return pd.DataFrame(rows)
+
+
+def check_sst_free(cfg: Config, sensor: str = "snpp", group: str = "peuk") -> Path:
+    table = pd.read_parquet(cfg.path("interim") / "reconstruct" / f"training_{sensor}_operational.parquet")
+    out = cfg.path("interim") / "climate" / f"{group}_no_sst_{sensor}_validation.csv"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    score_sst_free(table, group, block_deg=cfg["grid"]["block_deg"],
+                   holdout_months=cfg["periods"]["temporal_holdout_months"]).to_csv(out, index=False)
+    return out
+
+
 def sst_free_series(cfg: Config, sensor: str = "snpp", group: str = "peuk") -> pd.DataFrame:
     """Regional means of the SST-free record (see sst_free_maps). Cached."""
     out = cfg.path("interim") / "climate" / f"{group}_no_sst_{sensor}_regional.csv"

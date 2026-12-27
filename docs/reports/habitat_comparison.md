@@ -76,6 +76,7 @@ The two seas do not differ detectably: heatwave effect −2.2 [−10.0, +7.6], c
 Added after the result was seen (post-hoc, no verdict changes):
 - Loss counted with same-year comparisons only: share given back 0.18 [0.06, 0.37].
 - Loss counted in the cyclone seasons only: 0.29 [0.09, 0.64].
+- **The record itself.** This comparison uses the version trained without sea temperature, which had not been scored on its own. On six months held back, its error is 38% below that of the seasonal average (ρ 0.83); on places held back, 38% (ρ 0.91). It puts 88% of the held-back months' pixels on the right side of the median; the season alone 80%. The truth here is the PACE estimate, not a cell count.
 - **Every crossed cell counted once** instead of averaging over points along the track, where slow storms have more points: +16.2 [+11.7, +21.4] points in the first two periods, +8.2 [+2.6, +14.0] over 64 days, share given back 0.13 [0.04, 0.27].
 - **The level afterwards instead of the change:** +12.4 [+8.6, +15.9], +5.3 [+1.1, +8.5] and 0.08 [0.02, 0.16]. Cyclones tend to cross water that is already poorer than normal, so the level understates what they add.
 - **The gain is there in both halves of the record:**

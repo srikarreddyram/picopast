@@ -122,6 +122,12 @@ def _sensor_comparison(args):
     print(sensor_comparison.report(load_config(args.config)).read_text())
 
 
+def _record_check(args):
+    from picopast import climate
+
+    print(climate.check_sst_free(load_config(args.config)).read_text())
+
+
 def _climate(args):
     from picopast import climate
 
@@ -441,6 +447,8 @@ def main(argv=None):
     sub.add_parser("rq2", help="RQ2: full PACE spectra vs virtual VIIRS bands, same models").set_defaults(func=_rq2)
 
     sub.add_parser("climate", help="RQ5: trends, IOD/ENSO lags, heatwave composites").set_defaults(func=_climate)
+    sub.add_parser("record-check", help="score the picoeukaryote record without sea temperature on places and months it never saw"
+                   ).set_defaults(func=_record_check)
     c = sub.add_parser("route-d", help="Route D: globally ship-trained, Indian-Ocean-adjusted model (check C)")
     c.add_argument("--refresh", action="store_true", help="recompute instead of using cached results")
     c.add_argument("--fetch", action="store_true", help="download the inputs first (OISST, WOA23, MODIS)")

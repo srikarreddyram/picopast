@@ -58,7 +58,7 @@ A marine heatwave puts a warm lid on the sea and keeps nutrients below. A cyclon
 |  | [Reach 1997–2011: heatwaves; cyclones](reports/habitat_comparison.md) | 4.8% [3.1, 7.1]; 2.6% [2.2, 3.1] | descriptive, post-hoc |
 |  | [Reach 2012–2026: heatwaves; cyclones](reports/habitat_comparison.md) | 17.0% [11.5, 23.5]; 3.3% [2.5, 4.2] | descriptive, post-hoc |
 | 7 | [F1: error against the season, next 8 days; days 9–16 (Brier skill)](reports/habitat_forecast.md) | +0.30 [+0.26, +0.33]; +0.16 [+0.13, +0.20] | gate passes |
-|  | [F2: gain from today's ocean state (Brier skill)](reports/habitat_forecast.md) | +0.00 [−0.00, +0.01]; −0.00 [−0.02, +0.01] | gate fails |
+|  | [F2: gain from today's ocean state (Brier skill)](reports/habitat_forecast.md) | 0.00 [0.00, +0.01]; 0.00 [−0.02, +0.01] | gate fails |
 
 *Pre-registered* means the rule was committed before the result was computed. *ln* values are natural logs, for Q10 = 2; H1-S, H2a and H3 also pass, and H2b also fails, with Q10 = 3.
 

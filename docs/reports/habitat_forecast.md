@@ -31,8 +31,8 @@ By the pre-registered rule, the forecast is offered as recent state plus season.
 | --- | --- | --- | --- | --- |
 | normal for the season (climatology) | +0.30 [+0.26, +0.33] | +0.16 [+0.13, +0.20] | +5.1 [+4.2, +6.1] | +2.9 [+2.2, +3.6] |
 | it stays as it was (persistence) | +0.43 [+0.40, +0.45] | +0.48 [+0.44, +0.52] | +2.9 [+2.4, +3.4] | +5.4 [+4.4, +6.4] |
-| the same model without ocean and cyclones | +0.00 [−0.00, +0.01] | −0.00 [−0.02, +0.01] | +0.1 [−0.0, +0.2] | +0.0 [−0.2, +0.3] |
-| logistic regression | +0.02 [+0.00, +0.03] | +0.00 [−0.01, +0.01] | +0.1 [−0.0, +0.3] | −0.0 [−0.2, +0.1] |
+| the same model without ocean and cyclones | 0.00 [0.00, +0.01] | 0.00 [−0.02, +0.01] | +0.1 [0.0, +0.2] | 0.0 [−0.2, +0.3] |
+| logistic regression | +0.02 [0.00, +0.03] | 0.00 [−0.01, +0.01] | +0.1 [0.0, +0.3] | 0.0 [−0.2, +0.1] |
 
 - Brier skill of +0.30 means an error 30% smaller than the rule's. Intervals resample blocks of 64 days.
 - A plain logistic regression does almost as well: the skill lies in the information, not in the method.

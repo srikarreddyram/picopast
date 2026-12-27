@@ -249,3 +249,22 @@ def test_ocean_grid_and_near_real_time_shift():
     assert np.isclose(shift[0, 0], 1.5) and facts["overlap_days"] == 296
     want = [truth(pd.date_range(a, b)).mean() for a, b in zip(starts, ends)]
     assert np.allclose(v[:, 0, 0], want)                                                   # no step at 1 July 2025
+
+
+def test_report_says_how_good_the_record_itself_is(tmp_path):
+    from picopast.habitat_report import record_check
+
+    f = tmp_path / "v.csv"
+    assert record_check(f) == []                         # not computed: nothing is said, and nothing is made up
+    f.write_text("split,skill,spearman,right_side,right_side_season\nspatial,0.40,0.91,0.88,0.81\ntemporal,0.35,0.83,0.87,0.80\n")
+    line, = record_check(f)
+    for words in ("error is 35% below", "(ρ 0.83)", "places held back, 40%", "87% of the held-back", "season alone 80%", "not a cell count"):
+        assert words in line, words
+
+
+def test_a_number_that_rounds_to_zero_has_no_sign():
+    from picopast.habitat_report import num, pts
+
+    assert num({"estimate": -0.001, "lo": -0.004, "hi": 0.012}) == "0.00 [0.00, +0.01]"
+    assert pts({"estimate": -0.1512, "lo": -0.2, "hi": 0.0004}) == "\u221215.1 [\u221220.0, 0.0]"
+    assert num({"estimate": 0.0004, "lo": 0.0, "hi": 0.2}, sign=False) == "0.00 [0.00, 0.20]"

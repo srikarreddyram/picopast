@@ -147,9 +147,11 @@ def _row(x: np.ndarray, k: np.ndarray) -> np.ndarray:
     return np.where((k >= 0)[:, None], x[np.maximum(k, 0)], np.nan).astype(np.float32)
 
 
-def rows(d: dict, lead: int, targets: np.ndarray, leave_out: int | None, perfect: bool = False) -> dict:
+def rows(d: dict, lead: int, targets: np.ndarray, leave_out: int | None, perfect: bool = False,
+         need_truth: bool = True) -> dict:
     """Predictors, baselines and truth for the given target periods; `leave_out` drops one year from every
-    climatology. Rows are the study cells with a valid target and a valid normal state."""
+    climatology. Rows are the study cells with a valid target and a valid normal state; with `need_truth=False` the
+    cloudy cells are kept too (their truth is NaN), for maps."""
     slot = stress.slots(d["starts"])
     base = d["base"] & (d["starts"].year != leave_out) if leave_out else d["base"]
     k = np.asarray(targets) - lead
@@ -192,7 +194,7 @@ def rows(d: dict, lead: int, targets: np.ndarray, leave_out: int | None, perfect
         names = names + [f"t:{c}" for c in PERFECT]
     state, _ = last_valid(d["state"], k)
     truth = d["state"][targets]
-    keep = np.isfinite(truth) & np.isfinite(F) & (k >= 0)[:, None]
+    keep = (np.isfinite(truth) | (not need_truth)) & np.isfinite(F) & (k >= 0)[:, None]
     it, ic = np.nonzero(keep)
     return {"X": np.column_stack([col[n][keep] for n in names]).astype(np.float32), "names": names,
             "y": truth[keep].astype(np.float32), "target": np.asarray(targets)[it], "cell": ic,
@@ -346,12 +348,14 @@ def run_lead(cfg: Config, lead: int, jobs: int = 6, d: dict | None = None) -> di
     full.booster_.save_model(str(H.OUT / f"zone_model_h{lead}.txt"))
     history.booster_.save_model(str(H.OUT / f"zone_history_model_h{lead}.txt"))
     (H.OUT / f"forecast_h{lead}.json").write_text(json.dumps(out, indent=1, default=float))
-    write_maps(d, lead, p["full model"], te, first, n)
+    del te
+    every = rows(d, lead, np.flatnonzero(d["starts"] >= TEST_FROM), None, need_truth=False)
+    write_maps(d, lead, full.predict_proba(every["X"])[:, 1], every, first, n)
     return out
 
 
 def write_maps(d: dict, lead: int, prob: np.ndarray, te: dict, first: int, n: int) -> None:
-    """Forecast probability and observed state per test period on the 0.25 degree grid."""
+    """Forecast probability (every study cell) and observed state (NaN under cloud) per test period."""
     import xarray as xr
 
     shape = (n,) + d["cells"].shape

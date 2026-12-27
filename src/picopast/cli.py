@@ -298,6 +298,44 @@ def _stress_audit(args):
     stress_audit.main()
 
 
+def _habitat_compare(args):
+    from picopast import habitat_compare, habitat_report
+
+    if not args.report_only:
+        habitat_compare.run(load_config(args.config))
+    print(habitat_report.report_compare())
+
+
+def _habitat_forecast(args):
+    from picopast import habitat_forecast, habitat_report
+
+    if not args.report_only:
+        habitat_forecast.run(load_config(args.config))
+    print(habitat_report.report_forecast())
+
+
+def _fetch_copernicus(args):
+    """Runs in its own environment: copernicusmarine needs a newer boto3 than the NASA code."""
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    python = Path(".venv-copernicus/bin/python")
+    if not python.exists():
+        sys.exit("First: python3 -m venv .venv-copernicus && .venv-copernicus/bin/pip install copernicusmarine, then "
+                 "`.venv-copernicus/bin/copernicusmarine login` with your own free account.")
+    script = Path(__file__).parent / "ingest" / "copernicus.py"
+    root = load_config(args.config).path("raw") / "copernicus"
+    sys.exit(subprocess.call([str(python), str(script), *args.items, "--root", str(root)]
+                             + (["--dry-run"] if args.dry_run else [])))
+
+
+def _copernicus_check(args):
+    from picopast.ingest import copernicus_check
+
+    print(copernicus_check.main())
+
+
 def _review_docs(args):
     from picopast.review1 import build
 
@@ -419,6 +457,20 @@ def main(argv=None):
     c.set_defaults(func=_serve)
     sub.add_parser("stress-audit", help="WP1: coverage of the five stress-index variables and storm points"
                    ).set_defaults(func=_stress_audit)
+    c = sub.add_parser("habitat-compare", help="what heatwaves take from the hospitable zone and what cyclones give back "
+                       "(pre-registered)")
+    c.add_argument("--report-only", action="store_true", help="rebuild the report from the saved scores")
+    c.set_defaults(func=_habitat_compare)
+    c = sub.add_parser("habitat-forecast", help="forecast the hospitable zone 1-8 and 9-16 days ahead (pre-registered "
+                       "gates)")
+    c.add_argument("--report-only", action="store_true", help="rebuild the report from the saved scores")
+    c.set_defaults(func=_habitat_forecast)
+    c = sub.add_parser("fetch-copernicus", help="download the ARMOR3D water column (needs a Copernicus Marine login)")
+    c.add_argument("items", nargs="*", default=["armor3d_mld", "armor3d_t100", "armor3d_sss"])
+    c.add_argument("--dry-run", action="store_true", help="list the files only")
+    c.set_defaults(func=_fetch_copernicus)
+    sub.add_parser("copernicus-check", help="check the Copernicus fields against Argo floats and WOA23"
+                   ).set_defaults(func=_copernicus_check)
     c = sub.add_parser("review-docs", help="WP9: build the Review I documents into docs/review1/")
     c.add_argument("--no-screens", action="store_true", help="skip the Explorer screenshots")
     c.set_defaults(func=_review_docs)

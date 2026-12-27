@@ -252,31 +252,52 @@ def lag_effect(v: dict, sc: dict, W: np.ndarray, n: int, seas=H.SEAS, classes=(0
     return weighted(mean_of(s[:, g], k[:, g]) - mean_of(rs[:, g], rk[:, g]), k[:, g])
 
 
-def loss(field: np.ndarray, freq: np.ndarray | None, sc: dict, W: np.ndarray, seas=H.SEAS) -> dict:
-    """Area-days per year taken in heatwaves (negative = lost), and the normal hospitable area."""
+def loss_sums(field: np.ndarray, sc: dict) -> dict:
+    """Per year and sea x season: area-weighted anomaly sums in heatwave (h) and normal (n) cell-periods without a
+    storm nearby, their areas, and the area-days of all heatwave cell-periods."""
     cells, Y = sc["cells"], len(sc["years"])
     w = sc["area"][cells]
     four = pd.Series(H.four_seasons(sc["starts"].month)).map({s: i for i, s in enumerate(FOUR)}).to_numpy(int)
     A = field[:, cells]
     f, free = sc["hw_cells"], sc["cell_free"]
-    sh, wh, sn, wn, expo = (np.zeros((Y, 8)) for _ in range(5))
+    z = {k: np.zeros((Y, 8)) for k in ("sh", "wh", "sn", "wn", "exposure")}
     for t in range(A.shape[0]):
         y, g = sc["year_of_period"][t], sc["cell_sea"] * 4 + four[t]
         hotc, norm = f[t] >= storms.HOT, f[t] < storms.NORMAL
         ok = np.isfinite(A[t]) & free[t]
-        for s_, w_, m in ((sh, wh, ok & hotc), (sn, wn, ok & norm)):
-            s_[y] += np.bincount(g[m], (w * A[t])[m], 8)
-            w_[y] += np.bincount(g[m], w[m], 8)
-        expo[y] += np.bincount(g[hotc], w[hotc], 8) * sc["days"][t]
-    days = np.bincount(sc["year_of_period"], sc["days"], Y)
-    keep = np.isin(np.arange(8) // 4, [H.SEAS.index(m) for m in seas])
-    eff = mean_of(W @ sh, W @ wh) - mean_of(W @ sn, W @ wn)
-    X = W @ expo
-    total = np.nansum(np.where(keep, eff * X, 0.0), axis=1) / ((W @ days) / 365.25)
-    out = {"per_year": total, "exposure_per_year": (X[:, keep].sum(1) / ((W @ days) / 365.25))}
+        for s_, w_, m in (("sh", "wh", ok & hotc), ("sn", "wn", ok & norm)):
+            z[s_][y] += np.bincount(g[m], (w * A[t])[m], 8)
+            z[w_][y] += np.bincount(g[m], w[m], 8)
+        z["exposure"][y] += np.bincount(g[hotc], w[hotc], 8) * sc["days"][t]
+    return z
+
+
+def record_years(sc: dict, W: np.ndarray) -> np.ndarray:
+    """Length of each draw in years of 365.25 days (the last year of the record is not complete)."""
+    return (W @ np.bincount(sc["year_of_period"], sc["days"], len(sc["years"]))) / 365.25
+
+
+def loss(field: np.ndarray, freq: np.ndarray | None, sc: dict, W: np.ndarray, seas=H.SEAS, z: dict | None = None,
+         same_year: bool = False, seasons=FOUR) -> dict:
+    """Area-days per year taken in heatwaves (negative = lost), and the normal hospitable area. ``same_year`` compares
+    heatwave and normal water only within one year; ``seasons`` limits the count (both post-hoc checks)."""
+    z = z or loss_sums(field, sc)
+    group = np.arange(8)
+    keep = np.isin(group // 4, [H.SEAS.index(m) for m in seas]) & np.isin(group % 4, [FOUR.index(s) for s in seasons])
+    if same_year:
+        d = mean_of(z["sh"], z["wh"]) - mean_of(z["sn"], z["wn"])
+        with np.errstate(invalid="ignore", divide="ignore"):
+            k = np.where(np.isfinite(d), z["wh"] * z["wn"] / (z["wh"] + z["wn"]), 0.0)
+        eff = mean_of(W @ (np.nan_to_num(d) * k), W @ k)
+    else:
+        eff = mean_of(W @ z["sh"], W @ z["wh"]) - mean_of(W @ z["sn"], W @ z["wn"])
+    X, years = W @ z["exposure"], record_years(sc, W)
+    out = {"per_year": np.nansum(np.where(keep, eff * X, 0.0), axis=1) / years,
+           "exposure_per_year": X[:, keep].sum(1) / years}
     if freq is not None:
+        w = sc["area"][sc["cells"]]
         F = np.nansum(np.where(np.isin(sc["cell_sea"], [H.SEAS.index(m) for m in seas]),
-                               freq[H.stress.slots(sc["starts"])][:, cells] * w, 0.0), axis=1)
+                               freq[stress.slots(sc["starts"])][:, sc["cells"]] * w, 0.0), axis=1)
         out["normal_area_km2"] = float((F * sc["days"]).sum() / sc["days"].sum())
     return out
 
@@ -285,10 +306,8 @@ def gain(v: dict, sc: dict, W: np.ndarray, seas=H.SEAS, lags: int = LAGS) -> dic
     """Area-days per year given back after cyclones over `lags` periods."""
     E = np.stack([lag_effect(v, sc, W, n, seas) for n in range(1, lags + 1)], axis=1)
     keep = [H.SEAS.index(m) for m in seas]
-    foot = W @ sc["footprint_km2"][:, keep].sum(axis=1)
-    days = W @ np.bincount(sc["year_of_period"], sc["days"], len(sc["years"]))
-    return {"per_year": E.sum(axis=1) * 8 * foot / (days / 365.25), "footprint_per_year": foot / (days / 365.25),
-            "lags": E}
+    foot = W @ sc["footprint_km2"][:, keep].sum(axis=1) / record_years(sc, W)
+    return {"per_year": E.sum(axis=1) * 8 * foot, "footprint_per_year": foot, "lags": E}
 
 
 def balance(field: np.ndarray, freq, v: dict, sc: dict, W: np.ndarray, seas=H.SEAS, lags: int = LAGS) -> dict:
@@ -306,6 +325,13 @@ def balance(field: np.ndarray, freq, v: dict, sc: dict, W: np.ndarray, seas=H.SE
            "heatwave_km2_days_per_year": float(lo["exposure_per_year"][0]),
            "footprint_km2_per_year": float(ga["footprint_per_year"][0]),
            "lags": [summary(ga["lags"][:, i]) for i in range(lags)], "lag_periods": lags}
+    # the same totals split into strength (points per area-day) and reach (share of the study waters on an average day)
+    waters = sc["area"][sc["cells"]][np.isin(sc["cell_sea"], [H.SEAS.index(m) for m in seas])].sum() * 365.25
+    lift_days = ga["footprint_per_year"] * 8 * lags
+    out["strength"] = {"heatwave": summary(lo["per_year"] / lo["exposure_per_year"]),
+                       "cyclone": summary(ga["per_year"] / lift_days)}
+    out["reach"] = {"heatwave": summary(lo["exposure_per_year"] / waters), "cyclone": summary(lift_days / waters),
+                    "times": summary(lo["exposure_per_year"] / lift_days)}
     if "normal_area_km2" in lo:
         out["normal_area_km2"] = lo["normal_area_km2"]
         for k, src in (("loss", L), ("gain", G)):
@@ -464,6 +490,21 @@ def _sea_gap(a: np.ndarray, b: np.ndarray) -> dict:
     return summary(a - b)
 
 
+def post_hoc(field: np.ndarray, v: dict, sc: dict, W: np.ndarray) -> dict:
+    """Checks added on 2026-12-27 after the main result was seen (see the change log); none changes a verdict."""
+    z, g = loss_sums(field, sc), gain(v, sc, W)["per_year"]
+    out = {}
+    for name, kw in (("same_year_loss", {"same_year": True}), ("cyclone_seasons_only", {"seasons": SEASONS})):
+        L = loss(field, None, sc, W, z=z, **kw)["per_year"]
+        with np.errstate(divide="ignore", invalid="ignore"):
+            r = np.where(L < 0, g / -L, np.inf)
+        out[name] = {"loss": summary(L), "ratio": {"estimate": float(r[0]), "lo": float(np.percentile(r[1:], 2.5)),
+                                                   "hi": float(np.percentile(r[1:], 97.5))}}
+    late = [np.mean([lag_effect(v, sc, W, n, classes=(c,)) for n in range(3, LAGS + 1)], axis=0) for c in (0, 1)]
+    out["late_lift"] = {"C": summary(late[0]), "B": summary(late[1]), "C_minus_B": summary(late[0] - late[1])}
+    return out
+
+
 def _slim(t: dict) -> dict:
     """A sensitivity row: the four tests without the detail."""
     keep = ("estimate", "lo", "hi", "p")
@@ -553,6 +594,7 @@ def run(cfg, n_boot: int = N_BOOT) -> dict:
     res["lags_32_days"] = balance(z["A"], z["F"], v, sc, W, lags=4)
     res["class_lags"] = {n: [summary(lag_effect(v, sc, W, k, classes=(c,))) for k in range(1, LAGS + 1)]
                          for n, c in (("C", 0), ("B", 1))}
+    res["post_hoc"] = post_hoc(z["A"], v, sc, W)
     # other choices
     sens = {}
     for q in (60.0, 75.0):
@@ -589,8 +631,18 @@ def run(cfg, n_boot: int = N_BOOT) -> dict:
     return res
 
 
+def lift_periods(sc: dict, lags: int = LAGS) -> np.ndarray:
+    """(period, lat, lon) True in the `lags` periods after a primary storm point passed within r_km of the cell."""
+    out = np.zeros((len(sc["starts"]), sc["cells"].size), bool)
+    for j, p1 in enumerate(sc["storm"]["post1"]):
+        if p1 >= 0:
+            out[p1:p1 + lags, sc["storm_idx"][j]] = True
+    return out.reshape((-1,) + sc["cells"].shape)
+
+
 def write_maps(d: dict, z: dict, sc: dict) -> None:
-    """Per cell, for the figures: how often the water is hospitable, and the mean anomaly in heatwaves."""
+    """Per cell, for the figures: how often the water is hospitable, the mean anomaly in heatwaves, and the reach of
+    each event (share of days in a heatwave, share of days in the 64 days after a cyclone)."""
     import xarray as xr
 
     month = d["starts"].month
@@ -606,4 +658,7 @@ def write_maps(d: dict, z: dict, sc: dict) -> None:
         n = np.isfinite(x).sum(axis=0)
         out[f"{name} anomaly"] = (("lat", "lon"), np.where(n >= 10, np.nanmean(x, axis=0), np.nan))
         out[f"{name} n"] = (("lat", "lon"), n)
+    for name, m in (("heatwave reach", hotc), ("cyclone reach", lift_periods(sc))):
+        share = (m * sc["days"][:, None, None]).sum(axis=0) / sc["days"].sum()
+        out[name] = (("lat", "lon"), np.where(d["cells"], share, np.nan))
     xr.Dataset(out, coords={"lat": d["lat"], "lon": d["lon"]}).to_netcdf(H.OUT / "zone_maps.nc")

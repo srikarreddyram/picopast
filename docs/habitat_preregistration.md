@@ -207,3 +207,5 @@ forecast is saved, so a later test can use real forecasts. That test needs its o
 | Date | Change | Label |
 | --- | --- | --- |
 | 2026-12-27 | First version, before any computation | pre-registered |
+| 2026-12-27 | Details the text left open, fixed in the code before its first run (commits `0b2efce`, `6680660`): a storm disc south of 5°N adds area but no effect; when a record starts late (NOAA-20, 2018), its normal state comes from its own years, and SNPP is shown for the same years; a placebo disc takes the class of the water it finds in the other year; in the logistic regression a missing input counts as its mean | clarification, before results |
+| 2026-12-27 | Added after the results were seen: the loss from same-year comparisons only; the loss in the cyclone seasons only; the lift on days 17–64, normal minus heatwave water; the split of the balance into strength and reach. No verdict depends on them | post-hoc |

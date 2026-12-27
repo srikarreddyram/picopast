@@ -86,5 +86,5 @@ Synechococcus (exploratory):
 
 Picoeukaryotes (relative index):
 
-- Passed check C against 1991–2005 counts, a pattern check only: the record is a relative index, never cells/mL. MOANA picoeukaryotes follow chlorophyll; a chlorophyll-only comparison is still due.
+- Passed check C against 1993–2005 counts, a pattern check only: the record is a relative index, never cells/mL. MOANA picoeukaryotes follow chlorophyll; a chlorophyll-only comparison is still due.
 

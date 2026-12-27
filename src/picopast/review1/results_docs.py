@@ -314,7 +314,7 @@ def demo_script(N: dict, examples: list[dict]) -> Path:
 
 # ---------------------------------------------------------------- TRL
 
-def trl(rows: list[dict], n_suite: int, n_pass: int, shots: dict) -> Path:
+def trl(N: dict, rows: list[dict], n_suite: int, n_pass: int, shots: dict) -> Path:
     n_ok = sum(r["status"] == "Pass" for r in rows)
     claim = 3 if (n_ok == len(rows) and rows) else 2
     doc = W.new("Technology Readiness Level Declaration")
@@ -330,6 +330,11 @@ def trl(rows: list[dict], n_suite: int, n_pass: int, shots: dict) -> Path:
         ["3 Proof of Concept", "Sprint 1 MVP on the team's own machine; functional test cases passing",
          f"07 MVP demo (first maps in {shots.get('load_seconds', '-')} s); {n_ok} of {len(rows)} Sprint 1 test cases pass; "
          f"{n_pass} of {n_suite} automated tests pass", "Yes" if claim == 3 else "No"],
+        ["3, as named at Review 0", "The pipeline produces MOANA labels, pairs of PACE and VIIRS data, and a verdict of the trust gate for one "
+         "region", f"All three exist, for the whole study box: docs/reports/rq2_information.md and trust_gate_fallback.md. Our MOANA code "
+         f"matches NASA's own Atlantic file on {N['nasa_pixels']} pixels (typical difference {N['nasa_gap']} for the picoeukaryotes). "
+         f"The verdict rests on {N['ship_arabian']} stations in the Arabian Sea and only {N['ship_bay']} at the edge of the Bay of Bengal.",
+         "Yes"],
         ["4 Lab Validation", "All modules integrated; integration tests", "Due at Review II", "No"],
     ], [3, 5, 7, 1.5])
     W.para(doc, "Environment: laboratory (the team's own laptop, real open satellite data plus a synthetic demo set, "
@@ -359,7 +364,7 @@ def build(capture: bool = True) -> list[Path]:
     F, shown = {**figures.all_figures(FIG, N), **diagrams.all_diagrams(FIG)}, evidence.examples()
     extra = {"tests": (n_pass, n_suite), "rows": rows, "shots": shots,
              "carbon": json.loads(CARBON.read_text()) if CARBON.exists() else None}
-    paths = [xlsx, retrospective(), ui_design(shots), demo_script(N, shown), trl(rows, n_suite, n_pass, shots),
+    paths = [xlsx, retrospective(), ui_design(shots), demo_script(N, shown), trl(N, rows, n_suite, n_pass, shots),
              article.build(N, F, OUT / "11_Research_Article_Draft_IEEE.docx"),
              deck.build(N, F, extra, shown, OUT / "13_Review1_Presentation.pptx"),
              panel.build(N, extra, OUT / "14_Panel_Questions.docx")]

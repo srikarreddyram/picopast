@@ -55,7 +55,7 @@ Station-days (surface, one UTC day × one 4.6 km pixel): 149, of which 0 coastal
 These were looked at after the verdict above and do not change it.
 
 - Divinyl chlorophyll a at these stations spans only 0.020–0.116 mg m⁻³ and follows **total** chlorophyll a measured on the same samples (Spearman ρ = 0.76, n 149; *Prochlorococcus*'s share of total chlorophyll a, median 0.41). It is tracking overall phytoplankton biomass.
-- The 1991–2005 cell counts in check C did the opposite: *Prochlorococcus* cells were most numerous where chlorophyll was lowest (which is why chlorophyll's sign is fixed negative). Cells in richer water hold more pigment each, so in this box the pigment and the cell count rank stations in nearly opposite directions. No satellite field ranks the pigment: Route D, MOANA and chlorophyll alone all fail it.
+- The 1993–2005 cell counts in check C did the opposite: *Prochlorococcus* cells were most numerous where chlorophyll was lowest (which is why chlorophyll's sign is fixed negative). Cells in richer water hold more pigment each, so in this box the pigment and the cell count rank stations in nearly opposite directions. No satellite field ranks the pigment: Route D, MOANA and chlorophyll alone all fail it.
 - Within single cruises the record–pigment correlation has no consistent sign: EKAMSAT-2024-Bay-of-Bengal +0.24 (n 20); I07N_2018 +0.10 (n 5); I09N -0.16 (n 32); TN444 +0.06 (n 9).
 - So check E most likely measures the limits of divinyl chlorophyll a as a *cell-count* proxy here, as much as the model. It is still binding: the pre-registered rule downgrades *Prochlorococcus* to exploratory. Only new cell counts can settle which test is right.
 

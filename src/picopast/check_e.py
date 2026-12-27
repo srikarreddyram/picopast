@@ -229,7 +229,7 @@ def diagnostics(cfg: Config) -> list[str]:
             f"{m['dv_chl_a'].max():.3f} mg m⁻³ and follows **total** chlorophyll a measured on the same samples "
             f"(Spearman ρ = {rho_t:.2f}, n {int(ok.sum())}; *Prochlorococcus*'s share of total chlorophyll a, "
             f"median {share.median():.2f}). It is tracking overall phytoplankton biomass.",
-            "- The 1991–2005 cell counts in check C did the opposite: *Prochlorococcus* cells were most numerous "
+            "- The 1993–2005 cell counts in check C did the opposite: *Prochlorococcus* cells were most numerous "
             "where chlorophyll was lowest (which is why chlorophyll's sign is fixed negative). Cells in richer "
             "water hold more pigment each, so in this box the pigment and the cell count rank stations in "
             "nearly opposite directions. No satellite field ranks the pigment: Route D, MOANA and chlorophyll "

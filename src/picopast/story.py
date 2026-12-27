@@ -1,5 +1,6 @@
 """One question, one answer, seven steps: the story every PicoPast document tells.
 
+The five research questions of Review 0 are part of it: ``review0`` gives each one's answer and what the story takes from it.
 ``picopast story`` writes ``docs/storyline.md`` and the story block of ``README.md``. The article, the deck and the panel
 answers read the same ``facts()``. Every number comes from a result file. Every step names the results it rests on, and
 ``check`` refuses to write the story when one of them no longer holds, so a document can never tell more than the
@@ -13,6 +14,8 @@ import math
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
+
+import pandas as pd
 
 from picopast.habitat_report import MINUS, lasting, minus, num, pts, share, span
 from picopast.meta import PROJECT_TITLE, TITLE_STATUS
@@ -31,6 +34,16 @@ FILES = {                       # name -> (file under data/interim, the command 
     "ends": ("heatwave_end/results.json", "heatwave-end"),
     "gate": ("route_d/results.json", "route-d"),
 }
+REVIEW0 = {                     # the results that answer the five questions of Review 0
+    "routes": ("reconstruct/validation_snpp_operational.csv", "reconstruct"),
+    "scale": ("reconstruct/final_snpp_operational.json", "reconstruct"),
+    "bands": ("rq2/scores.csv", "rq2"),
+    "spectrum": ("route_b/scores.csv", "route-b"),
+    "sensors": ("../products/reconstruction/snpp_vs_noaa20_8D.csv", "sensor-comparison"),
+    "indices": ("climate/lag_correlations_no_sst_snpp.csv", "climate"),
+    "phases": ("climate/monsoon_no_sst_snpp.csv", "climate"),
+    "seas": ("check_c_by_sea_operational.json", "fallback-checks"),
+}
 
 
 class StoryError(RuntimeError):
@@ -46,16 +59,31 @@ class Step:
     needs: tuple[tuple[str, bool], ...]         # (result the claim rests on, does it hold)
 
 
+@dataclass(frozen=True)
+class Asked:
+    """One research question of Review 0."""
+    id: str
+    question: str                               # as asked at Review 0, in plain words
+    answer: str
+    use: str                                    # what the story takes from it
+    report: str                                 # under docs
+    holds: bool                                 # does the result still support the answer
+
+
 # ---------------------------------------------------------------- numbers
 
 def available(root: Path = ROOT) -> bool:
     return all((Path(root) / f).exists() for f, _ in FILES.values())
 
 
-def load(root: Path = ROOT) -> dict:
-    missing = [f"{f} (run `picopast {c}`)" for f, c in FILES.values() if not (Path(root) / f).exists()]
+def _need(files: dict, root: Path) -> None:
+    missing = [f"{f} (run `picopast {c}`)" for f, c in files.values() if not (Path(root) / f).exists()]
     if missing:
         raise StoryError("result files are missing: " + "; ".join(missing))
+
+
+def load(root: Path = ROOT) -> dict:
+    _need(FILES, root)
     return {k: json.loads((Path(root) / f).read_text()) for k, (f, _) in FILES.items()}
 
 
@@ -150,7 +178,12 @@ def facts(root: Path = ROOT) -> dict:
         "model_skill": num(_interval(R["model"]["primary"]["temporal"]["skill"]["lgbm vs climatology"], "skill")),
         "raw": R,
     }
-    return N
+    asked = review0(N, root)                                                # names the missing files before they are read
+    by_sea = json.loads((Path(root) / REVIEW0["seas"][0]).read_text())["peuk"]
+    arabian, bay = by_sea["Arabian Sea"], by_sea["Bay of Bengal"]
+    return N | {"review0": asked, "ship_stations": arabian["n"] + bay["n"], "ship_arabian": arabian["n"], "ship_bay": bay["n"],
+                "gate_arabian": num(_interval(arabian, "rho"), 2, sign=False),
+                "back_bay_chl": _back(z["chlorophyll"]["by_sea"]["Bay of Bengal"]["Q4"])}
 
 
 def _back(q4: dict) -> str:
@@ -305,6 +338,50 @@ def steps(N: dict) -> list[Step]:
     ]
 
 
+def review0(N: dict, root: Path = ROOT) -> list[Asked]:
+    """The five questions of Review 0: the answer to each, and what the story takes from it."""
+    _need(REVIEW0, root)
+    T = {k: Path(root) / f for k, (f, _) in REVIEW0.items()}
+    T = {k: json.loads(p.read_text()) if p.suffix == ".json" else pd.read_csv(p) for k, p in T.items()}
+    months = {k: T[k].query("group == 'peuk' and split == 'temporal'") for k in ("routes", "bands", "spectrum")}   # months never seen
+    skill = {"direct": months["routes"].set_index("model")["skill"]["A"], "niche": months["routes"].set_index("model")["skill"]["C"],
+             "rebuilt": months["spectrum"].set_index("inputs")["skill"]["real-trained"]}
+    seen = months["bands"].query("model == 'LightGBM'").set_index("inputs")["skill"]
+    skill |= {"full": seen["full PACE spectrum"], "bands": seen["virtual VIIRS (5 bands)"]}
+    pct = {k: minus(f"{100 * v:.0f}%") for k, v in skill.items()}
+    s = T["sensors"]
+    agree, gap = s["peuk_in_snpp_interval"].sum() / s["peuk_n"].sum(), s["peuk_diff"].abs().median() / T["scale"]["peuk"]["index_sd"]
+    box = T["indices"].query("region == 'study_box' and group == 'peuk'")
+    link = {k: d.loc[d["r"].abs().idxmax()] for k, d in box.groupby("index")}
+    phase = T["phases"].query("region == 'study_box'").set_index("phase")
+    high, low = phase["difference"].idxmax(), phase["difference"].idxmin()
+    groups = {g: v["moana_verdict"] == "pattern consistent" for g, v in N["raw"]["gate"]["groups"].items()}
+    return [
+        Asked("RQ1", "Can PACE's estimates of the three groups be trusted here?",
+              f"One of the three can: the picoeukaryotes follow the ship counts (ρ {N['gate']}).",
+              "The ruler uses this group only.", "reports/trust_gate_fallback.md",
+              groups == {"peuk": True, "syn": False, "pro": False} and T["seas"]["peuk"]["Arabian Sea"]["lo"] > 0
+              and sum(x["n"] for x in T["seas"]["peuk"].values()) == N["raw"]["gate"]["groups"]["peuk"]["moana_stats"]["n"]),
+        Asked("RQ2", "How much of the signal is left in the older satellite's five bands?",
+              f"Most of it for this group: the error is {pct['bands']} below the season's, against {pct['full']} with PACE's full "
+              "spectrum.", "It can be carried back, with less detail.", "reports/rq2_information.md",
+              0.5 < skill["bands"] / skill["full"] < 1),
+        Asked("RQ3", "Which way of carrying it back to 2012 works best?",
+              f"Learning straight from the older satellite: error {pct['direct']} below the season's. Rebuilding PACE's spectrum "
+              f"first: {pct['rebuilt']}. Without ocean colour: {pct['niche']}.", "The record since 2012 is made this way.",
+              "reports/route_b.md", skill["direct"] > skill["rebuilt"] > skill["niche"]),
+        Asked("RQ4", "Do two satellites tell the same story?",
+              f"Yes: {100 * agree:.0f}% of the values agree within their uncertainty, and the typical gap is {gap:.2f} SD.",
+              "The index does not hang on one satellite.", "reports/sensor_comparison.md", agree >= 0.8 and gap < 0.05),
+        Asked("RQ5", "What goes with the monsoon, El Niño, the Indian Ocean Dipole and heatwaves?",
+              f"The index is highest {PHASE[high]} and lowest {PHASE[low]}. It is lower in El Niño (r "
+              f"{minus(format(link['ONI'].r, '.2f'))}), in a positive Dipole (r {minus(format(link['DMI'].r, '.2f'))}) and in heatwaves.",
+              "This became the main question, with cyclones added.", "reports/climate.md",
+              all(x.r < 0 and x.p_fdr < 0.05 for x in link.values()) and phase["lo"][high] > 0 > phase["hi"][low]
+              and _below(N["raw"]["zone"]["main"]["Q1"])),
+    ]
+
+
 def check(S: list[Step]) -> list[Step]:
     broken = [f"\"{s.title}\" rests on \"{what}\", which no longer holds" for s in S for what, ok in s.needs if not ok]
     if broken:
@@ -312,11 +389,20 @@ def check(S: list[Step]) -> list[Step]:
     return S
 
 
+def check_review0(asked: list[Asked]) -> list[Asked]:
+    broken = [a.id for a in asked if not a.holds]
+    if broken:
+        raise StoryError("the results no longer support the answers to the questions of Review 0: " + ", ".join(broken))
+    return asked
+
+
 # ---------------------------------------------------------------- the words around the steps
 
+PHASE = {"ne_monsoon": "in the north-east monsoon", "spring_intermonsoon": "just before the summer monsoon",
+         "sw_monsoon": "in the summer monsoon", "fall_intermonsoon": "just after the summer monsoon"}
 SETTING = ("A marine heatwave puts a warm lid on the sea and keeps nutrients below. A cyclone breaks the lid. The North "
            "Indian Ocean gets both.")
-QUESTION = ("Can cyclones undo what marine heatwaves do to phytoplankton, the microscopic plants that feed the sea?")
+QUESTION = ("Can cyclones undo what marine heatwaves do to phytoplankton, the microscopic algae that feed the sea?")
 
 
 def answer(N: dict) -> str:
@@ -356,6 +442,10 @@ def limits(N: dict) -> list[str]:
             f"**One group, seen from space.** It is a relative index, not a cell count. The zone agrees with a zone built "
             f"from chlorophyll on {N['same_as_chlorophyll']} of cell-periods, so the result is as much about greener "
             "water as about one group.",
+            f"**The ruler was checked mostly in the Arabian Sea.** {N['ship_arabian']} of the {N['ship_stations']} ship stations are "
+            f"there, and they pass on their own (ρ {N['gate_arabian']}). The other {N['ship_bay']} lie along the southern edge of the "
+            "Bay of Bengal, too few to test it. A zone built from chlorophyll, which does not need that check, gives "
+            f"{N['back_bay_chl']} back in the Bay, next to {N['back_bay']} in the main result.",
             "**Energy stress is a hypothesis** about ecosystems. No animals were measured.",
             f"**Few heated storms.** Only {N['storms_hot']} cyclones over heatwave water have usable maps, mostly because of "
             "cloud.",
@@ -374,7 +464,7 @@ def limits(N: dict) -> list[str]:
 # ---------------------------------------------------------------- the documents
 
 def storyline(N: dict) -> list[str]:
-    S = check(steps(N))
+    S, asked = check(steps(N)), check_review0(N["review0"])
     L = ["# The story", "", f"*{PROJECT_TITLE}*  ", f"({TITLE_STATUS})", "",
          f"Written {date.today().isoformat()} by `picopast story` from the result files. **Every other document tells this "
          "story with these numbers.** If a result stops supporting a step, the command fails instead of writing it.", "",
@@ -382,7 +472,14 @@ def storyline(N: dict) -> list[str]:
          "![Strength, reach and balance](reports/figures/habitat_balance.png)", "", "## Seven steps", ""]
     for i, s in enumerate(S, 1):
         L += [f"**{i}. {s.title}.** {s.text}", ""]
-    L += [f"**What it means.** {meaning(N)}", "", "## What each step rests on", "",
+    L += [f"**What it means.** {meaning(N)}", "", "## Where the five questions of Review 0 went", "",
+          "Review 0 asked five questions about the satellite estimates. The answers to the first four are the ruler of this story. "
+          "The fifth became its main question.", "",
+          "| Review 0 asked | Answer | What the story takes from it |", "| --- | --- | --- |"]
+    L += [f"| **{a.id}.** {a.question} | [{a.answer}]({a.report}) | {a.use} |" for a in asked]
+    L += ["", "Errors are for months the models never saw, for the picoeukaryotes, against the PACE estimate. One part of RQ4 is open: the "
+          "archives we searched hold no ship counts of these groups here from 2012 on, so the record is checked against counts of "
+          "1993–2005 only.", "", "## What each step rests on", "",
           "| Step | Result | Estimate [95%] | Status |", "| --- | --- | --- | --- |"]
     for i, s in enumerate(S, 1):
         for k, (what, est, status, report) in enumerate(s.rows):

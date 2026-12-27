@@ -1,6 +1,6 @@
 # Route D: a globally trained, Indian-Ocean-adjusted model
 
-Generated 2026-11-20 by `picopast route-d`. Rules: `docs/route_d_preregistration.md` (committed before this test). Trained on MAREDAT ship counts from the rest of the world ocean (5,445 surface stations with every input; 230 Indian Ocean stations excluded), inputs SST, chlorophyll, PAR, surface nitrate and season, no position. Tested exactly like MOANA in check C: the model's PACE-era same-month field against the 1991–2005 Indian Ocean stations, Spearman ρ with 95% intervals from resampling cruises.
+Generated 2026-11-20 by `picopast route-d`. Rules: `docs/route_d_preregistration.md` (committed before this test). Trained on MAREDAT ship counts from the rest of the world ocean (5,445 surface stations with every input; 230 Indian Ocean stations excluded), inputs SST, chlorophyll, PAR, surface nitrate and season, no position. Tested exactly like MOANA in check C: the model's PACE-era same-month field against the 1993–2005 Indian Ocean stations, Spearman ρ with 95% intervals from resampling cruises.
 
 ## Check C, side by side
 
@@ -54,6 +54,6 @@ Leave-one-basin-out: D1 trained without one basin and scored on it (Spearman ρ 
 
 ## Limits
 
-- Training counts are 1987–2011 and chlorophyll and PAR are climatologies: the model learns typical conditions, not same-day ones. Counts are 1991–2005; the fields are 2024–2026.
+- Training counts are 1987–2011 and chlorophyll and PAR are climatologies: the model learns typical conditions, not same-day ones. Counts are 1993–2005; the fields are 2024–2026.
 - Most Atlantic samples are from the cold North Atlantic; the weights help only where conditions overlap (effective n above).
 - Nitrate is a fixed climatology. SST is an input, so any climate association of a Route D record must be repeated without SST.

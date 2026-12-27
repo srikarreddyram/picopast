@@ -7,7 +7,7 @@ performance actually improve?
 ## Two different yardsticks
 
 1. **Ship counts (check C).** The only test against real cells: Spearman ρ between
-   a model's same-month field and 1991–2005 surface counts in the box, 95% interval
+   a model's same-month field and 1993–2005 surface counts in the box, 95% interval
    from resampling cruises, *pattern consistent* if the lower end is above 0
    (`trust_gate_fallback.md`, `route_d.md`).
 2. **Reproducing PACE MOANA from VIIRS (held-out skill).** How well five VIIRS bands
@@ -156,7 +156,7 @@ station-days in the box from 12 cruises (2007–2025), 127 of them from 2012 on.
 | --- | --- | --- |
 | picoeukaryotes | MOANA learned from VIIRS (Route A), `data/products/reconstruction/snpp_8D/` | passed check C; Route D ties it, the pre-registered rule keeps MOANA |
 | Synechococcus | Route D (D2), `data/products/reconstruction/snpp_route_d/` | passed check C, beats MOANA; climate signals mostly via SST, report the no-SST version alongside |
-| Prochlorococcus | Route D (D2), same — **exploratory** | passed check C (1991–2005 counts) and beats MOANA there, but failed the pre-registered check E against 2007–2025 HPLC divinyl chlorophyll a; no better than chlorophyll alone; 57% of pixels inside the training range |
+| Prochlorococcus | Route D (D2), same — **exploratory** | passed check C (1993–2005 counts) and beats MOANA there, but failed the pre-registered check E against 2007–2025 HPLC divinyl chlorophyll a; no better than chlorophyll alone; 57% of pixels inside the training range |
 
 ## Still weak, in order of how much it limits the conclusions
 
@@ -164,7 +164,7 @@ station-days in the box from 12 cruises (2007–2025), 127 of them from 2012 on.
    disagree; new cell counts from 2012 on are the only way to settle it.
 2. **No same-era counts.**
    - There are no ship counts in the box after 2005.
-   - Every check is against 1991–2005 climatological patterns. None tests
+   - Every check is against 1993–2005 climatological patterns. None tests
      year-to-year change.
 3. **Prochlorococcus training is thin.**
    - Effective sample size is 41, mostly from the Pacific warm pool.

@@ -9,6 +9,7 @@ REGISTERED_TITLE = ("PicoPast: Satellite-Based Evaluation and Back-Extension of 
 WORKING_TITLE = ("How Marine Heatwaves and Cyclones Reshape Ecosystem Energy Stress and Phytoplankton in the "
                  "North Indian Ocean")
 
+BATCH = "Batch B38, Panel 3"  # the title slide of the Review 0 deck says B34, every other file B38: the team checks (open_items.md)
 TITLE_CHOICE = "working"  # pending the guide's decision; set to "registered" to switch every document back
 
 PROJECT_TITLE = WORKING_TITLE if TITLE_CHOICE == "working" else REGISTERED_TITLE

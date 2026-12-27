@@ -107,7 +107,7 @@ Heatwave minus normal storm bloom: −0.008 [−0.030, +0.014] log10 chlorophyll
 | ceiling: full PACE spectrum (not a product) | upper bound | 0.72 | 0.71 | 0.97 / 0.96 | – / – |  |
 | ceiling: VIIRS bands simulated from PACE (not a product) | upper bound | 0.59 | 0.57 | 0.93 / 0.92 | – / – |  |
 
-## Against real cell counts (check C: 1991–2005 Indian Ocean ship stations, same-month pattern)
+## Against real cell counts (check C: 1993–2005 Indian Ocean ship stations, same-month pattern)
 
 | group | MOANA ρ [95%] | MOANA verdict | Route D ρ [95%] | Route D verdict | stations (cruises) |
 | --- | --- | --- | --- | --- | --- |

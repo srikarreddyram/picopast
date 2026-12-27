@@ -92,7 +92,7 @@ def pigment_proxy_verdict(stats: dict, rule: dict) -> tuple[str, list[str]]:
 
 
 def climatology_verdict(stats: dict, rule: dict) -> tuple[str, list[str]]:
-    """Check C: same-month PACE-era MOANA climatology vs 1991-2005 ship counts."""
+    """Check C: same-month PACE-era MOANA climatology vs 1993-2005 ship counts."""
     if stats["n"] < rule["min_stations"] or stats["n_clusters"] < rule["min_cruises"]:
         return "inconclusive", [f"{stats['n']} stations from {stats['n_clusters']} cruises "
                                 f"(need {rule['min_stations']} from {rule['min_cruises']})"]

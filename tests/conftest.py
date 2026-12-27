@@ -53,7 +53,10 @@ def _zone():
                                        "ratio": ci(0.1, 0.02, 0.2)}},
             "halves": {k: {"Q1": ci(-0.15, -0.18, -0.1), "Q2": ci(0.2, 0.1, 0.3), "Q3": ci(0.2, 0.1, 0.3),
                            "cells": ci(0.17, 0.1, 0.24)} for k in ("2012–2019", "2020–2026")},
-            "chlorophyll": {"agreement": {"share": 0.9}, "Q4": back(0.19, 0.08, 0.35)},
+            "chlorophyll": {"agreement": {"share": 0.9}, "Q4": back(0.19, 0.08, 0.35),
+                            "by_sea": {s: {"Q1": ci(-0.16, -0.2, -0.12), "Q2": ci(0.21, 0.12, 0.3), "Q4": back(r, lo, hi, ok),
+                                           "agreement": {"share": 0.87}} for s, r, lo, hi, ok in
+                                       (("Bay of Bengal", 0.29, 0.09, 0.66, True), ("Arabian Sea", 0.08, -0.01, 0.16, False))}},
             "facts": {"study_area_km2": 7.1e6, "periods": 678, "missing_periods": 4, "storms_in_record": 90},
             "mechanism": {"mld": {"Q1": ci(-2.1, -2.7, -1.5)}, "t100": {"Q2": ci(-0.7, -0.9, -0.5)}}}
 
@@ -122,6 +125,36 @@ def _gate():
                        **{g: {"moana_stats": no, "moana_verdict": "inconclusive"} for g in ("syn", "pro")}}}
 
 
+def _review0(root):
+    """The files that answer the five questions of Review 0, and two that the panel answers use."""
+    ship = {"rho": 0.44, "lo": 0.19, "hi": 0.56, "n": 165, "n_clusters": 11, "northernmost": 24.0}
+    edge = {"rho": 0.3, "lo": -0.5, "hi": 0.7, "n": 15, "n_clusters": 1, "northernmost": 7.5}
+    importance = {"r486_551": 0.4, "r443_551": 0.1, "mbr": 0.14, "sst": 0.16, "lat": 0.2}
+    nasa = {"n_compared": 1234, "median_abs_dlog10": 0.00173, "p95_abs_dlog10": 0.01}
+    lags = [f"study_box,{index},{lag},peuk,{r},170,50,0.001,{p}" for index, best in (("DMI", -0.45), ("ONI", -0.55))
+            for lag, r, p in ((0, best, 0.01), (1, best / 2, 0.2))]
+    phases = [f"study_box,{p},peuk,2012–2025,14,{d},{d - 0.05},{d + 0.05}" for p, d in
+              (("ne_monsoon", 0.4), ("spring_intermonsoon", -0.4), ("sw_monsoon", -0.1), ("fall_intermonsoon", 0.1))]
+    files = {
+        "reconstruct/validation_snpp_operational.csv": ["group,split,model,skill", "peuk,temporal,clim,0.0", "peuk,temporal,C,0.02",
+                                                        "peuk,temporal,A,0.41", "peuk,spatial,A,0.9", "syn,temporal,A,0.1"],
+        "reconstruct/final_snpp_operational.json": {"peuk": {"index_sd": 0.4}},
+        "rq2/scores.csv": ["group,split,inputs,model,skill", "peuk,temporal,full PACE spectrum,LightGBM,0.74",
+                           "peuk,temporal,full PACE spectrum,ridge,0.6", "peuk,temporal,virtual VIIRS (5 bands),LightGBM,0.57"],
+        "route_b/scores.csv": ["group,split,inputs,skill", "peuk,temporal,virtual,0.5", "peuk,temporal,real-trained,0.31"],
+        "../products/reconstruction/snpp_vs_noaa20_8D.csv": ["time,peuk_n,peuk_in_snpp_interval,peuk_diff", "2018-01-01,100,99,0.008",
+                                                             "2018-01-09,100,95,-0.004", "2018-01-17,100,97,0.012"],
+        "climate/lag_correlations_no_sst_snpp.csv": ["region,index,lag_months,group,r,n,n_eff,p,p_fdr", *lags],
+        "climate/monsoon_no_sst_snpp.csv": ["region,phase,group,years,n_years,difference,lo,hi", *phases],
+        "check_c_by_sea_operational.json": {"peuk": {"Arabian Sea": ship, "Bay of Bengal": edge}},
+        "shap/results.json": {"route_a": {"peuk": {"importance": importance}}},
+        "moana/atlantic_check.json": {"peuk": nasa}}
+    for name, x in files.items():
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(x) if isinstance(x, dict) else "\n".join(x) + "\n")
+
+
 def write_results(root):
     """Every file the story reads, under `root` (the stand-in for data/interim). Returns the contents by name."""
     from picopast import story
@@ -139,6 +172,7 @@ def write_results(root):
         "group,split,model,n,rmse,skill,spearman,right_side,right_side_season\n"
         "peuk,spatial,A without sst,1000,0.13,0.41,0.90,0.87,0.81\n"
         "peuk,temporal,A without sst,1000,0.14,0.37,0.84,0.86,0.79\n")
+    _review0(root)
     return data
 
 

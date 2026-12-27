@@ -87,14 +87,15 @@ def test_spreadsheets_follow_the_srm_templates(junit, tmp_path, monkeypatch):
     assert "DRAFT" in ws.cell(row=6, column=2).value
 
 
-def test_trl_claims_3_only_when_all_cases_pass(junit, tmp_path, monkeypatch):
+def test_trl_claims_3_only_when_all_cases_pass(junit, results_root, tmp_path, monkeypatch):
     from docx import Document
 
     monkeypatch.setattr(results_docs, "OUT", tmp_path)
-    ok = [{"status": "Pass"}] * 3
-    text = "\n".join(p.text for p in Document(results_docs.trl(ok, 10, 10, {})).paragraphs)
-    assert "TRL 3" in text
-    text = "\n".join(p.text for p in Document(results_docs.trl(ok + [{"status": "Fail"}], 10, 9, {})).paragraphs)
+    ok, N = [{"status": "Pass"}] * 3, evidence.facts(results_root)
+    path = results_docs.trl(N, ok, 10, 10, {})
+    text = "\n".join(p.text for p in Document(path).paragraphs)
+    assert "TRL 3" in text and "1,234 pixels (typical difference 0.4%" in _text(path)             # the proofs named at Review 0
+    text = "\n".join(p.text for p in Document(results_docs.trl(N, ok + [{"status": "Fail"}], 10, 9, {})).paragraphs)
     assert "TRL 2" in text and "TRL 3" not in text
 
 
@@ -210,6 +211,10 @@ def test_the_documents_tell_one_story(workshop, results_root):
     for n in ("11_Research_Article_Draft_IEEE.docx", "14_Panel_Questions.docx"):
         assert story.answer(N) in texts[n] or N["back_ci"].strip("[]") in texts[n], n
     assert "limited evidence" in texts["11_Research_Article_Draft_IEEE.docx"]         # careful words on novelty
+    assert all(a.answer in texts["13_Review1_Presentation.pptx"].replace("\u00a0", " ") for a in N["review0"])   # Review 0's questions
+    for n in ("11_Research_Article_Draft_IEEE.docx", "13_Review1_Presentation.pptx", "14_Panel_Questions.docx"):
+        assert "Arabian Sea" in texts[n] and N["back_bay_chl"] in texts[n], n                 # where the ruler was checked, and where not
+    assert "14.a" in texts["12_Sustainability_Setup.docx"] and N["back"] in texts["12_Sustainability_Setup.docx"]
     for n, t in texts.items():
         assert not re.search(r"first ever|for the first time ever|equally strong|\bnan\b|\bNone\b|\{N\[", t), n
     assert all(W.check_black(p) == [] for p in paths.values() if p.suffix == ".docx")
@@ -230,6 +235,8 @@ def test_evidence_reads_the_files_and_names_what_is_missing(results_root):
     N = evidence.facts(results_root)
     assert (N["stations"], N["cruises"], N["periods"], N["stress_points"]) == (180, 12, 674, 896)
     assert N["record_months"] == {"better": "37%", "rho": "0.84", "side": "86%", "side_season": "79%"}
+    assert (N["leans_colour"], N["leans_sst"]) == ("64%", "16%") and (N["nasa_pixels"], N["nasa_gap"]) == ("1,234", "0.4%")
+    assert (N["lower1"], N["lower2"]) == ("30% [20–40%]", "30% [20–40%]")
     assert N["passed"] == 3 and [r["id"] for r in N["stress_tests"] if not r["passes"]] == ["H2b"]
     assert N["cloud"].startswith("−21") and N["gate_passed"] is False
     assert N["lost_km2"] == "164,000" and N["gained_km2"] == "33,000"               # 6e7 and 1.2e7 km² × days over a year
@@ -260,9 +267,9 @@ def test_panel_answers_cover_the_hard_questions(results_root):
     N = evidence.facts(results_root)
     groups = panel.questions(N, {"tests": (150, 150), "rows": [{"status": "Pass"}] * 45})
     asked = [q for _, items in groups for q, _ in items]
-    assert len(asked) == len(set(asked)) >= 40
+    assert len(asked) == len(set(asked)) >= 45
     text = " ".join(a for _, items in groups for _, a in items)
-    for word in ("circular", "title", "cause"):
+    for word in ("circular", "title", "cause", "explainable", "promise at review 0", "sustainable development", "ship counts come from"):
         assert any(word in q.lower() for q in asked) or word in text.lower(), word
     assert "45 of 45" in text and N["back_ci"] in text
 

@@ -1,4 +1,4 @@
-"""The 1991-2005 ship counts for the climatological pattern check (pre-registration, check C).
+"""The 1993-2005 ship counts for the climatological pattern check (pre-registration, check C).
 
 BCO-DMO's global compilation already contains the 1995 JGOFS Arabian Sea
 counts that PANGAEA holds station by station (same values; positions

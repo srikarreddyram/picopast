@@ -147,3 +147,31 @@ def test_grid_run_and_nasa_comparison():
     report = compare_with_nasa_l4(ds, nasa)
     for g in ("syn", "peuk"):
         assert report[g]["median_abs_dlog10"] == 0.0
+
+
+def test_the_atlantic_check_reads_saved_files_and_keeps_its_result(tmp_path, monkeypatch):
+    import json
+    from types import SimpleNamespace
+
+    from picopast.moana import atlantic_check
+
+    wave, rrs, _ = test_spectra(24, seed=3)
+    lat, lon = np.array([28.0, 27.0, 26.0, 25.0]), np.arange(-56.0, -50.0)
+    scene = xr.Dataset({"Rrs": (("lat", "lon", "wavelength"), rrs.reshape(4, 6, -1))}, {"lat": lat, "lon": lon, "wavelength": wave})
+    warm = xr.Dataset({"analysed_sst": (("time", "lat", "lon"), np.full((1, 3, 4), 300.15))},
+                      {"time": [0], "lat": [24.5, 26.5, 28.5], "lon": [-57.0, -55.0, -53.0, -51.0]})
+    ours = moana_on_grid(scene["Rrs"], warm["analysed_sst"].isel(time=0) - 273.15)
+    nasa = xr.Dataset({k: ours[g].clip(min=0).pipe(np.trunc) for g, k in
+                       (("pro", "prococcus_moana"), ("syn", "syncoccus_moana"), ("peuk", "picoeuk_moana"))})
+    raw = tmp_path / "raw"
+    cfg = SimpleNamespace(path=lambda k: tmp_path / k)
+    monkeypatch.setattr(atlantic_check.earthdata, "fetch", lambda *_, **__: pytest.fail("the files are there: no download"))
+    for product, name, ds in (("pace_rrs", "PACE.20250115.AOP.atl.nc", scene), ("pace_moana_l4", "PACE.20250115.MOANA.atl.nc", nasa)):
+        (raw / product).mkdir(parents=True)
+        ds.to_netcdf(raw / product / name)
+    assert atlantic_check.saved(raw, "2025-01-15") is None                                # one of the three is missing
+    (raw / "cmc_sst").mkdir()
+    warm.to_netcdf(raw / "cmc_sst" / "20250115120000-CMC.atl.nc")
+    report = atlantic_check.run(cfg, "2025-01-15")
+    kept = json.loads((tmp_path / "interim" / "moana" / "atlantic_check.json").read_text())
+    assert report["peuk"]["median_abs_dlog10"] == 0.0 and kept["peuk"] == report["peuk"] and kept["_inputs"]["day"] == "2025-01-15"

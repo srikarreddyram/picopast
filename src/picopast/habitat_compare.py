@@ -710,7 +710,11 @@ def run(cfg, n_boot: int = N_BOOT) -> dict:
     res["records"] = rec
     chl, _, _ = H.load_record(cfg, "chl", d["starts"])
     zc = H.zone(chl, d["cells"], d["lon"], d["starts"], d["base"])
-    res["chlorophyll"] = _slim(tests(zc["A"], zc["F"], sc, W)) | {"agreement": agreement(z["I"], zc["I"], d["cells"])}
+    vc, at = disc_values(zc["A"], sc), H.sea_of(d["lon"])
+    res["chlorophyll"] = _slim(tests(zc["A"], zc["F"], sc, W, v=vc)) | {
+        "agreement": agreement(z["I"], zc["I"], d["cells"]),
+        "by_sea": {m: _slim(tests(zc["A"], zc["F"], sc, W, (m,), v=vc)) | {               # post-hoc, see the change log
+            "agreement": agreement(z["I"], zc["I"], d["cells"] & (at == m))} for m in H.SEAS}}
     res["exploratory"] = {}
     for name in ("syn_nosst", "pro_nosst"):
         x, _, _ = H.load_record(cfg, name, d["starts"])

@@ -11,7 +11,7 @@ Ramachandra TejSrikar Reddy. Guide: Dr. M. Suganiya.
 
 <!-- story:start (written by `picopast story`; change src/picopast/story.py, not this block) -->
 
-A marine heatwave puts a warm lid on the sea and keeps nutrients below. A cyclone breaks the lid. The North Indian Ocean gets both. **Can cyclones undo what marine heatwaves do to phytoplankton, the microscopic plants that feed the sea?**
+A marine heatwave puts a warm lid on the sea and keeps nutrients below. A cyclone breaks the lid. The North Indian Ocean gets both. **Can cyclones undo what marine heatwaves do to phytoplankton, the microscopic algae that feed the sea?**
 
 **Where a cyclone strikes, yes, for a few weeks. Across the sea, no. Heatwaves reach about 5 times as much water as cyclones do, so cyclones give back only about 15% of the hospitable water that heatwaves take.**
 
@@ -50,10 +50,14 @@ number: [results/headline_table.md](results/headline_table.md).
 This was the Review 0 work. The story stands on it.
 
 **RQ1: can MOANA be trusted here?**
-- No PACE-era cell counts exist in open archives, so pre-registered pattern checks against 1991–2005 Indian Ocean ship
+- No PACE-era cell counts exist in open archives, so pre-registered pattern checks against 1993–2005 Indian Ocean ship
   counts decide ([rule](docs/trust_gate_preregistration.md), [result](docs/reports/trust_gate_fallback.md)).
 - Picoeukaryotes pass (ρ 0.51 [0.24, 0.64]). *Synechococcus* (0.18) and *Prochlorococcus* (0.09) are inconclusive
   with MOANA.
+- 165 of the 181 stations are in the Arabian Sea, where the picoeukaryotes also pass on their own (0.45 [0.20, 0.56]). The
+  Bay of Bengal has 16, all along its southern edge: too few to test it.
+- Our MOANA code matches NASA's own Atlantic file on 32,550 pixels (typical difference 0.3% for picoeukaryotes;
+  `picopast moana-check 2025-01-15`).
 
 **RQ2: how much group information survives in VIIRS bands?**
 - The full PACE spectrum reproduces MOANA with skill 0.72–0.77. Five VIIRS bands simulated from it give 0.56–0.64.
@@ -77,13 +81,16 @@ This was the Review 0 work. The story stands on it.
 - SNPP and NOAA-20 records agree for picoeukaryotes (typical gap 0.02 SD). The cyanobacteria records drift (+0.25 SD
   per decade for *Prochlorococcus*), so their trends are not ocean evidence.
 - Event test: after the 66 North Indian Ocean storms with records, picoeukaryotes rise by +0.15 log10 [+0.11, +0.19].
-- Route D (global ship counts, Indian Ocean held out) ranks the 1991–2005 stations for both cyanobacteria (ρ 0.50 and
+- Route D (global ship counts, Indian Ocean held out) ranks the 1993–2005 stations for both cyanobacteria (ρ 0.50 and
   0.45) but is no better than chlorophyll alone. New HPLC pigments (check E) do not support its *Prochlorococcus*.
 - [Sensors](docs/reports/sensor_comparison.md), [cyclones](docs/reports/cyclone_heatwave.md),
   [route D](docs/reports/route_d.md), [check E](docs/reports/check_e.md).
 
 **RQ5: climate.**
-- The picoeukaryote index falls with El Niño and positive IOD (study box: ONI r −0.59, DMI r −0.55).
+- The picoeukaryote index is highest in the north-east monsoon (+0.49 SD against the year's mean) and lowest just before the
+  summer monsoon (−0.50 SD).
+- It falls with El Niño and positive IOD (study box: ONI r −0.59, DMI r −0.55; −0.52 and −0.47 in the record without sea
+  temperature).
 - A marine heatwave does **not** meaningfully change the post-cyclone bloom (−0.008 [−0.030, +0.014] log10, 448
   storms, pre-registered, final). The storm's own bloom is about 8% weaker over heatwaves.
 - A column model reproduces that 8% through shallower mixing. Argo floats contradict that mechanism (storms mix

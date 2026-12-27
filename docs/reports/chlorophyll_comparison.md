@@ -10,4 +10,4 @@ Generated 2026-11-17 by `picopast chl-comparison` (operational mapping). Descrip
 
 - Prochlorococcus: counts fall as chlorophyll rises (ρ -0.43), so the fair baseline is *low* chlorophyll. Against it, MOANA − baseline = -0.35 [-0.73, -0.11]: low chlorophyll alone ranks the stations better. The partial ρ does not depend on the baseline's sign.
 
-Reading: a difference interval above zero means MOANA ranks the stations better than chlorophyll does; a partial ρ interval above zero means MOANA carries information about the counts that chlorophyll does not. Counts are 1991–2005; the climatologies are 2024–2026.
+Reading: a difference interval above zero means MOANA ranks the stations better than chlorophyll does; a partial ρ interval above zero means MOANA carries information about the counts that chlorophyll does not. Counts are 1993–2005; the climatologies are 2024–2026.

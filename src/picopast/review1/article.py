@@ -216,7 +216,7 @@ def data(P: Paper):
         ["Ocean colour, 2012–", "VIIRS on SNPP, 8-day, 4 km [@obpg]", "The record; chlorophyll-a, particulate organic carbon"],
         ["Sea surface temperature, 1982–", "NOAA OISST v2.1 [@oisst]", "Heatwaves; energy demand"],
         ["Cyclone tracks", "IBTrACS [@ibtracs]", "Cyclones"],
-        ["Counts from ships, 1991–2005", "PANGAEA and BCO-DMO archives", "Check of the PACE estimates"],
+        ["Counts from ships, 1993–2005", "PANGAEA and BCO-DMO archives", "Check of the PACE estimates"],
         ["Water column", "Copernicus ARMOR3D [@armor]", "Mixing, temperature at 100 m; forecast input"]], [2.6, 3.0, 3.0])
 
 
@@ -226,7 +226,7 @@ def methods(P: Paper, N: dict):
     P.body(
         "The MOANA algorithm [@lange] estimates three groups from PACE data: *Prochlorococcus*, *Synechococcus* and picoeukaryotes. "
         "It was built on Atlantic data, so we first tested it in our region. We compared the PACE-era mean of each month with "
-        "surface counts made on ships in the same place and month of 1991–2005. We accepted a group only if the 95% interval of its "
+        "surface counts made on ships in the same place and month of 1993–2005. We accepted a group only if the 95% interval of its "
         "rank correlation, from resampling whole cruises, lay above zero, with at least 30 stations. This tests where and when values are high or low. It "
         "cannot test today's values, because the counts are twenty years older.",
         "For the accepted group we trained gradient-boosted trees [@lgbm] on the 8-day periods since March 2024 that both "
@@ -284,7 +284,9 @@ def results(P: Paper, N: dict, F: dict):
     P.subhead("One group of three passes the check")
     P.body(
         f"The picoeukaryote estimates agree with the ship counts (rank correlation {N['gate']}, {N['stations']} stations, "
-        f"{N['cruises']} cruises). *Synechococcus* ({g['syn']['moana_stats']['rho']:.2f}) and *Prochlorococcus* "
+        f"{N['cruises']} cruises). Most stations ({N['ship_arabian']}) are in the Arabian Sea, and they pass on their own "
+        f"({N['gate_arabian']}). The other {N['ship_bay']} lie along the southern edge of the Bay of Bengal and are too few to test it. "
+        f"*Synechococcus* ({g['syn']['moana_stats']['rho']:.2f}) and *Prochlorococcus* "
         f"({g['pro']['moana_stats']['rho']:.2f}) do not pass, so we do not use them here. On six months that the record's model never "
         f"saw, its error is {months['better']} below that of the seasonal average, and it puts {months['side']} of the pixels on the "
         f"right side of the median; the season alone gets {months['side_season']} (post-hoc). On places it never saw, the error is "
@@ -382,7 +384,9 @@ def discussion(P: Paper, N: dict):
         f"any time, while heatwaves now cover {N['blocks'][-1]['heat_only']} of it on an average day. Cyclones are deadly on land. Nothing here is an argument for more of them.",
         "The results have limits. They are associations: weak winds or El Niño can bring both a heatwave and poorer water. One group is "
         f"measured, by satellite, at the surface. Its hospitable zone agrees with a zone built from chlorophyll in "
-        f"{N['same_as_chlorophyll']} of cases, so the result is as much about greener water as about one group. Clouds hide many "
+        f"{N['same_as_chlorophyll']} of cases, so the result is as much about greener water as about one group. The ship check says "
+        f"little about the Bay of Bengal. There a zone built from chlorophyll, which does not need that check, gives a share of "
+        f"{N['back_bay_chl']}, next to {N['back_bay']} for the index. Clouds hide many "
         f"storms: only {N['storms_hot']} cyclones over heatwave water have usable maps. After allowing for season and sea, though, "
         f"chlorophyll was missing about equally often after storms over heatwave and over normal water ({N['cloud_adjusted']} points).",
         f"Two results need care. Against storm-free years, the bloom after a storm was {N['t4_pct'][0]} {N['t4_pct'][1]} weaker over "

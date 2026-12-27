@@ -13,10 +13,13 @@ import pandas as pd
 
 from picopast import story
 from picopast.habitat_report import km2, minus, num, pts
+from picopast.shap_explain import FAMILY
 from picopast.story import StoryError
 
 EXTRA = {"cloud": ("stress/cloud_bias.json", "cloud-bias"),
-         "record": ("climate/peuk_no_sst_snpp_validation.csv", "record-check")}
+         "record": ("climate/peuk_no_sst_snpp_validation.csv", "record-check"),
+         "shap": ("shap/results.json", "shap"),
+         "nasa": ("moana/atlantic_check.json", "moana-check 2025-01-15")}
 STRESS_TESTS = {"H1-S": "Before a storm, supply is lower over heatwaves than over normal water",
                 "H2a": "Storms lower energy stress more than storm-free years do",
                 "H2b": "That relief is larger over heatwaves",
@@ -32,12 +35,15 @@ def facts(root: Path = story.ROOT) -> dict:
     root = Path(root)
     N = story.facts(root)
     story.check(story.steps(N))
+    story.check_review0(N["review0"])
     missing = [f"{f} (run `picopast {c}`)" for f, c in EXTRA.values() if not (root / f).exists()]
     if missing:
         raise StoryError("result files are missing: " + "; ".join(missing))
     R, z = N["raw"], N["raw"]["zone"]
     cloud = json.loads((root / EXTRA["cloud"][0]).read_text())["q1"]
     v = pd.read_csv(root / EXTRA["record"][0]).set_index("split")
+    leans = json.loads((root / EXTRA["shap"][0]).read_text())["route_a"]["peuk"]["importance"]
+    nasa = json.loads((root / EXTRA["nasa"][0]).read_text())["peuk"]
     ship, model = R["gate"]["groups"]["peuk"]["moana_stats"], R["model"]["primary"]
     q4, f = z["main"]["Q4"], z["facts"]
     adjusted = {"estimate": cloud["adjusted"]["heatwave"], **{k: cloud["adjusted"][k] for k in ("lo", "hi")}}
@@ -52,6 +58,11 @@ def facts(root: Path = story.ROOT) -> dict:
         # the ruler
         "stations": ship["n"], "cruises": ship["n_clusters"], "periods": f["periods"] - f["missing_periods"],
         "record_months": _record(v.loc["temporal"]), "record_places": _record(v.loc["spatial"]),
+        "leans_colour": f"{100 * sum(x for k, x in leans.items() if FAMILY[k] == 'blue/green ratios'):.0f}%",
+        "leans_sst": f"{100 * leans['sst']:.0f}%",
+        "nasa_pixels": f"{nasa['n_compared']:,}", "nasa_gap": f"{100 * (10 ** nasa['median_abs_dlog10'] - 1):.1f}%",
+        # the forecast's error against the season's, as a percentage
+        "lower1": _brier(R["forecast"]["h1"]), "lower2": _brier(R["forecast"]["h2"]),
         # sizes
         "lost_km2": km2(q4["loss"]["estimate"]), "gained_km2": km2(q4["gain"]["estimate"]),
         "storms_in_record": f["storms_in_record"], "stress_points": R["stress"]["counts"]["points"],
@@ -71,6 +82,11 @@ def _record(x) -> dict:
     """The record against the PACE estimate, where the model saw nothing: error below the season's, rank link, right side."""
     return {"better": f"{100 * x['skill']:.0f}%", "rho": f"{x['spearman']:.2f}", "side": f"{100 * x['right_side']:.0f}%",
             "side_season": f"{100 * x['right_side_season']:.0f}%"}
+
+
+def _brier(lead: dict) -> str:
+    x = lead["versus"]["climatology"]["brier_skill"]
+    return f"{100 * x['estimate']:.0f}% [{100 * x['lo']:.0f}–{100 * x['hi']:.0f}%]"
 
 
 def _same(x: dict, key: str) -> dict:

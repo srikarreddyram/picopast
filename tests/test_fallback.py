@@ -187,3 +187,20 @@ def test_load_hplc_reads_old_and_ymd_layouts(tmp_path):
     assert ymd["time_utc"].tolist() == [pd.Timestamp("2018-04-25 06:00"), pd.Timestamp("2018-04-26 06:00")]
     assert np.isnan(ymd["dv_chl_a"].iloc[1])
     assert s["sample_id"].nunique() == 3  # rows without an id are never merged
+
+
+def test_the_ship_check_is_told_apart_by_sea(tmp_path):
+    from picopast.fallback_run import _by_sea_lines, check_c_by_sea
+
+    rng = np.random.default_rng(0)
+    n = 60
+    x = rng.normal(size=n)
+    west = np.arange(n) < 48
+    m = pd.DataFrame({"lat": np.where(west, 15.0, 6.0), "lon": np.where(west, 65.0, 88.0), "cruise": np.arange(n) // 6,
+                      "sat_value": x, "peuk_cells_ml": np.exp(np.where(west, x, rng.normal(size=n)))})     # agreement in the west only
+    m.loc[0, "sat_value"] = np.nan                                                       # a station with no satellite value
+    r = check_c_by_sea(m, "peuk_cells_ml", n_boot=200)
+    assert (r["Arabian Sea"]["n"], r["Bay of Bengal"]["n"], r["Bay of Bengal"]["northernmost"]) == (47, 12, 6.0)
+    assert r["Arabian Sea"]["rho"] == pytest.approx(1.0) and abs(r["Bay of Bengal"]["rho"]) < 0.7
+    text = "\n".join(_by_sea_lines({"peuk": r}, tmp_path / "x.json"))
+    assert "changes no verdict" in text and "| peuk | Bay of Bengal |" in text and (tmp_path / "x.json").exists()

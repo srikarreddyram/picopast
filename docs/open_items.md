@@ -18,6 +18,11 @@ The documents in `docs/review1/` are written from the results by `picopast revie
    says that IEEE asks authors to name AI-made text, figures and code: write that sentence yourselves and truthfully, and check
    every reference before anything is submitted.
 9. **Rehearse with `picopast serve`** on the demo laptop (D5), and answer the panel questions in your own words.
+10. **Batch number.** The title slide of the Review 0 deck says B34. All other Review 0 files, their names and the Review I
+    documents say B38. Check which one is right. If it is B34, change `BATCH` in `src/picopast/meta.py` and run
+    `picopast review-docs`.
+11. **Title slide.** The Review 0 deck also showed the registration numbers and the department. Add them if the Review I template
+    asks for them.
 
 ## Team decisions for Review I (added 22 December 2026; nothing below has been decided by the team yet)
 
@@ -74,8 +79,9 @@ Updated 16 November 2026 (week 2), evening. Ordered by how soon each one blocks 
 - **Earthdata login** stored in `~/.netrc` on the main machine.
 - **Atlantic MOANA check passed** (`picopast moana-check 2025-01-15`, operational
   mapping). Same 32,550 valid pixels as NASA's L4 file; median difference
-  0.8% (Prochlorococcus), 0.4% (Synechococcus), 0.3% (picoeukaryotes); 95% of
-  pixels within 2.7%, 3.6% and 2.3%.
+  0.7% (Prochlorococcus), 0.4% (Synechococcus), 0.3% (picoeukaryotes); 95% of
+  pixels within 1.9%, 3.6% and 2.3%. (Repeated 27 December with the same day's sea
+  temperature; the first run had used the day before's for Prochlorococcus.)
 - **OISST complete**, 1991-01-01 to 2026-11-14, no missing days. The file
   download now resumes after a dropped connection (HTTP Range).
 - **Fast PACE box reader.** A PACE AOP file is ~840 MB; our box is ~20 MB of
@@ -112,7 +118,7 @@ Updated 16 November 2026 (week 2), evening. Ordered by how soon each one blocks 
    binding. Thresholds were accepted unchanged, and fallback checks were
    added: a DVChl a pigment proxy for Prochlorococcus, phycoerythrin for
    Synechococcus (exploratory only), and a same-month climatological pattern
-   check against the 1991–2005 counts.
+   check against the 1993–2005 counts.
 4. **Region boxes: fixed** as drafted. Bay of Bengal 5–22°N, 80–95°E;
    central/eastern Arabian Sea 8–22°N, 62–75°E.
 5. **Ship-count shortfall.** See the inventory report. If the 2024+ count
@@ -201,7 +207,7 @@ Updated 16 November 2026 (week 2), evening. Ordered by how soon each one blocks 
       reconstructed**.
     - **B (Synechococcus vs phycoerythrin, exploratory): no relationship**,
       ρ ≈ 0 over 692 pixel-days, under both mappings.
-    - **C (same-month PACE-era climatology vs 1991–2005 surface counts),
+    - **C (same-month PACE-era climatology vs 1993–2005 surface counts),
       operational mapping:** picoeukaryotes **pattern consistent**, ρ = 0.51
       [0.24, 0.64], 181 stations from 13 cruises; leaving out any one cruise
       gives 0.44–0.55. Synechococcus **inconclusive**, ρ = 0.18 [−0.09, 0.38],
@@ -442,7 +448,7 @@ Updated 16 November 2026 (week 2), evening. Ordered by how soon each one blocks 
       cruises), *not consistent*; the same-month pattern −0.02. Chlorophyll alone
       and MOANA fail it too. **Binding decision: *Prochlorococcus* is exploratory.**
     - **Why (post hoc):** the pigment follows total chlorophyll (ρ 0.76); the
-      1991–2005 cell counts fall where chlorophyll rises. Cells and pigment rank
+      1993–2005 cell counts fall where chlorophyll rises. Cells and pigment rank
       stations in opposite ways here, so the two pre-registered tests disagree.
     - **To settle it:** *Prochlorococcus* cell counts from 2012 on (NIO Goa and
       the EKAMSAT/BoBBLE groups are the likeliest holders). *Synechococcus* is
@@ -573,7 +579,7 @@ Updated 16 November 2026 (week 2), evening. Ordered by how soon each one blocks 
     does better (0.35 vs 0.19, difference −0.17 [−0.49, −0.03]).
     Prochlorococcus: low chlorophyll does far better (|ρ| 0.43 vs 0.07,
     difference −0.35 [−0.73, −0.11]); MOANA adds nothing (partial −0.01). For
-    the paper: at the level of 1991–2005 patterns, MOANA's picoeukaryote index
+    the paper: at the level of 1993–2005 patterns, MOANA's picoeukaryote index
     is about as good as chlorophyll and the cyanobacteria are worse. Say so.
 19. **SNPP 8-day record in 2026 stops at 28 August** in NASA's archive (plus
     one period, 22–29 September). The training overlap therefore ends there;

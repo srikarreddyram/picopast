@@ -289,7 +289,7 @@ def write_report(cfg, table, scores, finals, routes, series, sensor, mapping, ti
           "- How much Synechococcus information survives in the broad VIIRS bands (RQ2) is untested until virtual "
           "VIIRS is built.", "",
           "Picoeukaryotes (relative index):", "",
-          "- Passed check C against 1991–2005 counts, a pattern check only: the record is a relative index, "
+          "- Passed check C against 1993–2005 counts, a pattern check only: the record is a relative index, "
           "never cells/mL. MOANA picoeukaryotes follow chlorophyll; a chlorophyll-only comparison is still due.", ""]
     out = cfg.path("reports") / f"reconstruction{_suffix(sensor)}.md"
     out.write_text("\n".join(L) + "\n")

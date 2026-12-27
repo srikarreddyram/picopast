@@ -7,7 +7,7 @@ Written 2026-12-27 by `picopast story` from the result files. **Every other docu
 
 ## The question
 
-A marine heatwave puts a warm lid on the sea and keeps nutrients below. A cyclone breaks the lid. The North Indian Ocean gets both. **Can cyclones undo what marine heatwaves do to phytoplankton, the microscopic plants that feed the sea?**
+A marine heatwave puts a warm lid on the sea and keeps nutrients below. A cyclone breaks the lid. The North Indian Ocean gets both. **Can cyclones undo what marine heatwaves do to phytoplankton, the microscopic algae that feed the sea?**
 
 ## The answer
 
@@ -32,6 +32,20 @@ A marine heatwave puts a warm lid on the sea and keeps nutrients below. A cyclon
 **7. We can see it coming, though less well after a cyclone.** A forecast made from the recent state and the season calls 88% of the sea right for the next 8 days and 86% for days 9 to 16; the season alone gets 83%. It is weakest where a cyclone has passed: 83% right against 89% in quiet water, and beyond 8 days no better there than the season. Adding today's ocean state did not help, so we do not claim it does.
 
 **What it means.** At today's reach, cyclones cannot make up for heatwaves. What a cyclone leaves behind is a pocket of better water that lasts a few weeks, not a recovery of the sea.
+
+## Where the five questions of Review 0 went
+
+Review 0 asked five questions about the satellite estimates. The answers to the first four are the ruler of this story. The fifth became its main question.
+
+| Review 0 asked | Answer | What the story takes from it |
+| --- | --- | --- |
+| **RQ1.** Can PACE's estimates of the three groups be trusted here? | [One of the three can: the picoeukaryotes follow the ship counts (ρ 0.51 [0.24, 0.64]).](reports/trust_gate_fallback.md) | The ruler uses this group only. |
+| **RQ2.** How much of the signal is left in the older satellite's five bands? | [Most of it for this group: the error is 56% below the season's, against 75% with PACE's full spectrum.](reports/rq2_information.md) | It can be carried back, with less detail. |
+| **RQ3.** Which way of carrying it back to 2012 works best? | [Learning straight from the older satellite: error 39% below the season's. Rebuilding PACE's spectrum first: 32%. Without ocean colour: 1%.](reports/route_b.md) | The record since 2012 is made this way. |
+| **RQ4.** Do two satellites tell the same story? | [Yes: 98% of the values agree within their uncertainty, and the typical gap is 0.02 SD.](reports/sensor_comparison.md) | The index does not hang on one satellite. |
+| **RQ5.** What goes with the monsoon, El Niño, the Indian Ocean Dipole and heatwaves? | [The index is highest in the north-east monsoon and lowest just before the summer monsoon. It is lower in El Niño (r −0.52), in a positive Dipole (r −0.47) and in heatwaves.](reports/climate.md) | This became the main question, with cyclones added. |
+
+Errors are for months the models never saw, for the picoeukaryotes, against the PACE estimate. One part of RQ4 is open: the archives we searched hold no ship counts of these groups here from 2012 on, so the record is checked against counts of 1993–2005 only.
 
 ## What each step rests on
 
@@ -75,6 +89,7 @@ A marine heatwave puts a warm lid on the sea and keeps nutrients below. A cyclon
 
 - **Associations, not causes.** Weak winds or El Niño can bring both a heatwave and poorer water.
 - **One group, seen from space.** It is a relative index, not a cell count. The zone agrees with a zone built from chlorophyll on 90% of cell-periods, so the result is as much about greener water as about one group.
+- **The ruler was checked mostly in the Arabian Sea.** 165 of the 181 ship stations are there, and they pass on their own (ρ 0.45 [0.20, 0.56]). The other 16 lie along the southern edge of the Bay of Bengal, too few to test it. A zone built from chlorophyll, which does not need that check, gives 30% [10–65%] back in the Bay, next to 31% [9–70%] in the main result.
 - **Energy stress is a hypothesis** about ecosystems. No animals were measured.
 - **Few heated storms.** Only 23 cyclones over heatwave water have usable maps, mostly because of cloud.
 - **One secondary test disagrees a little.** Against storm-free years, the storm's own bloom was 8% weaker over heatwaves (T4). That is below the size we had fixed as meaningful, and the decisive test stands.

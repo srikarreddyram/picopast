@@ -255,7 +255,23 @@ def carbon_rows(log: dict) -> list[list[str]]:
             ["Limit", log["method note"]]]
 
 
-def sustainability() -> Path:
+def goals(N: dict) -> list[list[str]]:
+    """The Sustainable Development Goals named at Review 0, with what the work adds today and the limit of each claim."""
+    return [["14.a (primary)", "More scientific knowledge of the ocean",
+             "A record of one phytoplankton group for the North Indian Ocean since 2012, checked against ship counts, with its rules, "
+             "failures and limits written down", "Knowledge, not protection of the sea"],
+            ["13.3 (primary)", "Awareness of climate change and capacity to respond",
+             f"Heatwaves now reach about {N['times']} times as much of these waters as cyclones do, and cyclones give back about "
+             f"{N['back']} of the hospitable water that heatwaves take", "Associations, not projections or attribution"],
+            ["9.5 (supporting)", "Scientific research and technological capability",
+             "A pipeline that can be run again, with automated tests and an app that needs no network",
+             "Research software, not an operational service"],
+            ["14.2 (supporting)", "Managing marine ecosystems",
+             f"A forecast of hospitable water that is right for {N['right1']} of the sea for the next 8 days and {N['right2']} for days 9 to 16",
+             "Evidence only: management rests with agencies, and nobody should plan fishing with it"]]
+
+
+def sustainability(N: dict) -> Path:
     log = _json(Path("data/interim/review1/carbon_log.json"))
     doc = W.new("Sustainability Set-up: Carbon Measurement")
     W.para(doc, "**Tool: to be confirmed by the team.** The Review 0 documents in the repository do not record which carbon tool was "
@@ -266,25 +282,27 @@ def sustainability() -> Path:
     else:
         W.para(doc, "No test run logged yet: run `picopast carbon-test`.")
     W.para(doc, "The baseline measurement (full pipeline run) is due at Review II.")
+    W.heading(doc, "Sustainable Development Goals named at Review 0")
+    W.table(doc, ["Target", "What it asks for", "What the work adds today", "Limit of the claim"], goals(N), [2.4, 3.9, 6.6, 4.1])
     return W.save(doc, OUT / "12_Sustainability_Setup.docx")
 
 
-def build_static() -> list[Path]:
+def build_static(N: dict) -> list[Path]:
     out = []
     out += product_backlog()
     out += sprint_backlog()
     out.append(daily_scrum_template())
     out.append(architecture())
     out.append(functional())
-    out.append(sustainability())
+    out.append(sustainability(N))
     return out
 
 
 def main(capture: bool = True) -> list[Path]:
     from picopast.review1 import evidence, results_docs
 
-    evidence.facts()                                            # stop here, before writing anything, if a result is missing
-    paths = build_static() + results_docs.build(capture=capture)
+    N = evidence.facts()                                        # stop here, before writing anything, if a result is missing
+    paths = build_static(N) + results_docs.build(capture=capture)
     problems = {p.name: W.check_black(p) for p in paths if p.suffix == ".docx"}
     bad = {k: v for k, v in problems.items() if v}
     if bad:

@@ -46,18 +46,28 @@ def questions(N: dict, extra: dict | None = None) -> list[tuple[str, list[tuple[
              "Kuttippurath et al. (2021) already showed blooms after storms here. We do not claim either of those ideas."),
             ("So would more cyclones be good?", f"No. They kill people and destroy homes. And even today's cyclones give back only about "
              f"{N['back']}. What they leave is a pocket of better water that lasts a few weeks."),
-            ("Why did your question change after Review 0?", "Review 0 asked whether three phytoplankton groups can be estimated from space and "
-             "carried back to 2012. One can. That gave us the ruler. The natural next question was what heatwaves and cyclones do to it."),
+            ("Why did your question change after Review 0?", "It grew out of it. Review 0 asked five questions about satellite estimates of "
+             "three groups. The answers to the first four are our ruler. The fifth asked what goes with the monsoon, El Niño and heatwaves; "
+             "it became the main question, and we added cyclones."),
+            ("What did you promise at Review 0 for this review, and what do you have?", f"Two things. A pipeline that can be run again, with "
+             f"our code for PACE matching NASA's: on {N['nasa_pixels']} pixels of NASA's own Atlantic file the typical difference is "
+             f"{N['nasa_gap']} for the picoeukaryotes. And a verdict on the estimates for the Bay of Bengal: we have one for the whole box, "
+             f"but it is weak for the Bay, with only {N['ship_bay']} ship stations on its side. The questions planned for Reviews II and III "
+             "have first answers too. Still open: ship counts from 2012 on, the finished paper, and the release of the data."),
             ("Why is the title different from the registered one?", _title())]),
         ("The ruler", [
             ("Is this real phytoplankton or a model?", "It is a satellite estimate. PACE estimates the group from the colour of the sea. A model "
              "then learns to read the same estimate from an older satellite, VIIRS. We checked the PACE estimate against counts made on ships."),
-            ("The ship counts are from 1991–2005 and PACE is from 2024. How can you compare them?", "We compare patterns, not today's values: in "
+            ("The ship counts are from 1993–2005 and PACE is from 2024. How can you compare them?", "We compare patterns, not today's values: in "
              "the same places and months, are high counts where the satellite says high? The gap of twenty years is a limit, and we state it."),
             (f"A rank correlation of {N['gate'].split(' ')[0]} is not high. Why trust it?", f"The pass rule was fixed before we looked: the 95% "
              f"interval must be above zero. It is {N['gate'].split(' ', 1)[1]}, from {N['stations']} stations. And on months it never saw, "
              f"the record puts {N['record_months']['side']} of the water on the right side of the middle value; the season alone gets "
              f"{N['record_months']['side_season']}."),
+            ("Where do the ship counts come from?", f"Mostly from the Arabian Sea: {N['ship_arabian']} of {N['ship_stations']} stations, and "
+             f"they pass on their own (ρ {N['gate_arabian']}). The other {N['ship_bay']} lie along the southern edge of the Bay of Bengal, "
+             f"too few to test it. That matters, because the balance can be read best in the Bay. So we also built the zone there from "
+             f"chlorophyll, which does not need this check: {N['back_bay_chl']} is given back, next to {N['back_bay']}."),
             ("Is your index not just chlorophyll?", f"Nearly. The two zones agree on {N['same_as_chlorophyll']} of cells, and we say so. Built "
              f"from chlorophyll, the share given back is {back('Hospitable zone built from chlorophyll')} instead of {N['back']}. So the "
              "result is as much about greener water as about one group. The gain from our record is that this group was checked against "
@@ -67,6 +77,10 @@ def questions(N: dict, extra: dict | None = None) -> list[tuple[str, list[tuple[
              f"the top 25% it is {back('Hospitable means the top 25%')}."),
             ("Heatwaves are defined by temperature. Does temperature go into the index?", "No. We use a version of the record trained without sea "
              "temperature, so a heatwave cannot lower the index by construction."),
+            ("Where is the explainable machine learning of the registered title?", f"In the record and in the app. SHAP shows what a model "
+             f"leans on. In the version that also uses sea temperature, {N['leans_colour']} comes from ratios of blue to green light and "
+             f"{N['leans_sst']} from temperature. The Storm Explorer shows the inputs behind each prediction. SHAP explains the model, not "
+             "the sea."),
             ("What about the other two groups?", "*Synechococcus* and *Prochlorococcus* did not pass the check against ship counts. The app shows "
              "them, marked EXPLORATORY. No result of the story uses them.")]),
         ("The comparison", [
@@ -79,6 +93,9 @@ def questions(N: dict, extra: dict | None = None) -> list[tuple[str, list[tuple[
             (f"You say a cyclone gives {N['give_normal']} points, and elsewhere {_size(N['strength_cyclone'])}. Which one is right?",
              f"Both. {N['give_normal']} is the first 16 days, over normal water. {_size(N['strength_cyclone'])} is the average over 64 days, "
              "which is what the balance needs."),
+            (f"And a heatwave takes {N['take']} points, or {_size(N['strength_heat'])}?", f"Both again. {N['take']} compares heatwave and "
+             f"normal water in the places and seasons in which cyclones occur, so that the two events can be compared. "
+             f"{_size(N['strength_heat'])} counts all heatwave water in all seasons, which the balance needs."),
             ("Does the water really recover, or does it only get less bad?", f"Heatwave water that a cyclone hits goes from {N['before']} points "
              f"below normal to {N['after']} points above it. Over heatwave water that gain is clear for {N['lasts_hot']} days, over normal "
              f"water for {N['lasts_normal']}."),
@@ -128,6 +145,9 @@ def questions(N: dict, extra: dict | None = None) -> list[tuple[str, list[tuple[
             ("What is your carbon tool, and what did you measure?", carbon + "Team: confirm that this is the tool chosen at Review 0."),
             ("What comes next?", "Three things: a mixing model started from Argo float profiles, to test whether mixing explains the gain; the same "
              "tests on the South Indian Ocean; and the forecast again with real ocean forecasts, which we have saved every day since 27 December."),
+            ("Which Sustainable Development Goals does it serve?", "The ones named at Review 0. Mainly 14.a, knowledge of the ocean, and 13.3, "
+             "awareness of climate change; also 9.5, research, and 14.2, managing marine ecosystems. The limit is the same for all: we add "
+             "knowledge. We do not protect the sea, and we show associations, not causes."),
             ("Who did what?", "Team: each member answers for their own tasks, from the Planner board."),
             ("Did you use AI tools?", "Team: answer this yourselves, and truthfully. The commit history names an AI coding assistant as co-author. "
              "Be ready to explain any rule, number or function in your own words.")]),

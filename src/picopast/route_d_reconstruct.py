@@ -237,7 +237,7 @@ def reconstruct(cfg: Config, sensor: str = "snpp", refresh: bool = False) -> dic
 
 # ---------------------------------------------------------------- analysis and report
 
-#: Tier of each Route D record. Prochlorococcus passed check C (1991-2005 counts) but failed the
+#: Tier of each Route D record. Prochlorococcus passed check C (1993-2005 counts) but failed the
 #: pre-registered check E (2007-2025 HPLC divinyl chlorophyll a, docs/reports/check_e.md), so the
 #: binding rule makes it exploratory.
 TIERS = {"syn": "relative index (Route D): passed check C",

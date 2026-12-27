@@ -44,11 +44,47 @@ def test_a_result_that_no_longer_holds_stops_the_story(results_root, name, edit,
         story.storyline(story.facts(results_root))
 
 
+def test_the_five_questions_of_review_0_are_answered_from_the_result_files(results_root):
+    N = story.facts(results_root)
+    asked = {a.id: a for a in N["review0"]}
+    assert list(asked) == ["RQ1", "RQ2", "RQ3", "RQ4", "RQ5"] and all(a.holds for a in asked.values())
+    assert "0.51 [0.24, 0.64]" in asked["RQ1"].answer
+    assert "57% below" in asked["RQ2"].answer and "74% with" in asked["RQ2"].answer
+    assert all(x in asked["RQ3"].answer for x in ("41% below", "31%", "2%"))               # months never seen, not places
+    assert "97% of the values" in asked["RQ4"].answer and "0.02 SD" in asked["RQ4"].answer  # the median gap over the index's SD
+    assert "north-east monsoon" in asked["RQ5"].answer and "r −0.55" in asked["RQ5"].answer and "r −0.45" in asked["RQ5"].answer
+    text = "\n".join(story.storyline(N))
+    assert all(f"| **{a.id}.** {a.question} |" in text for a in asked.values())
+    assert "165 of the 180 ship stations" in text and "29% [9–66%] back in the Bay" in text
+
+
+@pytest.mark.parametrize(("name", "edit", "question"), [
+    ("sensors", lambda t: t.replace(",99,", ",40,").replace(",95,", ",40,"), "RQ4"),
+    ("routes", lambda t: t.replace("peuk,temporal,A,0.41", "peuk,temporal,A,0.2"), "RQ3"),
+    ("bands", lambda t: t.replace("LightGBM,0.57", "LightGBM,0.2"), "RQ2"),
+    ("seas", lambda t: t.replace('"lo": 0.19', '"lo": -0.19'), "RQ1"),
+    ("indices", lambda t: t.replace("-0.55", "0.55"), "RQ5"),
+])
+def test_an_answer_that_no_longer_holds_stops_the_story(results_root, name, edit, question):
+    f = results_root / story.REVIEW0[name][0]
+    changed = edit(f.read_text())
+    assert changed != f.read_text()
+    f.write_text(changed)
+    with pytest.raises(story.StoryError, match=f"questions of Review 0: {question}"):
+        story.storyline(story.facts(results_root))
+
+
 def test_missing_results_name_the_command_to_run(results_root):
     assert story.available(results_root)
     (results_root / story.FILES["forecast"][0]).unlink()
     assert not story.available(results_root)
     with pytest.raises(story.StoryError, match="picopast habitat-forecast"):
+        story.facts(results_root)
+
+
+def test_a_missing_answer_to_review_0_names_its_command(results_root):
+    (results_root / story.REVIEW0["spectrum"][0]).unlink()
+    with pytest.raises(story.StoryError, match="picopast route-b"):
         story.facts(results_root)
 
 

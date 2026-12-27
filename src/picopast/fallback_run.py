@@ -11,6 +11,7 @@ The rules (matchup, masks, metrics, verdicts) are those of
 from __future__ import annotations
 
 import glob
+import json
 from datetime import date
 from pathlib import Path
 
@@ -147,7 +148,7 @@ def check_b(cfg: Config, mapping: str = "operational") -> dict:
 
 
 def historical_surface_stations(cfg: Config) -> pd.DataFrame:
-    """1991-2005 surface counts in the box, one row per station (its shallowest sample <= max depth).
+    """1993-2005 surface counts in the box, one row per station (its shallowest sample <= max depth).
 
     Zero and negative counts are dropped per group, as the pre-registered data
     rule says; they are counted in the report because zeros can be real absences.
@@ -184,7 +185,7 @@ def _monthly_climatology(cfg: Config, mapping: str, offshore: np.ndarray | None 
 
 
 def check_c(cfg: Config, mapping: str = "operational") -> dict:
-    """Check C: same-calendar-month PACE-era MOANA climatology vs 1991-2005 surface counts, per group."""
+    """Check C: same-calendar-month PACE-era MOANA climatology vs 1993-2005 surface counts, per group."""
     out = _monthly_climatology(cfg, mapping)
     if out is None:
         raise FileNotFoundError(f"no {mapping} 8-day MOANA maps; run picopast moana-run --period 8D")
@@ -262,7 +263,7 @@ def _chl_monthly_climatology(cfg: Config, like: xr.DataArray, offshore: np.ndarr
 
 
 def chlorophyll_comparison(cfg: Config, mapping: str = "operational") -> Path:
-    """Does MOANA tell more about the 1991-2005 counts than chlorophyll alone? (descriptive, not a verdict)
+    """Does MOANA tell more about the 1993-2005 counts than chlorophyll alone? (descriptive, not a verdict)
 
     Same stations, same-month matching and same 3x3 rule as check C; a same-month
     VIIRS chlorophyll climatology replaces the MOANA one. Reported: rho for each,
@@ -308,7 +309,7 @@ def chlorophyll_comparison(cfg: Config, mapping: str = "operational") -> Path:
     L += [""] + notes + (["" ] if notes else [])
     L += ["Reading: a difference interval above zero means MOANA ranks the stations better than chlorophyll "
           "does; a partial ρ interval above zero means MOANA carries information about the counts that "
-          "chlorophyll does not. Counts are 1991–2005; the climatologies are 2024–2026.", ""]
+          "chlorophyll does not. Counts are 1993–2005; the climatologies are 2024–2026.", ""]
     out = cfg.path("reports") / "chlorophyll_comparison.md"
     out.write_text("\n".join(L))
     return out
@@ -324,6 +325,19 @@ def leave_one_cruise_out(matchups: pd.DataFrame, count_col: str) -> tuple[float,
     rhos = [spearmanr(r[count_col], r["sat_value"])[0]
             for cruise in m["cruise"].unique() if len(r := m[m["cruise"] != cruise]) > 2]
     return (min(rhos), max(rhos)) if rhos else (float("nan"), float("nan"))
+
+
+def check_c_by_sea(matchups: pd.DataFrame, count_col: str, n_boot: int = 2000) -> dict:
+    """Check C within the Arabian Sea and the Bay of Bengal (post-hoc: descriptive, changes no verdict)."""
+    from picopast.habitat import SEAS, sea_of
+
+    m = matchups.dropna(subset=["sat_value", count_col])
+    out = {}
+    for sea in SEAS:
+        s = m[sea_of(m["lon"]) == sea]
+        out[sea] = spearman_bootstrap(s["sat_value"], s[count_col], s["cruise"], n_boot=n_boot) | {
+            "northernmost": float(s["lat"].max()) if len(s) else None}
+    return out
 
 
 def decision(verdicts: dict) -> dict:
@@ -345,13 +359,24 @@ def decision(verdicts: dict) -> dict:
 _NAMES = {"pro": "Prochlorococcus", "syn": "Synechococcus", "peuk": "picoeukaryotes"}
 
 
+def _by_sea_lines(res: dict, out: Path) -> list[str]:
+    out.write_text(json.dumps(res, indent=1, default=float))
+    L = ["Within each sea (post-hoc, 27 December 2026; descriptive, changes no verdict):", "",
+         "| group | sea | ρ | interval | stations | cruises | northernmost station |", "| --- | --- | --- | --- | --- | --- | --- |"]
+    for g, seas in res.items():
+        L += [f"| {g} | {sea} | {s['rho']:.2f} | [{s['lo']:.2f}, {s['hi']:.2f}] | {s['n']} | {s['n_clusters']} | {s['northernmost']:.1f}°N |"
+              for sea, s in seas.items()]
+    return L + ["", "Most stations are in the Arabian Sea. The few in the Bay of Bengal lie along its southern edge and cannot test the "
+                "estimates there on their own.", ""]
+
+
 def report(cfg: Config, mappings=("operational", "atbd")) -> Path:
     """Run A, B and C under each mapping that has maps, and write the report."""
     lines = ["# Trust-gate fallback checks A, B and C", "",
              f"Generated {date.today().isoformat()} by `picopast fallback-checks`, under the rule fixed in "
              "`docs/trust_gate_preregistration.md` (16 November 2026). Check A can support Prochlorococcus "
              "only as a relative index, never as a cells/mL label; check B is exploratory and gives no verdict; "
-             "check C tests patterns against 1991–2005 counts. The operational coefficient mapping is the "
+             "check C tests patterns against 1993–2005 counts. The operational coefficient mapping is the "
              "pre-registered one; ATBD results are reported as a sensitivity check and do not change the decision.",
              ""]
     summary_at = len(lines)
@@ -393,7 +418,7 @@ def report(cfg: Config, mappings=("operational", "atbd")) -> Path:
         except FileNotFoundError as e:
             lines += ["", f"### C. Not run: {e}", ""]
             continue
-        lines += ["", "### C. Same-month climatology vs 1991–2005 surface counts", "",
+        lines += ["", "### C. Same-month climatology vs 1993–2005 surface counts", "",
                   f"Stations: {c['n_stations_total']} ({c['n_coastal_excluded']} coastal, excluded). Months covered "
                   f"by the PACE-era climatology: {c['months_in_climatology']}. The counts are 20+ years older than "
                   "the satellite record; this tests where and when values are high or low, not today's values.", "",
@@ -409,7 +434,8 @@ def report(cfg: Config, mappings=("operational", "atbd")) -> Path:
             why = f" ({'; '.join(r['reasons'])})" if r["reasons"] else ""
             lines.append(f"| {g} | {r['verdict']}{why} | {s['rho']:.2f} | [{s['lo']:.2f}, {s['hi']:.2f}] | {s['n']} | "
                          f"{s['n_clusters']} | {r['n_zero_dropped']} | {r['n_unmatched']} | {lo:.2f} to {hi:.2f} |")
-        lines.append("")
+        lines += [""] + _by_sea_lines({g: check_c_by_sea(r["matchups"], f"{g}_cells_ml", cfg["trust_gate"]["n_bootstrap"])
+                                       for g, r in c["groups"].items()}, out_dir / f"check_c_by_sea_{mapping}.json")
     if verdicts:
         summary = ["## Decision (operational mapping)", "",
                    "A group is reconstructed, as a standardised relative index and never in cells/mL, only if check "

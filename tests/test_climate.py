@@ -81,6 +81,21 @@ def test_8d_starts():
     assert len(s) == 92 and s[45] == pd.Timestamp("2015-12-27") and s[46] == pd.Timestamp("2016-01-01")
 
 
+def test_monsoon_phases_find_a_planted_cycle_in_complete_years_only():
+    from picopast.climate import monsoon_phases
+
+    seasons = {"ne_monsoon": [12, 1, 2], "spring_intermonsoon": [3, 4, 5], "sw_monsoon": [6, 7, 8, 9], "fall_intermonsoon": [10, 11]}
+    t = pd.DatetimeIndex([d for y in range(2012, 2020) for d in pd.date_range(f"{y}-01-01", periods=46, freq="8D")])
+    level = {12: 1, 1: 1, 2: 1, 3: -1, 4: -1, 5: -1}                       # the other two phases are at 0
+    x = np.array([level.get(m, 0) for m in t.month]) + 5.0 * (t.year - 2012)     # a rise from year to year must not leak in
+    d = pd.DataFrame({"time": t, "region": "study_box", "peuk": x + np.random.default_rng(0).normal(0, 0.05, len(t))})
+    d = d[(d["time"].dt.year < 2019) | (d["time"].dt.month < 3)]                 # the last year has two months
+    r = monsoon_phases(d, seasons, n_boot=200).set_index("phase")
+    assert r["years"].unique().tolist() == ["2012–2018"] and r["n_years"].unique().tolist() == [7]
+    assert r["difference"]["ne_monsoon"] == pytest.approx(1, abs=0.05) and r["difference"]["spring_intermonsoon"] == pytest.approx(-1, abs=0.05)
+    assert r["difference"].sum() == pytest.approx(0, abs=1e-9) and (r["lo"] <= r["difference"]).all() and (r["difference"] <= r["hi"]).all()
+
+
 def test_record_without_temperature_is_scored_on_places_and_months_it_never_saw():
     from picopast.climate import score_sst_free
     from picopast.reconstruct import FEATURES

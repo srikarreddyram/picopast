@@ -41,16 +41,13 @@ how results are described in the paper.
 | --- | --- |
 | NASA tables match published checksums | Done (pinned in code) |
 | Our code vs an independent reference written from the ATBD equations | Done, agreement to 1e-9 relative (`tests/test_moana.py`) |
-| Our code vs NASA's Atlantic L4 files, same dates | **Not done: needs the Earthdata login.** `picopast moana-check 2025-01-15` |
+| Our code vs NASA's Atlantic L4 files, same dates | **Passed** (16 November, repeated 27 December 2026). `picopast moana-check 2025-01-15`: the same 32,550 valid pixels; median difference 0.3% (picoeukaryotes), 0.4% (*Synechococcus*), 0.7% (*Prochlorococcus*); 95% of the pixels within 2.3%, 3.6% and 1.9% |
 | Our code vs EPFT-UP's numbers | Not done. Running their code was not possible in this session; the Atlantic check supersedes it |
 
-The Atlantic check is the one that counts. Small differences from NASA's L4
-product are possible even with correct code, because we do not know at which
-processing stage NASA applies MOANA (the ATBD mentions both Level-2 and
-Level-3 Rrs as input), and running on mapped Rrs is not identical to mapping a
-retrieval. EPFT-UP reports a median difference of about 0.006 in log10 for
-*Synechococcus* on one daily file pair, so we expect close agreement. The size
-of the difference is what `moana-check` measures and what the paper must state.
+The Atlantic check is the one that counts. The small differences that remain are expected, because we do not know at which
+processing stage NASA applies MOANA (the ATBD mentions both Level-2 and Level-3 Rrs as input), and running on mapped Rrs is
+not identical to mapping a retrieval. EPFT-UP reports a median difference of about 0.006 in log10 for *Synechococcus* on one
+daily file pair; ours is 0.002. The result is kept in `data/interim/moana/atlantic_check.json`.
 
 ## Sources
 

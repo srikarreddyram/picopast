@@ -1,4 +1,4 @@
-"""RQ5: the back-extended record against monsoon, IOD, ENSO and marine heatwaves (PRD section 6 step 8).
+"""RQ5: the back-extended record against monsoon phases, IOD, ENSO and marine heatwaves (PRD section 6 step 8).
 
 Associations, not causes. Inputs are the regional means of the SNPP
 reconstruction on reliable pixels (every model input inside the range seen in
@@ -20,6 +20,9 @@ every table: only picoeukaryotes passed the trust gate.
   least half of its ocean pixel-days are in a heatwave; it is compared with
   periods of the same calendar months with fewer than 10%. Interval from
   resampling whole years.
+- Monsoon phases: mean index of each phase minus the mean of the four phases of
+  the same year, complete years only, on the record trained without SST (SST
+  follows the monsoon itself). Interval from resampling whole years.
 """
 
 from __future__ import annotations
@@ -39,6 +42,8 @@ GROUPS = ("peuk", "syn", "pro")
 NAMES = {"pro": "Prochlorococcus", "syn": "Synechococcus", "peuk": "picoeukaryotes"}
 REGIONS = {"study_box": "Study box", "bay_of_bengal": "Bay of Bengal",
            "arabian_sea_central_east": "Arabian Sea C/E"}
+PHASES = {"ne_monsoon": "north-east monsoon (Dec–Feb)", "spring_intermonsoon": "between monsoons (Mar–May)",
+          "sw_monsoon": "south-west monsoon (Jun–Sep)", "fall_intermonsoon": "between monsoons (Oct–Nov)"}
 
 
 # ---------------------------------------------------------------- statistics
@@ -334,6 +339,23 @@ def heatwave_composite(cfg: Config, anom: pd.DataFrame, share: pd.DataFrame, n_b
     return pd.DataFrame(rows)
 
 
+def monsoon_phases(series: pd.DataFrame, seasons: dict, group: str = "peuk", n_boot: int = 2000, seed: int = 0) -> pd.DataFrame:
+    """Each phase's mean minus the mean of the year's four phases, averaged over complete years."""
+    phase = {m: k for k, months in seasons.items() for m in months}
+    d = series.assign(year=series["time"].dt.year, phase=series["time"].dt.month.map(phase))
+    rng, rows = np.random.default_rng(seed), []
+    for region, s in d.groupby("region"):
+        n = s.groupby("year")[group].count()
+        years = n[n >= 0.9 * n.max()].index
+        t = s[s["year"].isin(years)].pivot_table(index="year", columns="phase", values=group, aggfunc="mean").dropna()
+        t = t.sub(t.mean(axis=1), axis=0)
+        draws = t.to_numpy()[rng.integers(0, len(t), (n_boot, len(t)))].mean(axis=1)
+        lo, hi = np.percentile(draws, [2.5, 97.5], axis=0)
+        rows += [{"region": region, "phase": p, "group": group, "years": f"{t.index.min()}–{t.index.max()}", "n_years": len(t),
+                  "difference": t[p].mean(), "lo": lo[i], "hi": hi[i]} for i, p in enumerate(t.columns)]
+    return pd.DataFrame(rows)
+
+
 # ---------------------------------------------------------------- report
 
 
@@ -421,6 +443,7 @@ def report(cfg: Config, sensor: str = "snpp") -> Path:
         a2 = a2.assign(syn=np.nan, pro=np.nan)
         hw2 = heatwave_composite(cfg, a2, share)
         lc2 = lag_correlations(monthly(a2), idx)
+        lc2[lc2["group"] == "peuk"].to_csv(out_dir / f"lag_correlations_no_sst_{sensor}.csv", index=False)
         L += ["", "### Sensitivity: picoeukaryotes from a model without SST", "",
               "SST is a model input, so part of a heatwave or ENSO association could be put there by the model. "
               "This record comes from the same model trained without SST (VIIRS bands, ratios, PAR, position, "
@@ -435,13 +458,24 @@ def report(cfg: Config, sensor: str = "snpp") -> Path:
                 b = q.loc[q["r"].abs().idxmax()]
                 cells.append(f"lag {b.lag_months}: {b.r:+.2f} ({b.p:.3f})")
             L.append(f"| {REGIONS[region]} | {h.difference:+.2f} [{h.lo:+.2f}, {h.hi:+.2f}] | {cells[0]} | {cells[1]} |")
+        ph = monsoon_phases(pd.read_csv(no_sst, parse_dates=["time"]), cfg["seasons"]).set_index(["region", "phase"])
+        ph.reset_index().to_csv(out_dir / f"monsoon_no_sst_{sensor}.csv", index=False)
+        L += ["", "## Monsoon phases", "",
+              "Picoeukaryote index of each phase minus the mean of the four phases of the same year, in SD units, over the "
+              f"complete years {ph['years'].iloc[0]}; 95% interval from resampling whole years. This is the record trained without "
+              "SST, because SST follows the monsoon itself. Descriptive. Cloud hides much of the sea in the south-west monsoon, so "
+              "that phase rests on fewer pixels.", "",
+              "| region | " + " | ".join(PHASES.values()) + " |", "| --- | --- | --- | --- | --- |"]
+        for region in REGIONS:
+            x = [ph.loc[(region, p)] for p in PHASES]
+            L.append(f"| {REGIONS[region]} | " + " | ".join(f"{r.difference:+.2f} [{r.lo:+.2f}, {r.hi:+.2f}]" for r in x) + " |")
     hw_years = share[share >= 0.5].count()
     L += ["", "Heatwave periods per region: " + ", ".join(f"{REGIONS[k]} {v}" for k, v in hw_years.items())
           + f" of {len(share)} 8-day periods.", "",
           "## Not yet done", "",
-          "- Mixed-layer depth as a covariate (needs the Copernicus Marine account).",
-          "- The same analysis on the NOAA-20 record for 2018–2026 (picoeukaryotes), as a sensor check.",
-          "- Seasonal (monsoon-phase) composites beyond the climatology.", "",
+          "- Mixed-layer depth as a covariate in these regional tests. The hospitable-water comparison reads it from the Copernicus "
+          "ARMOR3D fields (`habitat_comparison.md`).",
+          "- The same analysis on the NOAA-20 record for 2018–2026 (picoeukaryotes), as a sensor check.", "",
           "Pixel-level maps of the ENSO, IOD and heatwave composites, with the SST-free check and a NOAA-20 "
           "comparison: `climate_maps.md`.", ""]
     out = cfg.path("reports") / "climate.md"

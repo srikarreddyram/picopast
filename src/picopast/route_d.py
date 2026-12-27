@@ -439,7 +439,7 @@ def report(cfg: Config, refresh: bool = False) -> Path:
          "(committed before this test). Trained on MAREDAT ship counts from the rest of the world ocean "
          f"({res['n_train_complete']:,} surface stations with every input; {res['n_indian_excluded']} Indian Ocean "
          "stations excluded), inputs SST, chlorophyll, PAR, surface nitrate and season, no position. Tested "
-         "exactly like MOANA in check C: the model's PACE-era same-month field against the 1991–2005 Indian "
+         "exactly like MOANA in check C: the model's PACE-era same-month field against the 1993–2005 Indian "
          "Ocean stations, Spearman ρ with 95% intervals from resampling cruises.", "",
          "## Check C, side by side", "",
          "| group | MOANA | D1 (global) | D2 (adjusted, primary) | D3 (fine-tuned, leave one cruise out) | "
@@ -490,7 +490,7 @@ def report(cfg: Config, refresh: bool = False) -> Path:
           "a check that conditions, not positions, carry the signal between oceans.", "",
           "## Limits", "",
           "- Training counts are 1987–2011 and chlorophyll and PAR are climatologies: the model learns typical "
-          "conditions, not same-day ones. Counts are 1991–2005; the fields are 2024–2026.",
+          "conditions, not same-day ones. Counts are 1993–2005; the fields are 2024–2026.",
           "- Most Atlantic samples are from the cold North Atlantic; the weights help only where conditions "
           "overlap (effective n above).",
           "- Nitrate is a fixed climatology. SST is an input, so any climate association of a Route D record "

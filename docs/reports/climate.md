@@ -1,6 +1,6 @@
 # Climate associations (RQ5): first pass
 
-Generated 2026-11-20 by `picopast climate`, from the VIIRS SNPP back-extension, reliable pixels only (every model input inside the range seen in training). Values are anomalies of the relative index in SD units. Associations, not causes. Only picoeukaryotes passed the trust gate and agree between the two VIIRS sensors; Synechococcus and Prochlorococcus rows are exploratory and shown for completeness.
+Generated 2026-12-27 by `picopast climate`, from the VIIRS SNPP back-extension, reliable pixels only (every model input inside the range seen in training). Values are anomalies of the relative index in SD units. Associations, not causes. Only picoeukaryotes passed the trust gate and agree between the two VIIRS sensors; Synechococcus and Prochlorococcus rows are exploratory and shown for completeness.
 
 ## Trends (core seasons, annual means)
 
@@ -85,12 +85,21 @@ SST is a model input, so part of a heatwave or ENSO association could be put the
 | Bay of Bengal | -0.19 [-0.27, -0.13] | lag 5: -0.17 (0.228) | lag 0: +0.05 (0.676) |
 | Arabian Sea C/E | -0.25 [-0.32, -0.14] | lag 0: -0.49 (0.001) | lag 2: -0.41 (0.001) |
 
+## Monsoon phases
+
+Picoeukaryote index of each phase minus the mean of the four phases of the same year, in SD units, over the complete years 2012–2025; 95% interval from resampling whole years. This is the record trained without SST, because SST follows the monsoon itself. Descriptive. Cloud hides much of the sea in the south-west monsoon, so that phase rests on fewer pixels.
+
+| region | north-east monsoon (Dec–Feb) | between monsoons (Mar–May) | south-west monsoon (Jun–Sep) | between monsoons (Oct–Nov) |
+| --- | --- | --- | --- | --- |
+| Study box | +0.49 [+0.46, +0.52] | -0.50 [-0.52, -0.47] | -0.10 [-0.13, -0.08] | +0.11 [+0.07, +0.15] |
+| Bay of Bengal | +0.31 [+0.29, +0.33] | -0.32 [-0.34, -0.29] | +0.10 [+0.06, +0.13] | -0.09 [-0.12, -0.07] |
+| Arabian Sea C/E | +0.67 [+0.61, +0.73] | -0.66 [-0.73, -0.59] | -0.12 [-0.19, -0.04] | +0.11 [+0.05, +0.18] |
+
 Heatwave periods per region: Study box 42, Bay of Bengal 58, Arabian Sea C/E 93 of 674 8-day periods.
 
 ## Not yet done
 
-- Mixed-layer depth as a covariate (needs the Copernicus Marine account).
+- Mixed-layer depth as a covariate in these regional tests. The hospitable-water comparison reads it from the Copernicus ARMOR3D fields (`habitat_comparison.md`).
 - The same analysis on the NOAA-20 record for 2018–2026 (picoeukaryotes), as a sensor check.
-- Seasonal (monsoon-phase) composites beyond the climatology.
 
 Pixel-level maps of the ENSO, IOD and heatwave composites, with the SST-free check and a NOAA-20 comparison: `climate_maps.md`.

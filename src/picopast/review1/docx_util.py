@@ -12,12 +12,12 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
-from picopast.meta import PROJECT_TITLE, TITLE_STATUS
+from picopast.meta import BATCH, PROJECT_TITLE, TITLE_STATUS
 from picopast.review1.slides import runs
 
 FONT = "Times New Roman"
 BLACK = RGBColor(0, 0, 0)
-TEAM = "Team: Ramachandra TejSrikar Reddy, Aryan Sinha (Batch B38, Panel 3). Guide: Dr. M. Suganiya."
+TEAM = f"Team: Ramachandra TejSrikar Reddy, Aryan Sinha ({BATCH}). Guide: Dr. M. Suganiya."
 
 
 def _font(run_or_style, size=None, bold=None, italic=None):

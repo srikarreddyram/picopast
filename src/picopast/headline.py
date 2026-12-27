@@ -70,7 +70,7 @@ def rows(cfg: Config) -> pd.DataFrame:
 
 
 def ship_rows(cfg: Config) -> pd.DataFrame:
-    """Check C: Spearman rho against 1991-2005 Indian Ocean ship counts (the only test against cell counts)."""
+    """Check C: Spearman rho against 1993-2005 Indian Ocean ship counts (the only test against cell counts)."""
     r = json.loads((cfg.path("interim") / "route_d" / "results.json").read_text())["groups"]
     out = []
     for g in NAMES:
@@ -230,7 +230,7 @@ def write(cfg: Config) -> Path:
                      f"{_f(r.spatial_rho)} / {_f(r.temporal_rho)} | {_f(r.coverage_spatial, True)} / "
                      f"{_f(r.coverage_temporal, True)} | {r.tier} |")
         L.append("")
-    L += ["## Against real cell counts (check C: 1991–2005 Indian Ocean ship stations, same-month pattern)", "",
+    L += ["## Against real cell counts (check C: 1993–2005 Indian Ocean ship stations, same-month pattern)", "",
           "| group | MOANA ρ [95%] | MOANA verdict | Route D ρ [95%] | Route D verdict | stations (cruises) |",
           "| --- | --- | --- | --- | --- | --- |"]
     for r in s.itertuples(index=False):

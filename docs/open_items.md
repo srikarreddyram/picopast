@@ -30,6 +30,12 @@ The documents in `docs/review1/` are written from the results by `picopast revie
     there. Then `picopast story` and `picopast review-docs`, so that the slides show the newest one.
 13. **Suomi NPP is gone.** Its data ended for good on 2 November 2026. The record of 2012–2026 is complete and stays as it is;
     from now on NOAA-20 does the work. The check that it can is in `docs/reports/forecast_now.md`. Say so if the panel asks.
+14. **One download that needs a person with a browser (optional, but it is the best test left).** Surface counts of all three groups in
+    the Bay of Bengal, August–September 2015 (18 stations) and June 2018 (27 casts), are in the supplement ("Datasheet A/B") of Grone et
+    al. 2024, https://enviromicro-journals.onlinelibrary.wiley.com/doi/10.1111/1462-2920.16605, under "Supporting Information". The
+    publisher refuses automatic downloads, and we do not work around that. Put the files into `data/insitu/new_counts/bob_2015_2018/`.
+    Before anyone opens them beside a satellite value, a dated rule goes into `docs/accuracy_preregistration.md`. The Bay of Bengal is
+    where our index has almost no ship check.
 
 ## Team decisions for Review I (added 22 December 2026; nothing below has been decided by the team yet)
 
@@ -39,6 +45,9 @@ The documents in `docs/review1/` are written from the results by `picopast revie
   "relative index (Route D)" or "EXPLORATORY". Until then, every document marks it "team to confirm".
   *New on 28 December, and it argues for EXPLORATORY:* when nitrate is read smoothly instead of from 1° squares, the group's
   agreement with the ship counts falls from ρ 0.50 to 0.30 [0.04, 0.55] (`docs/reports/model_settings.md`).
+  *Also new on 28 December, and mixed:* the Route D version ranks 23 stations of three Indian cruises as the counts do (ρ +0.73 [+0.34, +0.90]),
+  but plain chlorophyll does as well, and it does not rank the eastern stations of 2015–2019 (ρ +0.03 [−0.20, +0.24]); see
+  `docs/reports/ship_checks_new.md`.
 - **D2. Carbon / sustainability tool.** Which tool was chosen at Review 0 (for example CodeCarbon or another tracker)?
   The sustainability set-up document needs the name.
 - **D3. Instruction sheet.** The Review I pack holds the "Product-oriented Projects" sheet. Confirm with the

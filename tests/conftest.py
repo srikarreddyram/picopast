@@ -127,8 +127,15 @@ def _gate():
 
 def _ships():
     row = {"group": "peuk", "estimate": "index", "rho": -0.05, "lo": -0.3, "hi": 0.2, "n": 70, "n_clusters": 4, "verdict": "not consistent"}
-    return {"record": {"rows": [row], "control": {"index_range": [-1.4, -0.3], "thresholds": {"Arabian Sea": 0.6, "Bay of Bengal": -0.1},
-                                                     "satellite_vs_ship_chl": {"rho": 0.05, "lo": -0.2, "hi": 0.3, "n": 60}}},
+    ocean = {"index": {"rho": 0.8, "lo": 0.6, "hi": 0.9, "n": 75}, "chl": {"rho": 0.81, "lo": 0.61, "hi": 0.9, "n": 75},
+             "difference": {"diff": -0.01, "diff_lo": -0.05, "diff_hi": 0.06}}
+    south = {"index": {"rho": 0.45, "lo": 0.35, "hi": 0.55, "n": 300, "n_clusters": 6}, "chl": {"rho": 0.36, "lo": 0.26, "hi": 0.46, "n": 300},
+             "difference": {"diff": 0.09, "diff_lo": 0.02, "diff_hi": 0.15}}
+    deep = {k: {"rho": 0.3, "lo": 0.1, "hi": 0.4, "n": 150} for k in ("index", "chl")} | {"difference": {"diff": 0.0, "diff_lo": -0.1, "diff_hi": 0.1}}
+    return {"tara": {"groups": {"peuk": {"all": ocean, "verdict": "consistent"}}},
+            "south": {"groups": {"peuk": {"all": south, "deep": deep, "verdict": "consistent"}}},
+            "record": {"rows": [row], "control": {"index_range": [-1.4, -0.3], "thresholds": {"Arabian Sea": 0.6, "Bay of Bengal": -0.1},
+                                                  "satellite_vs_ship_chl": {"rho": 0.05, "lo": -0.2, "hi": 0.3, "n": 60}}},
             "bay": {"station_days": 500, "groups": {"peuk": {"stats": {"n": {"value": 9}}, "verdict": "insufficient_matchups"}}}}
 
 
@@ -166,7 +173,10 @@ def _ruler(root):
     away = "South China Sea"
     data = {"inputs": {"chosen": None, "candidates": {"present": model(0.0), "neighbours": model(0.01), "aqua": model(0.02), "noaa20": model(0.05)}},
             "elsewhere": {"scores": {"as it is": {"Arabian Sea": sea(0.88, 0.8), "Bay of Bengal": sea(0.86, 0.8), away: sea(0.75, 0.7)},
-                                     f"as it is, taught in the {away}": {away: sea(0.85, 0.7)}}},
+                                     f"as it is, taught in the {away}": {away: sea(0.85, 0.7)},
+                                     **{f"colour, {a}": {b: sea(0.8, 0.7) for b in ("Arabian Sea", "Bay of Bengal", away)}
+                                        for a in ("Arabian Sea", "Bay of Bengal", away)}},
+                          "example": {"start": "2026-05-17", "end": "2026-05-24", "right": 0.87}},
             "settings": {"ranking": {"255 leaves": 0.99, "present settings": 1.0, "15 leaves": 1.01}, "final": {"best": "255 leaves", "replaces": False}}}
     for name, (file, _) in story.RULER.items():
         (root / file).parent.mkdir(parents=True, exist_ok=True)
@@ -203,6 +213,17 @@ def _review0(root):
         path.write_text(json.dumps(x) if isinstance(x, dict) else "\n".join(x) + "\n")
 
 
+def _checks(root):
+    """The maps and the matrices that the backup slides show."""
+    def score(right, hit):
+        return {"right": ci(right, right - 0.02, right + 0.02), "hit": ci(hit, hit, hit), "no_caught": ci(0.89, 0.88, 0.9)}
+    names = {"Forecast, 8 days ahead": (0.88, 0.87), "Record, picoeukaryotes: six months it never saw": (0.86, 0.8),
+             "Ship counts of 1993–2005, picoeukaryotes": (0.7, 0.7), "Energy-stress model, each storm left out": (0.94, 0.0)}
+    storm = {"name": "Amphan", "sea": "Bay of Bengal", "file": "zones_cyclone_bay_of_bengal.png", "share": [0.01, 0.43], "usual": [0.05, 0.03], "compared": 0.6}
+    (root / "accuracy" / "confusion.json").write_text(json.dumps({"matrices": [{"name": k, "score": score(*v)} for k, v in names.items()]}))
+    (root / "accuracy" / "zone_maps.json").write_text(json.dumps({"cyclones": [storm]}))
+
+
 def write_results(root):
     """Every file the story reads, under `root` (the stand-in for data/interim). Returns the contents by name."""
     from picopast import story
@@ -222,6 +243,7 @@ def write_results(root):
         "peuk,temporal,A without sst,1000,0.14,0.37,0.84,0.86,0.79\n")
     _review0(root)
     _ruler(root)
+    _checks(root)
     return data
 
 

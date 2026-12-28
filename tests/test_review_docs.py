@@ -180,6 +180,8 @@ def workshop(results_root, tmp_path, monkeypatch):
         return path
     for name, shape in SHAPES.items():
         blank(figs / f"habitat_{name}.png", shape=shape)
+    for name, shape in {"confusion_main": 1.71, "other_seas": 2.38, "hd/zones_cyclone_bay_of_bengal": 1.64, "hd/south_china_sea": 1.64}.items():
+        blank(figs / f"{name}.png", shape=shape)
     real = evidence.facts
     monkeypatch.setattr(evidence, "facts", lambda root=results_root: real(root))
     monkeypatch.setattr(evidence, "examples", lambda: [
@@ -255,6 +257,33 @@ def test_shares_the_rule_forbids_to_read_are_not_shown(results_root):
     assert rows["Water within 300 km of the track"]["estimate"] == 0.3
     N = evidence.facts(results_root)
     assert (N["lowest"], N["highest"], N["readable"]) == ("10%", "33%", 14)     # the unreadable 7% and 8% do not count
+
+
+def test_the_backup_slides_say_what_the_checks_found(results_root):
+    N = evidence.facts(results_root)
+    assert N["storm_map"] == {"name": "Amphan", "file": "zones_cyclone_bay_of_bengal.png", "before": "1%", "after": "43%", "usual_before": "5%",
+                              "usual_after": "3%", "compared": "60%"}
+    assert N["matrices"]["ships"] == "70% [68–72%]" and N["matrices"]["stress"] == "94%" and N["matrices"]["stress_found"] == "0%"
+    s = N["seas"]
+    assert (s["away"], s["right"], s["season"], s["holds"], s["taught_there"]) == ("South China Sea", "75% [73–77%]", "70%", True, "85%")
+    assert (s["pairs"], s["pairs_hold"], s["map_days"], s["map_right"]) == (6, 6, "17 to 24 May 2026", "87%")
+    f = results_root / story.RULER["elsewhere"][0]
+    d = json.loads(f.read_text())
+    d["scores"]["as it is"]["South China Sea"]["carries_over"] = d["scores"]["colour, Arabian Sea"]["Bay of Bengal"]["carries_over"] = False
+    s = evidence.seas(d)
+    assert not s["holds"] and s["pairs_hold"] == 5
+    (results_root / evidence.EXTRA["matrices"][0]).unlink()
+    with pytest.raises(story.StoryError, match="picopast confusion"):
+        evidence.facts(results_root)
+
+
+def test_the_abstract_keeps_the_limit_and_names_chlorophyll(results_root):
+    N = evidence.facts(results_root)
+    text = article.abstract(N)
+    assert len(text.split()) <= 250                                              # IEEE
+    assert "ranks counts from the Pacific (no better than chlorophyll) and the South China Sea (better than chlorophyll, except in deep water)" in text
+    text = article.abstract(N | {"pacific_holds": False})
+    assert "ranks counts from the South China Sea (better than chlorophyll, except in deep water), but does not rank counts from the Pacific" in text
 
 
 def test_article_numbers_its_references_and_refuses_loose_ends():

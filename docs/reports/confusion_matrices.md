@@ -6,7 +6,9 @@ Generated 2026-12-28 by `picopast confusion`. Rules: `docs/accuracy_preregistrat
 
 - The zone forecast is right 88% [87–89%] of the time 8 days ahead and 86% [85–87%] at 16 days. It finds hospitable and not hospitable water about equally well (88% and 89% at 8 days), so the score does not come from favouring one answer.
 - The record puts 88% [86–89%] of pixels on the right side of the middle in six months it never saw.
-- Against cells counted on ships, 71% [62–77%] of stations fall on the right side. That is the only matrix here whose truth is a count, and it is clearly weaker than the satellite-against-satellite ones.
+- Against cells counted on ships in 1993–2005, most of them in the Arabian Sea, 71% [62–77%] of stations fall on the right side. That is clearly weaker than satellite against satellite.
+- Against counts of 2015–2019 in the east of our box it is 47% [37–58%], no better than guessing (50%). See `ship_checks_new.md`.
+- Learned in our two seas and tried elsewhere, the colour rule puts 85% [76–92%] of the stations in the Pacific and 68% [63–72%] of the stations in the South China Sea on the right side. Plain chlorophyll gets 79% and 62%.
 - The energy-stress model looks 94% right and is useless: it says "not bad" almost every time and finds 0% of the bad cases. This is why a share right is never shown alone here. The model had already failed its own test and no claim rests on it.
 
 ![Main matrices](figures/confusion_main.png)
@@ -147,13 +149,39 @@ The only truth here that is a measurement of the cells themselves.
 | Ship counts of 1993–2005, picoeukaryotes | 181 | 71% [62–77%] | 71% [60–76%] | 50% | 71% | 71% | 71% | 0.71 | 0.43 |
 | Ship counts of 1993–2005, Synechococcus (exploratory) | 197 | 55% [40–67%] | 55% [39–67%] | 50% | 55% | 56% | 55% | 0.55 | 0.11 |
 | Ship counts of 1993–2005, Prochlorococcus (exploratory) | 179 | 53% [35–63%] | 53% [36–63%] | 50% | 52% | 53% | 52% | 0.52 | 0.05 |
+| Five SeaFlow cruises, 2025–2026, picoeukaryotes | 2,609 | 78% [34–81%] | 78% [34–81%] | 50% | 78% | 78% | 78% | 0.78 | 0.56 |
 | Record in 2015–2019, picoeukaryotes | 76 | 47% [37–58%] | 47% [37–58%] | 55% | 44% | 50% | 42% | 0.43 | -0.06 |
+| Five SeaFlow cruises, 2025–2026, Synechococcus (exploratory) | 2,603 | 81% [38–84%] | 81% [38–84%] | 50% | 81% | 81% | 81% | 0.81 | 0.62 |
 | Record in 2015–2019, Synechococcus (exploratory) | 76 | 61% [50–71%] | 60% [50–71%] | 53% | 58% | 62% | 58% | 0.58 | 0.21 |
+| Five SeaFlow cruises, 2025–2026, Prochlorococcus (exploratory) | 2,609 | 62% [20–64%] | 62% [20–64%] | 50% | 62% | 62% | 62% | 0.62 | 0.23 |
 | Record in 2015–2019, Prochlorococcus (exploratory) | 76 | 66% [55–76%] | 66% [55–76%] | 53% | 64% | 68% | 64% | 0.64 | 0.31 |
+| Tara Pacific, 2016–2018, picoeukaryotes | 78 | 85% [76–92%] | 85% [75–91%] | 50% | 85% | 85% | 85% | 0.85 | 0.69 |
+| Tara Pacific, 2016–2018, Synechococcus (exploratory) | 78 | 67% [55–78%] | 67% [55–78%] | 50% | 67% | 67% | 67% | 0.67 | 0.33 |
+| Tara Pacific, 2016–2018, Prochlorococcus (exploratory) | 65 | 75% [60–91%] | 75% [57–90%] | 51% | 75% | 76% | 75% | 0.75 | 0.51 |
+| South China Sea, 2006–2012, picoeukaryotes | 336 | 68% [63–72%] | 68% [63–72%] | 51% | 67% | 68% | 67% | 0.67 | 0.36 |
+| South China Sea, 2006–2012, Synechococcus (exploratory) | 336 | 54% [49–58%] | 54% [49–58%] | 51% | 53% | 54% | 53% | 0.53 | 0.07 |
+| South China Sea, 2006–2012, Prochlorococcus (exploratory) | 323 | 54% [49–59%] | 54% [49–59%] | 50% | 54% | 55% | 54% | 0.54 | 0.08 |
 
 *Two decades apart: this tests places and seasons, not days.*
 
+*Five SeaFlow cruises: four in the Pacific and one in the Bay of Bengal, high or low against the middle station-day of the same cruise.*
+
 *2015–2019: four cruises, high or low against the middle station of the same cruise.*
+
+*Tara Pacific is a voyage through another ocean: it tests the colour rule, not our maps.*
+
+*South China Sea: seven cruises before PACE, high or low against the middle station of the same cruise. It tests the colour rule, not our maps.*
+
+Against simpler guesses on the same cases (share right):
+
+| Result | Ours | Chlorophyll alone |
+| --- | --- | --- |
+| Tara Pacific, 2016–2018, picoeukaryotes | 84.6% | 79.5% |
+| Tara Pacific, 2016–2018, Synechococcus (exploratory) | 66.7% | 84.6% |
+| Tara Pacific, 2016–2018, Prochlorococcus (exploratory) | 75.4% | 75.4% |
+| South China Sea, 2006–2012, picoeukaryotes | 67.9% | 61.9% |
+| South China Sea, 2006–2012, Synechococcus (exploratory) | 53.6% | 65.5% |
+| South China Sea, 2006–2012, Prochlorococcus (exploratory) | 54.2% | 38.1% |
 
 ## Two satellites, and the index against chlorophyll
 
@@ -167,6 +195,46 @@ The only truth here that is a measurement of the cells themselves.
 *Both records use sea temperature here, because NOAA-20's was built that way.*
 
 *Neither is the truth. A low share means the index says something chlorophyll does not.*
+
+## Other seas
+
+Truth: our PACE estimate in that sea. See `other_seas.md`.
+
+| Result | Cases | Share right | Balanced | Commoner answer always | Yes found | No found | Yes that was true | F1 | Matthews |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Arabian Sea: the model as it is | 570,000 | 92% [91–93%] | 92% [91–93%] | 51% | 94% | 91% | 91% | 0.92 | 0.84 |
+| Bay of Bengal: the model as it is | 570,000 | 81% [79–83%] | 81% [79–83%] | 50% | 82% | 81% | 81% | 0.81 | 0.62 |
+| South China Sea: the model as it is | 570,000 | 81% [79–83%] | 81% [79–83%] | 50% | 81% | 81% | 81% | 0.81 | 0.62 |
+
+*The South China Sea was never in this model's training.*
+
+Against simpler guesses on the same cases (share right):
+
+| Result | Ours | The season alone |
+| --- | --- | --- |
+| Arabian Sea: the model as it is | 92.2% | 84.5% |
+| Bay of Bengal: the model as it is | 81.2% | 72.1% |
+| South China Sea: the model as it is | 81.1% | 74.3% |
+
+In detail:
+
+| Result | Cases | Share right | Balanced | Commoner answer always | Yes found | No found | Yes that was true | F1 | Matthews |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Arabian Sea teaches Bay of Bengal | 570,000 | 81% [79–83%] | 81% [79–83%] | 50% | 81% | 81% | 81% | 0.81 | 0.62 |
+| Arabian Sea teaches South China Sea | 570,000 | 81% [79–83%] | 81% [79–83%] | 50% | 81% | 81% | 81% | 0.81 | 0.62 |
+| Bay of Bengal teaches Arabian Sea | 570,000 | 92% [90–93%] | 92% [90–93%] | 51% | 92% | 91% | 91% | 0.92 | 0.83 |
+| Bay of Bengal teaches South China Sea | 570,000 | 81% [80–83%] | 81% [80–83%] | 50% | 82% | 80% | 80% | 0.81 | 0.63 |
+| South China Sea teaches Arabian Sea | 570,000 | 91% [90–93%] | 91% [90–92%] | 51% | 92% | 91% | 91% | 0.92 | 0.83 |
+| South China Sea teaches Bay of Bengal | 570,000 | 81% [79–83%] | 81% [79–82%] | 50% | 81% | 81% | 81% | 0.81 | 0.62 |
+
+| Result | Ours | The season alone |
+| --- | --- | --- |
+| Arabian Sea teaches Bay of Bengal | 81.0% | 72.1% |
+| Arabian Sea teaches South China Sea | 81.1% | 74.3% |
+| Bay of Bengal teaches Arabian Sea | 91.6% | 84.5% |
+| Bay of Bengal teaches South China Sea | 81.3% | 74.3% |
+| South China Sea teaches Arabian Sea | 91.4% | 84.5% |
+| South China Sea teaches Bay of Bengal | 80.8% | 72.1% |
 
 ## Forecast one to three months ahead
 

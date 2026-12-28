@@ -77,15 +77,21 @@ def test_an_answer_that_no_longer_holds_stops_the_story(results_root, name, edit
 
 def test_the_ruler_is_judged_from_the_result_files(results_root):
     N = story.facts(results_root)
-    said = {c.report: c.answer for c in N["ruler"]}
+    said = {c.report: c.answer for c in reversed(N["ruler"])}                             # two answers share a report: the first one counts
     text = "\n".join(story.storyline(N))
-    assert "## How good is the ruler?" in text and all(f"[{a}]({r})" in text for r, a in said.items())
+    assert "## How good is the ruler?" in text and all(f"[{c.answer}]({c.report})" in text for c in N["ruler"])
     assert "87% [86–88%]" in said["reports/confusion_matrices.md"] and "79%" in said["reports/confusion_matrices.md"]
     assert "2015–2019, no (ρ −0.05 [−0.30, 0.20], 70 stations)" in said["reports/ship_checks_new.md"]
     assert said["reports/other_seas.md"].startswith("Yes, against PACE: 75%")
     assert "(MODIS-Aqua) lowers the error by 2.0%" in said["reports/new_inputs.md"]        # NOAA-20 is information, not a candidate
     assert "Of 2 alternatives the best is 1.0% better" in said["reports/model_settings.md"]
     assert "Newer counts do not support it" in text and "already calls not hospitable" in text
+    assert "does rank counts from a voyage through the Pacific, 2016–2018 (75 stations; ρ 0.80 [0.60, 0.90]), no better than plain chlorophyll, and counts from " \
+           "6 cruises in the South China Sea, 2006–2012 (300 stations; ρ 0.45 [0.35, 0.55] within a cruise), better than plain chlorophyll, except in water deeper than 200 m." in text
+    assert "better than plain chlorophyll (ρ 0.36 [0.26, 0.46]), except in water deeper than 200 m." in text
+    assert "colour rule does no better than plain chlorophyll in the Pacific (ρ 0.80 and 0.81) and better in the South China Sea (0.45 and 0.36), except " \
+           "in water deeper than 200 m." in text
+    assert "**The newer counts are mixed.**" in text and "Yes, against cells counted on a voyage through the Pacific" in text
 
 
 def test_the_ruler_turns_with_its_results(results_root):
@@ -95,6 +101,7 @@ def test_the_ruler_turns_with_its_results(results_root):
         edit(d)
         p.write_text(json.dumps(d))
     change(story.FILES["ships"][0], lambda d: d["record"]["rows"][0].update(verdict="consistent", rho=0.5, lo=0.3, hi=0.7))
+    change(story.FILES["ships"][0], lambda d: d["tara"]["groups"]["peuk"]["all"]["difference"].update(diff=0.2, diff_lo=0.1, diff_hi=0.3))
     change(story.RULER["elsewhere"][0], lambda d: d["scores"]["as it is"]["South China Sea"].update(carries_over=False))
     change(story.RULER["inputs"][0], lambda d: (d.update(chosen="aqua"), d["candidates"]["aqua"].update(passes=True)))
     change(story.RULER["settings"][0], lambda d: d["ranking"].update({"255 leaves": 1.02}))
@@ -102,6 +109,50 @@ def test_the_ruler_turns_with_its_results(results_root):
     text = "\n".join(story.storyline(N))
     assert "It also ranks the newer counts" in text and "do not support it" not in text and "already calls not hospitable" not in text
     assert "Not by our rule:" in text and "Yes: with MODIS-Aqua" in text and "None of 2 alternatives is better" in text
+    assert "**The newer counts agree.**" in text and "ρ 0.80 [0.60, 0.90]), better than plain chlorophyll, and" in text
+
+
+def test_the_second_record_is_told_only_when_it_exists(results_root):
+    from picopast.review1 import evidence
+
+    assert story.facts(results_root)["second"] is None and len(evidence.facts(results_root)["counted"]) == 17
+    change = {q: {"reading": "as expected"} for q in ("Q1", "Q2", "Q3", "Q4")}
+    q4 = {"estimate": 0.17, "lo": 0.06, "hi": 0.3, "p": 0.001, "readable": True}
+    f = results_root / story.SECOND
+    f.parent.mkdir(parents=True)
+    f.write_text(json.dumps({"chosen": "aqua", "tests": {k: {"verdicts": change, "Q4": q4} for k in ("present", "second")}}))
+    p = results_root / story.RULER["inputs"][0]
+    d = json.loads(p.read_text())
+    d.update(chosen="aqua")
+    p.write_text(json.dumps(d))
+    assert "say the same: 17% [6–30%] given back." in "\n".join(story.storyline(story.facts(results_root)))
+    rows = {r["label"]: r["ratio"] for r in evidence.facts(results_root)["counted"]}
+    assert len(rows) == 18 and rows["Record made with more satellites"]["estimate"] == 0.17
+    from picopast.review1.article import _second
+    said = _second(story.facts(results_root))
+    assert "adds MODIS-Aqua" in said and "2% lower on new places" in said and "same answer on it, with 17% [6–30%] given back" in said
+    assert _second({"second": None}) == ""
+    f.write_text(json.dumps({"chosen": None}))                                             # no steady record: nothing to tell here
+    assert story.second(results_root) is None
+
+
+def test_the_checks_in_other_waters_are_told_as_they_came_out(results_root):
+    ships = json.loads((results_root / story.FILES["ships"][0]).read_text())
+    N = {"ship_new_holds": False, **story.other_waters(ships)}
+    assert story.newer_in_short(N) == ("Counts from the Pacific and the South China Sea support its colour rule, but plain chlorophyll does about as well in the "
+                                       "Pacific and the deep South China Sea. Newer counts in the eastern Indian Ocean do not support the index.")
+    ahead = N | {"pacific_adds": True, "south_deep_adds": True}
+    assert "support its colour rule, and it does better than plain chlorophyll. Newer" in story.newer_in_short(ahead)
+    assert "200 m" not in story.other_counts(ahead) + story.against_chlorophyll(ahead)
+    ships["tara"]["groups"]["peuk"]["verdict"] = "not consistent"
+    N |= story.other_waters(ships)
+    assert "It does not rank counts from a voyage through the Pacific" in story.other_counts(N) and "Counts from the South China Sea support" in story.newer_in_short(N)
+    ships["south"]["groups"]["peuk"]["verdict"] = "inconclusive"
+    N |= story.other_waters(ships)
+    assert story.other_counts(N).startswith("The colour rule behind it does not rank") and story.newer_in_short(N) == "Newer counts do not support it."
+    for key, place in (("tara", "the Pacific"), ("south", "the South China Sea")):
+        with pytest.raises(story.StoryError, match=f"{place} is missing .*ship-checks --fetch"):
+            story.other_waters(ships | {key: None})
 
 
 def test_the_story_looks_ahead_and_reports_the_scores(results_root):

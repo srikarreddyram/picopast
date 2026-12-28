@@ -130,10 +130,42 @@ Tiers come from the pre-registered tests: trust gate, check C, Route D and check
 | Prochlorococcus | record learned from PACE | 0.31 [0.07, 0.49] | 76 (4) |  |
 | Prochlorococcus | Route D | 0.00 [−0.22, 0.24] | 76 (4) |  |
 
+## The colour rule against cell counts in other waters (picoeukaryotes, learned in our two seas only; pre-registered)
+
+| counts | ρ, colour rule [95%] | ρ, plain chlorophyll [95%] | stations | verdict on the colour rule |
+| --- | --- | --- | --- | --- |
+| Pacific, 2016–2018 (Tara Pacific) | 0.82 [0.63, 0.89] | 0.83 [0.63, 0.86] | 78 | consistent |
+| South China Sea, 2006–2012 | 0.48 [0.36, 0.56] | 0.37 [0.25, 0.48] | 336 | consistent |
+| … of these, where the sea is deeper than 200 m | 0.28 [0.12, 0.37] | 0.28 [0.17, 0.37] | 183 | not judged on its own |
+
 ## Would more satellites help? (picoeukaryotes, pre-registered: 3% lower error in both)
 
 | added input | error on new places lower by [95%] | error on new times lower by [95%] | reading |
 | --- | --- | --- | --- |
 | neighbouring pixels | 1.6% [1.4, 1.9] | 3.0% [2.5, 3.6] | fails |
 | MODIS-Aqua | 1.8% [1.6, 2.0] | 2.8% [1.8, 3.7] | fails |
+| OC-CCI | 3.9% [3.6, 4.2] | 5.6% [4.6, 6.6] | passes |
+| all three | 5.2% [4.9, 5.5] | 7.3% [6.0, 8.6] | passes |
+| OC-CCI in place of Suomi NPP | −2.5% [−3.1, −1.8] | −1.4% [−2.9, 0.3] | fails |
 | NOAA-20 | 4.2% [3.9, 4.5] | 5.5% [4.7, 6.4] | information only |
+
+## Does the story hold on a record made with more satellites? (pre-registered)
+
+| question | record of the story [95%] | second record [95%] | same answer |
+| --- | --- | --- | --- |
+| heatwave water against normal water, points of area | −15 [−17, −12] | −16 [−19, −13] | yes |
+| after a cyclone, over normal water, points | 18 [12, 27] | 18 [12, 26] | yes |
+| after a cyclone, over heatwave water, points | 19 [9, 28] | 23 [12, 32] | yes |
+| share of the loss that cyclones give back | 15% [5, 32] | 14% [4, 29] | yes |
+
+## Does the index work in another sea? (against PACE, months it never saw; pre-registered)
+
+| sea | ρ [95%] | right side of the middle [95%] | that sea's own season | carries over |
+| --- | --- | --- | --- | --- |
+| Arabian Sea | 0.92 [0.91, 0.93] | 92% [91, 93] | 84% | yes |
+| Bay of Bengal | 0.79 [0.76, 0.81] | 81% [79, 83] | 72% | yes |
+| South China Sea | 0.77 [0.73, 0.79] | 81% [79, 83] | 74% | yes |
+
+## Are the settings right? (pre-registered)
+
+16 alternatives to the record's model. Best: 255 leaves, average error 1.1% lower in the comparison. On data kept aside it does not pass the rule, so the settings stay.

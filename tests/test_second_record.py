@@ -78,3 +78,34 @@ def test_cells_must_lie_where_the_story_expects_them():
     assert (S.cells_of(ds, "all", starts, lat, lon) == v).all()
     with pytest.raises(ValueError, match="share their cells"):
         S.cells_of(ds, "all", starts, lat[::-1], lon)             # north to south would mirror the sea
+
+
+def _tests(reading="as expected"):
+    """The story's tests on both records; ``reading`` is what the second one says about Q1."""
+    def one(share, first):
+        q = {"estimate": share, "lo": share - 0.05, "hi": share + 0.1}
+        change = {"estimate": -0.15, "lo": -0.2, "hi": -0.1}
+        return {"Q1": change, "Q2": change, "Q3": change, "Q4": q, "cell_by_cell": {"change": {"ratio": q}},
+                "verdicts": {k: {"reading": first if k == "Q1" else "as expected"} for k in ("Q1", "Q2", "Q3", "Q4")}}
+    return {"present": one(0.15, "as expected"), "second": one(0.14, reading), "agreement": {s: {"share": 0.96} for s in S.SEAS}}
+
+
+@pytest.mark.parametrize(("reading", "short", "long", "table"), [
+    ("as expected", "The story holds on a full record", "**The story holds.**", "| −15 [−20, −10] | −15 [−20, −10] | yes |"),
+    ("unclear", "The story does not hold in every point", 'Q1: "as expected" becomes "unclear"', "| −15 [−20, −10] | −15 [−20, −10] | no |")])
+def test_what_is_said_about_the_story_follows_the_tests(tmp_path, reading, short, long, table):
+    from picopast import accuracy_report as A
+    from picopast import headline
+
+    steps = {s: {"distance": {"2012": 0.04}, "worst": 2012, "steady": True} for s in S.SEAS}
+    res = {"candidates": {"all": steps}, "periods": 674, "missing_inputs": {"aqua": 13}, "steady": ["all"], "chosen": "all", "tests": _tests(reading)}
+    said = "\n".join(A.second_in_short(res))
+    assert short in said and "14% [9–24%]" in said and "15% [10–25%]" in said
+    assert long in "\n".join(A.second_record_section(res))
+    (tmp_path / "second_record").mkdir()
+    (tmp_path / "second_record" / "second_record.json").write_text(json.dumps(res))
+    assert table in "\n".join(headline.accuracy_lines(tmp_path))
+    none = res | {"chosen": None}
+    assert "No record made with more satellites is steady" in A.second_in_short(none)[0]
+    (tmp_path / "second_record" / "second_record.json").write_text(json.dumps(none))
+    assert headline.accuracy_lines(tmp_path) == []

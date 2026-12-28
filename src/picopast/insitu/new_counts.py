@@ -9,6 +9,8 @@
 * **Three Indian cruises, 2019 to 2021** (SK364, SK373, SK374): figshare files of the Physical Research Laboratory,
   Ahmedabad, read from there for the same reason.
 * **Tara Pacific, 2016 to 2018** (PANGAEA 944490, CC BY 4.0): one flow cytometer for a voyage through the whole Pacific.
+* **South China Sea, 2006 to 2012** (Chen et al. 2020, Progress in Oceanography 189, 102456; the authors' repository, MIT
+  licence): seven cruises. Older than PACE, so ESA's merged record is the satellite beside them.
 
 Every file is checked against the SHA-256 it had when the rules were written. Counts are cells/mL throughout.
 """
@@ -29,6 +31,7 @@ from picopast.insitu import schema
 ECOLOGY = "https://raw.githubusercontent.com/Picophytoplankton/Ecology-and-Evolution/master"
 SEAS = ("https://raw.githubusercontent.com/Picophytoplankton/"
         "picophytoplankton-among-the-Yellow-Sea-Indian-Ocean-and-Pacific-Ocean/main")
+CHEN = "https://raw.githubusercontent.com/BingzhangChen/SCSPicophytoplankton/1ce020f13b5c7ea1dd3cf217d4ec2caec19b1770"
 #: name -> (path under data/insitu/new_counts, address, SHA-256)
 FILES = {
     "seaflow": ("seaflow/SeaFlow_dataset_v2.0.xlsx",
@@ -52,6 +55,8 @@ FILES = {
                     "2accdfa198f26bdb10850a8a48061a76410196c8280ac3186385aafdba3afde7"),
     "tara_pacific": ("tara_pacific/PANGAEA_944490.tab", "https://doi.pangaea.de/10.1594/PANGAEA.944490?format=textfile",
                      "7cedf26eeea42fd442e8e3935292992fbd88e4446f735cbea385534ff34eed51"),
+    "south_china_sea": ("south_china_sea/NewPico.csv", f"{CHEN}/NewPico.csv",
+                        "d73985a06d3fccbd8e46d2caee80f9482d64c0fefe6ea039a19c86c4f7bfedc4"),
 }
 #: the SeaFlow cruises that sailed after PACE began to deliver data (5 March 2024)
 PACE_CRUISES = ("TN440", "TN444", "TARA26", "TN448", "TN450")
@@ -70,6 +75,10 @@ SK364, SK373, SK374 = "SK364 2019–20", "SK373 2021", "SK374 2021"
 WINDOWS = {**{cruise: days for cruise, (_, _, _, days) in SPRING.items()},
            SK373: ("2021-09-01", "2021-10-23"), SK374: ("2021-10-24", "2021-11-18")}
 TARA = "Tara Pacific"
+#: name of each South China Sea cruise in its table -> ours
+SOUTH_CHINA_SEA = {"2006Win": "November–December 2006", "Summer": "July–August 2009", "Winter": "January 2010",
+                   "Fall": "October–November 2010", "Spring": "April–May 2011", "2011Xiao": "August–September 2011",
+                   "2012Summer": "July–August 2012"}
 #: two I09N stations 370 km apart carry identical counts: a copying slip in the archive, and no way to tell whose they are
 I09N_TWINS = (153, 158)
 CELLS = {g: f"{g}_cells_ml" for g in ("pro", "syn", "peuk")}
@@ -219,6 +228,22 @@ def tara_pacific(cfg: Config, quality: int = 3, limit: float = 40.0) -> pd.DataF
     d = d.assign(source="pangaea", dataset_id="944490", cruise=TARA, station=d["Event"], depth_m=0.0, method="flow cytometry",
                  time_utc=pd.to_datetime(d["time_utc"]), url="https://doi.org/10.1594/PANGAEA.944490")
     return schema.standardise(d[d["lat"].abs() <= limit])
+
+
+def south_china_sea(cfg: Config) -> pd.DataFrame:
+    """Seven cruises of 2006 to 2012, one row per profile: the median of its samples at 10 m or shallower. Beside the counts:
+    the depth of the sea there (m) and the chlorophyll measured in the shallowest bottle (mg per cubic metre)."""
+    d = pd.read_csv(fetch(cfg, ["south_china_sea"])["south_china_sea"])
+    d = d[(d["Depth"] <= 10) & d["Peuk"].notna()].sort_values(["ID", "Depth"], kind="stable")
+    by = d.groupby("ID")
+    first = by.first()
+    out = pd.DataFrame({"source": "github", "dataset_id": "BingzhangChen/SCSPicophytoplankton", "cruise": first["Cruise"].map(SOUTH_CHINA_SEA),
+                        "station": first["Station"].astype(str), "time_utc": pd.to_datetime(first[["Year", "Month", "Day"]].rename(columns=str.lower)),
+                        "lat": first["lat"], "lon": first["lon"], "depth_m": first["Depth"].astype(float),
+                        CELLS["pro"]: by["Pro"].median(), CELLS["syn"]: by["Syn"].median(), CELLS["peuk"]: by["Peuk"].median(),
+                        "method": "flow cytometry", "url": "https://doi.org/10.1016/j.pocean.2020.102456",
+                        "bottom_m": first["Bot_Depth"].astype(float), "chl_ship": first["Chl0"].astype(float)})
+    return out.sort_values(["time_utc", "lat", "lon"], kind="stable").reset_index(drop=True)
 
 
 def ship_chlorophyll(cfg: Config) -> pd.DataFrame:

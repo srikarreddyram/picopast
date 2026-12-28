@@ -63,3 +63,16 @@ def test_strata_follow_the_blocks_through_missing_values():
 def test_thirds_puts_low_middle_high_in_order():
     n = C.thirds([0, 1, 2, 3, np.nan], [0, 5, 2, 0, 1], (0.5, 2.5), (0.5, 2.5))
     assert n.tolist() == [[1, 0, 0], [0, 1, 1], [1, 0, 0]]
+
+
+def test_counts_from_other_waters_are_told_beside_chlorophyll():
+    from picopast.confusion_report import other_waters
+
+    def m(right, chl):
+        return {"score": {"right": {"estimate": right, "lo": right - 0.1, "hi": right + 0.05}}, "rivals": {"chlorophyll alone": {"right": chl}}}
+    by = {"Tara Pacific, 2016–2018, picoeukaryotes": m(0.85, 0.79)}
+    assert other_waters({}) == []
+    assert other_waters(by) == ["- Learned in our two seas and tried elsewhere, the colour rule puts 85% [75–90%] of the stations in the Pacific on the right "
+                                "side. Plain chlorophyll gets 79%."]
+    by["South China Sea, 2006–2012, picoeukaryotes"] = m(0.68, 0.62)
+    assert "68% [58–73%] of the stations in the South China Sea" in other_waters(by)[0] and "gets 79% and 62%." in other_waters(by)[0]

@@ -40,8 +40,10 @@ REFS = {
                "*Bull. Amer. Meteor. Soc.*, vol. 100, no. 9, pp. 1775–1794, 2019.",
     "lange": "P. K. Lange et al., \"Radiometric approach for the detection of picophytoplankton assemblages across oceanic "
              "fronts,\" *Opt. Express*, vol. 28, no. 18, pp. 25682–25705, 2020.",
-    "obpg": "NASA Ocean Biology Processing Group, *VIIRS-SNPP and PACE OCI Level-3 mapped data*, NASA OB.DAAC, accessed "
+    "obpg": "NASA Ocean Biology Processing Group, *VIIRS-SNPP, MODIS-Aqua and PACE OCI Level-3 mapped data*, NASA OB.DAAC, accessed "
             "2026.",
+    "occci": "S. Sathyendranath et al., \"An ocean-colour time series for use in climate studies: The experience of the Ocean-Colour Climate "
+             "Change Initiative (OC-CCI),\" *Sensors*, vol. 19, no. 19, 4285, 2019.",
     "oisst": "B. Huang et al., \"Improvements of the Daily Optimum Interpolation Sea Surface Temperature (DOISST) version "
              "2.1,\" *J. Climate*, vol. 34, pp. 2923–2939, 2021.",
     "ibtracs": "K. R. Knapp et al., \"The International Best Track Archive for Climate Stewardship (IBTrACS),\" *Bull. Amer. "
@@ -53,6 +55,10 @@ REFS = {
              "*Ecol. Evol.*, vol. 9, no. 8, pp. 5003–5017, 2019.",
     "wei22": "Y. Wei et al., \"Exploring the dynamics of marine picophytoplankton among the Yellow Sea, Indian Ocean and Pacific Ocean: The "
              "importance of temperature and nitrogen,\" *Environ. Res.*, vol. 214, 113870, 2022.",
+    "tara": "D. Marie and S. Romac, \"Flow cytometry data of phytoplankton, bacteria and viruses obtained for samples collected during the Tara "
+            "Pacific Expedition 2016-2018,\" dataset, *PANGAEA*, 2022, doi: 10.1594/PANGAEA.944490.",
+    "chen20": "B. Chen, H. Liu, W. Xiao, L. Wang and B. Huang, \"A machine-learning approach to modeling picophytoplankton abundances in the "
+              "South China Sea,\" *Prog. Oceanogr.*, vol. 189, 102456, 2020.",
     "lomas": "M. W. Lomas and B. Twining, *Phytoplankton diversity along with carbon and nitrogen uptake rates collected along the GO-SHIP IO9 "
              "repeat hydrography section of the Indian Ocean*, BCO-DMO, version 2, doi: 10.26008/1912/bco-dmo.723191.2.",
     "deutsch": "C. Deutsch et al., \"Climate change tightens a metabolic constraint on marine habitats,\" *Science*, vol. 348, "
@@ -180,20 +186,30 @@ def _words(text: str) -> str:
 
 # ---------------------------------------------------------------- the text
 
+def _abroad(N: dict) -> str:
+    """Where the colour rule holds outside our seas, for the abstract: never without chlorophyll."""
+    seas = (("pacific", "the Pacific"), ("south", "the South China Sea"))
+    deep = {"south": ", except in deep water"} if N["south_adds"] and not N["south_deep_adds"] else {}
+    yes = " and ".join(f"{where} ({N[k + '_versus'].replace('plain ', '')}{deep.get(k, '')})" for k, where in seas if N[k + "_holds"])
+    no = " or ".join(where for k, where in seas if not N[k + "_holds"])
+    return ", but ".join(verb + places for verb, places in (("ranks counts from ", yes), ("does not rank counts from ", no)) if places)
+
+
 def abstract(N: dict) -> str:
     return (f"A marine heatwave puts a warm layer on the sea and keeps nutrients below; a cyclone breaks that layer. The North "
-            f"Indian Ocean gets both, but their effects on phytoplankton are mostly studied apart, on different measures. We compare "
-            f"them on one: the area of *hospitable water*, where a satellite index of picoeukaryotes, a group of very small "
+            f"Indian Ocean gets both, but their effects on phytoplankton are mostly studied apart. We compare "
+            f"them on one measure: the area of *hospitable water*, where a satellite index of picoeukaryotes, very small "
             f"phytoplankton, is above its 2012–2019 median. The index follows estimates from NASA's PACE mission that agree in "
             f"pattern with ship counts of 1993–2005, mostly from the Arabian Sea; {N['ship_new_n']} newer stations in the east "
-            f"{'agree with it too' if N['ship_new_holds'] else 'do not support it'}. An older satellite carries it back to 2012. In heatwave "
+            f"{'agree with it too' if N['ship_new_holds'] else 'do not support it'}, and its colour rule "
+            f"{_abroad(N)}. An older satellite carries it back to 2012. In heatwave "
             f"water, {N['take']} percentage points less of the sea is hospitable. After a cyclone the share rises by "
             f"{N['give_normal']} points over normal water and {N['give_hot']} over heatwave water, compared with similar water "
             f"without a cyclone, and we found no difference between the two. Yet cyclones give back only {N['back']} "
             f"{N['back_ci']} of what heatwaves take, mostly because heatwaves reach about {N['times']} times as much water. In "
             f"{N['blocks'][0]['years']} the two reached about the same share of the sea. A forecast from the recent state and the "
-            f"season is right for {N['right1']} of the sea over the next 8 days, against {N['season']} for the season alone, and is "
-            f"weakest after cyclones. The main tests and their pass marks were fixed before the results were computed. The results are "
+            f"season is right for {N['right1']} of the sea 8 days ahead, against {N['season']} for the season alone, and is "
+            f"weakest after cyclones. The main tests and their pass marks were fixed before the results were computed. These are "
             f"associations, not causes.")
 
 
@@ -211,7 +227,7 @@ def introduction(P: Paper):
         "this question. Le Grix et al. [@legrix21] already mapped hot and low-chlorophyll extremes together. We add cyclones, "
         "one measure for both events, and the balance between them. This paper presents:")
     P.points([
-        "a satellite record of picoeukaryotes for 2012–2026, checked against two sets of counts made on ships;",
+        "a satellite record of picoeukaryotes for 2012–2026, checked against four sets of counts made on ships;",
         "a comparison of heatwaves and cyclones on one measure, and the share of the loss that cyclones give back;",
         "the reach of both events since 1982;",
         "a forecast of hospitable water up to 16 days ahead, tested on years it never saw and then written down before its days."])
@@ -223,10 +239,13 @@ def data(P: Paper):
     P.table("Data sources", ["Data", "Source", "Used for"], [
         ["Very small phytoplankton, 2024–", "PACE satellite, MOANA algorithm [@werdell, @lange]", "Target of the record"],
         ["Ocean colour, 2012–", "VIIRS on SNPP, 8-day, 4 km [@obpg]", "The record; chlorophyll-a, particulate organic carbon"],
+        ["Ocean colour, other satellites", "MODIS-Aqua [@obpg]; OC-CCI v6.0, merged [@occci]", "Second record; colours before 2012"],
         ["Sea surface temperature, 1982–", "NOAA OISST v2.1 [@oisst]", "Heatwaves; energy demand"],
         ["Cyclone tracks", "IBTrACS [@ibtracs]", "Cyclones"],
         ["Counts from ships, 1993–2005", "PANGAEA and BCO-DMO archives", "Check of the PACE estimates"],
         ["Counts from ships, 2015–2019", "Eastern Indian Ocean cruises [@wei19, @wei22]; I09N [@lomas]", "Check of the record in its own years"],
+        ["Counts from ships, 2016–2018", "Tara Pacific voyage [@tara]", "Check of the colour rule in another ocean"],
+        ["Counts from ships, 2006–2012", "South China Sea cruises [@chen20]", "Check of the colour rule in a sea it never saw"],
         ["Water column", "Copernicus ARMOR3D [@armor]", "Mixing, temperature at 100 m; forecast input"]], [2.6, 3.0, 3.0])
 
 
@@ -239,7 +258,10 @@ def methods(P: Paper, N: dict):
         "surface counts made on ships in the same place and month of 1993–2005. We accepted a group only if the 95% interval of its "
         "rank correlation, from resampling whole cruises, lay above zero, with at least 30 stations. This tests where and when values are high or low. It "
         "cannot test today's values, because the counts are twenty years older. A second check, added later with its own rule fixed in advance, "
-        f"uses counts from the record's own years: {N['ship_new_n']} stations of {N['ship_new_cruises']} cruises, 2015–2019, ranked inside each cruise.",
+        f"uses counts from the record's own years: {N['ship_new_n']} stations of {N['ship_new_cruises']} cruises, 2015–2019, ranked inside each cruise. "
+        "A third leaves our region. A model that sees only the five colours and sunlight learns from PACE in our two seas and then ranks the open-ocean stations of "
+        f"a voyage through the Pacific, beside satellite chlorophyll at the same stations. A model of the same kind, on the merged colours of OC-CCI, "
+        f"ranks the stations of {N['south_cruises']} cruises in the South China Sea, inside each cruise.",
         "For the accepted group we trained gradient-boosted trees [@lgbm] on the 8-day periods since March 2024 that both "
         "satellites saw. The inputs are VIIRS reflectances and their ratios, light, position and season; the target is the PACE "
         f"estimate. Applied to all VIIRS data, the model gives {N['periods']} maps from January 2012 to September 2026. Sea "
@@ -291,17 +313,34 @@ def methods(P: Paper, N: dict):
         "their size on one scale, the balance and the forecast were new. Checks that we added later are marked *post-hoc* below.")
 
 
+def _elsewhere(N: dict) -> str:
+    """The colour rule in other waters, and what chlorophyll does there."""
+    return f"{story.other_counts(N)} Chlorophyll reaches ρ {N['pacific_chl']} and {N['south_chl']}. "
+
+
 def _newer(N: dict) -> str:
-    """The check against counts of 2015-2019, with what it can and cannot say."""
+    """The checks against newer counts, with what they can and cannot say."""
     if N["ship_new_holds"]:
-        return f"{story.newer_ships(N)} "
+        return f"{story.newer_ships(N)} {_elsewhere(N)}"
     c = N["raw"]["ships"]["record"]["control"]
     poor = ("All of these stations lie in clear water that the index already calls not hospitable, so the check does not test the line between "
             "poor and hospitable water. " if N["ship_new_poor"] else "")
     same = c["satellite_vs_ship_chl"]
     control = (f"Satellite chlorophyll does not rank the ships' own chlorophyll there either ({num(_interval(same, 'rho'), 2, sign=False)}, {same['n']} "
                "stations). " if same["lo"] <= 0 else "")
-    return f"{story.newer_ships(N)} {poor}{control}"
+    return f"{story.newer_ships(N)} {poor}{control}{_elsewhere(N)}"
+
+
+def _second(N: dict) -> str:
+    """The story on a full record made with more satellites, where there is one."""
+    s = N["second"]
+    if not s:
+        return ""
+    adds = {"occci": "OC-CCI", "aqua": "MODIS-Aqua", "neighbours": "the neighbouring pixels", "all": "OC-CCI, MODIS-Aqua and the neighbouring pixels"}[s["name"]]
+    return (f" We also made a second record that adds {adds}, under a rule fixed in advance. It is steady over the years, and its error against PACE is "
+            f"{s['closer']['places']} lower on new places and {s['closer']['times']} lower on new months. "
+            + (f"All four tests give the same answer on it, with {s['back']} given back." if s["same"] else
+               f"Not all four tests give the same answer on it; there {s['back']} is given back."))
 
 
 def results(P: Paper, N: dict, F: dict):
@@ -366,7 +405,7 @@ def results(P: Paper, N: dict, F: dict):
         f"The answer does not depend on one choice (Fig. 4). We changed the distance, the time window, the threshold, the satellite "
         f"record and the way of counting. The share given back runs from {N['lowest']} to {N['highest']}, and no interval reaches "
         f"100%; the highest ends at {N['highest_end']}. Another {len(N['counted']) - N['readable']} cases cannot be read, because there "
-        "the gain alone is not clearly above zero. One of them is the Arabian Sea alone, which has few cyclones.",
+        f"the gain alone is not clearly above zero. One of them is the Arabian Sea alone, which has few cyclones.{_second(N)}",
         f"The heat itself tells the same story. Heatwave water under a cyclone is {N['ends_times_ci']} times as likely to leave the "
         f"heatwave that day. But cyclones account for only {N['ends_share']} of all heatwave endings in the North Indian Ocean since 1982.")
     P.figure(F["choices"], "Share of the lost hospitable water that cyclones give back, with 95% intervals, under every choice we tried. "
@@ -418,7 +457,10 @@ def discussion(P: Paper, N: dict):
         "The results have limits. They are associations: weak winds or El Niño can bring both a heatwave and poorer water. One group is "
         f"measured, by satellite, at the surface. Its hospitable zone agrees with a zone built from chlorophyll in "
         f"{N['same_as_chlorophyll']} of cases, so the result is as much about greener water as about one group. The support from ship counts "
-        f"comes from the Arabian Sea; {'the newer check adds the east' if N['ship_new_holds'] else 'the newer check in the east does not add to it'}. For the Bay of Bengal, a zone built from chlorophyll, which does not need that check, gives a share of "
+        f"comes from the Arabian Sea; {'the newer check adds the east' if N['ship_new_holds'] else 'the newer check in the east does not add to it'}. "
+        + f"In other waters the colour rule does {story.against_chlorophyll(N)}. "
+        + ("That is weak evidence that the index knows more than chlorophyll. " if N["pacific_adds"] or N["south_adds"] else
+           "So the counts do not show that the index knows more than chlorophyll. ") + "For the Bay of Bengal, a zone built from chlorophyll, which does not need that check, gives a share of "
         f"{N['back_bay_chl']}, next to {N['back_bay']} for the index. Clouds hide many "
         f"storms: only {N['storms_hot']} cyclones over heatwave water have usable maps. After allowing for season and sea, though, "
         f"chlorophyll was missing about equally often after storms over heatwave and over normal water ({N['cloud_adjusted']} points).",
@@ -437,7 +479,7 @@ def conclusion(P: Paper, N: dict):
     P.body(f"Code, rules fixed in advance and all reports: {CODE}. The data are open at the sources in Table I.")
     P.head("Acknowledgment", numbered=False)
     P.body("We thank NASA, NOAA, the IBTrACS team, the Copernicus Marine Service, the Argo programme, and the cruise teams whose counts are "
-           "archived in PANGAEA and BCO-DMO. *[Team, before submission: IEEE asks authors to disclose here any text, figures or code made "
+           "open in PANGAEA, BCO-DMO and the authors' own archives, among them the Tara Pacific expedition. *[Team, before submission: IEEE asks authors to disclose here any text, figures or code made "
            "with AI tools. Add funding, if any.]*")
 
 

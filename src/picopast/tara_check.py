@@ -136,10 +136,37 @@ def colour_models(cfg: Config) -> tuple[dict, dict]:
     return {g: R._lgbm().fit(t[COLOUR], t[g]) for g in GROUPS}, ranges
 
 
+def at_stations(s: pd.DataFrame, rows: pd.Index, seen: dict, models: dict, ranges: dict | None, k: int, m_cfg: dict) -> None:
+    """Fill the stations ``rows`` of ``s`` from one map (3 x 3 median): the pixels with a view, how many of them lie inside the
+    range the models saw in training, log10 chlorophyll and every model's estimate.
+
+    ``seen``: ``ok`` (mask on ``lat`` and ``lon``), ``X`` (the models' inputs at those pixels) and ``chl`` (at those pixels)."""
+    ok, X, day = seen["ok"], seen["X"], pd.Timestamp("2000-01-01")               # one map, so any day will do
+    here = s.loc[rows, ["lat", "lon"]].assign(time_utc=day)
+
+    def at(values, least) -> pd.DataFrame:
+        a = np.full(ok.shape, np.nan)
+        a[ok] = values
+        field = xr.DataArray(a[None], dims=("time", "lat", "lon"), coords={"time": [day], "lat": seen["lat"], "lon": seen["lon"]})
+        return match(here, field, m_cfg["window_px"], least, (0,))
+
+    view = at(np.ones(int(ok.sum())), m_cfg["min_valid_px"])
+    got = view["sat_value"].notna().to_numpy()
+    s.loc[rows[got], "n_valid"], s.loc[rows[got], "period"] = view["sat_n_valid"].to_numpy()[got], k
+    if ranges is None or not ok.any():
+        return
+    inside = np.logical_and.reduce([(X[c] >= a) & (X[c] <= b) for c, (a, b) in ranges.items()])
+    s.loc[rows[got], "n_inside"] = at(np.where(inside, 1.0, np.nan), 1)["sat_n_valid"].to_numpy()[got]
+    with np.errstate(divide="ignore", invalid="ignore"):
+        s.loc[rows[got], "chl"] = at(np.where(seen["chl"] > 0, np.log10(seen["chl"]), np.nan), 1)["sat_value"].to_numpy()[got]
+    for g, model in models.items():
+        s.loc[rows[got], g] = at(model.predict(X), m_cfg["min_valid_px"])["sat_value"].to_numpy()[got]
+
+
 def matchups(cfg: Config, s: pd.DataFrame, models: dict | None = None, ranges: dict | None = None) -> pd.DataFrame:
     """Beside each station: every model's estimate, log10 chlorophyll at the same pixels, the period used (0 own, 1 before,
     2 after), the pixels with a view and how many of them lie inside the range the models saw in training."""
-    m_cfg, models = cfg["matchup"], models or {}
+    models = models or {}
     s = s.assign(period=np.nan, n_valid=0, n_inside=0, chl=np.nan, **{g: np.nan for g in models})
     for k in range(3):
         for _, own, part, box in T.windows(s):
@@ -149,30 +176,11 @@ def matchups(cfg: Config, s: pd.DataFrame, models: dict | None = None, ranges: d
                 continue
             with xr.open_dataset(f) as ds:
                 ds = ds.load()
-            v = {n: ds[n].values for n in FILES if n != "chl"}
+            v, lat, lon = {n: ds[n].values for n in FILES if n != "chl"}, ds["lat"].values, ds["lon"].values
             ok = R._inputs_valid(v, np.zeros_like(v["par"])) & (ds["offshore"].values == 1)
             iy, ix = np.nonzero(ok)
-            X = R.features({n: a[ok] for n, a in v.items()}, np.zeros(iy.size, np.float32), ds["lat"].values[iy], ds["lon"].values[ix], own)[COLOUR]
-            here = s.loc[left, ["lat", "lon"]].assign(time_utc=own)
-
-            def at(values, least, ok=ok, ds=ds, own=own, here=here) -> pd.DataFrame:
-                a = np.full(ok.shape, np.nan)
-                a[ok] = values
-                field = xr.DataArray(a[None], dims=("time", "lat", "lon"), coords={"time": [own], "lat": ds["lat"].values, "lon": ds["lon"].values})
-                return match(here, field, m_cfg["window_px"], least, (0,))
-
-            seen = at(np.ones(iy.size), m_cfg["min_valid_px"])
-            got = seen["sat_value"].notna().to_numpy()
-            s.loc[left[got], "n_valid"], s.loc[left[got], "period"] = seen["sat_n_valid"].to_numpy()[got], k
-            if ranges is None or not iy.size:
-                continue
-            inside = np.logical_and.reduce([(X[c] >= a) & (X[c] <= b) for c, (a, b) in ranges.items()])
-            s.loc[left[got], "n_inside"] = at(np.where(inside, 1.0, np.nan), 1)["sat_n_valid"].to_numpy()[got]
-            with np.errstate(divide="ignore", invalid="ignore"):
-                chl = ds["chl"].values[ok]
-                s.loc[left[got], "chl"] = at(np.where(chl > 0, np.log10(chl), np.nan), 1)["sat_value"].to_numpy()[got]
-            for g, model in models.items():
-                s.loc[left[got], g] = at(model.predict(X), m_cfg["min_valid_px"])["sat_value"].to_numpy()[got]
+            X = R.features({n: a[ok] for n, a in v.items()}, np.zeros(iy.size, np.float32), lat[iy], lon[ix], own)[COLOUR]
+            at_stations(s, left, {"ok": ok, "X": X, "chl": ds["chl"].values[ok], "lat": lat, "lon": lon}, models, ranges, k, cfg["matchup"])
     return s
 
 
@@ -193,14 +201,18 @@ def score(m: pd.DataFrame, group: str) -> dict:
             "difference": paired_spearman_difference(q[group], q["chl"], q[c], run)}
 
 
-def run(cfg: Config) -> dict | None:
-    """A5. None until ``fetch`` has finished."""
+def ready(cfg: Config) -> bool:
+    """Has ``fetch`` finished?"""
+    return (folder(cfg) / "fetched.json").exists()
+
+
+def run(cfg: Config, taught: tuple[dict, dict] | None = None) -> dict | None:
+    """A5. None until ``fetch`` has finished. ``taught``: the models and ranges of ``colour_models``, if they are at hand."""
     from picopast.ship_checks import spread
 
-    done = folder(cfg) / "fetched.json"
-    if not done.exists():
+    if not ready(cfg):
         return None
-    models, ranges = colour_models(cfg)
+    models, ranges = taught or colour_models(cfg)
     s = stations(cfg)
     m = matchups(cfg, s, models, ranges)
     seen = m[m["n_valid"] > 0].reset_index(drop=True)
@@ -212,7 +224,7 @@ def run(cfg: Config) -> dict | None:
     res = {"stations": len(s), "matched": len(seen), "first": f"{s['time_utc'].min():%Y-%m-%d}", "last": f"{s['time_utc'].max():%Y-%m-%d}",
            "periods_used": {int(k): int(v) for k, v in seen["period"].value_counts().items()}, "outside": int((~inside).sum()),
            "atlantic": int(in_atlantic(seen["lat"], seen["lon"]).sum()),
-           "training_pixels": int(len(home_pixels(cfg))), "groups": {}, **json.loads(done.read_text())}
+           "training_pixels": int(len(home_pixels(cfg))), "groups": {}, **json.loads((folder(cfg) / "fetched.json").read_text())}
     pacific = seen[~in_atlantic(seen["lat"], seen["lon"])]                         # looked at afterwards
     for g in GROUPS:
         r = {"all": score(seen, g), "inside": score(seen[inside], g), "marked_ok": score(good, g), "pacific": score(pacific, g),

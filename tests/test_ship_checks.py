@@ -8,8 +8,8 @@ import pytest
 import xarray as xr
 from scipy.stats import spearmanr
 
+from picopast import scs_check, tara_check
 from picopast import ship_checks as S
-from picopast import tara_check
 from picopast.check_e import beside
 from picopast.insitu import new_counts as N
 from picopast.matchup import match
@@ -141,7 +141,8 @@ def test_the_pacific_cruises_wait_for_a_finished_download(tmp_path, monkeypatch)
     monkeypatch.setattr(S, "pacific_days", lambda cfg: days)
     monkeypatch.setattr(T, "match_tracks", lambda cfg, sd, *a, **k: sd.assign(sat_value=np.nan))
     monkeypatch.setattr(T, "run", lambda *a, **k: answers["now"])
-    monkeypatch.setattr(tara_check, "fetch", lambda cfg, workers: [])
+    for other in (tara_check, scs_check):
+        monkeypatch.setattr(other, "fetch", lambda cfg, workers: [])
     S._fetched(cfg).parent.mkdir(parents=True)
     assert len(S.fetch(cfg)) == 2 and S.seaflow_all(cfg, {}) is None
     answers["now"] = [gap]
@@ -194,3 +195,31 @@ def test_the_checks_are_sorted_by_how_much_the_water_differs():
     # with no such pattern the page shows the table and claims nothing
     plain = "\n".join(contrast_section({"contrast": [row("far apart", 9.0, 12.0, -0.2), *rows[1:]]}))
     assert "far apart" in plain and "confirm the order" not in plain
+
+
+def _south(verdict: str, diff: tuple[float, float, float], borne_out: bool | None) -> dict:
+    """A made-up result of the South China Sea check with two cruises."""
+    each = {c: {"rho": 0.6, "n": 40} for c in ("January 2010", "April–May 2011")}
+    r = {"rho": 0.55, "lo": 0.4, "hi": 0.7, "n": 80, "n_clusters": 2, "runs": 8, "each": each}
+    one = {"index": r, "chl": r, "difference": dict(zip(("diff", "diff_lo", "diff_hi"), diff))}
+    group = {"all": one, "together": one, "deep": one, "inside": one, "verdict": verdict}
+    cruises = [{"cruise": c, "satellite": 4.0, "ship": 9.0, "rho": 0.6, "n": 40} for c in each]
+    score = {"right": {"estimate": 0.75, "lo": 0.65, "hi": 0.84}}
+    return {"matched": 80, "outside": 5, "model": {"pixels": 1000, "home_rho": 0.9}, "control": r, "npp": {"n": 4},
+            "groups": {g: group for g in S.GROUPS}, "matrices": [{"name": "South China Sea, 2006–2012, picoeukaryotes", "score": score,
+                                                                "rivals": {"chlorophyll alone": {"right": 0.7}}}],
+            "prediction": {"cruises": cruises, "wide": 0.6, "narrow": 0.2, "n_wide": 2, "n_narrow": 3, "borne_out": borne_out}}
+
+
+def test_the_south_china_sea_section_follows_the_result():
+    from picopast.ship_checks_report import contrast_section, foretold, south_section
+
+    text = "\n".join(south_section({"south": _south("consistent", (0.02, -0.03, 0.07), True)}))
+    assert "**Verdict: consistent.**" in text and "**It says no more than chlorophyll alone.**" in text and "only 4 stations, too few." in text
+    assert "**It holds:**" in text and "right for 75% [65–84%] of the stations; chlorophyll alone is right for 70%" in text
+    other = "\n".join(south_section({"south": _south("not consistent", (-0.2, -0.3, -0.1), False)}))
+    assert "does not rank real cells there" in other and "**Chlorophyll alone does better.**" in other and "**It fails:**" in other
+    assert "could not be tested" in foretold({"borne_out": None})
+    rows = [{"name": n, "satellite": f, "ship": f, "rho": rho, "n": 50} for n, f, rho in (("wide", 9.0, 0.7), ("alike", 1.2, -0.3))]
+    told = "\n".join(contrast_section({"contrast": rows, "south": _south("consistent", (0.0, -0.1, 0.1), False)}))
+    assert "As a prediction it was then put to seven other cruises" in told and "**It fails:**" in told and "not a test" not in told

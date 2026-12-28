@@ -148,7 +148,8 @@ def architecture() -> Path:
         ["The record", "Estimates three groups from PACE, checks them against ship counts, carries the group that passes back to 2012",
          "PACE and VIIRS files, ship counts", "reconstruction/snpp/8D, cells_peuk_no_sst_snpp.nc"],
         ["Checks of the record", "Confusion matrices; newer ship counts; more satellites; another sea; other settings",
-         "The record, ship counts, MODIS-Aqua, OC-CCI, South China Sea files", "confusion.json, ship_checks_new.json, other_seas.json"],
+         "The record, ship counts, MODIS-Aqua, OC-CCI, South China Sea files",
+         "confusion.json, ship_checks_new.json, other_seas.json, second_record.json"],
         ["Hospitable water", "What heatwaves take, what cyclones give back, the balance, and the reach of both since 1982",
          "The record, OISST heatwaves, IBTrACS", "comparison.json, reach_history.json, zone_maps.nc"],
         ["Forecast", "Hospitable water for the next 8 days and for days 9 to 16, scored once against simple rules; and forecasts written "
@@ -171,7 +172,9 @@ def architecture() -> Path:
         ["climate", "sst_free_maps, score_sst_free", "The picoeukaryote record without sea temperature; its score on held-back places and "
                                                     "months"],
         ["confusion", "tally, scores, draws", "Confusion matrix of every yes-or-no result, with intervals that redraw blocks"],
-        ["ship_checks", "record_2015_2019, bay_2025, gate", "The record against counts of 2015-2019; daily PACE maps against counts of 2025-2026"],
+        ["ship_checks, tara_check, scs_check", "record_2015_2019, bay_2025, gate; colour_models, score",
+         "The record against counts of 2015-2019; daily PACE maps against counts of 2025-2026; the colour rule in the Pacific and the South China Sea"],
+        ["second_record", "year_of, steadiness, judge, story_tests", "A second record with more satellites: steady or not, and the story's tests on it"],
         ["new_inputs, model_settings", "compare, passes; ranking, final_test", "Added satellites and other settings, under rules fixed beforehand"],
         ["other_seas", "estimates, score", "Each sea teaches the others; the South China Sea as a sea never seen"],
         ["zone_hd, zone_maps", "build, Page", "The index and the zone at 4.6 km, and the maps of single events"],
@@ -249,7 +252,7 @@ def functional(N: dict) -> Path:
     W.bullets(doc, [
         "The archives of NASA, NOAA, IBTrACS, Copernicus Marine and Argo stay open; no data are requested from authors.",
         f"The phytoplankton record is a relative index of one group. It passed a check against ship counts of 1993-2005, {N['ship_arabian']} "
-        f"of {N['ship_stations']} stations in the Arabian Sea. {story.newer_ships(N)} It is not a cell count.",
+        f"of {N['ship_stations']} stations in the Arabian Sea. {story.newer_ships(N)} {story.other_counts(N)} It is not a cell count.",
         "Energy stress is a hypothesis about ecosystems. No animals are measured.",
         "Results are associations, not causes.",
         f"The title is the {TITLE_STATUS}; the registered title is: {REGISTERED_TITLE}."])

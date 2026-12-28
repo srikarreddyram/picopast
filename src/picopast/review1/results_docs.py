@@ -343,7 +343,7 @@ def trl(N: dict, rows: list[dict], n_suite: int, n_pass: int, shots: dict) -> Pa
          "region", f"All three exist, for the whole study box: docs/reports/rq2_information.md and trust_gate_fallback.md. Our MOANA code "
          f"matches NASA's own Atlantic file on {N['nasa_pixels']} pixels (typical difference {N['nasa_gap']} for the picoeukaryotes). "
          f"The verdict rests on {N['ship_arabian']} stations in the Arabian Sea and only {N['ship_bay']} at the edge of the Bay of Bengal. "
-         f"{story.newer_ships(N)}",
+         f"{story.newer_ships(N)} {story.other_counts(N)}",
          "Yes"],
         ["4 Lab Validation", "All modules integrated; integration tests", "Due at Review II", "No"],
     ], [3, 5, 7, 1.5])

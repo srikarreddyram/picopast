@@ -25,6 +25,8 @@ from picopast.ingest.open_data import _dap_array
 URL = "https://www.oceancolour.org/thredds/dodsC/CCI_ALL-v6.0-8DAY"
 BANDS = (412, 443, 490, 510, 560, 665)
 FOLDER = "occci_rrs"
+#: what can be read -> (folder, start of the file name, variables on the server); chlorophyll is OC-CCI's own
+KINDS = {"rrs": (FOLDER, "occci_v6.0_8D", tuple(f"Rrs_{b}" for b in BANDS)), "chl": ("occci_chl", "occci_v6.0_8D_chl", ("chlor_a",))}
 FILL_ABOVE = 1e30  # the server's fill value is 9.97e36
 
 
@@ -42,22 +44,23 @@ def calendar() -> pd.DatetimeIndex:
     return pd.Timestamp("1970-01-01") + pd.to_timedelta(_dap_array(URL, "time", ">i4"), unit="D")
 
 
-def out_path(cfg: Config, start: pd.Timestamp) -> Path:
-    return cfg.path("raw") / FOLDER / f"occci_v6.0_8D_{start:%Y%m%d}.nc"
+def out_path(cfg: Config, start: pd.Timestamp, kind: str = "rrs") -> Path:
+    folder, name, _ = KINDS[kind]
+    return cfg.path("raw") / folder / f"{name}_{start:%Y%m%d}.nc"
 
 
-def fetch_period(cfg: Config, index: int, start: pd.Timestamp) -> Path:
-    out = out_path(cfg, start)
+def fetch_period(cfg: Config, index: int, start: pd.Timestamp, kind: str = "rrs") -> Path:
+    out = out_path(cfg, start, kind)
     if out.exists():
         return out
     iy, ix, lat, lon = box_index(cfg)
     data = {}
-    for b in BANDS:
-        v = _dap_array(URL, f"Rrs_{b}.Rrs_{b}[{index}][{iy.start}:{iy.stop}][{ix.start}:{ix.stop}]", ">f4")
+    for b in KINDS[kind][2]:
+        v = _dap_array(URL, f"{b}.{b}[{index}][{iy.start}:{iy.stop}][{ix.start}:{ix.stop}]", ">f4")
         if v.size != lat.size * lon.size:
-            raise RuntimeError(f"{start:%Y-%m-%d} band {b}: {v.size} values, expected {lat.size * lon.size}")
+            raise RuntimeError(f"{start:%Y-%m-%d} {b}: {v.size} values, expected {lat.size * lon.size}")
         v = np.where(np.abs(v) > FILL_ABOVE, np.nan, v).reshape(lat.size, lon.size).astype(np.float32)
-        data[f"Rrs_{b}"] = (("lat", "lon"), v)
+        data[b] = (("lat", "lon"), v)
     ds = xr.Dataset(data, coords={"lat": lat, "lon": lon},
                     attrs={"source": f"{URL} (ESA OC-CCI v6.0, 8-day)", "period_start": f"{start:%Y-%m-%d}"})
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -67,7 +70,7 @@ def fetch_period(cfg: Config, index: int, start: pd.Timestamp) -> Path:
     return out
 
 
-def fetch(cfg: Config, start: str, end: str, workers: int = 4) -> tuple[list[Path], list[str]]:
+def fetch(cfg: Config, start: str, end: str, workers: int = 4, kind: str = "rrs") -> tuple[list[Path], list[str]]:
     """Every period that starts between the dates; returns the files on disk and the periods that failed."""
     times = calendar()
     jobs = [(i, t) for i, t in enumerate(times) if pd.Timestamp(start) <= t <= pd.Timestamp(end)]
@@ -75,7 +78,7 @@ def fetch(cfg: Config, start: str, end: str, workers: int = 4) -> tuple[list[Pat
 
     def one(job):
         try:
-            return fetch_period(cfg, *job), None
+            return fetch_period(cfg, *job, kind), None
         except Exception as e:  # one lost period must not stop the others; the caller sees the list
             return None, f"{job[1]:%Y-%m-%d}: {e}"
 

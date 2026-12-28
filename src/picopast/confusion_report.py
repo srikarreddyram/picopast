@@ -145,6 +145,17 @@ def rivals(ms: list[dict]) -> list[str]:
     return L
 
 
+def other_waters(by: dict[str, dict]) -> list[str]:
+    """The colour rule against cells counted outside our seas, never without chlorophyll."""
+    found = [(place, by[name]) for place, name in (("in the Pacific", "Tara Pacific, 2016–2018, picoeukaryotes"),
+                                                   ("in the South China Sea", "South China Sea, 2006–2012, picoeukaryotes")) if name in by]
+    if not found:
+        return []
+    return ["- Learned in our two seas and tried elsewhere, the colour rule puts " + " and ".join(
+        f"{ci(m['score']['right'])} of the stations {place}" for place, m in found) + " on the right side. Plain chlorophyll gets "
+        + " and ".join(pct(m["rivals"]["chlorophyll alone"]["right"]) for _, m in found) + "."]
+
+
 def report(res: dict) -> Path:
     plot_main(res)
     plot_thirds(res)
@@ -173,6 +184,7 @@ def report(res: dict) -> Path:
         x = newer["score"]["right"]
         L.append(f"- Against counts of 2015–2019 in the east of our box it is {ci(x)}, "
                  + ("better than guessing." if x["lo"] > 0.5 else "no better than guessing (50%). See `ship_checks_new.md`."))
+    L += other_waters(by)
     if never:
         L.append(f"- The energy-stress model looks {pct(bad['score']['right'])} right and is useless: it says \"not bad\" almost "
                  f"every time and finds {pct(bad['score']['hit'])} of the bad cases. This is why a share right is never shown "

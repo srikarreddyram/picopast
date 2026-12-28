@@ -17,13 +17,13 @@ A marine heatwave puts a warm lid on the sea and keeps nutrients below. A cyclon
 
 ![Heatwaves and cyclones: strength, reach and balance](docs/reports/figures/habitat_balance.png)
 
-1. **We built a ruler:** a satellite record of the picoeukaryotes from 2012 to 2026, the only group of three whose estimates passed our check against ship counts.
+1. **We built a ruler:** a satellite record of the picoeukaryotes from 2012 to 2026, the only group of three whose estimates passed our check against ship counts (1993–2005, mostly the Arabian Sea). Counts from the Pacific and the South China Sea support its colour rule, but plain chlorophyll does about as well in the Pacific and the deep South China Sea. Newer counts in the eastern Indian Ocean do not support the index.
 2. **Heatwaves take:** 15 points less of the sea is hospitable, and phytoplankton supply is 11% lower.
 3. **Cyclones give back:** hospitable water rises by 18 points for a few weeks, and energy stress falls by 33%.
 4. **A heatwave does not spoil the gift,** as far as we can see: three tests found no difference, and heated water goes from 11 points below normal to 13 above.
 5. **Yet the books do not balance:** only about 15% [5–32%] comes back, mostly because heatwaves reach about 5 times as much water.
 6. **The gap is recent:** in 1982–1996 both reached about the same share of the sea; in 2012–2026 heatwaves reach 17% and cyclones 3%.
-7. **We can see it coming, though less well after a cyclone:** the forecast is right for 88% of the sea over the next 8 days and 86% for days 9 to 16; the season alone gets 83%.
+7. **We can see it coming, though less well after a cyclone:** the forecast is right for 88% of the sea over the next 8 days and 86% for days 9 to 16; the season alone gets 83%. The forecast for 1 to 8 January 2027 was written down before those days began.
 
 At today's reach, cyclones cannot make up for heatwaves. What a cyclone leaves behind is a pocket of better water that lasts a few weeks, not a recovery of the sea. These are associations, not causes.
 
@@ -37,7 +37,8 @@ number: [results/headline_table.md](results/headline_table.md).
 | Step | Report | Rules, committed before the run |
 | --- | --- | --- |
 | 1. The ruler | [trust gate](docs/reports/trust_gate_fallback.md), [reconstruction](docs/reports/reconstruction.md) | [trust gate](docs/trust_gate_preregistration.md) |
-| 2–5. Take, give back, balance | [hospitable water](docs/reports/habitat_comparison.md) | [hospitable water](docs/habitat_preregistration.md) |
+| 1. The ruler, checked again | [confusion matrices](docs/reports/confusion_matrices.md), [newer ship counts](docs/reports/ship_checks_new.md), [more satellites](docs/reports/new_inputs.md), [another sea](docs/reports/other_seas.md), [other settings](docs/reports/model_settings.md) | [accuracy](docs/accuracy_preregistration.md) |
+| 2–5. Take, give back, balance | [hospitable water](docs/reports/habitat_comparison.md), [maps at 4.6 km](docs/reports/zone_maps.md) | [hospitable water](docs/habitat_preregistration.md) |
 | 2–4. Energy stress | [index](docs/reports/stress_index.md), [storm tests](docs/reports/stress_storms.md), [data audit](docs/reports/stress_data.md) | [stress index](docs/stress_index_preregistration.md) |
 | 4. The bloom (final) | [final test](docs/reports/cyclone_heatwave_final.md), [cloud check](docs/reports/cloud_bias.md) | [cyclones and heatwaves](docs/cyclone_heatwave_preregistration.md) |
 | 5. Heatwave endings | [1982–2026](docs/appendix_cyclone_heatwave/heatwave_end.md) | same file |
@@ -51,15 +52,17 @@ This was the Review 0 work. The story stands on it.
 
 **RQ1: can MOANA be trusted here?**
 - Pre-registered pattern checks against 1993–2005 Indian Ocean ship counts decide
-  ([rule](docs/trust_gate_preregistration.md), [result](docs/reports/trust_gate_fallback.md)). Open counts from the PACE years
-  exist for one cruise in our box, and clouds left 9 of its 503 station-days: too few to judge.
+  ([rule](docs/trust_gate_preregistration.md), [result](docs/reports/trust_gate_fallback.md)). From the PACE years only one
+  cruise with open counts crossed our box, and clouds left 9 of its 503 station-days: too few to judge.
 - Picoeukaryotes pass (ρ 0.51 [0.24, 0.64]). *Synechococcus* (0.18) and *Prochlorococcus* (0.09) are inconclusive
   with MOANA.
 - 165 of the 181 stations are in the Arabian Sea, where the picoeukaryotes also pass on their own (0.45 [0.20, 0.56]). The
   Bay of Bengal has 16, all along its southern edge: too few to test it.
-- **Newer counts do not support the index.** It does not rank 76 stations of four cruises in the east, 2015–2019 (ρ −0.06
-  [−0.28, 0.18]). All of them lie in water the index already calls not hospitable
-  ([new ship checks](docs/reports/ship_checks_new.md)).
+- **Newer counts are mixed** ([new ship checks](docs/reports/ship_checks_new.md)). In the east of our box, 2015–2019, the
+  index does not rank 76 stations of four cruises (ρ −0.06 [−0.28, 0.18]); all of them lie in water it already calls not
+  hospitable. Its colour rule, learned in our seas only, does rank stations elsewhere: 78 in the Pacific, 2016–2018 (ρ 0.82
+  [0.63, 0.89]; plain chlorophyll 0.83), and 336 in the South China Sea, 2006–2012, inside seven cruises (0.48 [0.36, 0.56];
+  chlorophyll 0.37; both 0.28 where the sea is deeper than 200 m). Three Indian cruises, 2019–2021, left too few stations to say.
 - Our MOANA code matches NASA's own Atlantic file on 32,550 pixels (typical difference 0.3% for picoeukaryotes;
   `picopast moana-check 2025-01-15`).
 
@@ -76,6 +79,11 @@ This was the Review 0 work. The story stands on it.
 - The story uses the same model without sea temperature, so that a heatwave cannot lower the index by construction. On six
   held-back months its error is 38% below the seasonal average's (ρ 0.83), and it puts 88% of the pixels on the right
   side of the median; the season alone gets 80% (`picopast record-check`).
+- In a sea it never saw, the South China Sea, the model puts 81% [79–83%] of the pixels on the right side against PACE; that
+  sea's own season gets 74% ([another sea](docs/reports/other_seas.md)).
+- More satellites help a little. With OC-CCI, MODIS-Aqua and the neighbouring pixels the error against PACE is 5% lower on new
+  places and 7% on new months. On a full record made that way the story's four tests give the same answers, with 14% [4–29%]
+  given back ([more satellites](docs/reports/new_inputs.md)). It serves as a check; the record of the story stays as it is.
 - The two-step route (B), the SST+PAR route (C) and the two-stage harmonised route all do worse.
 - SHAP: the blue/green band ratios lead every group (65% of the picoeukaryote model's mean |SHAP|). *Synechococcus*
   also leans on position and season (30%).
@@ -158,7 +166,8 @@ The Copernicus water column needs its own free login and environment; `picopast 
 | `picopast forecast-now --fetch` | Downloads NOAA-20's newest files, scores the earlier forecasts, and writes a new one when a new 8-day period is complete |
 | `picopast zone-hd`, `zone-maps` | Hospitable water at the satellite's own 4.6 km, 2012–2026, and maps of events picked by rule |
 | `picopast confusion` | A confusion matrix for every yes-or-no result |
-| `picopast ship-checks`, `new-inputs`, `other-seas`, `model-settings` | Checks of the record: newer ship counts, more satellites, another sea, other settings |
+| `picopast ship-checks --fetch`, `other-seas`, `model-settings` | Checks of the record: newer ship counts, another sea, other settings |
+| `picopast new-inputs`, `second-record` | Would more satellites make the record better, and does the story hold on a record made with them? |
 | `picopast stress-audit`, `stress-index`, `stress-storms`, `stress-model` | Energy stress: data audit, index, storm tests, model gate |
 | `picopast cyclone-heatwave`, `final-test`, `cloud-bias`, `virtual` | The storm table, the final bloom test, its cloud check, the column model |
 | `picopast heatwave-end`, `heatwave-depth` | Storms ending heatwaves since 1982; Argo warm-layer depth |
@@ -182,7 +191,8 @@ src/picopast/
   story.py, headline.py     the story and the headline table, from the result files
   habitat*.py, zone_*.py    hospitable water: comparison, reach since 1982, forecast, maps at 4.6 km
   forecast_now*.py          the forecast for days that have not happened yet, from NOAA-20
-  confusion*.py, ship_checks*.py, new_inputs.py, other_seas.py, model_settings.py    checks of the record
+  confusion*.py, ship_checks*.py, tara_check.py, scs_check.py, other_seas.py, model_settings.py    checks of the record
+  new_inputs.py, second_record.py    more satellites, and the story on a record made with them
   stress*.py                energy stress: index, storm tests, model
   storms*.py, final_test.py, heatwave_*.py    storm table, final bloom test, heatwave endings and depth
   moana/, reconstruct.py    our PACE estimates and the 2012–2026 record
@@ -196,6 +206,7 @@ docs/
   review1/                  generated Review I documents: backlog, design, tests, article, deck, panel answers
   appendix_cyclone_heatwave/  the two longer heatwave studies
   open_items.md             decisions and blockers
+  code_check.md             what a line-by-line reading of every script found
 results/headline_table.md   built by `picopast headline`
 results/forecasts/          forecasts written down before their days, and their scores
 data/                       not in git; rebuilt from the config

@@ -12,6 +12,7 @@ from pathlib import Path
 import pandas as pd
 
 from picopast import story
+from picopast.explorer.zone_data import days
 from picopast.habitat_report import km2, minus, num, pts
 from picopast.shap_explain import FAMILY
 from picopast.story import StoryError
@@ -19,7 +20,9 @@ from picopast.story import StoryError
 EXTRA = {"cloud": ("stress/cloud_bias.json", "cloud-bias"),
          "record": ("climate/peuk_no_sst_snpp_validation.csv", "record-check"),
          "shap": ("shap/results.json", "shap"),
-         "nasa": ("moana/atlantic_check.json", "moana-check 2025-01-15")}
+         "nasa": ("moana/atlantic_check.json", "moana-check 2025-01-15"),
+         "maps": ("accuracy/zone_maps.json", "zone-maps"),
+         "matrices": ("accuracy/confusion.json", "confusion")}
 STRESS_TESTS = {"H1-S": "Before a storm, supply is lower over heatwaves than over normal water",
                 "H2a": "Storms lower energy stress more than storm-free years do",
                 "H2b": "That relief is larger over heatwaves",
@@ -54,7 +57,7 @@ def facts(root: Path = story.ROOT) -> dict:
         "zone_tests": [[k, text, num(z["main"][k], 2, sign=False) if k == "Q4" else pts(z["main"][k]),
                         f"{z['verdicts'][k]['holm_p']:.3f}", z["verdicts"][k]["reading"]] for k, text in ZONE_TESTS.items()],
         "stress_tests": [_stress_row(R["stress"], h, text) for h, text in STRESS_TESTS.items()],
-        "counted": counted(z),
+        "counted": counted(z, N["second"]),
         # the ruler
         "stations": ship["n"], "cruises": ship["n_clusters"], "periods": f["periods"] - f["missing_periods"],
         "record_months": _record(v.loc["temporal"]), "record_places": _record(v.loc["spatial"]),
@@ -69,6 +72,10 @@ def facts(root: Path = story.ROOT) -> dict:
         # what clouds do
         "cloud": pts(_same(cloud["diff"], "effect")), "cloud_adjusted": pts(adjusted),
         "gate_passed": bool(model["gate"]["passes"]), **against,
+        # the backup slides on maps, matrices and other seas
+        "storm_map": storm_map(json.loads((root / EXTRA["maps"][0]).read_text())),
+        "matrices": matrices(json.loads((root / EXTRA["matrices"][0]).read_text())),
+        "seas": seas(json.loads((root / story.RULER["elsewhere"][0]).read_text())),
     }
     N["passed"] = sum(r["passes"] for r in N["stress_tests"])
     N["readable"] = sum(r["ratio"] is not None for r in N["counted"])
@@ -76,6 +83,43 @@ def facts(root: Path = story.ROOT) -> dict:
     N["lowest"], N["highest"] = f"{min(shares):.0f}%", f"{max(shares):.0f}%"
     N["highest_end"] = f"{max(100 * r['ratio']['hi'] for r in N['counted'] if r['ratio']):.0f}%"
     return N
+
+
+def _pc(v: float) -> str:
+    return f"{100 * v:.0f}%"
+
+
+def _right(x: dict) -> str:
+    return f"{_pc(x['estimate'])} [{100 * x['lo']:.0f}–{100 * x['hi']:.0f}%]"
+
+
+def storm_map(z: dict, sea: str = "Bay of Bengal") -> dict:
+    """The cyclone that the rule picked for the map at 4.6 km: hospitable share near its track, before and after, and in normal years."""
+    c = next(c for c in z["cyclones"] if c["sea"] == sea)
+    (before, after), (usual_before, usual_after) = c["share"], c["usual"]
+    return {"name": c["name"], "file": c["file"], "before": _pc(before), "after": _pc(after), "usual_before": _pc(usual_before),
+            "usual_after": _pc(usual_after), "compared": _pc(c["compared"])}
+
+
+def matrices(r: dict) -> dict:
+    """The matrices a panel asks for first, each with its share right; and the model whose share right misleads."""
+    by = {m["name"]: m["score"] for m in r["matrices"]}
+    out = {k: _right(by[name]["right"]) for k, name in (
+        ("forecast", "Forecast, 8 days ahead"), ("record", "Record, picoeukaryotes: six months it never saw"), ("ships", "Ship counts of 1993–2005, picoeukaryotes"))}
+    bad, best = by["Energy-stress model, each storm left out"], by["Forecast, 8 days ahead"]
+    return out | {"found": _pc(best["hit"]["estimate"]), "found_not": _pc(best["no_caught"]["estimate"]), "stress": _pc(bad["right"]["estimate"]), "stress_found": _pc(bad["hit"]["estimate"])}
+
+
+def seas(r: dict) -> dict:
+    """How the model does in each sea, whether one sea teaches another, and the example map."""
+    S, names = r["scores"], list(r["scores"]["as it is"])
+    away = names[-1]
+    pairs = [(a, b) for a in names for b in names if a != b]
+    e = r["example"]
+    return {"away": away, "right": _right(S["as it is"][away]["right"]), "season": _pc(S["as it is"][away]["season_right"]), "holds": S["as it is"][away]["carries_over"],
+            "home": {s: _pc(S["as it is"][s]["right"]["estimate"]) for s in names[:-1]}, "taught_there": _pc(S[f"as it is, taught in the {away}"][away]["right"]["estimate"]),
+            "pairs": len(pairs), "pairs_hold": sum(S[f"colour, {a}"][b]["carries_over"] for a, b in pairs),
+            "map_days": days(e["start"], e["end"]), "map_right": _pc(e["right"])}
 
 
 def _record(x) -> dict:
@@ -102,7 +146,7 @@ def _stress_row(s: dict, h: str, text: str) -> dict:
             "q3": "passes" if ok[1] else "fails", "passes": all(ok)}
 
 
-def counted(z: dict) -> list[dict]:
+def counted(z: dict, second: dict | None = None) -> list[dict]:
     """The share given back under every choice we tried, main result first. `ratio` is None where the rule forbids reading it."""
     def q4(x):
         return x.get("Q4", x)
@@ -124,6 +168,8 @@ def counted(z: dict) -> list[dict]:
             ("Arabian Sea alone", q4(z["by_sea"]["Arabian Sea"])),
             ("2018–2026 alone (VIIRS on SNPP)", q4(rec["main record, SNPP, 2018-2026 only"])),
             ("2018–2026 alone (VIIRS on NOAA-20)", q4(rec["main record, NOAA-20, 2018-2026"]))]
+    if second:
+        rows.insert(11, ("Record made with more satellites", second["ratio"]))
     out = []
     for label, x in rows:
         ratio = x.get("ratio", x)

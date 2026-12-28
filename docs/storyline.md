@@ -3,7 +3,7 @@
 *How Marine Heatwaves and Cyclones Reshape Ecosystem Energy Stress and Phytoplankton in the North Indian Ocean*  
 (working title, pending guide approval)
 
-Written 2026-12-27 by `picopast story` from the result files. **Every other document tells this story with these numbers.** If a result stops supporting a step, the command fails instead of writing it.
+Written 2026-12-28 by `picopast story` from the result files. **Every other document tells this story with these numbers.** If a result stops supporting a step, the command fails instead of writing it.
 
 ## The question
 
@@ -17,7 +17,7 @@ A marine heatwave puts a warm lid on the sea and keeps nutrients below. A cyclon
 
 ## Seven steps
 
-**1. First we built a ruler.** NASA's PACE satellite lets us estimate the smallest phytoplankton, but only since 2024. We checked its estimates against ship counts, and one group of three passed: the picoeukaryotes (ρ 0.51 [0.24, 0.64]). We then carried that group back to 2012 with an older satellite, one map every 8 days. Water is **hospitable** where the index is above that sea's normal level.
+**1. First we built a ruler.** NASA's PACE satellite lets us estimate the smallest phytoplankton, but only since 2024. We checked its estimates against ship counts of 1993–2005, most of them from the Arabian Sea, and one group of three passed: the picoeukaryotes (ρ 0.51 [0.24, 0.64]). We then carried that group back to 2012 with an older satellite, one map every 8 days. Newer counts do not support it: it does not rank 76 stations of 4 cruises in the east, 2015–2019 (ρ −0.06 [−0.28, 0.18]). The colour rule behind it does rank counts from a voyage through the Pacific, 2016–2018 (78 stations; ρ 0.82 [0.63, 0.89]), no better than plain chlorophyll, and counts from 7 cruises in the South China Sea, 2006–2012 (336 stations; ρ 0.48 [0.36, 0.56] within a cruise), better than plain chlorophyll, except in water deeper than 200 m. Water is **hospitable** where the index is above that sea's normal level.
 
 **2. Heatwaves take.** In heatwave water, 15 percentage points less of the sea is hospitable. Energy stress compares the energy that warm water makes ocean life demand with the phytoplankton there to supply it. Before a storm it is 19% [10–29%] higher in heatwave water. The demand half is true by definition, because heatwaves are warm, so we tested the supply half: it is 11% [4–17%] lower.
 
@@ -29,7 +29,7 @@ A marine heatwave puts a warm lid on the sea and keeps nutrients below. A cyclon
 
 **6. The gap in reach is recent.** In 1982–1996 heatwaves and cyclones reached about the same share of the sea on an average day (2% and 3%). In 2012–2026 heatwaves reach 17% and cyclones still 3%. Part of that rise is the warming itself, because a heatwave is counted against a fixed 1991–2020 normal.
 
-**7. We can see it coming, though less well after a cyclone.** A forecast made from the recent state and the season calls 88% of the sea right for the next 8 days and 86% for days 9 to 16; the season alone gets 83%. It is weakest where a cyclone has passed: 83% right against 89% in quiet water, and beyond 8 days no better there than the season. Adding today's ocean state did not help, so we do not claim it does.
+**7. We can see it coming, though less well after a cyclone.** A forecast made from the recent state and the season calls 88% of the sea right for the next 8 days and 86% for days 9 to 16; the season alone gets 83%. It is weakest where a cyclone has passed: 83% right against 89% in quiet water, and beyond 8 days no better there than the season. Adding today's ocean state did not help, so we do not claim it does. It also looks ahead: the forecast for 1 to 8 January 2027 was written down on 28 December 2026, before those days began, and is never changed.
 
 **What it means.** At today's reach, cyclones cannot make up for heatwaves. What a cyclone leaves behind is a pocket of better water that lasts a few weeks, not a recovery of the sea.
 
@@ -39,19 +39,36 @@ Review 0 asked five questions about the satellite estimates. The answers to the 
 
 | Review 0 asked | Answer | What the story takes from it |
 | --- | --- | --- |
-| **RQ1.** Can PACE's estimates of the three groups be trusted here? | [One of the three can: the picoeukaryotes follow the ship counts (ρ 0.51 [0.24, 0.64]).](reports/trust_gate_fallback.md) | The ruler uses this group only. |
+| **RQ1.** Can PACE's estimates of the three groups be trusted here? | [One of the three can, with limits: the picoeukaryotes follow the ship counts of 1993–2005 (ρ 0.51 [0.24, 0.64]), most of them from the Arabian Sea.](reports/trust_gate_fallback.md) | The ruler uses this group only. |
 | **RQ2.** How much of the signal is left in the older satellite's five bands? | [Most of it for this group: the error is 56% below the season's, against 75% with PACE's full spectrum.](reports/rq2_information.md) | It can be carried back, with less detail. |
 | **RQ3.** Which way of carrying it back to 2012 works best? | [Learning straight from the older satellite: error 39% below the season's. Rebuilding PACE's spectrum first: 32%. Without ocean colour: 1%.](reports/route_b.md) | The record since 2012 is made this way. |
 | **RQ4.** Do two satellites tell the same story? | [Yes: 98% of the values agree within their uncertainty, and the typical gap is 0.02 SD.](reports/sensor_comparison.md) | The index does not hang on one satellite. |
 | **RQ5.** What goes with the monsoon, El Niño, the Indian Ocean Dipole and heatwaves? | [The index is highest in the north-east monsoon and lowest just before the summer monsoon. It is lower in El Niño (r −0.52), in a positive Dipole (r −0.47) and in heatwaves.](reports/climate.md) | This became the main question, with cyclones added. |
 
-Errors are for months the models never saw, for the picoeukaryotes, against the PACE estimate. One part of RQ4 is open: the archives we searched hold no ship counts of these groups here from 2012 on, so the record is checked against counts of 1993–2005 only.
+Errors are for months the models never saw, for the picoeukaryotes, against the PACE estimate.
+
+## How good is the ruler?
+
+| We asked | Answer |
+| --- | --- |
+| Does it agree with PACE in months it never saw? | [Yes. 88% [87–89%] of pixels fall on the right side of the middle; the season alone gets 79%.](reports/confusion_matrices.md) |
+| Does it agree with cells counted on ships? | [In the Arabian Sea in 1993–2005, yes (ρ 0.45 [0.20, 0.56], 165 stations). In the east in 2015–2019, no (ρ −0.06 [−0.28, 0.18], 76 stations). A cruise of 2025 in the Bay of Bengal was too cloudy to tell.](reports/ship_checks_new.md) |
+| Does its colour rule work in another ocean? | [Yes, against cells counted on a voyage through the Pacific in 2016–2018 (ρ 0.82 [0.63, 0.89], 78 stations). It does no better than plain chlorophyll (ρ 0.83 [0.63, 0.86]).](reports/ship_checks_new.md) |
+| And against cells counted in the South China Sea? | [Yes, within 7 cruises of 2006–2012 (ρ 0.48 [0.36, 0.56], 336 stations). It does better than plain chlorophyll (ρ 0.37 [0.25, 0.48]), except in water deeper than 200 m.](reports/ship_checks_new.md) |
+| Does it work in a sea it never saw, the South China Sea? | [Yes, against PACE: 81% [79–83%] of pixels are on the right side; that sea's own season gets 74%, and a model trained there 82% [81–84%].](reports/other_seas.md) |
+| Would more satellites make it better? | [Yes: with all of them together the error falls by 5.2% in new places and 7.3% in new months. On a full record made with more satellites the story's four tests say the same: 14% [4–29%] given back.](reports/new_inputs.md) |
+| Are the model's settings right? | [Close to it. Of 16 alternatives the best is 1.1% better on average, and it did not hold up on data kept aside, so the settings stay.](reports/model_settings.md) |
+
+PACE's estimate is a model and not a count, so only the second, third and fourth lines are tests against the cells themselves.
 
 ## What each step rests on
 
 | Step | Result | Estimate [95%] | Status |
 | --- | --- | --- | --- |
-| 1 | [PACE picoeukaryote estimate against ship counts, Spearman ρ](reports/trust_gate_fallback.md) | 0.51 [0.24, 0.64] | passes the trust gate |
+| 1 | [PACE picoeukaryote estimate against ship counts of 1993–2005, Spearman ρ](reports/trust_gate_fallback.md) | 0.51 [0.24, 0.64] | passes the trust gate |
+|  | [The record against ship counts of 2015–2019 in the east, 76 stations, Spearman ρ](reports/ship_checks_new.md) | −0.06 [−0.28, 0.18] | pre-registered, not consistent |
+|  | [Its colour rule against ship counts of 2016–2018 in the Pacific, 78 stations, Spearman ρ](reports/ship_checks_new.md) | 0.82 [0.63, 0.89] | pre-registered, consistent |
+|  | [The same rule against ship counts of 2006–2012 in the South China Sea, 336 stations, Spearman ρ within a cruise](reports/ship_checks_new.md) | 0.48 [0.36, 0.56] | pre-registered, consistent |
 | 2 | [Q1: hospitable water, heatwave minus normal (points)](reports/habitat_comparison.md) | −15.1 [−17.4, −12.1] | pre-registered, clear |
 |  | [H1-S: supply before a storm, heatwave minus normal (ln)](reports/stress_storms.md) | −0.116 [−0.189, −0.037] | pre-registered, passes |
 | 3 | [Q2: change after a cyclone, normal water (points)](reports/habitat_comparison.md) | +18.0 [+11.9, +27.3] | pre-registered, clear |
@@ -73,6 +90,8 @@ Errors are for months the models never saw, for the picoeukaryotes, against the 
 |  | [Reach 2012–2026: heatwaves; cyclones](reports/habitat_comparison.md) | 17.0% [11.5, 23.5]; 3.3% [2.5, 4.2] | descriptive, post-hoc |
 | 7 | [F1: error against the season, next 8 days; days 9–16 (Brier skill)](reports/habitat_forecast.md) | +0.30 [+0.26, +0.33]; +0.16 [+0.13, +0.20] | gate passes |
 |  | [F2: gain from today's ocean state (Brier skill)](reports/habitat_forecast.md) | 0.00 [0.00, +0.01]; 0.00 [−0.02, +0.01] | gate fails |
+|  | [The same forecast from NOAA-20, called right: next 8 days; days 9–16](reports/forecast_now.md) | 88% [87, 89]; 86% [85, 87] | pre-registered, passes |
+|  | [In the 11 periods after the record ended; the season alone](reports/forecast_now.md) | 86%, 83%; 81% | descriptive |
 
 *Pre-registered* means the rule was committed before the result was computed. *ln* values are natural logs, for Q10 = 2; H1-S, H2a and H3 also pass, and H2b also fails, with Q10 = 3.
 
@@ -88,14 +107,16 @@ Errors are for months the models never saw, for the picoeukaryotes, against the 
 ## Limits we state ourselves
 
 - **Associations, not causes.** Weak winds or El Niño can bring both a heatwave and poorer water.
-- **One group, seen from space.** It is a relative index, not a cell count. The zone agrees with a zone built from chlorophyll on 90% of cell-periods, so the result is as much about greener water as about one group.
-- **The ruler was checked mostly in the Arabian Sea.** 165 of the 181 ship stations are there, and they pass on their own (ρ 0.45 [0.20, 0.56]). The other 16 lie along the southern edge of the Bay of Bengal, too few to test it. A zone built from chlorophyll, which does not need that check, gives 30% [10–65%] back in the Bay, next to 31% [9–70%] in the main result.
+- **One group, seen from space.** It is a relative index, not a cell count. The zone agrees with a zone built from chlorophyll on 90% of cell-periods. Against ship counts its colour rule does no better than plain chlorophyll in the Pacific (ρ 0.82 and 0.83) and better in the South China Sea (0.48 and 0.37), except in water deeper than 200 m. So the result is as much about greener water as about one group.
+- **The ruler was checked mostly in the Arabian Sea.** 165 of the 181 ship stations of 1993–2005 are there, and they pass on their own (ρ 0.45 [0.20, 0.56]). The other 16 lie along the southern edge of the Bay of Bengal, too few to test it. A zone built from chlorophyll, which does not need that check, gives 30% [10–65%] back in the Bay, next to 31% [9–70%] in the main result.
+- **The newer counts are mixed.** Newer counts do not support it: it does not rank 76 stations of 4 cruises in the east, 2015–2019 (ρ −0.06 [−0.28, 0.18]). All of those stations lie in water the index already calls not hospitable, so the line between the two kinds of water was not tested there. The colour rule behind it does rank counts from a voyage through the Pacific, 2016–2018 (78 stations; ρ 0.82 [0.63, 0.89]), no better than plain chlorophyll, and counts from 7 cruises in the South China Sea, 2006–2012 (336 stations; ρ 0.48 [0.36, 0.56] within a cruise), better than plain chlorophyll, except in water deeper than 200 m.
 - **Energy stress is a hypothesis** about ecosystems. No animals were measured.
 - **Few heated storms.** Only 23 cyclones over heatwave water have usable maps, mostly because of cloud.
 - **One secondary test disagrees a little.** Against storm-free years, the storm's own bloom was 8% weaker over heatwaves (T4). That is below the size we had fixed as meaningful, and the decisive test stands.
 - **How the gain is counted is a choice too.** The main result averages over points along each track. Counting every crossed cell once instead gives +16 points in the first 16 days and 13% [4–27%] given back. Counting only the level afterwards, not the change, gives 8% [2–16%]. Every way of counting says that only a small part comes back.
 - **How far a cyclone reaches is a choice.** We count water within 150 km for 64 days. With 300 km the share given back is 28% [9–59%]: larger, still well short of all of it.
 - **No phytoplankton before 2012.** The reach since 1982 is known; the balance in those years is not.
+- **The satellite of the record is gone.** Suomi NPP was switched off on 2 November 2026, and our record ends on 29 September. The forecast goes on with its sister, NOAA-20, and is as good there: 88% and 86% right.
 
 ## Data
 

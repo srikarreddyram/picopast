@@ -13,6 +13,11 @@ def _size(text: str) -> str:
     return text.lstrip("+−")
 
 
+def _small(text: str) -> str:
+    """An answer that goes on after a colon: 'Yes, ...' -> 'yes, ...'."""
+    return text[:1].lower() + text[1:]
+
+
 def _title() -> str:
     if TITLE_CHOICE == "registered":
         return "It did not. We use the registered title."
@@ -69,7 +74,8 @@ def questions(N: dict, extra: dict | None = None) -> list[tuple[str, list[tuple[
              f"{N['nasa_gap']} for the picoeukaryotes. And a verdict on the estimates for the Bay of Bengal: we have one for the whole box, "
              f"but it is weak for the Bay, with only {N['ship_bay']} ship stations on its side. The questions planned for Reviews II and III "
              f"have first answers too. We have also found ship counts from the record's own years, {N['ship_new_n']} stations of 2015 to 2019; the "
-             f"index {'ranks them too' if N['ship_new_holds'] else 'does not rank them'}. Still open: the finished paper and the release of the data."),
+             f"index {'ranks them too' if N['ship_new_holds'] else 'does not rank them'}. {story.other_counts(N)} Still open: the finished paper and the "
+             "release of the data."),
             ("Why is the title different from the registered one?", _title())]),
         ("The ruler", [
             ("Is this real phytoplankton or a model?", "It is a satellite estimate. PACE estimates the group from the colour of the sea. A model "
@@ -84,20 +90,23 @@ def questions(N: dict, extra: dict | None = None) -> list[tuple[str, list[tuple[
              f"they pass on their own (ρ {N['gate_arabian']}). The other {N['ship_bay']} lie along the southern edge of the Bay of Bengal, "
              f"too few to test it. That matters, because the balance can be read best in the Bay. So we also built the zone there from "
              f"chlorophyll, which does not need this check: {N['back_bay_chl']} is given back, next to {N['back_bay']}."),
-            ("Did you check the index against newer counts?", f"Yes. {story.newer_ships(N)} " + ("" if N["ship_new_holds"] else (
+            ("Did you check the index against newer counts?", f"Yes, in our sea and in two other waters. {story.newer_ships(N)} " + ("" if N["ship_new_holds"] else (
                 "All of these stations lie in clear spring water that the index already calls poor. So the test asks whether the index sorts "
                 "stations inside poor water, and there it does not. It does not test the line between poor and hospitable water. " if N["ship_new_poor"] else "")
-                + "We say this wherever we say that the index was checked. ") + "A cruise of 2025 in the Bay of Bengal "
+                + "We say this wherever we say that the index was checked. ") + f"{story.other_counts(N)} A cruise of 2025 in the Bay of Bengal "
              + ("gave enough clear days to judge PACE's estimates." if N["ship_2025_clear"] else f"was too cloudy: {N['ship_2025']} of {N['ship_2025_days']} station-days had a clear "
                 "view.")),
             ("Would more satellites make the index better?", next(c.answer for c in N["ruler"] if c.question.startswith("Would more satellites"))),
-            ("Does the method work in another sea?", next(c.answer for c in N["ruler"] if c.question.startswith("Does it work in a sea"))),
+            ("Does the method work in another sea?", next(c.answer for c in N["ruler"] if c.question.startswith("Does it work in a sea"))
+             + " Against cells counted there on ships: " + _small(next(c.answer for c in N["ruler"] if c.question.startswith("And against cells counted")))),
             ("Did you tune the model?", "No. The settings were fixed before the first run. Later we checked them. "
              + next(c.answer for c in N["ruler"] if c.question.startswith("Are the model's settings"))),
             ("Is your index not just chlorophyll?", f"Nearly. The two zones agree on {N['same_as_chlorophyll']} of cells, and we say so. Built "
-             f"from chlorophyll, the share given back is {back('Hospitable zone built from chlorophyll')} instead of {N['back']}. So the "
-             "result is as much about greener water as about one group. The gain from our record is that this group was checked against "
-             "ship counts, and passed in the Arabian Sea."),
+             f"from chlorophyll, the share given back is {back('Hospitable zone built from chlorophyll')} instead of {N['back']}. Against ship "
+             f"counts our colour rule does {story.against_chlorophyll(N)}. So the result is as much about greener water as about one group. What our record "
+             "adds is a statement about one group, checked against counts of that group. "
+             + ("There is some evidence that the index knows more than chlorophyll, and no proof." if N["pacific_adds"] or N["south_adds"] else
+                "It is not a proof that the index knows more than chlorophyll.")),
             ("Why is the middle value the limit for \"hospitable\"?", "It leaves the same room for a loss as for a gain. A higher limit would "
              f"favour gains. With the top 40% of the index the share given back is {back('Hospitable means the top 40% of the index')}, with "
              f"the top 25% it is {back('Hospitable means the top 25%')}."),
@@ -150,12 +159,16 @@ def questions(N: dict, extra: dict | None = None) -> list[tuple[str, list[tuple[
             ("Could someone use it today?", f"It runs today, but as research. NASA's quick files come out a day or two after each 8-day period, so "
              f"days 9 to 16 are the realistic range: {N['right2']} right. Nobody should plan fishing with it."),
             *_ahead(N),
+            ("Can we see a confusion matrix?", f"Yes, on a backup slide, and there is one for every yes-or-no result in docs/reports/confusion_matrices.md. Eight "
+             f"days ahead the forecast is right for {N['matrices']['forecast']} of the sea. It finds {N['matrices']['found']} of the hospitable water and "
+             f"{N['matrices']['found_not']} of the rest, so it does not win by favouring one answer. One matrix is a warning: the energy-stress model is "
+             f"{N['matrices']['stress']} right and finds {N['matrices']['stress_found']} of the bad cases. So we never show a share right alone."),
             ("How do you make sure it never saw the test years?", "It is trained on 2012–2019 and scored once on 2020–2026. Every normal is "
              "computed from training years only. Automated tests check that no input comes from the forecast days or later."),
             ("Why boosted trees and not deep learning?", "They are strong on tables of this kind, quick to train on a laptop, and we can see which "
              "inputs they use. We also fixed the settings before the first run, so there was nothing to tune."),
             ("What failed?", ("Five" if N["ship_new_holds"] else "Six") + " things: two of three groups, "
-             + ("" if N["ship_new_holds"] else "the check against newer ship counts, ") + "matching the two satellites band by band, forecasting the "
+             + ("" if N["ship_new_holds"] else "the check against newer ship counts in the east, ") + "matching the two satellites band by band, forecasting the "
              "index one to three months ahead, predicting energy stress after a storm, and improving the forecast with the ocean state. For each we "
              "had written down the pass mark first.")]),
         ("The product and the project", [

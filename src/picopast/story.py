@@ -42,6 +42,7 @@ RULER = {                       # how good is the ruler: the checks of 28 Decemb
     "elsewhere": ("accuracy/other_seas.json", "other-seas"),
     "settings": ("accuracy/settings/summary.json", "model-settings"),
 }
+SECOND = "accuracy/second_record/second_record.json"        # `picopast second-record`; the story can be told without it
 REVIEW0 = {                     # the results that answer the five questions of Review 0
     "routes": ("reconstruct/validation_snpp_operational.csv", "reconstruct"),
     "scale": ("reconstruct/final_snpp_operational.json", "reconstruct"),
@@ -205,8 +206,40 @@ def facts(root: Path = ROOT) -> dict:
           "ship_new_holds": newer["verdict"] == "consistent",
           "ship_new_poor": R["ships"]["record"]["control"]["index_range"][1] < min(R["ships"]["record"]["control"]["thresholds"].values()), "ship_2025": cruise["groups"]["peuk"]["stats"]["n"]["value"],
           "ship_2025_days": cruise["station_days"], "ship_2025_clear": cruise["groups"]["peuk"]["verdict"] != "insufficient_matchups",
-          "back_bay_chl": _back(z["chlorophyll"]["by_sea"]["Bay of Bengal"]["Q4"])}
+          "back_bay_chl": _back(z["chlorophyll"]["by_sea"]["Bay of Bengal"]["Q4"]), **other_waters(R["ships"])}
+    N["second"] = second(root)
     return N | {"ruler": ruler(N, root)}
+
+
+def second(root: Path = ROOT) -> dict | None:
+    """The story's four tests on a full record made with more satellites; None where there is no such record or none was steady."""
+    f = Path(root) / SECOND
+    r = json.loads(f.read_text()) if f.exists() else {}
+    if not r.get("chosen"):
+        return None
+    a, b = (r["tests"][k] for k in ("present", "second"))
+    won = json.loads((Path(root) / RULER["inputs"][0]).read_text())["candidates"][r["chosen"]]
+    return {"name": r["chosen"], "same": all(a["verdicts"][q]["reading"] == b["verdicts"][q]["reading"] for q in ("Q1", "Q2", "Q3", "Q4")),
+            "back": _back(b["Q4"]), "ratio": b["Q4"], "closer": {t: f"{100 * won[t]['error_cut']['estimate']:.0f}%" for t in ("places", "times")}}
+
+
+def other_waters(ships: dict) -> dict:
+    """The colour rule behind the index against counts from the Pacific and the South China Sea, beside plain chlorophyll."""
+    out = {}
+    for name, key in (("pacific", "tara"), ("south", "south")):
+        if not ships.get(key):
+            raise StoryError(f"the check against counts from {'the Pacific' if key == 'tara' else 'the South China Sea'} is missing "
+                             "(run `picopast ship-checks --fetch`)")
+        x = ships[key]["groups"]["peuk"]
+        a, d = x["all"], x["all"]["difference"]
+        out |= {name: num(_interval(a["index"], "rho"), 2, sign=False), f"{name}_n": a["index"]["n"], f"{name}_holds": x["verdict"] == "consistent",
+                f"{name}_chl": num(_interval(a["chl"], "rho"), 2, sign=False), f"{name}_adds": d["diff_lo"] > 0,
+                f"{name}_versus": "better than plain chlorophyll" if d["diff_lo"] > 0 else "less well than plain chlorophyll" if d["diff_hi"] < 0 else
+                "no better than plain chlorophyll"}
+    south = ships["south"]["groups"]["peuk"]
+    deep = south["deep"]
+    return out | {"south_cruises": south["all"]["index"]["n_clusters"], "south_deep_adds": deep["difference"]["diff_lo"] > 0,
+                  "south_deep": num(_interval(deep["index"], "rho"), 2, sign=False), "south_deep_chl": num(_interval(deep["chl"], "rho"), 2, sign=False)}
 
 
 def live(x: dict) -> dict:
@@ -280,13 +313,17 @@ def steps(N: dict) -> list[Step]:
              "NASA's PACE satellite lets us estimate the smallest phytoplankton, but only since 2024. We checked its "
              "estimates against ship counts of 1993–2005, most of them from the Arabian Sea, and one group of three passed: "
              f"the picoeukaryotes (ρ {N['gate']}). We then carried that group back to 2012 with an older satellite, one map "
-             f"every 8 days. {newer_ships(N)} Water is **hospitable** where the index is above that sea's normal level.",
+             f"every 8 days. {newer_ships(N)} {other_counts(N)} Water is **hospitable** where the index is above that sea's normal level.",
              "**We built a ruler:** a satellite record of the picoeukaryotes from 2012 to 2026, the only group of three "
-             "whose estimates passed our check against ship counts (1993–2005, mostly the Arabian Sea).",
+             f"whose estimates passed our check against ship counts (1993–2005, mostly the Arabian Sea). {newer_in_short(N)}",
              (("PACE picoeukaryote estimate against ship counts of 1993–2005, Spearman ρ", N["gate"], "passes the trust gate",
                "reports/trust_gate_fallback.md"),
               (f"The record against ship counts of 2015–2019 in the east, {N['ship_new_n']} stations, Spearman ρ", N["ship_new"],
-               "pre-registered, " + ("consistent" if N["ship_new_holds"] else "not consistent"), "reports/ship_checks_new.md")),
+               "pre-registered, " + ("consistent" if N["ship_new_holds"] else "not consistent"), "reports/ship_checks_new.md"),
+              (f"Its colour rule against ship counts of 2016–2018 in the Pacific, {N['pacific_n']} stations, Spearman ρ", N["pacific"],
+               "pre-registered, " + ("consistent" if N["pacific_holds"] else "not consistent"), "reports/ship_checks_new.md"),
+              (f"The same rule against ship counts of 2006–2012 in the South China Sea, {N['south_n']} stations, Spearman ρ within a cruise", N["south"],
+               "pre-registered, " + ("consistent" if N["south_holds"] else "not consistent"), "reports/ship_checks_new.md")),
              (("picoeukaryotes pass the trust gate", groups["peuk"]["moana_verdict"] == "pattern consistent"),
               ("the other two groups do not",
                all(groups[g]["moana_verdict"] != "pattern consistent" for g in ("syn", "pro"))))),
@@ -460,6 +497,41 @@ def newer_ships(N: dict) -> str:
             f"Newer counts do not support it: it does not rank {where} (ρ {N['ship_new']}).")
 
 
+def _not_deep(N: dict) -> str:
+    """Where the rule's lead over chlorophyll in the South China Sea ends: said wherever the lead is."""
+    return ", except in water deeper than 200 m" if N["south_adds"] and not N["south_deep_adds"] else ""
+
+
+def other_counts(N: dict) -> str:
+    """The colour rule in other waters, in words that never leave out chlorophyll."""
+    told = {"pacific": "counts from a voyage through the Pacific, 2016–2018",
+            "south": f"counts from {N['south_cruises']} cruises in the South China Sea, 2006–2012"}
+    told = {k: f"{where} ({N[k + '_n']} stations; ρ {N[k]}{' within a cruise' if k == 'south' else ''})" for k, where in told.items()}
+    yes = [f"{what}, {N[k + '_versus']}{_not_deep(N) if k == 'south' else ''}" for k, what in told.items() if N[k + "_holds"]]
+    no = [what for k, what in told.items() if not N[k + "_holds"]]
+    say = [f"The colour rule behind it does rank {', and '.join(yes)}."] if yes else []
+    return " ".join(say + ([f"{'It' if yes else 'The colour rule behind it'} does not rank {' or '.join(no)}."] if no else []))
+
+
+def against_chlorophyll(N: dict) -> str:
+    """The colour rule beside plain chlorophyll in both waters; follows "does"."""
+    return (f"{N['pacific_versus']} in the Pacific (ρ {N['pacific'].split(' [')[0]} and {N['pacific_chl'].split(' [')[0]}) and "
+            f"{N['south_versus'].removesuffix(' than plain chlorophyll')} in the South China Sea ({N['south'].split(' [')[0]} and {N['south_chl'].split(' [')[0]})"
+            f"{_not_deep(N)}")
+
+
+def newer_in_short(N: dict) -> str:
+    """The newer checks in one line, for the README: where they hold, and where chlorophyll does as well."""
+    far = {k: name for k, name in (("pacific", "the Pacific"), ("south", "the South China Sea")) if N[f"{k}_holds"]}
+    east = f"Newer counts in the eastern Indian Ocean {'support' if N['ship_new_holds'] else 'do not support'} the index"
+    if not far:
+        return f"{east if N['ship_new_holds'] else 'Newer counts do not support it'}."
+    same = [name for k, name in far.items() if not N[f"{k}_adds"]] + (["the deep South China Sea"] if "south" in far and _not_deep(N) else [])
+    beside = f", but plain chlorophyll does {'at least' if any('less' in N[k + '_versus'] for k in far) else 'about'} as well in {' and '.join(same)}" if same else \
+        ", and it does better than plain chlorophyll"
+    return f"Counts from {' and '.join(far.values())} support its colour rule{beside}. {east}."
+
+
 def ruler(N: dict, root: Path = ROOT) -> list[Check]:
     """How good is the ruler? Every check of the picoeukaryote index, with the answer read from its result."""
     _need(RULER, root)
@@ -485,11 +557,19 @@ def ruler(N: dict, root: Path = ROOT) -> list[Check]:
               f"In the Arabian Sea in 1993–2005, yes (ρ {N['gate_arabian']}, {N['ship_arabian']} stations). In the east in 2015–2019, "
               + ("yes" if N["ship_new_holds"] else "no") + f" (ρ {N['ship_new']}, {N['ship_new_n']} stations)."
               + ("" if N["ship_2025_clear"] else " A cruise of 2025 in the Bay of Bengal was too cloudy to tell."), "reports/ship_checks_new.md"),
+        Check("Does its colour rule work in another ocean?",
+              f"{'Yes' if N['pacific_holds'] else 'No'}, against cells counted on a voyage through the Pacific in 2016–2018 (ρ {N['pacific']}, "
+              f"{N['pacific_n']} stations). It does {N['pacific_versus']} (ρ {N['pacific_chl']}).", "reports/ship_checks_new.md"),
+        Check("And against cells counted in the South China Sea?",
+              f"{'Yes' if N['south_holds'] else 'No'}, within {N['south_cruises']} cruises of 2006–2012 (ρ {N['south']}, {N['south_n']} stations). It does "
+              f"{N['south_versus']} (ρ {N['south_chl']}){_not_deep(N)}.", "reports/ship_checks_new.md"),
         Check(f"Does it work in a sea it never saw, the {away}?",
               ("Yes, against PACE: " if x["carries_over"] else "Not by our rule: ") + f"{_right(x['right'])} of pixels are on the right side; that sea's own "
               f"season gets {100 * x['season_right']:.0f}%, and a model trained there {_right(own['right'])}.", "reports/other_seas.md"),
         Check("Would more satellites make it better?",
               (f"Yes: with {name[chosen]} the error falls by {100 * more['places']:.1f}% in new places and {100 * more['times']:.1f}% in new months."
+               + (f" On a full record made with more satellites the story's four tests {'say the same' if N['second']['same'] else 'do not all say the same'}: "
+                  f"{N['second']['back']} given back." if N["second"] else "")
                if chosen else f"A little, too little to change it. The best addition ({name[best]}) lowers the error by {100 * more['places']:.1f}% in new "
                f"places and {100 * more['times']:.1f}% in new months; our rule asks for 3% in both."), "reports/new_inputs.md"),
         Check("Are the model's settings right?",
@@ -556,16 +636,18 @@ def failures(N: dict) -> list[str]:
 
 
 def limits(N: dict) -> list[str]:
+    newer = [N["ship_new_holds"], N["pacific_holds"], N["south_holds"]]
     return ["**Associations, not causes.** Weak winds or El Niño can bring both a heatwave and poorer water.",
             f"**One group, seen from space.** It is a relative index, not a cell count. The zone agrees with a zone built "
-            f"from chlorophyll on {N['same_as_chlorophyll']} of cell-periods, so the result is as much about greener "
-            "water as about one group.",
+            f"from chlorophyll on {N['same_as_chlorophyll']} of cell-periods. Against ship counts its colour rule does {against_chlorophyll(N)}. "
+            "So the result is as much about greener water as about one group.",
             f"**The ruler was checked mostly in the Arabian Sea.** {N['ship_arabian']} of the {N['ship_stations']} ship stations of 1993–2005 "
             f"are there, and they pass on their own (ρ {N['gate_arabian']}). The other {N['ship_bay']} lie along the southern edge of the "
-            f"Bay of Bengal, too few to test it. {newer_ships(N)} "
-            + ("" if N["ship_new_holds"] or not N["ship_new_poor"] else "All of those stations lie in water the index already calls not hospitable, so the line between "
-               "the two kinds of water was not tested there. ") + "A zone built from chlorophyll, which does not need that check, gives "
+            "Bay of Bengal, too few to test it. A zone built from chlorophyll, which does not need that check, gives "
             f"{N['back_bay_chl']} back in the Bay, next to {N['back_bay']} in the main result.",
+            f"**The newer counts {'agree' if all(newer) else 'are mixed' if any(newer) else 'do not agree'}.** "
+            f"{newer_ships(N)} " + ("" if N["ship_new_holds"] or not N["ship_new_poor"] else "All of those stations lie in water the index already calls not "
+                                    "hospitable, so the line between the two kinds of water was not tested there. ") + other_counts(N),
             "**Energy stress is a hypothesis** about ecosystems. No animals were measured.",
             f"**Few heated storms.** Only {N['storms_hot']} cyclones over heatwave water have usable maps, mostly because of "
             "cloud.",
@@ -602,7 +684,7 @@ def storyline(N: dict) -> list[str]:
     L += ["", "Errors are for months the models never saw, for the picoeukaryotes, against the PACE estimate.", "",
           "## How good is the ruler?", "", "| We asked | Answer |", "| --- | --- |"]
     L += [f"| {c.question} | [{c.answer}]({c.report}) |" for c in N["ruler"]]
-    L += ["", "PACE's estimate is a model and not a count, so only the second line is a test against the cells themselves.", "",
+    L += ["", "PACE's estimate is a model and not a count, so only the second, third and fourth lines are tests against the cells themselves.", "",
           "## What each step rests on", "",
           "| Step | Result | Estimate [95%] | Status |", "| --- | --- | --- | --- |"]
     for i, s in enumerate(S, 1):

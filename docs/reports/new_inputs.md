@@ -9,6 +9,7 @@ Generated 2026-12-28 by `picopast new-inputs`. Rules: `docs/accuracy_preregistra
 - **Yes, with 2 of the 5 candidates.** With OC-CCI, ESA's record of all colour satellites together, the error is 3.9% [3.6, 4.2] lower on places and 5.6% [4.6, 6.6] lower on times the model never saw. With all three additions at once, the error is 5.2% [4.9, 5.5] lower on places and 7.3% [6.0, 8.6] lower on times the model never saw.
 - **In plain terms:** the present model puts 88.2% (places) and 87.9% (times) of the pixels on the right side of the middle value. The best candidate gets 88.9% and 88.9%. The season alone gets 80.7% and 79.4%.
 - **A second VIIRS (NOAA-20) would help:** its error is 4.2% [3.9, 4.5] lower and 5.5% [4.7, 6.4] lower. It started in 2018, so it cannot serve a record from 2012. This was fixed beforehand; it is shown as information.
+- **The story holds on a full record made with more satellites:** cyclones give back 14% [4–29%] of what heatwaves take, against 15% [5–32%] on the present record.
 
 ![Error with each added input](figures/new_inputs.png)
 
@@ -35,6 +36,44 @@ Why the others fail:
 - neighbouring pixels: less than 3% lower: 1.6% on places.
 - MODIS-Aqua: less than 3% lower: 1.8% on places and 2.8% on times.
 - OC-CCI in place of Suomi NPP: its error is 2.5% [1.8, 3.1] higher on places and 1.4% [−0.3, 2.9] higher on times.
+
+## A second record: does the story hold on it?
+
+Each addition that passes got a full record for 2012 to 2026 (674 periods): same settings, same training pixels, same scale, a value wherever the present record has one. The present record stays the one of the story, the app and the forecasts. The second is a check on it.
+
+### Is it steady?
+
+Satellites age and come and go. If the new record drifted against the present one, that could pass for a climate signal. So no yearly mean of the difference may lie more than 0.10 SD from the mean of all years. (Heatwaves shift the index by 0.19 to 0.25 SD.)
+
+| Record | Sea | Largest yearly step (SD) | Year | Steady |
+| --- | --- | --- | --- | --- |
+| Suomi NPP + OC-CCI | Arabian Sea | +0.039 | 2022 | yes |
+| Suomi NPP + OC-CCI | Bay of Bengal | −0.036 | 2012 | yes |
+| Suomi NPP + OC-CCI + MODIS-Aqua + neighbouring pixels | Arabian Sea | −0.050 | 2012 | yes |
+| Suomi NPP + OC-CCI + MODIS-Aqua + neighbouring pixels | Bay of Bengal | −0.039 | 2012 | yes |
+
+![Yearly steps of the second record](figures/second_record.png)
+
+Periods without a file of the added satellite, left to the model: MODIS-Aqua 13 of 674.
+
+**Chosen by the rule: Suomi NPP + OC-CCI + MODIS-Aqua + neighbouring pixels.**
+
+### The story's four tests on it
+
+**The story holds.** All four tests give the same answer on the second record.
+
+Same waters, storms, circles, normal years and resampling. Changes are in points of area that is hospitable.
+
+| Question | Present record | Second record |
+| --- | --- | --- |
+| Heatwave water against normal water | −15 [−17, −12] | −16 [−19, −13] |
+| After a cyclone, over normal water | +18 [+12, +27] | +18 [+12, +26] |
+| After a cyclone, over heatwave water | +19 [+9, +28] | +23 [+12, +32] |
+| Share of the heatwave loss that cyclones give back | 15% [5–32%] | 14% [4–29%] |
+| The same, cell by cell | 13% [4–27%] | 12% [4–25%] |
+
+- The two records agree on hospitable or not in 97% of the Arabian Sea and 95% of the Bay of Bengal.
+- The forecast, trained and tested again on the second record (information): right 88% 8 days ahead and 85% 16 days ahead; the season alone 82%.
 
 ## What each addition can see
 

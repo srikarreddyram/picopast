@@ -11,7 +11,7 @@ from picopast import story
 from picopast.meta import BATCH, PROJECT_TITLE, REGISTERED_TITLE, TITLE_STATUS
 from picopast.review1 import content as C
 from picopast.review1.figures import RULER_STEPS, RULER_X
-from picopast.review1.slides import BODY_W, MARGIN, TOP, Deck
+from picopast.review1.slides import BODY_W, BOTTOM, MARGIN, TOP, Deck, text_height
 
 FIG = Path("docs/reports/figures")
 COMPARE, FORECAST, STRESS = ("docs/reports/habitat_comparison.md", "docs/reports/habitat_forecast.md",
@@ -32,9 +32,12 @@ def _words(n: int) -> str:
     return names[n] if n < len(names) else str(n)
 
 
-def _newer(N: dict, years: str = "") -> str:
-    """The ship counts of the record's own years, in one short sentence for a slide."""
-    return f"Newer counts from the east{years} {'agree too' if N['ship_new_holds'] else 'do not agree'}."
+def _newer(N: dict) -> str:
+    """The newer ship counts, in one short sentence for a slide."""
+    seas = (("the Pacific", N["pacific_holds"]), ("the South China Sea", N["south_holds"]), ("our east", N["ship_new_holds"]))
+    yes = " and ".join(w for w, holds in seas if holds).replace(" and the ", " and ")
+    no = " or ".join(w for w, holds in seas if not holds)
+    return f"Newer counts agree in {yes}{', not in ' + no if no else ''}." if yes else "Newer counts do not agree."
 
 
 def _three(s, y: float, h: float, cards: list[tuple[str, str]], size: float = 19):
@@ -102,7 +105,7 @@ def ruler(D: Deck, N: dict, F: dict):
         f"If asked where the ships went: {N['ship_arabian']} of the {N['ship_stations']} stations are in the Arabian Sea, and they pass on "
         f"their own. The other {N['ship_bay']} lie along the southern edge of the Bay of Bengal, too few to test it. So for the Bay we also "
         f"built the zone from chlorophyll, which does not need this check: {N['back_bay_chl']} is given back there, next to "
-        f"{N['back_bay']}. {story.newer_ships(N)}"
+        f"{N['back_bay']}. {story.newer_ships(N)} {story.other_counts(N)}"
         f"{' All of them lie in water the index already calls poor, so they do not test the line between poor and hospitable water.' if N['ship_new_poor'] and not N['ship_new_holds'] else ''}\n\n"
         f"If asked for the explainable machine learning of the registered title: SHAP shows what the model leans on. In the version that "
         f"also uses sea temperature, {N['leans_colour']} comes from ratios of blue to green light and {N['leans_sst']} from temperature. "
@@ -114,8 +117,8 @@ def ruler(D: Deck, N: dict, F: dict):
     _, y, _, h = s.picture(F["ruler_bare"], MARGIN, 5.4, BODY_W, 6.2, "Four panels: the PACE estimate, its agreement with ship counts for "
                            "three groups, the index from 2012 to 2026, and hospitable water in one 8-day period")
     _three(s, y + h + 0.6, 4.9, [
-        ("plain", f"**Checked** at {N['stations']} ship stations, {N['ship_arabian']} in the Arabian Sea. {_newer(N)} The other two "
-                  "groups: EXPLORATORY."),
+        ("plain", f"**Checked** on ships: {N['stations']} stations, {N['ship_arabian']} in the Arabian Sea. {_newer(N)} Other groups: "
+                  "EXPLORATORY."),
         ("plain", f"**Tested on months it never saw:** it puts {N['record_months']['side']} of the sea on the right side of normal. The "
                   f"season alone gets {N['record_months']['side_season']}."),
         ("plain", "**A relative index.** It says high or low against normal. It is never a cell count.")])
@@ -217,7 +220,7 @@ def failures(D: Deck, N: dict, F: dict):
         ["Improve the forecast with the ocean state", "No gain at either lead", "Save real ocean forecasts, to test again"]]
     if not N["ship_new_holds"]:
         rows.insert(1, ["Check the index on newer ship counts, 2015–2019", f"No agreement at {N['ship_new_n']} stations in the east",
-                        "Say where the check holds: Arabian Sea, 1993–2005"])
+                        "Say where a check holds: Arabian Sea" + "".join(f", {w}" for w, k in (("Pacific", "pacific"), ("South China Sea", "south")) if N[f"{k}_holds"])])
     s = D.slide("What did not work, and what we do instead", (
         "At Review 0 our question was: can we estimate three phytoplankton groups from space and carry them back? One group "
         f"worked. That gave us the ruler, and the question became: what do heatwaves and cyclones do to it?\n\n{_words(len(rows)).capitalize()} things "
@@ -270,7 +273,7 @@ def since_review0(D: Deck, N: dict, F: dict):
         f"{N['nasa_gap']} for the picoeukaryotes. The verdict covers the whole box, but only {N['ship_bay']} ship stations are on the Bay's "
         "side, so for the Bay it is weak, and we say so. Questions 2 to 5 were planned for Reviews II and III.\n\n"
         f"Also open at Review 0: ship counts from 2012 on. We have since found {N['ship_new_n']} stations of {N['ship_new_cruises']} cruises, 2015 to 2019, all in the east. "
-        f"{'The index ranks them too.' if N['ship_new_holds'] else 'The index does not rank them, and we show that.'}"),
+        f"{'The index ranks them too.' if N['ship_new_holds'] else 'The index does not rank them, and we show that.'} {story.other_counts(N)}"),
         "Reports: docs/storyline.md, section \"Where the five questions of Review 0 went\"")
     s.table(MARGIN, TOP + 0.1, [9.4, 14.8, 7.0], ["Review 0 asked", "Answer today", "What the story takes"],
             [[a.question, a.answer.replace("(r ", "(r\u00a0"), a.use] for a in N["review0"]], 18, pad=0.24)       # "r −0.5" stays whole
@@ -509,10 +512,10 @@ def backup(D: Deck, N: dict, F: dict):
         "Read these before the panel does. If a question starts with \"but\", the answer is probably on this slide."),
         "docs/storyline.md, section \"Limits we state ourselves\"")
     left = ["**Associations, not causes.** Weak winds or El Niño can bring both a heatwave and poorer water.",
-            f"**One group, seen from space.** The zone agrees with one built from chlorophyll on {N['same_as_chlorophyll']} of cells, so the "
-            "result is as much about greener water.",
-            f"**Checked mostly in the Arabian Sea.** {N['ship_arabian']} of {N['ship_stations']} ship stations are there. {_newer(N, ' (2015–2019)')} In the Bay of "
-            f"Bengal a zone built from chlorophyll gives {N['back_bay_chl']} back, next to {N['back_bay']}.",
+            f"**One group, seen from space.** Its zone matches a chlorophyll zone on {N['same_as_chlorophyll']} of cells"
+            f". Against ship counts its colour rule does {story.against_chlorophyll(N)}. So this is as much about greener water as about one group.",
+            f"**Checked mostly in the Arabian Sea.** {N['ship_arabian']} of {N['ship_stations']} ship stations are there. {_newer(N)} In the Bay of "
+            f"Bengal a chlorophyll zone gives {N['back_bay_chl']} back, ours {N['back_bay']}.",
             f"**Few heated storms.** {N['storms_hot']} cyclones over heatwave water have usable maps; clouds hide the rest."]
     right = ["**Energy stress is a hypothesis.** No animals were measured.",
              f"**Reach is a choice.** Within 300 km instead of 150, the share is {N['back_300']}.",
@@ -522,7 +525,7 @@ def backup(D: Deck, N: dict, F: dict):
              f"gives {N['level_back']}.",
              "**No phytoplankton before 2012.** We know the reach in the 1980s, not the balance."]
     for k, part in enumerate((left, right)):
-        s.card(MARGIN + k * (half + GAP), TOP, half, 14.4, part, "plain", 18, gap=14)
+        s.card(MARGIN + k * (half + GAP), TOP, half, 14.4, part, "plain", 18, gap=13)
 
     s = D.slide("Backup: every data source is open", (
         "Nothing was requested from authors and nothing was bought. The NASA and Copernicus logins are free and personal; they stay on "
@@ -530,12 +533,76 @@ def backup(D: Deck, N: dict, F: dict):
     s.table(MARGIN, TOP + 0.1, [9.6, 10.6, 11.0], ["Data", "Source", "What we use it for"], [
         ["Ocean colour from PACE, 2024–", "NASA OB.DAAC", "Estimates of three phytoplankton groups"],
         ["Ocean colour from VIIRS, 2012–", "NASA OB.DAAC", "The record back to 2012; chlorophyll, carbon, light"],
+        ["Ocean colour, other satellites", "MODIS-Aqua (NASA), OC-CCI (ESA)", "A second record, to check the first"],
         ["Sea surface temperature, 1982–", "NOAA OISST v2.1", "Marine heatwaves"],
         ["Cyclone tracks", "IBTrACS", "Where and when each cyclone passed"],
         ["Counts made on ships, 1993–2005", "PANGAEA and BCO-DMO", "The check of the satellite estimates"],
-        ["Counts made on ships, 2015–2019, 2025", "BCO-DMO, SeaFlow, authors' repositories", "The newer check"],
+        ["Counts made on ships, 2006–2026", "PANGAEA, BCO-DMO, SeaFlow, authors' tables", "The newer checks: here, in the Pacific, in the South China Sea"],
         ["Water column, daily", "Copernicus Marine ARMOR3D", "Mixing and heat below the surface; the forecast"],
         ["Argo floats", "Argo data centres", "Warm-layer depth; a check of the Copernicus fields"]], 17, pad=0.22)
+
+
+def _beside(s, path: Path, alt: str, cards: list[tuple[str, str]], size: float = 17):
+    """A tall picture on the left and a column of cards on the right; the cards share the height by what their text needs."""
+    _, y, w, h = s.picture(path, MARGIN, TOP, BODY_W - 7.6, BOTTOM - TOP - 0.1, alt, "left")
+    x = MARGIN + w + GAP
+    need = [text_height([text], MARGIN + BODY_W - x - 0.9, size) + 0.9 for _, text in cards]
+    spare = max(h - GAP * (len(cards) - 1) - sum(need), 0) / len(cards)
+    for (tint, text), n in zip(cards, need):
+        y = s.card(x, y, MARGIN + BODY_W - x, n + spare, [text], tint, size) + GAP
+
+
+def checks(D: Deck, N: dict, F: dict):
+    """What a panel asks to see: maps in detail, confusion matrices, and the model in another sea."""
+    m, c, o = N["storm_map"], N["matrices"], N["seas"]
+    s = D.slide(f"Backup: hospitable water at 4.6 km, before and after {m['name']}", (
+        f"One point on this map is one satellite pixel, 4.6 km. The black line is the track, the thin line is 150 km on either side. Within that "
+        f"distance the hospitable share went from {m['before']} to {m['after']}. In normal years the same weeks go from {m['usual_before']} to "
+        f"{m['usual_after']}.\n\nBe careful with it: this is one storm. A rule written before the maps were drawn picked it, the strongest with a clear "
+        f"view, and {m['compared']} of the water was seen both times. The average over all cyclones is {N['give_normal']} points."),
+        "Maps for each season, month, heatwave and cyclone: docs/reports/zone_maps.md")
+    _beside(s, FIG / "hd" / m["file"], f"Two maps of hospitable water at 4.6 km, before and after cyclone {m['name']}, with the track", [
+        ("storm", f"**From {m['before']} to {m['after']}** hospitable within 150 km of the track. Normal years: from {m['usual_before']} to {m['usual_after']}."),
+        ("plain", f"**One storm, picked by a rule:** the strongest with a clear view. The average cyclone gives {N['give_normal']} points."),
+        ("plain", "**One point is one satellite pixel,** 4.6 km.")])
+
+    s = D.slide("Backup: a confusion matrix for every yes-or-no result", (
+        "Read each square by rows: of the water that truly was hospitable, how much did we call so? Dark on the diagonal is good.\n\n"
+        f"The forecast is right for {c['forecast']} of the sea 8 days ahead, the record for {c['record']} of the pixels in months it never saw. Both are "
+        f"satellite against satellite. Against cells counted on ships it is {c['ships']}, the hardest test here.\n\n"
+        f"The last square is a warning. The energy-stress model is {c['stress']} right and finds {c['stress_found']} of the bad cases, because it "
+        "nearly always says \"not bad\". That is why we never show a share right alone. This model failed its gate."),
+        "All matrices, with every score and interval: docs/reports/confusion_matrices.md")
+    _beside(s, FIG / "confusion_main.png", "Eight confusion matrices: forecast at two leads, record against PACE, ships, two satellites, chlorophyll, energy stress", [
+        ("plain", "**Read it by rows.** Of the truly hospitable water, how much was called so?"),
+        ("plain", f"**Hardest test:** cells counted on ships, {c['ships']} right."),
+        ("heat", f"**A high score can mislead.** The energy-stress model: {c['stress']} right, {c['stress_found']} of the bad cases found. It failed its gate.")])
+
+    verdict = "carries over to a sea it never saw" if o["holds"] else "does not carry over to a sea it never saw"
+    s = D.slide(f"Backup: the index {verdict}", (
+        f"Our model learned in the Arabian Sea and the Bay of Bengal. We tried it in the {o['away']}, which it never saw. It puts {o['right']} of the "
+        f"pixels on the right side of the middle, against PACE. That sea's own season gets {o['season']}, and a model trained there {o['taught_there']}. At home, in "
+        f"months it never saw: {' and '.join(f'{v} in the {k}' for k, v in o['home'].items())}.\n\nRows are teachers, columns are tests. The lower rows see "
+        f"colour and light only. {_words(o['pairs_hold']).capitalize()} of the {_words(o['pairs'])} pairs of different seas carry over.\n\nPACE's estimate is a "
+        f"model. The test against cells counted on ships there: rank agreement {N['south']} within {N['south_cruises']} cruises of 2006 to 2012, plain "
+        f"chlorophyll {N['south_chl']}. Where the sea is deeper than 200 m: {N['south_deep']} and {N['south_deep_chl']}."),
+        "Numbers: docs/reports/other_seas.md, ship_checks_new.md")
+    _, y, _, h = s.picture(FIG / "other_seas.png", MARGIN, TOP, BODY_W, 9.4, "Rank agreement and share right for each sea that teaches and each sea that is tested")
+    _three(s, y + h + 0.5, 4.6, [
+        ("storm", f"**Never seen, {'still' if o['holds'] else 'not'} right:** against PACE, {o['right']} of the pixels. That sea's own season gets {o['season']}."),
+        ("plain", f"**One sea teaches another:** {o['pairs_hold']} of {o['pairs']} pairs carry over, with colour and light alone."),
+        ("plain", f"**Cells counted there {'agree' if N['south_holds'] else 'do not agree'}:** ρ {N['south'].split(' [')[0]} within {N['south_cruises']} cruises, "
+                  f"plain chlorophyll {N['south_chl'].split(' [')[0]}. In deep water: {N['south_deep'].split(' [')[0]} and {N['south_deep_chl'].split(' [')[0]}.")])
+
+    s = D.slide(f"Backup: the {o['away']}, {o['map_days']}", (
+        f"One example, picked by a rule: the 8 days with the most pixels seen by both satellites. Our model is right for {o['map_right']} of them. Each map is "
+        "judged against its own middle value, as the hospitable zones are. Black marks the pixels where the two disagree. PACE's estimate is itself a "
+        "model, so this shows that our older satellite can stand in for PACE, not that either is right about the cells."),
+        "Numbers: docs/reports/other_seas.md")
+    _beside(s, FIG / "hd" / "south_china_sea.png", f"Three maps of the {o['away']}: PACE's estimate, our model, and where they disagree", [
+        ("storm", f"**Right for {o['map_right']}** of the pixels that both satellites saw."),
+        ("plain", "**Picked by a rule:** the 8 days with the most pixels in view."),
+        ("plain", "**PACE's estimate is a model too.** Ship counts are the test against real cells.")])
 
 
 def build(N: dict, F: dict, extra: dict, examples: list[dict], path: Path) -> Path:
@@ -560,4 +627,5 @@ def build(N: dict, F: dict, extra: dict, examples: list[dict], path: Path) -> Pa
     closing(D, N, F)
     D.section("Backup")
     backup(D, N, F)
+    checks(D, N, F)
     return D.save(path)

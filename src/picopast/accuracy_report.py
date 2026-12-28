@@ -185,6 +185,20 @@ def points(x: dict) -> str:
     return signed(x, 0, 100, "")
 
 
+def same_answers(tests: dict) -> bool:
+    """Do the story's four tests read the same on both records?"""
+    return all(tests["present"]["verdicts"][q]["reading"] == tests["second"]["verdicts"][q]["reading"] for q in ("Q1", "Q2", "Q3", "Q4"))
+
+
+def second_in_short(res: dict) -> list[str]:
+    """The second record in one line, for the top of the page."""
+    if not res["chosen"]:
+        return ["- **No record made with more satellites is steady over the years,** so the present one stays alone."]
+    t = res["tests"]
+    return [f"- **The story {'holds' if same_answers(t) else 'does not hold in every point'} on a full record made with more satellites:** cyclones give back "
+            f"{ci(t['second']['Q4'])} of what heatwaves take, against {ci(t['present']['Q4'])} on the present record."]
+
+
 def second_record_section(res: dict) -> list[str]:
     """What the second record is, whether it is steady, and whether the story survives on it."""
     L = ["## A second record: does the story hold on it?", "",
@@ -207,7 +221,7 @@ def second_record_section(res: dict) -> list[str]:
         return L + ["**None is steady, so the present record stays alone.**", ""]
     t, c = res["tests"], res["chosen"]
     a, b = t["present"], t["second"]
-    same = all(a["verdicts"][q]["reading"] == b["verdicts"][q]["reading"] for q in ("Q1", "Q2", "Q3", "Q4"))
+    same = same_answers(t)
     L += [f"**Chosen by the rule: {short_name(c)}.**", "", "### The story's four tests on it", "",
           ("**The story holds.** All four tests give the same answer on the second record." if same else
            "**The second record changes an answer:** " + "; ".join(
@@ -230,10 +244,12 @@ def second_record_section(res: dict) -> list[str]:
 
 def report_new_inputs(cfg: Config) -> Path:
     res = json.loads((N.OUT / "results_peuk.json").read_text())
+    second = B.OUT / "second_record.json"
+    again = json.loads(second.read_text()) if second.exists() else None
     plot_new_inputs(res)
     L = _head("More satellites for the picoeukaryote index", "new-inputs", "B")
     L += ["**The question.** The index is learned from one satellite (Suomi NPP: five colours). Would another satellite, or the pixels next door, "
-          "bring it closer to PACE's estimate?", "", "**In short**", "", *new_inputs_lines(res), "",
+          "bring it closer to PACE's estimate?", "", "**In short**", "", *new_inputs_lines(res), *(second_in_short(again) if again else []), "",
           "![Error with each added input](figures/new_inputs.png)", "",
           "Dots: places the model never saw. Squares: times it never saw. A candidate must lie right of the dashed line in both.", "",
           "## All candidates", "", *candidate_rows(res), "",
@@ -245,9 +261,7 @@ def report_new_inputs(cfg: Config) -> Path:
     if fails:
         L += ["", "Why the others fail:" if len(fails) < len(res["candidates"]) - 2 else "Why they fail:", ""]
         L += [f"- {N.NAMES[c].lstrip('+ ')}: {why_failed(r)}." for c, r in fails.items()]
-    second = B.OUT / "second_record.json"
-    if second.exists():
-        again = json.loads(second.read_text())
+    if again:
         plot_second_record(again)
         L += ["", *second_record_section(again)[:-1]]
     L += ["", "## What each addition can see", "", "| Added input | Periods on disk | Pixels with a value |", "| --- | --- | --- |"]
@@ -272,6 +286,12 @@ def report_new_inputs(cfg: Config) -> Path:
 ROWS = {"as it is": "The model as it is\n(both Indian seas)", **{f"colour, {s}": f"{s}\nteaches" for s in C.SEAS}}
 
 
+def _ink(rgba) -> str:
+    """Black or white, whichever stands out more on this shade."""
+    c = np.where(np.array(rgba[:3]) <= 0.04045, np.array(rgba[:3]) / 12.92, ((np.array(rgba[:3]) + 0.055) / 1.055) ** 2.4)
+    return "black" if c @ (0.2126, 0.7152, 0.0722) > 0.18 else "white"
+
+
 def plot_other_seas(res: dict) -> Path:
     """Who teaches (rows) and where it is tested (columns): rank agreement on the left, share on the right side on the right."""
     from matplotlib.patches import Rectangle
@@ -283,11 +303,11 @@ def plot_other_seas(res: dict) -> Path:
             (axes[0], "rho", "Rank agreement with PACE (0 is none, 1 is perfect)", 0.0, 1.0),
             (axes[1], "balanced", "On the right side of the middle (50% is guessing)", 0.5, 1.0))):
         v = np.array([[res["scores"][m][s][key]["estimate"] for s in C.SEAS] for m in ROWS])
-        ax.imshow(v, cmap=_ramp("seas", ["#f4f8fd", "#bcd7f7", "#6aa6ec", GIVE, "#0e3d7e"]), vmin=low, vmax=high, aspect="auto")
+        im = ax.imshow(v, cmap=_ramp("seas", ["#f4f8fd", "#bcd7f7", "#6aa6ec", GIVE, "#0e3d7e"]), vmin=low, vmax=high, aspect="auto")
         for i, m in enumerate(ROWS):
             for j, s in enumerate(C.SEAS):
                 x = res["scores"][m][s]
-                ink = "white" if v[i, j] > low + 0.55 * (high - low) else "black"
+                ink = _ink(im.cmap(im.norm(v[i, j])))
                 big = f"{v[i, j]:.2f}" if key == "rho" else f"{100 * v[i, j]:.0f}%"
                 small = plain(x[key]).split(" ", 1)[1] if key == "rho" else ci(x[key]).split(" ", 1)[1]
                 ax.text(j, i - 0.09, minus(big), ha="center", va="center", fontsize=17, fontweight="bold", color=ink)
@@ -306,7 +326,8 @@ def plot_other_seas(res: dict) -> Path:
             side.set_visible(False)
         ax.set_title(title, loc="left", fontsize=13, fontweight="bold", pad=10)
     fig.text(0.135, 0.955, "Tested in:", fontsize=13)
-    fig.text(0.995, 0.955, "dashed frame: does not carry over", fontsize=13, ha="right")
+    failed = [x for m in ROWS for x in res["scores"][m].values() if not x["carries_over"]]
+    fig.text(0.995, 0.955, "dashed frame: does not carry over" if failed else "every one of them carries over", fontsize=13, ha="right")
     return _save(fig, "other_seas.png")
 
 
@@ -348,6 +369,22 @@ def why_not(x: dict) -> str:
     return "; ".join(out)
 
 
+def counted_there() -> str:
+    """What the cells counted in the South China Sea say, if ``picopast ship-checks`` has compared them."""
+    f = OUT / "ship_checks_new.json"
+    south = json.loads(f.read_text()).get("south") if f.exists() else None
+    if not south:
+        return "Cells counted there are a check of their own (`ship_checks_new.md`)."
+    x = south["groups"]["peuk"]
+    word = {"consistent": "they agree with the colour rule", "not consistent": "they do not agree with the colour rule",
+            "inconclusive": "they cannot settle it"}[x["verdict"]]
+    a, b = ({"estimate": x["all"][k]["rho"], "lo": x["all"][k]["lo"], "hi": x["all"][k]["hi"]} for k in ("index", "chl"))
+    d = x["deep"]
+    deep = f"; where the sea is deeper than 200 m, {d['index']['rho']:.2f} and {d['chl']['rho']:.2f}"
+    return (f"Cells were counted there on seven cruises of 2006 to 2012, before PACE: {word} (ρ = {plain(a)}, {x['all']['index']['n']} stations; plain "
+            f"chlorophyll {plain(b)}{deep}; `ship_checks_new.md`).")
+
+
 def other_seas_lines(res: dict) -> list[str]:
     a = res["scores"]["as it is"]
     x, home = a[C.AWAY], res["scores"]["as it is, taught in the South China Sea"][C.AWAY]
@@ -367,9 +404,8 @@ def other_seas_lines(res: dict) -> list[str]:
     good = [(t, s) for t, s in pairs if res["scores"][f"colour, {t}"][s]["carries_over"]]
     L.append(f"- **One sea teaches another with colour and light alone:** {len(good)} of the {len(pairs)} pairs carry over"
              + ("." if len(good) == len(pairs) else (": " + "; ".join(f"{t} to {s}" for t, s in good) + "." if good else ".")))
-    L.append("- **What this does not show.** The yardstick is PACE's estimate, a model and not a count. We found no open cell counts from the satellite years "
-             "in the South China Sea. In our own box the ship counts of 1993–2005 support the index in the Arabian Sea; those of 2015–2019 in the east do "
-             "not (`ship_checks_new.md`).")
+    L.append(f"- **What this does not show.** The yardstick is PACE's estimate, a model and not a count. {counted_there()} In our own box the ship counts of "
+             "1993–2005 support the index in the Arabian Sea; those of 2015–2019 in the east do not.")
     return L
 
 

@@ -7,6 +7,7 @@ Generated 2026-12-28 by `picopast ship-checks`. Rules: `docs/accuracy_preregistr
 - **The record in its own years (2015–2019): not consistent.** At 76 stations of 4 cruises in the east of our box, the picoeukaryote index does not rank the stations as the counts do: ρ = −0.06 [−0.28, +0.18].
 - **Bay of Bengal, May–June 2025: too few matchups.** Cloud left 9 station-days on 2 dates out of 503, so the cruise cannot answer the question.
 - **PACE itself, same day, 2025–2026 (five SeaFlow cruises, four of them in the Pacific; no verdict for our sea):** ρ = +0.81 [+0.00, +0.86] for picoeukaryotes over 2,609 station-days. One cruise carries most of it.
+- **The colour rule in the South China Sea, 2006–2012: consistent.** Learned in our two seas only, it ranks real counts of seven cruises there, inside each cruise: ρ = +0.48 [+0.36, +0.56], 336 stations. Plain chlorophyll does worse there (+0.37 [+0.25, +0.48]), except in water deeper than 200 m.
 - **The colour rule in another ocean, 2016–2018 (Tara Pacific): consistent.** Learned in our two seas only, it ranks real counts along a voyage through the Pacific: ρ = +0.82 [+0.63, +0.89], 78 stations. Plain chlorophyll does as well there (+0.83 [+0.63, +0.86]).
 - **What still stands:** check C, ρ = +0.51 [+0.24, +0.64] against 181 stations of 1993–2005, nearly all in the Arabian Sea. The support for the index from ship counts comes from there. In the Bay of Bengal and near the equator the index is not supported by ship counts.
 - **How far the new test reaches:** all 76 stations lie in clear spring water that the index already calls not hospitable. The test asks whether the index sorts stations inside poor water, and there it does not. It does not test the line between poor and hospitable water.
@@ -139,6 +140,43 @@ Our record knows place and season, so it cannot leave our box. Here a model that
 | *Synechococcus* (exploratory) | +0.29 [−0.08, +0.60] | +0.83 [+0.61, +0.93] | −0.54 [−0.85, −0.23] | 78 |
 | *Prochlorococcus* (exploratory) | +0.55 [+0.13, +0.75] | +0.59 [+0.17, +0.82] | −0.03 [−0.31, +0.23] | 65 |
 
+## 6. Cells counted in the South China Sea, 2006 to 2012
+
+Seven cruises counted picoeukaryotes there (Chen and others, 2020). They sailed before PACE, and all but the last before Suomi NPP. ESA's merged record OC-CCI saw all of them and the PACE years too, on one scale. So a model that sees only its six colours learned PACE's estimate in the Arabian Sea and the Bay of Bengal (1,121,269 pixels). Then it ranked 336 stations in the South China Sea, each inside its own cruise.
+
+- **Verdict: consistent.** The rule learned in our two seas also ranks real cells there. ρ = +0.48 [+0.36, +0.56] at 336 stations of 7 cruises; runs of ten stations are redrawn.
+- **It says more than chlorophyll does.** OC-CCI's chlorophyll at the same pixels: ρ = +0.37 [+0.25, +0.48]. Difference: +0.11 [+0.03, +0.17].
+- High or low half of the cruise: right for 68% [63–72%] of the stations; chlorophyll alone is right for 62%.
+
+![South China Sea counts](figures/south_china_sea_counts.png)
+
+Middle: each station's place inside its cruise, by count and by satellite. Right: ρ cruise by cruise, for the colour rule and for chlorophyll.
+
+- All stations in one list, where the seasons count as well: ρ = +0.75 [+0.65, +0.81]; chlorophyll +0.72 [+0.63, +0.76].
+- Deep water only (deeper than 200 m): ρ = +0.28 [+0.12, +0.37] (183 stations); chlorophyll +0.28 [+0.17, +0.37].
+- At 74 of 336 stations the colours lie outside what the model saw in our seas. Without them: ρ = +0.43 [+0.31, +0.50] (262 stations).
+- The last cruise seen by Suomi NPP itself, with the model of the Pacific check: ρ = +0.71 [+0.44, +0.83] at 44 stations; chlorophyll +0.63 [+0.31, +0.79].
+- **Control:** satellite chlorophyll against the chlorophyll measured in the same bottles: ρ = +0.42 [+0.30, +0.53]. The satellite does see the water of the bottles.
+- At home, on months it did not see, this colour-only model agrees with PACE at ρ = 0.83.
+- **A prediction, written down before the comparison:** where the satellite sees clearly different water inside a cruise, the ships confirm the order. **It holds:** on the 6 cruises where the satellite sees a factor of 3 or more, the middle ρ is +0.56; on the one other it is +0.45. The rule asked for at least +0.50 and more than on the others. Not every cruise follows: October–November 2010 has only +0.13. With one cruise on the other side, the second half was hardly tested.
+- This is a verdict on the colour rule in this sea, seen by another satellite record. It is not one on our maps, and it does not say that the index is right in the Bay of Bengal.
+
+| Cruise | Stations | Satellite sees a factor of | Ship counts a factor of | ρ, colour rule | ρ, chlorophyll |
+| --- | --- | --- | --- | --- | --- |
+| November–December 2006 | 10 | 4.9 | 14.1 | +0.77 | +0.60 |
+| July–August 2009 | 71 | 5.9 | 4.9 | +0.59 | +0.52 |
+| January 2010 | 45 | 4.9 | 5.4 | +0.53 | +0.13 |
+| October–November 2010 | 26 | 3.2 | 5.5 | +0.13 | −0.46 |
+| April–May 2011 | 70 | 2.0 | 3.0 | +0.45 | +0.39 |
+| August–September 2011 | 69 | 3.2 | 3.1 | +0.40 | +0.50 |
+| July–August 2012 | 45 | 9.9 | 5.1 | +0.60 | +0.57 |
+
+| Group | Colour rule, ρ [95%] | Chlorophyll, ρ [95%] | Difference [95%] | Stations |
+| --- | --- | --- | --- | --- |
+| Picoeukaryotes | +0.48 [+0.36, +0.56] | +0.37 [+0.25, +0.48] | +0.11 [+0.03, +0.17] | 336 |
+| *Synechococcus* (exploratory) | +0.02 [−0.10, +0.14] | +0.47 [+0.36, +0.58] | −0.45 [−0.65, −0.28] | 336 |
+| *Prochlorococcus* (exploratory) | +0.20 [+0.07, +0.29] | −0.46 [−0.55, −0.33] | +0.66 [+0.49, +0.78] | 336 |
+
 ## What the checks have in common (seen afterwards)
 
 How different was the water that each check had to sort? The middle columns give the factor between poor and rich stations (10th to 90th percentile).
@@ -161,15 +199,17 @@ How different was the water that each check had to sort? The middle columns give
 - Where it sees nearly the same water everywhere, the order inside that water means little: ρ runs from −0.71 to +0.57 in the other 8. All cruises of section 1 are of this kind.
 - **The other possible reading:** on 2 of these cruises the ships did count very different water, a factor of 28 and 23 between poor and rich stations, where the satellite saw 1.6 and 1.2 (Eastern Indian Ocean 2015, Eastern Indian Ocean 2016). Either single bottles vary far more than the water over weeks, or the index misses real differences there. These data cannot say which.
 - This fits an index that tells rich from poor water but cannot rank waters that look alike. The zones ask the first question.
-- All of this was seen after the checks were done. It is a reading of them, not a test.
+- It was seen after these checks were done. As a prediction it was then put to seven other cruises, in the South China Sea. **It holds:** on the 6 cruises where the satellite sees a factor of 3 or more, the middle ρ is +0.56; on the one other it is +0.45. The rule asked for at least +0.50 and more than on the others. Not every cruise follows: October–November 2010 has only +0.13. With one cruise on the other side, the second half was hardly tested.
 
 ## What this changes
 
 - Wherever we say the index was checked against ship counts, we also say where: in the Arabian Sea, with counts of 1993–2005. The check of 2015–2019 in the east did not support it.
-- The colour rule behind the index ranks real counts in another ocean, from the satellite years. Chlorophyll does as well there, so the ship counts do not show that the index knows more than chlorophyll.
+- The colour rule behind the index ranks real counts in the Pacific and the South China Sea, outside the seas it learned from.
+- In the Pacific chlorophyll does as well, so those counts do not show that the index knows more than chlorophyll.
+- In the South China Sea the rule does better than chlorophyll, by +0.11 in ρ, but not in deep water. That is a first sign from counts that the index knows more than chlorophyll, not a proof.
 - *Synechococcus* and *Prochlorococcus* stay exploratory.
 - The hospitable zones of the Bay of Bengal rest on PACE's estimate alone. New counts from hospitable water in the Bay (November to February) would test them.
 
 ## Sources
 
-SeaFlow v2.0 (Zenodo 25534888, CC BY 4.0). I09N 2016: BCO-DMO dataset 723191, station dates from CCHDO (33RR20160321). Spring cruises 2015, 2016 and 2019: tables in the authors' public repositories (github.com/Picophytoplankton), read from there and not copied into ours because they carry no licence. The 2015 table carries one dilution factor for all samples, so ranks inside the cruise do not depend on it. SK364, SK373 and SK374: figshare 18599195, 18599192 and 28630697, read from there for the same reason. Tara Pacific: Marie and Romac (2022), PANGAEA 944490, CC BY 4.0. SeaFlow's "picoeukaryotes" are small eukaryotes up to about 5 to 10 µm, a slightly wider group than MOANA's.
+SeaFlow v2.0 (Zenodo 25534888, CC BY 4.0). I09N 2016: BCO-DMO dataset 723191, station dates from CCHDO (33RR20160321). Spring cruises 2015, 2016 and 2019: tables in the authors' public repositories (github.com/Picophytoplankton), read from there and not copied into ours because they carry no licence. The 2015 table carries one dilution factor for all samples, so ranks inside the cruise do not depend on it. SK364, SK373 and SK374: figshare 18599195, 18599192 and 28630697, read from there for the same reason. Tara Pacific: Marie and Romac (2022), PANGAEA 944490, CC BY 4.0. South China Sea: Chen, Liu, Xiao, Wang and Huang (2020), Progress in Oceanography 189, 102456, table from the authors' repository (github.com/BingzhangChen/SCSPicophytoplankton, MIT licence); colours and chlorophyll from ESA OC-CCI v6.0. SeaFlow's "picoeukaryotes" are small eukaryotes up to about 5 to 10 µm, a slightly wider group than MOANA's.

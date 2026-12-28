@@ -312,8 +312,8 @@ def _fetched(cfg: Config) -> Path:
 def fetch(cfg: Config, workers: int = 2) -> list[str]:
     """The count files, and satellite windows along the four Pacific cruises: the same day for every station, the day
     before and the day after only for the dates where a station is still without a match. Then the voyage of Tara Pacific
-    in the same way. Returns what is missing."""
-    from picopast import tara_check
+    in the same way, and the weeks of the South China Sea cruises. Returns what is missing."""
+    from picopast import scs_check, tara_check
     from picopast.moana import track_run as T
 
     N.fetch(cfg)
@@ -325,7 +325,7 @@ def fetch(cfg: Config, workers: int = 2) -> list[str]:
     missing = sorted(set(missing))
     if all(m.endswith(T.GAP) for m in missing):
         _fetched(cfg).write_text(json.dumps({"no_file": missing}, indent=1))
-    return missing + tara_check.fetch(cfg, workers)
+    return missing + tara_check.fetch(cfg, workers) + scs_check.fetch(cfg, workers)
 
 
 def seaflow_all(cfg: Config, bay: dict[str, pd.DataFrame]) -> tuple[dict, dict[str, pd.DataFrame]] | None:
@@ -410,7 +410,7 @@ def matrices(bay: dict[str, pd.DataFrame], record: pd.DataFrame, pacific: dict[s
 
 
 def run(cfg: Config) -> dict:
-    from picopast import tara_check
+    from picopast import scs_check, tara_check
 
     main, found = bay_2025(cfg)
     other, _ = bay_2025(cfg, "atbd")
@@ -425,11 +425,12 @@ def run(cfg: Config) -> dict:
             five[1][g].to_csv(OUT / f"matchups_seaflow_{g}.csv", index=False)
     stations.to_csv(OUT / "matchups_2015_2019.csv", index=False)
     sk.to_csv(OUT / "matchups_indian_cruises.csv", index=False)
-    tara = tara_check.run(cfg)
+    taught = tara_check.colour_models(cfg) if tara_check.ready(cfg) else None                      # learned once, used for both
+    tara, south = tara_check.run(cfg, taught), scs_check.run(cfg, taught)
     voyage = pd.read_csv(OUT / "matchups_tara_pacific.csv") if tara else None
-    res = {"bay": main, "bay_atbd": other, "record": record, "indian": three, "five": five[0] if five else None, "tara": tara,
+    res = {"bay": main, "bay_atbd": other, "record": record, "indian": three, "five": five[0] if five else None, "tara": tara, "south": south,
            "contrast": contrast(cfg, stations, record["control"], five[0] if five else None, voyage)}
     (OUT / "ship_checks_new.json").write_text(json.dumps(res, indent=1, default=float))
-    every = matrices(found, stations, five[1] if five else None) + (tara["matrices"] if tara else [])
+    every = matrices(found, stations, five[1] if five else None) + [m for x in (tara, south) if x for m in x["matrices"]]
     (OUT / "ships_new.json").write_text(json.dumps({"matrices": every}, indent=1, default=float))
     return res

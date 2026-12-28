@@ -198,7 +198,9 @@ def test_the_summary_follows_the_result(tmp_path, monkeypatch):
     assert "less than 3% lower: 2.0% on places and 2.0% on times" in text and (tmp_path / "new_inputs.png").exists()
 
 
-def test_the_other_seas_sentence_follows_the_verdict():
+def test_the_other_seas_sentence_follows_the_verdict(tmp_path, monkeypatch):
+    monkeypatch.setattr(A, "OUT", tmp_path)
+
     def x(ok):
         r = {"estimate": 0.7, "lo": 0.65, "hi": 0.75}
         return {"rho": r, "right": r, "balanced": r if ok else {"estimate": 0.55, "lo": 0.45, "hi": 0.6}, "season_balanced": 0.6, "season_right": 0.6,
@@ -206,4 +208,10 @@ def test_the_other_seas_sentence_follows_the_verdict():
     for ok, word in ((True, "**The index carries over to the South China Sea.**"), (False, "**The index does not carry over")):
         res = {"scores": {m: {s: x(ok) for s in C.SEAS} for m in C.MODELS}}
         text = "\n".join(A.other_seas_lines(res))
-        assert word in text and "a model and not a count" in text
+        assert word in text and "a model and not a count" in text and "a check of their own" in text
+    r = {"rho": 0.5, "lo": 0.3, "hi": 0.7, "n": 200}
+    for verdict, word in (("consistent", "they agree with the colour rule"), ("not consistent", "they do not agree"), ("inconclusive", "they cannot settle it")):
+        group = {"verdict": verdict, "all": {"index": r, "chl": r}, "deep": {"index": r | {"rho": 0.31}, "chl": r | {"rho": 0.29}}}
+        (tmp_path / "ship_checks_new.json").write_text(json.dumps({"south": {"groups": {"peuk": group}}}))
+        text = "\n".join(A.other_seas_lines(res))
+        assert word in text and "200 stations; plain chlorophyll 0.50 [0.30, 0.70]; where the sea is deeper than 200 m, 0.31 and 0.29;" in text

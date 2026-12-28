@@ -99,7 +99,8 @@ def accuracy_lines(root: Path) -> list[str]:
     def pc(x: dict, digits: int = 0) -> str:
         return minus(f"{100 * x['estimate']:.{digits}f}% [{100 * x['lo']:.{digits}f}, {100 * x['hi']:.{digits}f}]")
 
-    ships, inputs, seas, settings = (load(f) for f in ("ship_checks_new.json", "new_inputs/results_peuk.json", "other_seas.json", "settings/summary.json"))
+    ships, inputs, seas, settings, second = (load(f) for f in ("ship_checks_new.json", "new_inputs/results_peuk.json", "other_seas.json",
+                                                               "settings/summary.json", "second_record/second_record.json"))
     L: list[str] = []
     if ships:
         L += ["## Against newer cell counts (2015–2019, in the east of the box; pre-registered)", "",
@@ -108,6 +109,18 @@ def accuracy_lines(root: Path) -> list[str]:
             rho = num({"estimate": r["rho"], "lo": r["lo"], "hi": r["hi"]}, 2, sign=False)
             L.append(f"| {NAMES[r['group']]} | {r['words']} | {rho} | {r['n']} ({r['n_clusters']}) | {r.get('verdict', '')} |")
         L.append("")
+        far = [(name, ships[key]["groups"]["peuk"]) for name, key in (("Pacific, 2016–2018 (Tara Pacific)", "tara"), ("South China Sea, 2006–2012", "south"))
+               if ships.get(key)]
+        if far:
+            L += ["## The colour rule against cell counts in other waters (picoeukaryotes, learned in our two seas only; pre-registered)", "",
+                  "| counts | ρ, colour rule [95%] | ρ, plain chlorophyll [95%] | stations | verdict on the colour rule |", "| --- | --- | --- | --- | --- |"]
+            for name, r in far:
+                a, b = (num({"estimate": r["all"][k]["rho"], **r["all"][k]}, 2, sign=False) for k in ("index", "chl"))
+                L.append(f"| {name} | {a} | {b} | {r['all']['index']['n']} | {r['verdict']} |")
+                if "deep" in r:
+                    a, b = (num({"estimate": r["deep"][k]["rho"], **r["deep"][k]}, 2, sign=False) for k in ("index", "chl"))
+                    L.append(f"| … of these, where the sea is deeper than 200 m | {a} | {b} | {r['deep']['index']['n']} | not judged on its own |")
+            L.append("")
     if inputs:
         L += ["## Would more satellites help? (picoeukaryotes, pre-registered: 3% lower error in both)", "",
               "| added input | error on new places lower by [95%] | error on new times lower by [95%] | reading |", "| --- | --- | --- | --- |"]
@@ -116,6 +129,15 @@ def accuracy_lines(root: Path) -> list[str]:
                 cuts = [pc(r[t]["error_cut"], 1) for t in ("places", "times")]
                 word = "information only" if name in N.INFORMATION_ONLY else "passes" if r["passes"] else "fails"
                 L.append(f"| {N.NAMES[name].lstrip('+ ')} | {cuts[0]} | {cuts[1]} | {word} |")
+        L.append("")
+    if second and second["chosen"]:
+        a, b = second["tests"]["present"], second["tests"]["second"]
+        L += ["## Does the story hold on a record made with more satellites? (pre-registered)", "",
+              "| question | record of the story [95%] | second record [95%] | same answer |", "| --- | --- | --- | --- |"]
+        for q, words in (("Q1", "heatwave water against normal water, points of area"), ("Q2", "after a cyclone, over normal water, points"),
+                         ("Q3", "after a cyclone, over heatwave water, points"), ("Q4", "share of the loss that cyclones give back")):
+            x, y = (pc(r[q]) if q == "Q4" else pc(r[q]).replace("%", "") for r in (a, b))
+            L.append(f"| {words} | {x} | {y} | {'yes' if a['verdicts'][q]['reading'] == b['verdicts'][q]['reading'] else 'no'} |")
         L.append("")
     if seas:
         L += ["## Does the index work in another sea? (against PACE, months it never saw; pre-registered)", "",

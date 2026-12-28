@@ -2041,5 +2041,59 @@
   "volume": "6",
   "pages": "65–70",
   "doi": null
+ },
+ "hobday18": {
+  "authors": [
+   [
+    "Hobday",
+    "A. J."
+   ],
+   [
+    "Oliver",
+    "E. C. J."
+   ],
+   [
+    "Sen Gupta",
+    "A."
+   ],
+   [
+    "Benthuysen",
+    "J. A."
+   ],
+   [
+    "Burrows",
+    "M. T."
+   ],
+   [
+    "Donat",
+    "M. G."
+   ],
+   [
+    "Holbrook",
+    "N. J."
+   ],
+   [
+    "Moore",
+    "P. J."
+   ],
+   [
+    "Thomsen",
+    "M. S."
+   ],
+   [
+    "Wernberg",
+    "T."
+   ],
+   [
+    "Smale",
+    "D. A."
+   ]
+  ],
+  "year": 2018,
+  "title": "Categorizing and naming marine heatwaves",
+  "journal": "Oceanography",
+  "volume": "31(2)",
+  "pages": "162–173",
+  "doi": "10.5670/oceanog.2018.205"
  }
 }

@@ -54,7 +54,7 @@ def tracks(cfg: Config) -> pd.DataFrame:
 
 
 def hourly(t: pd.DataFrame) -> pd.DataFrame:
-    """Straight lines between fixes at most 12 hours apart. A step counts as tropical if both its ends are."""
+    """Straight lines between fixes at most 12 hours apart. A step counts as tropical if both its ends are; a fix stands for itself."""
     out = []
     for sid, g in t.groupby("sid", sort=False):
         h = ((g["time"] - g["time"].iloc[0]).dt.total_seconds() / 3600).to_numpy()
@@ -63,7 +63,8 @@ def hourly(t: pd.DataFrame) -> pd.DataFrame:
         left = np.clip(np.searchsorted(h, fine, side="right") - 1, 0, max(len(h) - 2, 0))
         right = np.minimum(left + 1, len(h) - 1)
         tropical = ~g["nature"].isin(["ET", "DS"]).to_numpy()
-        keep = (h[right] - h[left] <= 12) & tropical[left] & tropical[right]
+        at_fix = h[left] == fine
+        keep = ((h[right] - h[left] <= 12) & tropical[left] & tropical[right]) | (at_fix & tropical[left])
         w = g["wind"].to_numpy(float)
         out.append(pd.DataFrame({"sid": sid, "name": g["name"].iloc[0], "time": g["time"].iloc[0] + pd.to_timedelta(fine, unit="h"),
                                  "lat": np.interp(fine, h, g["lat"].to_numpy(float)), "lon": np.interp(fine, h, lon) % 360,

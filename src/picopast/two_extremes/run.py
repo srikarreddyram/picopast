@@ -67,13 +67,21 @@ def _ocean(name: str) -> dict:
 @lru_cache(maxsize=2)
 def _values(ocean: str, y: str, flat: bool) -> np.ndarray:
     d = _ocean(ocean)
+    if y != "carbon" and not flat:
+        return d[y]
+    return np.concatenate([_piece(d, y, flat, slice(k, k + 4000)) for k in range(0, d["cell"].size, 4000)], axis=1)
+
+
+def _piece(d: dict, y: str, flat: bool, cells: slice) -> np.ndarray:
+    """Some cells at a time, so that eight workers side by side fit into the memory."""
     if y == "carbon":
-        raw = (d["bbp"].reshape(-1, stage.SLOTS, d["bbp"].shape[1]) + d["bbp_normal"][None]).reshape(d["bbp"].shape)
+        a = np.asarray(d["bbp"][:, cells])
+        raw = (a.reshape(-1, stage.SLOTS, a.shape[1]) + d["bbp_normal"][:, cells][None]).reshape(a.shape)
         c = CARBON[0] * (10.0**raw - CARBON[1])
         x = np.where(c > 0, np.log10(np.where(c > 0, c, 1.0)), np.nan).astype(np.float32)
         a = stage.anomaly(x, stage.normal_of(x))
     else:
-        a = d[y]
+        a = np.asarray(d[y][:, cells])
     return stage.without_trend(a) if flat else a
 
 

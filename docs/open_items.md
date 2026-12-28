@@ -40,6 +40,21 @@ The documents in `docs/review1/` are written from the results by `picopast revie
     Before anyone opens them beside a satellite value, a dated rule goes into `docs/accuracy_preregistration.md`. The Bay of Bengal is
     where our index has almost no ship check.
 
+## The paper: what only the authors can do (28 December 2026)
+
+The journal paper asks whether cyclones give back what heatwaves take, in six oceans. Plan, steps and results are in `docs/paper/`.
+These points cannot be written from the data:
+
+- **P1. Authors.** Who is an author, in which order, with which role and institute. Ask the guide before any name is written down.
+- **P2. Journal.** Advice: *Progress in Oceanography* (Elsevier). It publishes long studies of this kind, and its subscription route costs the
+  authors nothing. Check the fees again on the day of sending. This also answers D10.
+- **P3. The text.** The draft is on Ramachandra's Mac in `docs/paper/draft/`, which git leaves out because the repository is public. It is a draft: the
+  authors check every sentence and number, add their own reading of the results and put it in their own words.
+- **P4. AI.** Journals ask authors to say which AI tools were used, for the text and for code and analysis. The draft has a place for both. AI cannot be an
+  author.
+- **P5. Data and code.** Make a release on Zenodo and put its DOI into the paper. This makes the code citable and fixes the version (see D6).
+- **P6. References.** Open every cited paper and check that it says what the draft says it says.
+
 ## Team decisions for Review I (added 22 December 2026; nothing below has been decided by the team yet)
 
 - **D1. *Synechococcus* Route D label.** The Route D rule gives its record "relative index (Route D)" (passed check C).

@@ -61,6 +61,11 @@ products:
     name_pattern: "AQUA_MODIS.*.L3m.{period}.CHL.chlor_a.4km.nc"
     variables: from_name
     box_read: chunked
+  modis_aqua_rrs:                         # candidate extra input for the record (2026-12-28): ten bands, 2002 on
+    short_name: MODISA_L3m_RRS
+    name_pattern: "AQUA_MODIS.*.L3m.{period}.RRS.Rrs_*.4km.nc"
+    variables: from_name
+    box_read: chunked
   viirs_snpp_kd:
     short_name: VIIRSN_L3m_KD
     name_pattern: "SNPP_VIIRS.*.L3m.{period}.KD.Kd_490.4km.nc"

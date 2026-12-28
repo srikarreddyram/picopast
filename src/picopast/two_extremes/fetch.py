@@ -1,7 +1,9 @@
-"""The two global downloads: sea temperature since 1982 and ocean colour since 1997. No login needed. Both can be stopped and resumed.
+"""The global downloads: sea temperature since 1982, ocean colour since 1997, NOAA's own heatwave maps. No login needed. All can be
+stopped and resumed.
 
     python -m picopast.two_extremes.fetch sst 1991 2025        # NOAA OISST v2.1, the temperature out of every daily file (0.25 GB a year)
     python -m picopast.two_extremes.fetch colour               # ESA OC-CCI v6.0, 8-day, chlorophyll and backscatter (5 MB a period)
+    python -m picopast.two_extremes.fetch noaa 1998 2025       # Coral Reef Watch v1.0.1, daily (0.3 GB a year), for one of the variations
 """
 
 from __future__ import annotations
@@ -24,6 +26,8 @@ from picopast.two_extremes import world
 #: NOAA's own copy of the daily files on Amazon's open data store; the newest weeks carry another ending until they are final
 SST_URL = ("https://noaa-cdr-sea-surface-temp-optimum-interpolation-pds.s3.amazonaws.com/data/v2.1/avhrr/"
            "{d:%Y%m}/oisst-avhrr-v02r01.{d:%Y%m%d}{end}.nc")
+NOAA_URL = ("https://www.star.nesdis.noaa.gov/pub/socd/mecb/crw/data/marine_heatwave/v1.0.1/category/nc/{d:%Y}/"
+            "noaa-crw_mhw_v1.0.1_category_{d:%Y%m%d}.nc")
 #: OC-CCI's 1/24 degree grid: 40N to 40S and every third pixel, so four of the 36 pixels of a 0.25 degree cell, evenly spread
 ROWS, COLS, STEP = (1201, 3118), (1, 8638), 3
 COLOUR = {"chl": "chlor_a", "bbp": "bbp_443"}
@@ -138,6 +142,61 @@ def sst_year(cfg: Config, year: int, pool: ProcessPoolExecutor) -> str:
     return ""
 
 
+# ---------------------------------------------------------------- NOAA's own heatwave maps
+
+def noaa_path(cfg: Config, year: int) -> Path:
+    return world.folder(cfg) / "crw" / f"{year}.npz"
+
+
+def in_heatwave(category: np.ndarray) -> np.ndarray:
+    """5 km categories as 0.25 degree cells: at least half of the water pixels in category 1 or higher. Land and ice are outside 0 to 5."""
+    a = np.asarray(category).astype(np.int16).reshape(category.shape[0] // 5, 5, category.shape[1] // 5, 5)
+    water, hot = ((a >= 0) & (a <= 5)).sum(axis=(1, 3)), ((a >= 1) & (a <= 5)).sum(axis=(1, 3))
+    return (2 * hot >= water) & (water > 0)
+
+
+def noaa_day(d: pd.Timestamp) -> np.ndarray | None:
+    """The kept cells that NOAA's map shows in a heatwave, one bit each; None if the server has no map of that day."""
+    for attempt in range(5):
+        try:
+            r = _mine["web"].get(NOAA_URL.format(d=d), timeout=(15, 90))
+            if r.status_code == 404:
+                return None
+            r.raise_for_status()
+            with h5py.File(io.BytesIO(r.content), "r") as f:
+                lat, lon, v = f["lat"][:], f["lon"][:], f["heatwave_category"]
+                if float(np.ravel(v.attrs.get("scale_factor", 1))[0]) != 1 or float(np.ravel(v.attrs.get("add_offset", 0))[0]) != 0:
+                    raise ValueError("the categories are packed")
+                rows = np.flatnonzero(np.abs(lat) < 40)
+                a = v[0, rows[0]:rows[-1] + 1]
+            a = a if lat[0] < lat[-1] else a[::-1]
+            if a.shape != (5 * world.LAT.size, 5 * world.LON.size) or not np.isclose(lon[0], -179.975):
+                raise ValueError("the grid of the file is not the expected one")
+            return np.packbits(in_heatwave(np.roll(a, a.shape[1] // 2, axis=1)).ravel()[_mine["cells"]])
+        except (requests.RequestException, OSError):
+            if attempt == 4:
+                raise
+            time.sleep(5 * (attempt + 1))
+    raise RuntimeError("not reached")
+
+
+def noaa_year(cfg: Config, year: int, pool: ProcessPoolExecutor) -> str:
+    out = noaa_path(cfg, year)
+    if out.exists():
+        return ""
+    try:
+        got = list(pool.map(noaa_day, pd.date_range(f"{year}-01-01", f"{year}-12-31"), chunksize=4))
+    except Exception as e:
+        return f"{year}: {type(e).__name__} {e}"
+    have = np.array([g is not None for g in got])
+    empty = np.zeros(next(g.size for g in got if g is not None), np.uint8)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    part = out.with_name(f"{year}.part.npz")
+    np.savez_compressed(part, flags=np.stack([empty if g is None else g for g in got]), have=have)
+    part.rename(out)
+    return ""
+
+
 # ---------------------------------------------------------------- ocean colour
 
 def colour_path(cfg: Config, start: pd.Timestamp) -> Path:
@@ -216,10 +275,11 @@ def colour(cfg: Config, workers: int = 5) -> list[str]:
 
 def main(argv: list[str]) -> int:
     cfg = load_config(None)
-    if argv[0] == "sst":
+    if argv[0] in ("sst", "noaa"):
+        year = sst_year if argv[0] == "sst" else noaa_year
         cells = np.flatnonzero(world.kept(cfg))
         with ProcessPoolExecutor(int(argv[3]) if len(argv) > 3 else 12, get_context("spawn"), _start, (cells,)) as pool:
-            failed = [e for e in (sst_year(cfg, y, pool) for y in range(int(argv[1]), int(argv[2]) + 1)) if e]
+            failed = [e for e in (year(cfg, y, pool) for y in range(int(argv[1]), int(argv[2]) + 1)) if e]
     else:
         failed = colour(cfg, int(argv[1]) if len(argv) > 1 else 5)
     print(f"{len(failed)} failed", *failed, sep="\n")

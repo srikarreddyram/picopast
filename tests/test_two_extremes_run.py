@@ -146,3 +146,20 @@ def test_the_second_calculation_agrees_on_made_up_series(made_up):
     assert ours.max() == 1 and np.abs(plain.sort_index().to_numpy() - ours).max() < 1e-6
     r = check.regression("South Indian", every=1, lag=1)
     assert np.allclose(*r["heatwave_step"], atol=1e-6) and np.allclose(*r["lift"], atol=1e-6) and r["passages"] > 1000
+
+
+def test_noaas_categories_become_cells_and_bits():
+    from picopast.two_extremes import fetch
+
+    a = np.zeros((10, 10), np.int8)
+    a[:5, :5] = -127                                                                            # all land
+    a[:5, 5:] = 1
+    a[5:, :5][:2] = 2                                                                           # ten of 25 water pixels
+    a[5:, 5:] = -2
+    a[5:, 5:][0, :3] = 3                                                                        # ice, but all three water pixels are hot
+    assert fetch.in_heatwave(a).tolist() == [[False, True], [False, True]]
+    late = np.where(a < 0, 251, a).astype(np.uint8)
+    assert np.array_equal(fetch.in_heatwave(late), fetch.in_heatwave(a))
+    flags = np.random.default_rng(1).random((7, 29)) < 0.4
+    pick = np.array([0, 3, 8, 9, 28])
+    assert np.array_equal(heat.bits(np.packbits(flags, axis=1), pick), flags[:, pick])

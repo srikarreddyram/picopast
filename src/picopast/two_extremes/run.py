@@ -2,6 +2,8 @@
 
     python -m picopast.two_extremes.run "North Indian"       # the ocean the idea comes from; it goes first
     python -m picopast.two_extremes.run others               # the five oceans of the tests, then everything that joins them
+    python -m picopast.two_extremes.run noaa                 # one more variation: NOAA's own heatwave maps
+    python -m picopast.two_extremes.run history              # reach of both since 1982
 """
 
 from __future__ import annotations
@@ -273,11 +275,78 @@ def together(res: dict[str, dict]) -> dict:
     return out
 
 
+def noaa(pool: ProcessPoolExecutor) -> dict:
+    """The main analysis with NOAA's heatwave maps in place of ours, widened as the main result is."""
+    out = {}
+    for name, r in saved().items():
+        out[name] = {}
+        for y in MEASURES:
+            jobs = [Job(name, "heat", y, hot="hot_noaa"), *[Job(name, "lift", y, lag=k, hot="hot_noaa") for k in range(B.LAGS)]]
+            got, W = list(pool.map(one, jobs)), years_drawn()
+            widen = tuple(r[y]["widen"][k] for k in ("heatwave", "cyclone"))
+            beta = B.solve(got[0]["A"], got[0]["b"], W)[:, 0]
+            H, S, waters = exposures(name, hot="hot_noaa")
+            b = B.balance(beta, lifts(got[1:], W, len(B.RINGS)), H, S, W, float(stage.YEARS), waters, widen)
+            out[name][y] = {k: v for k, v in b.items() if k != "draws"} | {"beta": B.summary(beta, widen[0])}
+    (RESULTS / "noaa.json").write_text(json.dumps(out, indent=1))
+    return out
+
+
+def history() -> dict:
+    """Reach of both extremes in every calendar year since the sea temperature starts, in the study waters of 1998-2025: days in a
+    heatwave, and 72 days for every passage within 300 km (one per cell and period), as shares of all days."""
+    from scipy.stats import theilslopes
+
+    from picopast.config import load_config
+    from picopast.two_extremes import passages
+
+    s, p = stage.study(load_config(None)), passages.load(load_config(None))
+    first = json.loads((world.OUT / "heat.json").read_text())["first_year"]
+    hot, years = np.load(world.OUT / "hot_year.npy", mmap_mode="r"), np.arange(first, stage.LAST + 1)
+    day = np.datetime64("1970-01-01") + p["day"].astype("timedelta64[D]")
+    year = day.astype("datetime64[Y]").astype(int) + 1970
+    slot = np.minimum((day - day.astype("datetime64[Y]").astype("datetime64[D]")).astype(int) // 8, stage.SLOTS - 1)
+    length = np.array([366 if y % 4 == 0 else 365 for y in years], float)
+    out = {"years": years.tolist()}
+    where = np.full(world.LAT.size * world.LON.size, -1)
+    for i, name in enumerate(world.BASINS):
+        c = np.flatnonzero((s["ocean"] == i) & (np.abs(s["lat"]) <= stage.MAX_LAT))
+        where[:] = -1
+        where[s["cell"][c]] = np.arange(c.size)
+        w = s["area"][c]
+        near = np.flatnonzero((p["km"] < world.NEAR_KM) & (year >= first) & (year <= stage.LAST) & (where[p["cell"]] >= 0))
+        once = np.unique(((year[near] - first) * stage.SLOTS + slot[near]).astype(np.int64) * c.size + where[p["cell"][near]])
+        area = np.bincount(once // c.size // stage.SLOTS, w[once % c.size], years.size)
+        heat = (hot[:, c] @ w) / (w.sum() * length)
+        storm = 8.0 * B.LAGS * area / (w.sum() * length)
+        out[name] = {"heatwave": heat.tolist(), "cyclone": storm.tolist(), "area": float(w.sum())}
+        for k, v in (("heatwave", heat), ("cyclone", storm)):
+            m, _, lo, hi = theilslopes(v, years)
+            out[name][f"{k}_per_decade"] = {"estimate": 10 * m, "lo": 10 * lo, "hi": 10 * hi}
+    total = sum(out[n]["area"] for n in world.BASINS)
+    both = {k: sum(np.array(out[n][k]) * out[n]["area"] for n in world.BASINS) / total for k in ("heatwave", "cyclone")}
+    out["all"] = {k: v.tolist() for k, v in both.items()}
+    for k, v in both.items():
+        m, _, lo, hi = theilslopes(v, years)
+        out["all"][f"{k}_per_decade"] = {"estimate": 10 * m, "lo": 10 * lo, "hi": 10 * hi}
+    RESULTS.mkdir(parents=True, exist_ok=True)
+    (RESULTS / "history.json").write_text(json.dumps(out, indent=1))
+    return out
+
+
 def saved() -> dict[str, dict]:
     return {n: json.loads(f.read_text()) for n in world.BASINS if (f := RESULTS / f"{stage.folder(n).name}.json").exists()}
 
 
 def main(argv: list[str]) -> int:
+    if argv[0] == "history":
+        print(json.dumps({k: v for k, v in history()["all"].items() if k.endswith("decade")}, indent=1))
+        return 0
+    if argv[0] == "noaa":
+        with ProcessPoolExecutor(WORKERS, mp_context=get_context("spawn")) as pool:
+            for n, r in noaa(pool).items():
+                print(n, r["chl"]["share"])
+        return 0
     names = TESTED if argv[0] == "others" else (argv[0],)
     if argv[0] != HOME and HOME not in saved():
         raise SystemExit("The North Indian Ocean goes first (analysis plan, section 10).")

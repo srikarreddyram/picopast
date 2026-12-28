@@ -1,6 +1,7 @@
 """Heatwaves of every ocean: hot days in each 8-day period at the study cells.
 
     python -m picopast.two_extremes.heat [workers]        # after the sea temperature is on disk; a few minutes
+    python -m picopast.two_extremes.heat noaa             # NOAA's own maps, after stage.py
 
 The definition is the one of ``picopast.mhw`` (Hobday et al. 2016): at least five days above the 90th percentile of 1991-2020 for the
 day of the year. It is worked out twice: as it is, and after each cell's own warming trend is taken out.
@@ -131,5 +132,31 @@ def run(cfg: Config, workers: int = 5) -> dict:
     return info
 
 
+def bits(flags: np.ndarray, columns: np.ndarray) -> np.ndarray:
+    """Chosen columns out of flags that were packed eight to a byte."""
+    return ((flags[:, columns >> 3] >> (7 - (columns & 7)).astype(np.uint8)) & 1).astype(bool)
+
+
+def noaa(cfg: Config) -> dict:
+    """Hot days per period on NOAA's maps, written beside ours in each ocean's folder. Their files leave out the rule of five days in a
+    row (``docs/reports/other_products.md``), so it is applied here. Days without a map count for neither side."""
+    s = stage.study(cfg)
+    z = [np.load(fetch.noaa_path(cfg, y)) for y in range(stage.FIRST, stage.LAST + 1)]
+    flags, have = np.concatenate([x["flags"] for x in z]), np.concatenate([x["have"] for x in z])
+    time = pd.date_range(f"{stage.FIRST}-01-01", f"{stage.LAST}-12-31")
+    period, T = stage.period_of(time), len(stage.calendar())
+    size = np.bincount(period[have], minlength=T).astype(np.float32)
+    share = np.empty((T, s["cell"].size), np.float32)
+    for a in range(0, s["cell"].size, BLOCK):
+        hot = mhw.event_days(bits(flags, s["column"][a:a + BLOCK])) & have[:, None]
+        with np.errstate(invalid="ignore", divide="ignore"):
+            share[:, a:a + BLOCK] = per_period(hot.astype(np.uint8), period, T) / size[:, None]
+    for name in world.BASINS:
+        d = np.load(stage.folder(name) / "cells.npz")
+        np.save(stage.folder(name) / "hot_noaa.npy", share[:, d["index"]])
+    return {"days_without_map": int((~have).sum()), "share_of_days_hot": float(np.nanmean(share))}
+
+
 if __name__ == "__main__":
-    print(run(load_config(None), int(sys.argv[1]) if len(sys.argv) > 1 else 5))
+    c = load_config(None)
+    print(noaa(c) if sys.argv[1:] == ["noaa"] else run(c, int(sys.argv[1]) if len(sys.argv) > 1 else 5))

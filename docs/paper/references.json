@@ -2095,5 +2095,159 @@
   "volume": "31(2)",
   "pages": "162–173",
   "doi": "10.5670/oceanog.2018.205"
+ },
+ "schlegel21": {
+  "authors": [
+   [
+    "Schlegel",
+    "R. W."
+   ],
+   [
+    "Darmaraki",
+    "S."
+   ],
+   [
+    "Benthuysen",
+    "J. A."
+   ],
+   [
+    "Filbee-Dexter",
+    "K."
+   ],
+   [
+    "Oliver",
+    "E. C. J."
+   ]
+  ],
+  "year": 2021,
+  "title": "Marine cold-spells",
+  "journal": "Progress in Oceanography",
+  "volume": "198",
+  "pages": "102684",
+  "doi": "10.1016/j.pocean.2021.102684"
+ },
+ "jebri25": {
+  "authors": [
+   [
+    "Jebri",
+    "F."
+   ],
+   [
+    "Jacobs",
+    "Z. L."
+   ],
+   [
+    "Srokosz",
+    "M."
+   ],
+   [
+    "Popova",
+    "E."
+   ],
+   [
+    "Hartman",
+    "S. E."
+   ],
+   [
+    "Josey",
+    "S. A."
+   ]
+  ],
+  "year": 2025,
+  "title": "Cold spells, fresh waves, and the biogeochemical response in the North Atlantic Cold Anomaly Region",
+  "journal": "Journal of Geophysical Research: Oceans",
+  "volume": "130(4)",
+  "pages": "e2024JC022001",
+  "doi": "10.1029/2024jc022001"
+ },
+ "theodorou25": {
+  "authors": [
+   [
+    "Theodorou",
+    "I."
+   ],
+   [
+    "Krokos",
+    "G."
+   ],
+   [
+    "Gittings",
+    "J. A."
+   ],
+   [
+    "Darmaraki",
+    "S."
+   ],
+   [
+    "Hoteit",
+    "I."
+   ],
+   [
+    "Raitsos",
+    "D. E."
+   ]
+  ],
+  "year": 2025,
+  "title": "Response of Red Sea phytoplankton biomass to marine heatwaves and cold-spells",
+  "journal": "Scientific Reports",
+  "volume": "15",
+  "pages": "5109",
+  "doi": "10.1038/s41598-025-88727-5"
+ },
+ "bai26": {
+  "authors": [
+   [
+    "Bai",
+    "Z."
+   ],
+   [
+    "Deng",
+    "L."
+   ],
+   [
+    "Brewin",
+    "R. J. W."
+   ],
+   [
+    "He",
+    "W."
+   ],
+   [
+    "Chunpi",
+    "Q."
+   ],
+   [
+    "Zhao",
+    "J."
+   ]
+  ],
+  "year": 2026,
+  "title": "Extreme temperature events reshuffle the ecological landscape of the Southern Ocean",
+  "journal": "Nature Communications",
+  "volume": "17",
+  "pages": "1278",
+  "doi": "10.1038/s41467-025-68029-0"
+ },
+ "napitupulu26": {
+  "authors": [
+   [
+    "Napitupulu",
+    "G."
+   ],
+   [
+    "Lee",
+    "H. S."
+   ],
+   [
+    "Mori",
+    "N."
+   ]
+  ],
+  "year": 2026,
+  "title": "Spatiotemporal variations in sea surface chlorophyll-a in the Seto Inland Sea",
+  "journal": "Marine Pollution Bulletin",
+  "volume": "229",
+  "pages": "119707",
+  "doi": "10.1016/j.marpolbul.2026.119707"
  }
 }

@@ -2249,5 +2249,23 @@
   "volume": "229",
   "pages": "119707",
   "doi": "10.1016/j.marpolbul.2026.119707"
+ },
+ "hoge02": {
+  "authors": [
+   [
+    "Hoge",
+    "F. E."
+   ],
+   [
+    "Lyon",
+    "P. E."
+   ]
+  ],
+  "year": 2002,
+  "title": "Satellite observation of Chromophoric Dissolved Organic Matter (CDOM) variability in the wake of hurricanes and typhoons",
+  "journal": "Geophysical Research Letters",
+  "volume": "29(19)",
+  "pages": "1908",
+  "doi": "10.1029/2002gl015114"
  }
 }

@@ -382,6 +382,29 @@ def _carbon_test(args):
     print(carbon.main())
 
 
+def _zone_hd(args):
+    from picopast import zone_hd
+
+    print(zone_hd.build(load_config(args.config), refresh=args.refresh))
+
+
+def _zone_maps(args):
+    import json
+
+    from picopast import zone_maps
+
+    res = json.loads(zone_maps.FACTS.read_text()) if args.report_only else zone_maps.run(load_config(args.config))
+    print(zone_maps.report(res))
+
+
+def _confusion(args):
+    from picopast import confusion, confusion_report
+
+    if not args.report_only:
+        confusion.run(load_config(args.config))
+    print(confusion_report.report(confusion_report.load()))
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="picopast", description=__doc__)
     p.add_argument("--config", default=None, help="path to picopast.yaml (default: config/)")
@@ -503,6 +526,15 @@ def main(argv=None):
                        "gates)")
     c.add_argument("--report-only", action="store_true", help="rebuild the report from the saved scores")
     c.set_defaults(func=_habitat_forecast)
+    c = sub.add_parser("zone-hd", help="the hospitable zone at the satellite's own 4.6 km, 2012-2026 (about ten minutes)")
+    c.add_argument("--refresh", action="store_true", help="build the file again")
+    c.set_defaults(func=_zone_hd)
+    c = sub.add_parser("zone-maps", help="high-definition maps of the hospitable zone (events picked by rule)")
+    c.add_argument("--report-only", action="store_true", help="rewrite the report from the saved numbers")
+    c.set_defaults(func=_zone_maps)
+    c = sub.add_parser("confusion", help="confusion matrices for every yes-or-no result in the project")
+    c.add_argument("--report-only", action="store_true", help="redraw from the saved counts")
+    c.set_defaults(func=_confusion)
     c = sub.add_parser("fetch-copernicus", help="download the ARMOR3D water column (needs a Copernicus Marine login)")
     c.add_argument("items", nargs="*", default=["armor3d_mld", "armor3d_t100", "armor3d_sss"])
     c.add_argument("--dry-run", action="store_true", help="list the files only")

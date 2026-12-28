@@ -75,7 +75,9 @@ def _plt():
 
     plt.rcParams.update({"font.family": "Times New Roman", "font.size": 11, "text.color": "black",
                          "axes.labelcolor": "black", "xtick.color": "black", "ytick.color": "black",
-                         "axes.edgecolor": "#6b6a63", "axes.linewidth": 0.7, "axes.titlesize": 11})
+                         "axes.edgecolor": "#6b6a63", "axes.linewidth": 0.7, "axes.titlesize": 11,
+                         "mathtext.fontset": "custom", "mathtext.rm": "Times New Roman", "mathtext.it": "Times New Roman:italic",
+                         "mathtext.bf": "Times New Roman:bold", "mathtext.bfit": "Times New Roman:italic:bold"})
     return plt
 
 

@@ -186,3 +186,4 @@ maps. To avoid picking pretty examples, the events are chosen by rule:
 | Date | Change | Label |
 | --- | --- | --- |
 | 2026-12-28 | First version, before any computation | pre-registered |
+| 2026-12-28 | Part F, while drawing: the forecast example is taken from test periods with at least 60% of the study waters visible (the limit already used for the events); added a map of the newest period with that much view, one of the last complete year, one comparing 0.25° with 4.6 km, and one of all three groups (two exploratory). No test uses a map | clarification |

@@ -90,7 +90,8 @@ def made_up(tmp_path, monkeypatch):
         f.cache_clear()
 
 
-def test_a_made_up_ocean_goes_through_every_version(made_up):
+def test_a_made_up_ocean_goes_through_every_version(made_up, monkeypatch):
+    monkeypatch.setattr(run, "MEASURES", ("chl",))
     plan = run.plan_of("South Indian", "chl")
     res = run.compose("South Indian", "chl", {k: [run.sums(j) for j in jobs] for k, jobs in plan.items()})
     H, S, waters = run.exposures("South Indian")
@@ -107,6 +108,11 @@ def test_a_made_up_ocean_goes_through_every_version(made_up):
         assert res["variations"][k]["share"]["estimate"] == pytest.approx(truth, rel=0.3), k
     assert res["variations"]["100 km"]["gain"]["estimate"] < main["gain"]["estimate"] and abs(res["heat_before"]["estimate"]) < 0.03
     assert max(map(abs, res["moved"]["heatwave"])) < 0.02 and min(res["widen"].values()) >= 1.0
+    c, early, late = res["change"], *(res["variations"][k] for k, _, _ in run.HALVES)
+    assert c["loss"]["estimate"] == pytest.approx(late["loss"]["estimate"] - early["loss"]["estimate"]) and c["loss"]["lo"] < c["loss"]["estimate"] < c["loss"]["hi"]
+    assert c["share"]["estimate"] == pytest.approx(late["share"]["estimate"] - early["share"]["estimate"]) and c["share"]["lo"] < 0 < c["share"]["hi"]
+    both = run.together({"South Indian": res})["chl"]                                        # one ocean "together" is that ocean itself
+    assert both["share"]["estimate"] == pytest.approx(main["share"]["estimate"]) and both["change"] == c and both["1998-2011"]["share"]["estimate"] == early["share"]["estimate"]
 
 
 def test_boxes_take_out_a_seesaw_inside_one_ocean():

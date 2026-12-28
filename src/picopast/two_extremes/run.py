@@ -28,6 +28,7 @@ MOVES = tuple(range(1, stage.YEARS))                    # wrong years: moved by 
 STRONG_KT = 64.0
 CARBON = (13_000.0, 0.00035)                            # mg C per m3 from backscatter at 443 nm
 SHORT_LAGS = 5                                          # 40 days
+HALVES = (("1998-2011", 0, 14), ("2012-2025", 14, 28))
 RESULTS = world.OUT / "results"
 WORKERS = 8
 
@@ -118,10 +119,21 @@ def exposures(ocean: str, rings: tuple[float, ...] = B.RINGS, hot: str = "hot", 
 # ---------------------------------------------------------------- from sums to numbers
 
 def years_drawn(first: int = 0, last: int = stage.YEARS) -> np.ndarray:
-    """Draws of whole years; with a range, only years of that range."""
+    """Draws of whole years; with a range, only years of that range, drawn independently of other ranges."""
     W = np.zeros((B.N_BOOT + 1, stage.YEARS))
-    W[:, first:last] = B.weights(last - first, B.N_BOOT)
+    W[:, first:last] = B.weights(last - first, B.N_BOOT, B.SEED + first)
     return W
+
+
+def changed(early: dict, late: dict) -> dict:
+    """Loss, gain and share given back: the second half of the record minus the first, from the draws of both. The share only where both can be read."""
+    out = {k: B.summary(late[k] - early[k]) for k in ("loss", "gain")}
+    clear = all(np.percentile(h[k][1:], 2.5) > 0 for h in (early, late) for k in ("loss", "gain"))
+    if clear:
+        with np.errstate(divide="ignore", invalid="ignore"):
+            r = [np.where(h["loss"] > 0, h["gain"] / h["loss"], np.nan) for h in (early, late)]
+        out["share"] = B.summary(r[1] - r[0])
+    return out
 
 
 def wrong(d: np.ndarray, moved: np.ndarray) -> float:
@@ -193,16 +205,19 @@ def compose(ocean: str, y: str, got: dict[str, list[dict]]) -> dict:
     slopes = B.solve(got["72 days for heatwaves too"][0]["A"], got["72 days for heatwaves too"][0]["b"], W)[:, :B.LAGS]
     more["72 days for heatwaves too"] = bal(slopes.sum(axis=1), theta, H, S, waters)
     out["after_heatwaves"] = [B.summary(x, widen[0]) for x in slopes.T]
-    for name, a, b in (("1998-2011", 0, 14), ("2012-2025", 14, 28)):
+    parts = []
+    for name, a, b in HALVES:
         U = years_drawn(a, b)
         more[name] = bal(B.solve(got["main"][0]["A"], got["main"][0]["b"], U)[:, 0], lifts(got["main"][1:], U, m), H, S, waters, U, T)
+        parts.append(more[name]["draws"])
+    out["change"] = changed(*parts)
     out["variations"] = {k: {a: b for a, b in r.items() if a != "draws"} for k, r in more.items()}
     # does a heatwave before the storm change the lift? one extra slope per lag, averaged over the water passed at that lag
     extra = np.stack([B.solve(g["A"], g["b"], W)[:, m + 2] for g in got["heat before the storm"]], axis=1)
     by_lag = passed.sum(axis=0) / passed.sum()
     out["heat_before"] = B.summary(extra @ by_lag, widen[1])
     np.savez(RESULTS / f"{stage.folder(ocean).name}_{y}.npz", beta=beta, theta=theta, loss=draws["loss"], gain=draws["gain"], heat_moved=heat_moved,
-             lift_moved=lift_moved, H=H, S=S)
+             lift_moved=lift_moved, H=H, S=S, **{f"{k}_{when}": d[k] for when, d in zip(("early", "late"), parts) for k in ("loss", "gain")})
     return out
 
 
@@ -277,10 +292,14 @@ def together(res: dict[str, dict]) -> dict:
     out = {}
     for y in MEASURES:
         z = {n: np.load(RESULTS / f"{stage.folder(n).name}_{y}.npz") for n in res}
-        gain, loss = sum(x["gain"] for x in z.values()), sum(x["loss"] for x in z.values())
-        r = np.where(loss > 0, gain / loss, np.inf)
-        lo, hi = np.percentile(r[1:], [2.5, 97.5], method="inverted_cdf")
-        out[y] = {"share": {"estimate": float(r[0]), "lo": float(lo), "hi": float(hi)}, "gain": B.summary(gain), "loss": B.summary(loss)}
+        def share(when: str = "", z=z) -> tuple[dict, dict]:
+            d = {k: sum(x[k + when] for x in z.values()) for k in ("gain", "loss")}
+            with np.errstate(divide="ignore", invalid="ignore"):
+                r = np.where(d["loss"] > 0, d["gain"] / d["loss"], np.inf)
+            lo, hi = np.percentile(r[1:], [2.5, 97.5], method="inverted_cdf")
+            return {"share": {"estimate": float(r[0]), "lo": float(lo), "hi": float(hi)}, "gain": B.summary(d["gain"]), "loss": B.summary(d["loss"])}, d
+        (out[y], _), (early, a), (late, b) = share(), share("_early"), share("_late")
+        out[y] |= {HALVES[0][0]: early, HALVES[1][0]: late, "change": changed(a, b)}
     return out
 
 

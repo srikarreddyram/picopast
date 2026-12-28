@@ -1,7 +1,7 @@
 """The two global downloads: sea temperature since 1982 and ocean colour since 1997. No login needed. Both can be stopped and resumed.
 
     python -m picopast.two_extremes.fetch sst 1991 2025        # NOAA OISST v2.1, the temperature out of every daily file (0.25 GB a year)
-    python -m picopast.two_extremes.fetch colour               # ESA OC-CCI v6.0, 8-day, chlorophyll and backscatter (9 MB a period)
+    python -m picopast.two_extremes.fetch colour               # ESA OC-CCI v6.0, 8-day, chlorophyll and backscatter (5 MB a period)
 """
 
 from __future__ import annotations
@@ -173,10 +173,18 @@ def slabs(cfg: Config) -> list[tuple[int, int, int, int]]:
     return out
 
 
-def colour_period(cfg: Config, index: int, start: pd.Timestamp, boxes: list[tuple[int, int, int, int]]) -> str:
-    from picopast.ingest.occci import URL
-    from picopast.ingest.open_data import _dap_arrays
+def colour_box(start: pd.Timestamp, box: tuple[int, int, int, int]) -> dict[str, np.ndarray]:
+    """Every third pixel of one box and one period."""
+    from picopast.ingest.occci import subset
 
+    r0, r1, c0, c1 = box
+    lat = 90 - (ROWS[0] + 6 * r0 + STEP * np.arange(2 * (r1 - r0 + 1)) + 0.5) / 24
+    lon = -180 + (COLS[0] + 6 * c0 + STEP * np.arange(2 * (c1 - c0 + 1)) + 0.5) / 24
+    got = subset(start, tuple(COLOUR.values()), lat, lon, STEP)
+    return {k: got[name] for k, name in COLOUR.items()}
+
+
+def colour_period(cfg: Config, start: pd.Timestamp, boxes: list[tuple[int, int, int, int]]) -> str:
     out = colour_path(cfg, start)
     if out.exists():
         return ""
@@ -184,13 +192,8 @@ def colour_period(cfg: Config, index: int, start: pd.Timestamp, boxes: list[tupl
     full = {k: np.full((2 * world.LAT.size, 2 * world.LON.size), np.nan, np.float32) for k in COLOUR}
     try:
         for r0, r1, c0, c1 in boxes:
-            at = f"[{index}][{ROWS[0] + 6 * r0}:{STEP}:{ROWS[0] + 6 * r1 + 3}][{COLS[0] + 6 * c0}:{STEP}:{COLS[0] + 6 * c1 + 3}]"
-            got = _dap_arrays(URL, ",".join(f"{name}.{name}{at}" for name in COLOUR.values()), ">f4", pause=0.3)
-            shape = (2 * (r1 - r0 + 1), 2 * (c1 - c0 + 1))
-            for k, v in ((k, got[name]) for k, name in COLOUR.items()):
-                if v.size != shape[0] * shape[1]:
-                    return f"{start:%Y-%m-%d} {k}: {v.size} values, expected {shape[0] * shape[1]}"
-                full[k][2 * r0:2 * r1 + 2, 2 * c0:2 * c1 + 2] = v.reshape(shape)
+            for k, v in colour_box(start, (r0, r1, c0, c1)).items():
+                full[k][2 * r0:2 * r1 + 2, 2 * c0:2 * c1 + 2] = v
         for k in COLOUR:
             whole, n = to_cells(full[k], SHIFT[k])
             data[k], data[f"n_{k}"] = whole.ravel()[cells], n.ravel()[cells]
@@ -199,7 +202,7 @@ def colour_period(cfg: Config, index: int, start: pd.Timestamp, boxes: list[tupl
         np.savez_compressed(part, **data)
         part.rename(out)
         return ""
-    except Exception as e:
+    except Exception as e:                      # one lost period must not stop the others; the caller sees the list
         return f"{start:%Y-%m-%d}: {type(e).__name__} {e}"
 
 
@@ -208,7 +211,7 @@ def colour(cfg: Config, workers: int = 5) -> list[str]:
 
     boxes = slabs(cfg)
     with ThreadPoolExecutor(workers) as pool:
-        return [e for e in pool.map(lambda j: colour_period(cfg, *j, boxes), enumerate(calendar())) if e]
+        return [e for e in pool.map(lambda t: colour_period(cfg, t, boxes), calendar()) if e]
 
 
 def main(argv: list[str]) -> int:

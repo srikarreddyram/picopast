@@ -1,0 +1,272 @@
+"""The figures of the paper, drawn from the saved results only.
+
+    python -m picopast.two_extremes.figures
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import numpy as np
+
+from picopast.config import Config, load_config
+from picopast.habitat_report import GIVE, GRID, LAND, TAKE, _plt, minus
+from picopast.two_extremes import balance as B
+from picopast.two_extremes import run, stage, world
+
+FIG = Path("docs/paper/figures")
+#: from the Indian Ocean eastwards, north above south
+ORDER = ("North Indian", "South Indian", "Western Pacific", "South Pacific", "Eastern Pacific", "North Atlantic")
+RING_NAMES = ("0–100 km", "100–200 km", "200–300 km")
+RING_COLOURS = ("#0f3f78", "#2a78d6", "#93bdee")
+NOTE = "#6f6e67"
+WEST = 20.0                                                  # the maps start at 20°E, so no ocean is cut
+
+
+def percent(x):
+    """A difference of log10 as a change in percent."""
+    return 100 * (10.0 ** np.asarray(x, float) - 1)
+
+
+def _save(fig, name: str) -> Path:
+    import matplotlib.pyplot as plt
+
+    FIG.mkdir(parents=True, exist_ok=True)
+    for kind in ("png", "pdf"):
+        fig.savefig(FIG / f"{name}.{kind}", dpi=300, facecolor="white", bbox_inches="tight", pad_inches=0.05)
+    plt.close(fig)
+    return FIG / f"{name}.png"
+
+
+def _bare(ax, axis: str) -> None:
+    for s in ("top", "right"):
+        ax.spines[s].set_visible(False)
+    ax.grid(axis=axis, color=GRID, lw=0.8)
+    ax.set_axisbelow(True)
+    ax.tick_params(length=3)
+
+
+def _dot(ax, s: dict, y: float, colour: str, filled: bool = True, size: float = 7.5, f=percent) -> None:
+    lo, mid, hi = (float(f(s[k])) for k in ("lo", "estimate", "hi"))
+    ax.plot([lo, hi], [y, y], color=colour, lw=2.2 if filled else 1.4, solid_capstyle="butt", zorder=3)
+    ax.plot(mid, y, "o", ms=size, color=colour if filled else "white", mec="white" if filled else colour, mew=1.1 if filled else 1.6, zorder=4)
+
+
+def _letter(ax, letter: str, title: str, dx: float = 0.0, dy: float = 1.02) -> None:
+    ax.text(dx, dy, letter, transform=ax.transAxes, fontweight="bold", fontsize=13, va="bottom")
+    ax.annotate(title, (dx, dy), xycoords="axes fraction", xytext=(16, 0), textcoords="offset points", fontsize=11.5, va="bottom")
+
+
+# ---------------------------------------------------------------- 1: where the two extremes strike
+
+def maps(cfg: Config) -> Path:
+    """Share of all days in a heatwave, and share of days credited to cyclones (72 days for every passage within 300 km), on one scale."""
+    import matplotlib.colors as mc
+
+    plt = _plt()
+    days, n = stage.lengths().astype(float), world.LAT.size * world.LON.size
+    hot, storm = np.full(n, np.nan), np.full(n, np.nan)
+    for name in world.BASINS:
+        d = stage.load(name)
+        k = int(d["inner"])
+        cell = d["cell"][:k]
+        hot[cell] = days @ d["hot"][:, :k] / days.sum()
+        passes = np.asarray(d["near"][:, :k]) < world.NEAR_KM
+        after = np.array([days[t:t + B.LAGS].sum() + 8.0 * max(0, t + B.LAGS - days.size) for t in range(days.size)])
+        storm[cell] = after @ passes / days.sum()
+    land = stage.depth(cfg) >= 0
+    roll = -int(WEST / 0.25)
+    fig, axes = plt.subplots(2, 1, figsize=(7.2, 4.7), layout="constrained")
+    ramps = {"heat": ["#fdeee6", "#f7b898", TAKE, "#a63c10", "#5c1d03"], "storm": ["#e8f1fc", "#9cc3f0", GIVE, "#174f97", "#08264f"]}
+    edge = np.arange(WEST, WEST + 361, 60)
+    for ax, v, ramp, letter, title in ((axes[0], hot, "heat", "a", "Marine heatwaves: share of all days"),
+                                       (axes[1], storm, "storm", "b", "Cyclones: share of days within 72 days of a passage")):
+        ax.imshow(np.where(np.roll(land, roll, axis=1), 1.0, np.nan), origin="lower", extent=(WEST, WEST + 360, -40, 40), cmap=mc.ListedColormap([LAND]), aspect="equal",
+                  interpolation="nearest")
+        im = ax.imshow(100 * np.roll(v.reshape(world.SHAPE), roll, axis=1), origin="lower", extent=(WEST, WEST + 360, -40, 40), vmin=0, vmax=40, aspect="equal",
+                       cmap=mc.LinearSegmentedColormap.from_list(ramp, ramps[ramp]), interpolation="nearest")
+        ax.set(xticks=edge, yticks=(-30, 0, 30), xlim=(WEST, WEST + 360), ylim=(-37, 37))
+        ax.set_xticklabels([_east(x) for x in edge])
+        ax.set_yticklabels(["30°S", "0°", "30°N"])
+        ax.tick_params(length=2.5, labelsize=9)
+        _letter(ax, letter, title)
+        cb = fig.colorbar(im, ax=ax, shrink=0.8, aspect=14, pad=0.015, extend="max")
+        cb.set_ticks([0, 10, 20, 30, 40], labels=["0", "10", "20", "30", "40%"])
+        cb.ax.tick_params(length=2, labelsize=9)
+        cb.outline.set_visible(False)
+    for name, (x, y) in {"North Indian": (75, 2), "South Indian": (80, -3.5), "Western Pacific": (155, 1.5), "South Pacific": (200, -3.5), "Eastern Pacific": (235, 1.5),
+                         "North Atlantic": (325, 1.5)}.items():
+        axes[0].text(x, y, name, ha="center", va="center", fontsize=9, fontstyle="italic")
+    return _save(fig, "fig1_where")
+
+
+def _east(x: float) -> str:
+    x = (x + 180) % 360 - 180
+    return "180°" if abs(x) == 180 else f"{abs(x):.0f}°{'E' if x > 0 else 'W' if x < 0 else ''}"
+
+
+# ---------------------------------------------------------------- 2: how strong each is where it strikes
+
+def effects(res: dict) -> Path:
+    """(a) the heatwave step in every ocean; (b) the lift after a passage by ring and time, in the same unit."""
+    plt = _plt()
+    names = [n for n in ORDER if n in res]
+    fig = plt.figure(figsize=(7.2, 7.9))
+    top = fig.add_axes((0.2, 0.775, 0.74, 0.185))
+    for i, n in enumerate(names):
+        for off, y, filled in ((-0.17, "chl", True), (0.17, "bbp", False)):
+            _dot(top, res[n][y]["beta"], i + off, TAKE, filled)
+    top.axvline(0, color="black", lw=0.8)
+    top.set_yticks(range(len(names)), names)
+    top.set_ylim(len(names) - 0.45, -0.55)
+    top.xaxis.set_major_locator(plt.MaxNLocator(7, steps=[1, 2, 5, 10], integer=True))
+    top.xaxis.set_major_formatter(lambda x, _: minus(f"{x:+.0f}%") if x else "0")
+    _bare(top, "x")
+    top.spines["left"].set_visible(False)
+    top.tick_params(axis="y", length=0)
+    _letter(top, "a", "In a heatwave, against other water of the same ocean and week", -0.255)
+    for filled, text in ((True, "chlorophyll"), (False, "light scatter by particles")):
+        top.plot([], [], "o", ms=7, color=TAKE if filled else "white", mec="white" if filled else TAKE, mew=1.1 if filled else 1.6, label=text)
+    top.legend(frameon=False, loc="lower left", bbox_to_anchor=(-0.02, -0.4), ncol=2, handletextpad=0.2, columnspacing=1.2, fontsize=10)
+    days = 8 * np.arange(B.LAGS) + 4
+    span = [percent([x[k] for r in res[n]["chl"]["theta"] for x in r]) for n in names for k in ("lo", "hi")]
+    low, high = min(map(np.min, span)), max(map(np.max, span))
+    for i, n in enumerate(names):
+        ax = fig.add_axes((0.09 + 0.305 * (i % 3), 0.36 - 0.295 * (i // 3), 0.27, 0.225))
+        for r in (2, 1, 0):
+            t = res[n]["chl"]["theta"][r]
+            lo, mid, hi = (percent([x[k] for x in t]) for k in ("lo", "estimate", "hi"))
+            ax.fill_between(days, lo, hi, color=RING_COLOURS[r], alpha=0.18, lw=0)
+            ax.plot(days, mid, color=RING_COLOURS[r], lw=2, label=RING_NAMES[r])
+        ax.axhline(0, color="black", lw=0.8)
+        ax.set(xlim=(0, 72), ylim=(low - 0.04 * (high - low), high + 0.06 * (high - low)), xticks=(0, 24, 48, 72))
+        ax.yaxis.set_major_formatter(lambda x, _: minus(f"{x:+.0f}%") if x else "0")
+        if i % 3:
+            ax.set_yticklabels([])
+        if i // 3 == (len(names) - 1) // 3:
+            ax.set_xlabel("days after the passage", fontsize=10)
+        ax.set_title(n, fontsize=11, loc="left", pad=4)
+        _bare(ax, "y")
+        if i == 0:
+            _letter(ax, "b", "After a cyclone, by the distance of its track:", -0.24, 1.2)
+            h, t = ax.get_legend_handles_labels()
+            fig.legend(h[::-1], t[::-1], frameon=False, loc="lower right", bbox_to_anchor=(0.985, 0.6185), ncol=3, fontsize=10, handlelength=1.3, columnspacing=1.0, handletextpad=0.5)
+    return _save(fig, "fig2_effects")
+
+
+# ---------------------------------------------------------------- 3: the balance, and why it comes out as it does
+
+def whole_year(s: dict, waters: float) -> dict:
+    """Effect averaged over all study waters and all days of the year (log10)."""
+    return {k: s[k] / (waters * 365.25) for k in ("estimate", "lo", "hi")}
+
+
+def balance(res: dict) -> Path:
+    """(a) what heatwaves take and cyclones give, averaged over all waters and days; (b) the share given back; (c) strength and reach."""
+    plt = _plt()
+    names = [n for n in ORDER if n in res]
+    from matplotlib.patches import Patch
+
+    fig = plt.figure(figsize=(7.2, 7.0))
+    a, b, c = fig.add_axes((0.2, 0.625, 0.36, 0.32)), fig.add_axes((0.62, 0.625, 0.35, 0.32)), fig.add_axes((0.2, 0.07, 0.6, 0.38))
+    for i, n in enumerate(names):
+        r = res[n]["chl"]
+        w = r["waters_km2"]
+        loss, gain = whole_year(r["main"]["loss"], w), whole_year(r["main"]["gain"], w)
+        for s, sign, colour, off in ((loss, -1, TAKE, -0.17), (gain, 1, GIVE, 0.17)):
+            v = sorted(float(percent(sign * s[k])) for k in ("lo", "hi"))
+            mid = float(percent(sign * s["estimate"]))
+            a.barh(i + off, mid, height=0.3, color=colour, zorder=2)
+            a.plot(v, [i + off] * 2, color="black", lw=1.1, zorder=3)
+        for y, filled, off in (("chl", True, -0.17), ("bbp", False, 0.17)):
+            m = res[n][y]["main"]
+            if m["readable"]:
+                _dot(b, m["share"], i + off, "black" if filled else NOTE, filled, f=lambda x: 100 * np.minimum(x, 9.99))
+            else:
+                b.text(4, i + off, "cannot be read", fontsize=9, va="center", color=NOTE)
+    for ax in (a, b):
+        ax.set_ylim(len(names) - 0.45, -0.55)
+        _bare(ax, "x")
+        ax.spines["left"].set_visible(False)
+        ax.tick_params(axis="y", length=0)
+    a.axvline(0, color="black", lw=0.8)
+    a.set_yticks(range(len(names)), names)
+    a.xaxis.set_major_locator(plt.MaxNLocator(5, steps=[1, 2, 5, 10]))
+    a.xaxis.set_major_formatter(lambda x, _: minus(f"{x:+.3g}%") if abs(x) > 1e-9 else "0")
+    a.set_xlabel("change in chlorophyll", fontsize=10)
+    _letter(a, "a", "Averaged over all waters and days", -0.52)
+    b.axvline(100, color="black", lw=1.0, ls=(0, (4, 3)))
+    b.set_yticks(range(len(names)), [""] * len(names))
+    b.set_xlim(0, max(130, 1.04 * b.get_xlim()[1]))
+    b.xaxis.set_major_formatter(lambda x, _: f"{x:.0f}%")
+    b.set_xlabel("share of the loss that cyclones give back", fontsize=10)
+    b.plot([], [], "o", ms=7, color="black", mec="white", label="chlorophyll")
+    b.plot([], [], "o", ms=7, color="white", mec=NOTE, mew=1.6, label="light scatter")
+    b.legend(frameon=False, loc="lower right", bbox_to_anchor=(1.03, 0.98), ncol=2, handletextpad=0.2, columnspacing=0.8, fontsize=9.5)
+    _letter(b, "b", "", -0.04)
+    a.legend(handles=[Patch(color=TAKE, label="heatwaves take"), Patch(color=GIVE, label="cyclones give")], frameon=False, loc="lower left",
+             bbox_to_anchor=(-0.04, -0.37), ncol=2, handlelength=1.0, handletextpad=0.4, columnspacing=1.0, fontsize=9.5)
+    # c: the share is strength x reach
+    x, y = np.array([_ratio(res[n], "reach") for n in names]), np.array([_ratio(res[n], "strength") for n in names])
+    lim = (min(0.1, 0.7 * x.min()), max(3.0, 1.4 * x.max())), (min(0.1, 0.7 * y.min()), max(3.0, 1.4 * y.max()))
+    grid = np.array(lim[0])
+    for k in (0.1, 0.2, 0.5, 1.0, 2.0):
+        c.plot(grid, k / grid, color="black" if k == 1 else "#b9b8b1", lw=1.1 if k == 1 else 0.8, ls=(0, (4, 3)) if k == 1 else "-", zorder=1)
+        at = lim[1][1] * 0.86
+        if lim[0][0] < k / at < lim[0][1]:
+            c.text(k / at, at, f"{100 * k:.0f}%", fontsize=9, ha="center", va="center", color=NOTE, bbox={"fc": "white", "ec": "none", "pad": 0.8})
+    c.plot(x, y, "o", ms=8, color="black", mec="white", mew=1.1, zorder=4)
+    _names(c, names, x, y)
+    c.set(xscale="log", yscale="log", xlim=lim[0], ylim=lim[1])
+    ticks = [t for t in (0.1, 0.2, 0.5, 1, 2, 5)]
+    for axis in (c.xaxis, c.yaxis):
+        axis.set_major_locator(plt.FixedLocator(ticks))
+        axis.set_minor_locator(plt.NullLocator())
+        axis.set_major_formatter(lambda v, _: f"{v:g}×")
+    c.set_xlabel("reach: cyclone days ÷ heatwave days", fontsize=10)
+    c.set_ylabel("strength: cyclone ÷ heatwave", fontsize=10)
+    _bare(c, "both")
+    _letter(c, "c", "Why: strength times reach gives the share (lines)", -0.31)
+    return _save(fig, "fig3_balance")
+
+
+def _names(ax, names: list[str], x: np.ndarray, y: np.ndarray) -> None:
+    """Every name right or left of its point, whichever keeps clear of the names already there."""
+    fig = ax.figure
+    fig.canvas.draw()
+    taken = [ax.transData.transform((u, v)) for u, v in zip(x, y)]
+    boxes = [(a - 9, b - 9, a + 9, b + 9) for a, b in taken]
+    right = ax.get_window_extent().x1
+    for n, u, v in zip(names, x, y):
+        best = None
+        for dx, dy, ha in ((8, 0, "left"), (-8, 0, "right"), (8, 9, "left"), (-8, 9, "right"), (8, -9, "left"), (-8, -9, "right"), (0, 12, "center"), (0, -12, "center")):
+            t = ax.annotate(n, (u, v), xytext=(dx, dy), textcoords="offset points", ha=ha, va="center", fontsize=10, zorder=5)
+            e = t.get_window_extent()
+            hits = sum(e.x0 < q[2] and e.x1 > q[0] and e.y0 < q[3] and e.y1 > q[1] for q in boxes if not (q[0] < ax.transData.transform((u, v))[0] < q[2] and
+                                                                                                             q[1] < ax.transData.transform((u, v))[1] < q[3]))
+            hits += 2 * (e.x1 > right)
+            t.remove()
+            if best is None or hits < best[0]:
+                best = (hits, dx, dy, ha, e)
+        ax.annotate(n, (u, v), xytext=best[1:3], textcoords="offset points", ha=best[3], va="center", fontsize=10, zorder=5)
+        boxes.append((best[4].x0, best[4].y0, best[4].x1, best[4].y1))
+
+
+def _ratio(r: dict, what: str) -> float:
+    m = r["chl"]["main"][what]
+    return abs(m["cyclone"]["estimate"] / m["heatwave"]["estimate"])
+
+
+# ---------------------------------------------------------------- everything
+
+def main() -> list[Path]:
+    cfg, res = load_config(None), run.saved()
+    out = [effects(res), balance(res)]
+    if len(res) == len(world.BASINS):
+        out.append(maps(cfg))
+    return out
+
+
+if __name__ == "__main__":
+    print(json.dumps([str(p) for p in main()], indent=1))

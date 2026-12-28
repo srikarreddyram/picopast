@@ -120,6 +120,40 @@ Suomi NPP's colours and sunlight, and learned from PACE in our two seas, rank re
   interval: does the index say more than chlorophyll alone?
 - Beside it: the share of stations whose colours lie outside what the model saw in training, and the result without them.
 
+### A6. Real counts in the South China Sea, 2006 to 2012
+
+Added on 28 December 2026, when the results of A1 to A5 were known, **before any of these counts was put beside a satellite
+value** and before the scores of Part C were read. Part C can only say whether VIIRS agrees with PACE there. These counts can
+say more: **does the colour rule, learned in our two seas, rank real cells in the South China Sea?**
+
+- **Counts:** Chen, Liu, Xiao, Wang and Huang (2020), Progress in Oceanography 189, 102456; file `NewPico.csv` of the
+  repository BingzhangChen/SCSPicophytoplankton, MIT licence. Seven cruises: November–December 2006, July–August 2009, January
+  2010, October–November 2010, April–May 2011, August–September 2011, July–August 2012.
+- **What we looked at first:** places, dates, depths and the spread of the counts. 446 profiles have a sample at 10 m or
+  shallower.
+- **Used:** samples at 10 m or shallower, their median per profile; inside the South China Sea of Part C (0–23°N, 105–121°E,
+  without the Sulu Sea) and at least 25 km from land. Profiles in the same 4.6 km pixel and the same 8-day period count as one
+  station (their median), because the satellite gives them one value.
+- **Satellite:** ESA's merged record OC-CCI v6.0, 8-day, 4 km. It is the only one we use that saw all seven cruises and also the
+  PACE years, on one scale. Suomi NPP saw only the last cruise.
+- **Model:** colour only, no place, no season, no sunlight (OC-CCI has none): its six bands and the five ratios of Part B,
+  learned from PACE's estimate on the training pixels of the record, all of them in our two seas. Settings as in the record.
+- **Satellite value:** the 8-day period of the date, then the one before, then the one after; 3 × 3 median with at least 5 valid
+  pixels.
+- **Statistic, as in A3:** Spearman's ρ inside cruises, because a cruise may have its own instrument. Each cruise is cut into
+  runs of ten consecutive stations, and the runs are redrawn inside their cruise (2,000 draws, seed 0), because neighbours are
+  alike.
+- **Reading, as in check C:** *consistent* if the lower end is above 0 with at least 30 stations from at least 3 cruises; *not
+  consistent* if the upper end is below 0.30; otherwise *inconclusive*. It is a verdict on the colour rule in this sea, seen by
+  OC-CCI. It is not one on our maps.
+- **The rival is chlorophyll:** OC-CCI's own, same pixels and dates, with the interval of the difference.
+- **Beside it, without a verdict:** all stations ranked together, where the seasons count as well; deep water only (bottom
+  deeper than 200 m), because PACE's algorithm was made for the open ocean; only stations whose colours lie inside what the
+  model saw in training; the share above or below the middle station of the cruise; the model of A5 (Suomi NPP: five bands,
+  five ratios, sunlight) for the cruise of 2012; the two exploratory groups.
+- **A control:** satellite chlorophyll against the chlorophyll measured in the same bottles. If that fails too, the satellite
+  does not see the water of the bottles, and a failure of the index would say little.
+
 ---
 
 ## Part B. Can other satellites make the index more accurate?
@@ -262,3 +296,4 @@ maps. To avoid picking pretty examples, the events are chosen by rule:
 | 2026-12-28 | Part B: how steadiness is measured, how the second record is chosen and which tests are repeated. Written after the accuracy test (OC-CCI and all three pass) and before any full record with an added input existed | clarification |
 | 2026-12-28 | Parts A4 and A5, settled in code **before the counts were put beside a satellite value**: A5's runs of ten are formed from the matched stations in order of time; a station counts as outside the training range if fewer than 5 of its block's pixels have all 11 inputs inside the 0.5–99.5% range of the training pixels; "the period before and after" of a station follows the calendar, which restarts on 1 January. Found while reading the tables: SK374 has 12 stations with counts, not 13 (one row is empty), and 11 of the matched Tara stations lie in the Atlantic | clarification |
 | 2026-12-28 | Looked at **after** the results of A2 to A5, and labelled so on the page: chlorophyll beside the two exploratory groups on the Indian cruises; Tara Pacific without its Atlantic stations; and all checks sorted by how much the water differs. None of them changes a verdict | post hoc |
+| 2026-12-28 | Part A6 added: ship counts of the South China Sea, 2006 to 2012, found after A1 to A5 were computed. Written before any of these counts was put beside a satellite value and before the scores of Part C were read. Part C had said that no open counts from the *satellite years* were found there; these are older than PACE and, but for the last cruise, older than Suomi NPP | added later, before its results |

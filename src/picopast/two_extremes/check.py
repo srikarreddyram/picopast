@@ -1,0 +1,221 @@
+"""The second calculation that the analysis plan asks for: the inputs and one regression again, from the raw files, with separate code.
+
+    python -m picopast.two_extremes.check "North Indian"
+
+Nothing of the main code is used here except the places of files and, at the end, the numbers it is compared with. The code is plain and
+slow on purpose: single cells, pandas and loops.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import sys
+from itertools import groupby
+
+import numpy as np
+import pandas as pd
+
+from picopast.config import Config, load_config
+from picopast.two_extremes import world
+
+CELLS, SEED = 16, 7
+START, END = pd.Timestamp("1998-01-01"), pd.Timestamp("2025-12-31")
+
+
+def label(day: pd.Timestamp) -> str:
+    """Year and number of the 8-day period of a day, as text."""
+    return f"{day.year}-{min((day.dayofyear - 1) // 8, 45):02d}"
+
+
+# ---------------------------------------------------------------- heatwaves of single cells
+
+def leap_day(day: pd.Timestamp) -> int:
+    return pd.Timestamp(2000, day.month, day.day).dayofyear
+
+
+def heatwave_share(sst: pd.Series) -> pd.Series:
+    """Share of heatwave days per period from a daily series, step by step after Hobday et al. (2016)."""
+    base = sst["1991":"2020"]
+    by_day: dict[int, list[float]] = {k: [] for k in range(1, 367)}
+    for day, v in base.items():
+        by_day[leap_day(day)].append(v)
+    mean90 = {}
+    for k in range(1, 367):
+        if k == 60:
+            continue
+        pool = [v for o in range(-5, 6) for v in by_day[(k + o - 1) % 366 + 1]]
+        mean90[k] = float(np.percentile(pool, 90))
+    mean90[60] = (mean90[59] + mean90[61]) / 2
+    line = pd.Series([mean90[k] for k in range(1, 367)] * 3).rolling(31, center=True).mean().iloc[366:732].to_numpy()
+    above = [v > line[leap_day(day) - 1] for day, v in sst.items()]
+    runs, at = [], 0
+    for state, g in groupby(above):
+        n = len(list(g))
+        if state and n >= 5:
+            runs.append([at, at + n])
+        at += n
+    joined = runs[:1]
+    for a, b in runs[1:]:
+        if a - joined[-1][1] <= 2:
+            joined[-1][1] = b
+        else:
+            joined.append([a, b])
+    hot = np.zeros(len(above))
+    for a, b in joined:
+        hot[a:b] = 1
+    s = pd.Series(hot, index=sst.index)[START:END]
+    return s.groupby([label(d) for d in s.index]).mean()
+
+
+# ---------------------------------------------------------------- storms at single cells
+
+def km(lat1, lon1, lat2, lon2) -> float:
+    a, b = math.radians(lat1), math.radians(lat2)
+    c = math.sin(a) * math.sin(b) + math.cos(a) * math.cos(b) * math.cos(math.radians(lon1 - lon2))
+    return 6371.0 * math.acos(max(-1.0, min(1.0, c)))
+
+
+def approaches(cfg: Config, places: list[tuple[float, float]]) -> list[dict[str, float]]:
+    """For each place the nearest storm of every period (km), straight from the table of IBTrACS."""
+    t = pd.read_csv(world.folder(cfg) / "ibtracs.since1980.csv", skiprows=[1], low_memory=False, keep_default_na=False,
+                    usecols=["SID", "ISO_TIME", "NATURE", "LAT", "LON", "USA_WIND"], na_values=["", " "])
+    t["when"] = pd.to_datetime(t["ISO_TIME"])
+    t = t[(t["when"] >= "1997-12-01") & (t["when"].dt.minute == 0) & (t["when"].dt.hour % 6 == 0)]
+    for c in ("LAT", "LON", "USA_WIND"):
+        t[c] = pd.to_numeric(t[c], errors="coerce")
+    best: list[dict[str, float]] = [{} for _ in places]
+    for _, g in t.sort_values("when").groupby("SID"):
+        g = g.drop_duplicates("when").dropna(subset=["LAT", "LON"])
+        track: list[tuple[pd.Timestamp, float, float]] = []
+        rows = list(zip(g["when"], g["LAT"], g["LON"], g["USA_WIND"], g["NATURE"]))
+        for i, (w, la, lo, v, kind) in enumerate(rows):
+            if kind in ("ET", "DS"):
+                continue
+            track.append((w, la, lo, v))
+            if i + 1 < len(rows) and rows[i + 1][4] not in ("ET", "DS") and (rows[i + 1][0] - w) <= pd.Timedelta(hours=12):
+                w2, la2, lo2, v2, _ = rows[i + 1]
+                n = int((w2 - w).total_seconds() / 3600)
+                gap = (lo2 - lo + 180) % 360 - 180
+                track += [(w + pd.Timedelta(hours=k), la + (la2 - la) * k / n, lo + gap * k / n, v + (v2 - v) * k / n) for k in range(1, n)]
+        first = rows[0][0] if rows else None
+        track = [q for q in track if q[3] >= 34 and q[0].hour % 2 == 0 and int((q[0] - first).total_seconds()) % 3600 == 0]
+        for j, (la, lo) in enumerate(places):
+            near = min(((km(la, lo, q[1], q[2]), q[0]) for q in track if abs(q[1] - la) < 6), default=(1e9, None))
+            if near[0] <= 500 and START <= near[1] < END + pd.Timedelta(days=1):
+                k = label(near[1])
+                best[j][k] = min(best[j].get(k, 1e9), near[0])
+    return best
+
+
+# ---------------------------------------------------------------- the comparison
+
+def inputs(cfg: Config, ocean: str) -> dict:
+    """Sixteen cells of one ocean: heatwave days, storm distances, normals and anomalies against the stored ones."""
+    from picopast.two_extremes import stage
+
+    d, s = stage.load(ocean), stage.study(cfg)
+    pick = np.sort(np.random.default_rng(SEED).choice(int(d["inner"]), CELLS, replace=False))
+    column, order = s["column"][d["index"][pick]], sorted({label(t) for t in pd.date_range(START, END)})
+    years = range(1991, 2026)
+    sst = pd.DataFrame(np.concatenate([np.load(world.folder(cfg) / "oisst" / f"{y}.npz")["sst"][:, column] for y in years]) / 100.0,
+                       index=pd.date_range("1991-01-01", "2025-12-31"))
+    out = {"cells": CELLS, "periods": len(order)}
+    share = pd.DataFrame({j: heatwave_share(sst[j]) for j in sst})
+    out["heatwave_share_largest_difference"] = float(np.abs(share.loc[order].to_numpy() - d["hot"][:, pick]).max())
+    near = approaches(cfg, list(zip(d["lat"][pick], d["lon"][pick])))
+    ours, bad, passes = d["near"][:, pick], [], 0
+    for j, b in enumerate(near):
+        for i, k in enumerate(order):
+            x, y = b.get(k, math.inf), float(ours[i, j])
+            passes += math.isfinite(x)
+            if math.isfinite(x) != math.isfinite(y) or (math.isfinite(x) and abs(x - y) > 0.5):
+                bad.append([k, int(j), x, y])
+    out |= {"storm_passages_compared": passes, "storm_differences": bad[:20], "storm_differences_number": len(bad)}
+    files = sorted((world.folder(cfg) / "occci").glob("*.npz"))
+    raw: dict[str, dict[str, np.ndarray]] = {"chl": {}, "bbp": {}}
+    for f in files:
+        day = pd.Timestamp(f.stem)
+        if START <= day <= END:
+            with np.load(f) as z:
+                for k, shift in (("chl", 0.0), ("bbp", 2.5)):
+                    v = z[k][column].astype(float)
+                    raw[k][label(day)] = np.where(v == -32768, np.nan, v / 10_000 - shift)
+    for k in raw:
+        x = pd.DataFrame(raw[k]).T.loc[order]
+        slot = np.array([int(q[-2:]) for q in order])
+        a = np.full(x.shape, np.nan)
+        for i in range(46):
+            pool = x[np.isin(slot, [(i - 1) % 46, i, (i + 1) % 46])]
+            a[slot == i] = x[slot == i] - pool.mean().where(pool.count() >= 15)
+        ours = d[k][:, pick]
+        out[f"{k}_missing_differs"] = int((np.isfinite(a) != np.isfinite(ours)).sum())
+        out[f"{k}_largest_difference"] = float(np.nanmax(np.abs(a - ours)))
+    return out
+
+
+def regression(ocean: str, every: int = 9, lag: int = 2) -> dict:
+    """Every ninth cell of the ocean as one long table: the heatwave step and the lift at one lag from ordinary least squares on
+    differences from the period's mean, against the main code on the same cells."""
+    from picopast.two_extremes import balance, stage
+
+    d = stage.load(ocean)
+    c = np.arange(0, int(d["inner"]), every)
+    y, h, near = (np.asarray(d[k][:, c], float) for k in ("chl", "hot", "near"))
+    w, T = d["area"][c].astype(float), y.shape[0]
+    rows = pd.DataFrame({"t": np.repeat(np.arange(T), c.size), "c": np.tile(np.arange(c.size), T), "y": y.ravel(), "h": h.ravel()})
+    terms = ["h"]
+    for k in range(9):
+        past = np.full(y.shape, np.inf)
+        past[k:] = near[:T - k]
+        for r, (a, b) in enumerate(((0, 100), (100, 200), (200, 300))):
+            rows[f"s{r}{k}"] = ((past >= a) & (past < b)).ravel().astype(float)
+            terms.append(f"s{r}{k}")
+    rows = rows[(rows["t"] >= 8) & rows["y"].notna()].assign(w=lambda q: w[q["c"]])
+    step = _plain(rows, terms)[0]
+    A, b = balance.heat_sums(y, h, balance.ring_of(near), w, d["block"])
+    out = {"cells": int(c.size), "heatwave_step": [float(step), float(balance.solve(A, b, np.ones((1, 28)))[0, 0])]}
+    # the lift: each cell on its own, period by period
+    table = []
+    for j in range(c.size):
+        n, v, heat = near[:, j], y[:, j], h[:, j]
+        for t in range(2, T - lag):
+            window = n[t - 2:t + lag + 1]
+            rest = np.delete(window, 2)
+            if n[t] < 300 and rest.min() >= 300:
+                ring = int(n[t] // 100)
+            elif window.min() >= 500:
+                ring = -1
+            else:
+                continue
+            two = v[t - 2:t]
+            if np.isfinite(two).any() and np.isfinite(v[t + lag]):
+                table.append((t, j, v[t + lag], ring, np.nanmean(two), heat[t - 1]))
+    q = pd.DataFrame(table, columns=["t", "c", "y", "ring", "pre", "h"])
+    q = q[q.groupby("t")["ring"].transform("max") >= 0]
+    for r in range(3):
+        q[f"r{r}"] = (q["ring"] == r).astype(float)
+    q = q[q.groupby("t")["y"].transform("size") >= balance.MIN_CELLS].assign(w=lambda z: w[z["c"]])
+    lift = _plain(q, ["r0", "r1", "r2", "pre", "h"])[:3]
+    g = balance.lift_sums(y, h, near, w, d["block"], lag)
+    return out | {"lift_lag": lag, "lift": [lift.tolist(), balance.solve(g["A"], g["b"], np.ones((1, 28)))[0, :3].tolist()], "passages": int((q["ring"] >= 0).sum())}
+
+
+def _plain(q: pd.DataFrame, terms: list[str]) -> np.ndarray:
+    """Least squares with a level for every period, by differences from weighted period means."""
+    v = q[["y", *terms]].mul(q["w"], axis=0)
+    mean = v.groupby(q["t"]).transform("sum").div(q.groupby("t")["w"].transform("sum"), axis=0)
+    z = (q[["y", *terms]] - mean).mul(np.sqrt(q["w"]), axis=0)
+    return np.linalg.lstsq(z[terms].to_numpy(), z["y"].to_numpy(), rcond=None)[0]
+
+
+def main(ocean: str) -> dict:
+    out = {"ocean": ocean, "inputs": inputs(load_config(None), ocean), "regression": regression(ocean)}
+    f = world.OUT / "results" / f"check_{ocean.lower().replace(' ', '_')}.json"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(json.dumps(out, indent=1, default=float))
+    return out
+
+
+if __name__ == "__main__":
+    print(json.dumps(main(sys.argv[1] if len(sys.argv) > 1 else "North Indian"), indent=1, default=float))

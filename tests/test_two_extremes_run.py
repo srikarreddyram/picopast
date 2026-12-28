@@ -129,3 +129,20 @@ def test_holm_and_the_verdicts():
     assert v["oceans"][names[4]]["H3"]["word"] == "contradicted" and v["claim_stands"] and v["not_below_one"] == [names[4]]
     v = run.verdicts({names[0]: good, names[1]: dim, names[2]: good, names[3]: good, names[4]: more})
     assert v["oceans"][names[1]]["H2"]["word"] == "cannot tell" and v["oceans"][names[1]]["H3"]["word"] == "cannot tell" and not v["claim_stands"]
+
+
+def test_the_second_calculation_agrees_on_made_up_series(made_up):
+    """The plain code of ``check.py`` against the main code: heatwave days of one cell, and one regression with one lift."""
+    from picopast.two_extremes import check
+
+    time = pd.date_range("1991-01-01", "2025-12-31")
+    rng = np.random.default_rng(4)
+    noise = np.convolve(rng.normal(0, 1, len(time) + 40), np.ones(40) / 6, "valid")[: len(time)]
+    sst = np.round(100 * (28 + 1.5 * np.sin(2 * np.pi * time.day_of_year.to_numpy() / 365.25) + 0.4 * noise)).astype(np.float32)[:, None]
+    _, high = heat.normals(sst, time)
+    hot = mhw.event_days(sst > high[mhw.day_of_year_366(time) - 1])
+    ours = heat.per_period(hot.astype(np.uint8), stage.period_of(time), 1288)[:, 0] / stage.lengths()
+    plain = check.heatwave_share(pd.Series(sst[:, 0], index=time))
+    assert ours.max() == 1 and np.abs(plain.sort_index().to_numpy() - ours).max() < 1e-6
+    r = check.regression("South Indian", every=1, lag=1)
+    assert np.allclose(*r["heatwave_step"], atol=1e-6) and np.allclose(*r["lift"], atol=1e-6) and r["passages"] > 1000

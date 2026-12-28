@@ -121,15 +121,15 @@ def undo_quenching(p: np.ndarray, c: np.ndarray, mld: float) -> np.ndarray:
     return np.where(np.isfinite(c) & (p <= p[top]), c[top], c)
 
 
-def upper_mean(p: np.ndarray, c: np.ndarray) -> float:
-    """Mean of 0-100 m on a 5 m grid; NaN with fewer than 5 values or a gap above 25 m (the surface and 100 m included)."""
-    k = np.isfinite(c) & (p <= UPPER + MAX_GAP)
-    if (k & (p <= UPPER)).sum() < 5:
+def upper_mean(p: np.ndarray, c: np.ndarray, bottom: float = UPPER) -> float:
+    """Mean from the surface to ``bottom`` on a 5 m grid; NaN with fewer than 5 values or a gap above 25 m (both ends included)."""
+    k = np.isfinite(c) & (p <= bottom + MAX_GAP)
+    if (k & (p <= bottom)).sum() < 5:
         return np.nan
     z = np.sort(p[k])
-    if z[0] > MAX_GAP or z[-1] < UPPER - MAX_GAP or np.diff(z[z <= UPPER + MAX_GAP]).max() > MAX_GAP:
+    if z[0] > MAX_GAP or z[-1] < bottom - MAX_GAP or np.diff(z[z <= bottom + MAX_GAP]).max() > MAX_GAP:
         return np.nan
-    grid, order = np.arange(0.0, UPPER + 1, STEP), np.argsort(p[k])
+    grid, order = np.arange(0.0, bottom + 1, STEP), np.argsort(p[k])
     return float(np.interp(grid, p[k][order], c[k][order]).mean())
 
 

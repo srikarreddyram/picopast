@@ -71,6 +71,55 @@ Until now only PACE-era maps were compared with (much older) counts. These four 
   main record, chlorophyll at the same stations, and (exploratory) *Synechococcus* and *Prochlorococcus* in the record
   learned from MOANA and in Route D.
 
+### A4. Three Indian cruises, 2019 to 2021
+
+Added on 28 December 2026, when the results of A1 and A3 were known and **before any count of these cruises was put beside
+a satellite value**. Found on that day in the figshare files of the Physical Research Laboratory, Ahmedabad (S. Nazirahmed,
+D. Sahoo, H. Saxena, A. Singh and others).
+
+| Cruise | Counts | Stations at 10 m or shallower | Time used |
+| --- | --- | --- | --- |
+| **SK374**, Arabian Sea | all three groups (figshare 28630697) | 13, 4.0–18.3°N | mean of the record from 24 October to 18 November 2021 |
+| **SK373**, Bay of Bengal and Andaman Sea | all three groups (same file) | 6, 11.7–13.9°N | mean of the record from 1 September to 23 October 2021 |
+| **SK364**, Arabian Sea | *Prochlorococcus* and *Synechococcus* only (figshare 18599195, dates from 18599192) | one per station | the 8-day period of the station's date, then the one before, then the one after |
+
+- **What we looked at first:** places, depths, the ship's own temperatures and the middle value of the counts. Picoeukaryotes
+  are 0 at five of the six SK373 stations.
+- **Dates of SK373 and SK374.** The file has none. A conference abstract of the group (EGU23-11072) says September to November
+  2021. The ship's surface temperatures confirm the year for SK374: laid along the daily OISST maps of 14 autumns
+  (2012–2025), 2021 fits best (0.12 °C; the next best year 0.22 °C), with the cruise from about 1 to 10 November. The window
+  above leaves a week on either side. The six SK373 stations are too alike to tell years apart. The cruise came just before
+  SK374.
+- Everything else as in A3: the shallowest bottle at 10 m or less, at least 25 km offshore, 3 × 3 median with at least 5 valid
+  pixels, at least two valid periods for a cruise mean, ranks inside each cruise.
+- A cruise whose counts are 0 at more than half of its stations cannot rank them. SK373 is therefore left out for
+  picoeukaryotes.
+- **Reading for picoeukaryotes:** SK374 has 13 stations, and our rule asks for 30. So it gets **no verdict**: ρ and its interval
+  are shown as they are. The verdict of A3 stays; beside it stands the same statistic with SK374 as a fifth cruise.
+- The other two groups are exploratory, as before.
+
+### A5. The colour rule against real counts in another ocean: Tara Pacific, 2016 to 2018
+
+Added on the same day under the same condition. The record needs our box; its core does not. **Can a model that sees only
+Suomi NPP's colours and sunlight, and learned from PACE in our two seas, rank real cell counts in another ocean?**
+
+- **Counts:** Marie and Romac (2022), PANGAEA 944490, CC BY 4.0. One flow cytometer for all samples. Used: samples of the open
+  ocean ("O-SRF", taken at the surface, 0 to 0.3 m) between 40°S and 40°N and at least 25 km from land. Samples from reefs and
+  islands are left out. So are those the authors mark "discard" (quality 1 and 2). Several samples of one event: their median.
+  Repeated with the samples they mark "OK" (quality 4 and 5) only.
+- **What we looked at first:** places, dates, depths, the quality marks and the spread of the counts.
+- **Model:** the colour model of C2 (five bands, five ratios, sunlight; no place, no season), taught in the Arabian Sea and the
+  Bay of Bengal together, up to 5,000 pixels per sea and period of the PACE years.
+- **Satellite value:** the 8-day period of the sample's date, then the one before, then the one after; 3 × 3 median with at
+  least 5 valid pixels.
+- **Statistic:** Spearman's ρ over all stations. The voyage is cut into runs of ten consecutive stations, which are redrawn
+  (2,000 draws, seed 0).
+- **Reading, as in check C:** *consistent* if the lower end is above 0 with at least 30 stations; *not consistent* if the upper
+  end is below 0.30; otherwise *inconclusive*. It is a verdict on the colour rule in another ocean, not on our sea.
+- **The rival is chlorophyll** from the same satellite, pixels and dates. The difference of the two ρ is shown with its
+  interval: does the index say more than chlorophyll alone?
+- Beside it: the share of stations whose colours lie outside what the model saw in training, and the result without them.
+
 ---
 
 ## Part B. Can other satellites make the index more accurate?
@@ -102,6 +151,22 @@ that:
   mean. The heatwave effect is 0.19 to 0.25 SD, so a larger step could pass for a climate signal.
 - **If one passes both:** a second record is built for 2012–2026, the story's four tests are repeated on it, and both sets
   of results are shown. If the second record changes a conclusion, the story says so.
+
+**The second record, settled on 28 December 2026.** At this point we knew that two candidates pass the accuracy test, OC-CCI
+and all three together, and that OC-CCI's error is more than 1% above that of all three (1.3% on places, 1.8% on times). No map from
+either of them existed for any year before 2024.
+
+- **Steadiness needs a full record,** so one is made for each of the two: same model settings, trained on the same 1.15 million
+  pixels, and valid where the present record is valid. A missing extra input is left to LightGBM. Both records keep the scale of
+  the present one (mean and SD of the same training pixels).
+- **Measure:** new minus present, in SD units, over the pixels where both have a value, averaged per calendar year in the
+  Arabian Sea and in the Bay of Bengal. 2026 ends on 29 September; it is compared with the same months of the other years.
+  A candidate is steady if no yearly mean lies more than 0.10 SD from the mean of all years, in either sea.
+- **Choice:** among the candidates that pass the accuracy test **and** are steady, the simplest one within 1% of the best. If
+  none is steady, the present record stays alone and the report says why.
+- **The story's four tests** are Q1 to Q4 of `habitat_preregistration.md`, repeated without any other change: same waters,
+  storms, discs, normal state (2012–2019) and intervals. The gated forecast (F1) is repeated as information.
+- The present record stays the record of the story, its app and its forecasts. The second one is a check on it.
 
 ---
 
@@ -193,3 +258,5 @@ maps. To avoid picking pretty examples, the events are chosen by rule:
 | 2026-12-28 | Part E, settled **before any comparison**. *The record's model* (400 trees, rate 0.05, 63 leaves, at least 200 pixels per leaf). Alternatives that change one thing: 15, 31, 127 or 255 leaves; 200, 800 or 1,600 trees; 1,600 trees at rate 0.0125; 20, 50 or 1,000 pixels per leaf. Two that change several: *large* (255 leaves, 800 trees at rate 0.03, 50 pixels) and *small* (31 leaves, 200 trees, 1,000 pixels). Random forest: 200 trees, a third of the inputs at each split, at least 20 pixels per leaf, 30% of the rows per tree. Neural network: two layers of 64, standardised inputs, stopped when 10% of the training pixels no longer improve. Ridge regression with penalty 1. They are compared on 5 March 2024 to 4 September 2025, on three consecutive time parts (one period dropped on each side) and three folds of 2° blocks; the lower average of the two errors, each divided by the present settings' error, is the better one. *The forecast:* 15, 31, 127 leaves; 200, 800 trees; 50, 1,000 cells per leaf; *small* as above; four parts of two whole years each inside 2012–2019, at most one million rows, compared by Brier score at both leads | clarification |
 | 2026-12-28 | Part B, noted **before MODIS-Aqua was compared**. NASA lists no 8-day MODIS-Aqua reflectances after the period that starts on 17 May 2026 (its daily files stop on 30 May 2026), while both VIIRS go on. So 13 of the 115 periods have no Aqua input. As the rule says, they stay in the test and the missing bands are left to LightGBM. A record that leans on Aqua would lose it from June 2026 on; the report says so | clarification |
 | 2026-12-28 | Part E, settled **before the neural network and the ridge regression gave a result** (the tree models were already compared). These two do not accept missing inputs. In 0.7% of the pixels a band ratio cannot be formed because a band is at or below zero; there the ratio is set to the median of the training pixels, for these two models only | clarification |
+| 2026-12-28 | Parts A4 and A5 added: three Indian cruises of 2019 to 2021 and the Tara Pacific voyage, found after A1 and A3 were computed. Written before any of these counts was put beside a satellite value | added later, before its results |
+| 2026-12-28 | Part B: how steadiness is measured, how the second record is chosen and which tests are repeated. Written after the accuracy test (OC-CCI and all three pass) and before any full record with an added input existed | clarification |

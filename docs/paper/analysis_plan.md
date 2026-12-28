@@ -120,6 +120,32 @@ Satellites see the top metres. A storm can also lift chlorophyll from below with
 BGC-Argo floats of all six oceans measure the whole sunlit column. Their part of the plan is written as an addendum here **before
 their values are read**: the same two effects for 0–20 m and 0–200 m, in chlorophyll and in bbp.
 
+### Addendum A: how the floats are used
+
+Written 28 December 2026. Only the index of the Argo data centre was read for it (positions, dates, names of the sensors): 407 floats
+with chlorophyll made 43,479 profiles in the study waters in 2011–2025, between 5,200 and 9,400 in each ocean. **No measured value outside
+the North Indian Ocean was read.** The floats of the North Indian Ocean have been seen (`docs/reports/floats.md`): less chlorophyll in
+heatwaves, more after cyclones, both much smaller over 0–100 m than at the surface.
+
+- **Values:** adjusted chlorophyll and light scatter (700 nm) with a good mark, sun-dimmed glow corrected as in `docs/reports/floats.md`.
+  Two layers: mean of 0–20 m and mean of 0–200 m. The deep layer needs values from the top 25 m to below 175 m without a gap above 25 m;
+  scatter is smoothed with a running median of five values first. Everything as log10.
+- **One value per float and 8-day period** (mean of its profiles), at its mean place. A float needs at least ten such values. Heatwave
+  days, storms and the satellite's normal are read at the cell it is in.
+- **Heatwaves.** One regression over all oceans: value = β × h + storm history (as for the satellite) + the float's own level + ocean × month
+  + the satellite's normal of the place and time of year (one slope per ocean). Each float is compared with itself.
+- **Cyclones.** One regression per lag 0 to 8 periods: value after = θ(ring) + a × value before + b × h before + the change of the satellite's
+  normal from before to after + ocean × month. *Before*, the clean passages and the storm-free comparison are those of section 5, followed
+  along the float's path.
+- **The balance in the water:** the floats' β and θ with the same areas and days as the satellite, all six oceans together, for each layer
+  and each measure. Shown with and without the North Indian Ocean.
+- **Intervals** as in section 6: draws of whole years, widened if 27 wrong years spread more.
+- **The same regressions with the satellite's values at the floats' places and periods**, to see whether any difference comes from where
+  the floats were.
+- **Predictions:** at 0–20 m heatwaves take and cyclones give; over 0–200 m both are smaller; R is below 1 in both layers.
+  *What it means:* if the loss at the surface is absent over 0–200 m, the paper says that heatwaves move chlorophyll down rather than
+  take it away. The same goes for cyclones: a gain at the surface without one over 0–200 m is called mixing, not growth.
+
 ## 10. Checks before any result is read
 
 1. Made-up data with a known loss, gain and drift: both regressions must return the known values.
@@ -147,3 +173,4 @@ their values are read**: the same two effects for 0–20 m and 0–200 m, in chl
 | Date | Change | Reason |
 | --- | --- | --- |
 | 2026-12-28 | Details settled in the code, before any chlorophyll of the study was put beside a heatwave or a storm. **Depth:** the median of nine points of ETOPO1 in a cell lies below −200 m. **Heatwave regression:** the first eight periods of 1998 are left out, because the storms before them are not in the calendar. **Southern years** begin with the period of 4 July; the half years at both ends make one year. **Wrong years:** an interval is widened by the root mean square of the 27 results around 0, divided by the spread of the draws of years, never made narrower; the gain is widened as one number. The variations of section 8 use the same widening as the main result. **Smaller radius and 64 kt:** only the gain changes, the heatwave step keeps the full storm history; the wind is the one at the nearest approach. **No period means:** one constant for the whole ocean instead. **In milligrams:** area counts by the cell's normal chlorophyll of that time of year. | The plan left them open |
+| 2026-12-28 | One more variation: **72 days for heatwaves too.** Cyclones are credited with the 72 days after a passage, heatwaves only with the days they last. In this version the regression also carries the heatwave days of the eight periods before, and the loss is the sum of all nine slopes. Added before any result | The two extremes should be treated alike at least once |

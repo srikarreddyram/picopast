@@ -42,12 +42,13 @@ def inside_period(X: np.ndarray, y: np.ndarray, w: np.ndarray, means: bool = Tru
 
 
 def heat_sums(a: np.ndarray, h: np.ndarray, ring: np.ndarray, w: np.ndarray, block: np.ndarray, lags: int = LAGS,
-              group: np.ndarray | None = None, rings: int = len(RINGS), means: bool = True) -> tuple[np.ndarray, np.ndarray]:
+              group: np.ndarray | None = None, rings: int = len(RINGS), means: bool = True, after: int = 1) -> tuple[np.ndarray, np.ndarray]:
     """Anomaly on the share of heatwave days, with one term per ring and lag for the storms before. (blocks, p, p) and (blocks, p).
 
     ``group`` splits the ocean further (bands of latitude); every group then has its own mean in every period. The first periods are
-    left out, because the storms before them are not in the calendar."""
-    p, B = 1 + rings * lags + int(not means), int(block.max()) + 1
+    left out, because the storms before them are not in the calendar. ``after`` > 1 adds the heatwave days of the periods before, so that
+    what a heatwave leaves behind is counted too: the first ``after`` terms are then those of h at lags 0, 1, 2, ..."""
+    p, B = after + rings * lags + int(not means), int(block.max()) + 1
     A, b = np.zeros((B, p, p)), np.zeros((B, p))
     for t in range(lags - 1, a.shape[0]):
         ok = np.flatnonzero(np.isfinite(a[t]) & np.isfinite(h[t]))
@@ -55,11 +56,12 @@ def heat_sums(a: np.ndarray, h: np.ndarray, ring: np.ndarray, w: np.ndarray, blo
             if idx.size < MIN_CELLS:
                 continue
             X = np.zeros((idx.size, p))
-            X[:, 0] = h[t, idx]
+            for lag in range(after):
+                X[:, lag] = np.nan_to_num(h[t - lag, idx])
             for lag in range(lags):
                 r = ring[t - lag, idx]
                 hit = np.flatnonzero(r >= 0)
-                X[hit, 1 + rings * lag + r[hit]] = 1.0
+                X[hit, after + rings * lag + r[hit]] = 1.0
             c, d = inside_period(X, a[t, idx].astype(float), w[idx], means)
             A[block[t]] += c
             b[block[t]] += d

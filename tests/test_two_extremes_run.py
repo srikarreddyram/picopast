@@ -100,8 +100,10 @@ def test_a_made_up_ocean_goes_through_every_version(made_up):
     assert abs(res["beta"]["estimate"] + 0.05) < 0.004 and abs(res["theta"][0][0]["estimate"] - 0.2) < 0.02 and abs(res["theta"][2][8]["estimate"]) < 0.02
     assert main["share"]["estimate"] == pytest.approx(truth, rel=0.12)
     assert set(res["variations"]) >= {"40 days", "100 km", "200 km", "hurricanes", "no period means", "bands of latitude", "to 40 degrees", "own trend removed",
-                                      "heatwaves without the warming trend", "1998-2011", "2012-2025", "weighted by normal chlorophyll"}
-    for k in ("no period means", "bands of latitude", "own trend removed", "1998-2011", "weighted by normal chlorophyll", "hurricanes"):
+                                      "heatwaves without the warming trend", "1998-2011", "2012-2025", "weighted by normal chlorophyll",
+                                      "72 days for heatwaves too"}
+    assert abs(res["after_heatwaves"][0]["estimate"] + 0.05) < 0.005 and max(abs(x["estimate"]) for x in res["after_heatwaves"][1:]) < 0.005
+    for k in ("72 days for heatwaves too", "no period means", "bands of latitude", "own trend removed", "1998-2011", "weighted by normal chlorophyll", "hurricanes"):
         assert res["variations"][k]["share"]["estimate"] == pytest.approx(truth, rel=0.3), k
     assert res["variations"]["100 km"]["gain"]["estimate"] < main["gain"]["estimate"] and abs(res["heat_before"]["estimate"]) < 0.03
     assert max(map(abs, res["moved"]["heatwave"])) < 0.02 and min(res["widen"].values()) >= 1.0

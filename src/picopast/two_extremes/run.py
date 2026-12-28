@@ -46,6 +46,7 @@ class Job:
     flat: bool = False                                  # each cell's own trend in y taken out
     by_heat: bool = False
     max_lat: float = 35.0
+    after: int = 1                                      # periods over which a heatwave may act, 1: only while it lasts
 
 
 # ---------------------------------------------------------------- one regression, in a worker
@@ -81,7 +82,7 @@ def sums(job: Job) -> dict[str, np.ndarray]:
     if job.what == "heat":
         if job.moved:
             h = np.roll(h, stage.SLOTS * job.moved, axis=0)
-        A, b = B.heat_sums(y, h, B.ring_of(near), w, d["block"], group=group, means=job.means)
+        A, b = B.heat_sums(y, h, B.ring_of(near), w, d["block"], group=group, means=job.means, after=job.after)
         return {"A": A, "b": b}
     barred = None
     if job.moved:
@@ -133,7 +134,7 @@ def plan_of(ocean: str, y: str) -> dict[str, list[Job]]:
            "bands of latitude": [replace(heat, bands=True), *lags(replace(lift, bands=True))],
            "to 40 degrees": [replace(heat, max_lat=40.0), *lags(replace(lift, max_lat=40.0))],
            "own trend removed": [replace(heat, flat=True), *lags(replace(lift, flat=True))],
-           "heat before the storm": lags(replace(lift, by_heat=True))}
+           "72 days for heatwaves too": [replace(heat, after=B.LAGS)], "heat before the storm": lags(replace(lift, by_heat=True))}
     if y == "bbp":
         out["carbon"] = [replace(heat, y="carbon"), *lags(replace(lift, y="carbon"))]
     for k in MOVES:
@@ -178,6 +179,9 @@ def compose(ocean: str, y: str, got: dict[str, list[dict]]) -> dict:
         if name in got:
             e = exposures(ocean, hot=hot, max_lat=lat)
             more[name] = bal(B.solve(got[name][0]["A"], got[name][0]["b"], W)[:, 0], lifts(got[name][1:], W, m), *e)
+    slopes = B.solve(got["72 days for heatwaves too"][0]["A"], got["72 days for heatwaves too"][0]["b"], W)[:, :B.LAGS]
+    more["72 days for heatwaves too"] = bal(slopes.sum(axis=1), theta, H, S, waters)
+    out["after_heatwaves"] = [B.summary(x, widen[0]) for x in slopes.T]
     for name, a, b in (("1998-2011", 0, 14), ("2012-2025", 14, 28)):
         U = years_drawn(a, b)
         more[name] = bal(B.solve(got["main"][0]["A"], got["main"][0]["b"], U)[:, 0], lifts(got["main"][1:], U, m), H, S, waters, U, T)

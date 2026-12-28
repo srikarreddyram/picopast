@@ -51,6 +51,16 @@ def test_the_heatwave_step_is_found_in_spite_of_drift_and_storms(sea):
     assert np.abs(d[0, 1:].reshape(B.LAGS, 3).T - LIFT).max() < 0.02                    # the storm terms are the lifts themselves
 
 
+def test_what_a_heatwave_leaves_behind_is_found_when_it_is_there(sea):
+    """The same sea with half of the step carried on for two periods after the heatwave."""
+    a = sea["a"].copy()
+    for lag in (1, 2):
+        a[lag:] += 0.5 * BETA * sea["h"][:-lag]
+    A, b = B.heat_sums(a, sea["h"], sea["ring"], sea["w"], sea["block"], after=5)
+    got = B.solve(A, b, np.ones((1, 12)))[0, :5]
+    assert np.abs(got - BETA * np.array([1, 0.5, 0.5, 0, 0])).max() < 0.012
+
+
 def test_the_lift_is_found_for_every_ring_and_lag(sea):
     got = np.array([B.solve(z["A"], z["b"], np.ones((1, 12)))[0, :3] for z in
                     (B.lift_sums(sea["a"], sea["h"], sea["near"], sea["w"], sea["block"], lag) for lag in (0, 1, 3, 8))]).T

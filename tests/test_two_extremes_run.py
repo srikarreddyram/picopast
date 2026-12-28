@@ -101,12 +101,25 @@ def test_a_made_up_ocean_goes_through_every_version(made_up):
     assert main["share"]["estimate"] == pytest.approx(truth, rel=0.12)
     assert set(res["variations"]) >= {"40 days", "100 km", "200 km", "hurricanes", "no period means", "bands of latitude", "to 40 degrees", "own trend removed",
                                       "heatwaves without the warming trend", "1998-2011", "2012-2025", "weighted by normal chlorophyll",
-                                      "72 days for heatwaves too"}
+                                      "72 days for heatwaves too", "boxes of 10 by 30 degrees"}
     assert abs(res["after_heatwaves"][0]["estimate"] + 0.05) < 0.005 and max(abs(x["estimate"]) for x in res["after_heatwaves"][1:]) < 0.005
-    for k in ("72 days for heatwaves too", "no period means", "bands of latitude", "own trend removed", "1998-2011", "weighted by normal chlorophyll", "hurricanes"):
+    for k in ("72 days for heatwaves too", "no period means", "bands of latitude", "boxes of 10 by 30 degrees", "own trend removed", "1998-2011", "weighted by normal chlorophyll", "hurricanes"):
         assert res["variations"][k]["share"]["estimate"] == pytest.approx(truth, rel=0.3), k
     assert res["variations"]["100 km"]["gain"]["estimate"] < main["gain"]["estimate"] and abs(res["heat_before"]["estimate"]) < 0.03
     assert max(map(abs, res["moved"]["heatwave"])) < 0.02 and min(res["widen"].values()) >= 1.0
+
+
+def test_boxes_take_out_a_seesaw_inside_one_ocean():
+    lat, lon = np.array([5.1, 14.9, 15.1, -5.1, 34.9]), np.array([179.9, 179.9, -179.9, 60.0, -30.1])
+    assert run.group_of(lat, lon, False).tolist() == [0, 0, 1, 0, 2] and run.group_of(lat, lon, True).tolist() == [50, 50, 61, 20, 102]
+    rng, T, n = np.random.default_rng(1), 460, 600                              # ten years of an ocean whose two sides move against each other, like El Niño
+    lon = np.repeat([130.0, 200.0], n // 2)
+    side, state = np.where(lon < 180, 1.0, -1.0), np.repeat(rng.normal(0, 0.1, 10), 46)[:, None]
+    h = (rng.random((T, n)) < 0.2 - 1.5 * state * side).astype(np.float32)         # heatwaves come where the chlorophyll is low anyway
+    a = (-0.05 * h + state * side + rng.normal(0, 0.03, (T, n))).astype(np.float32)
+    ring, w, block = np.full((T, n), -1, np.int8), np.ones(n), np.repeat(np.arange(10), 46)
+    step = [B.solve(*B.heat_sums(a, h, ring, w, block, group=g), np.ones((1, 10)))[0, 0] for g in (None, run.group_of(np.full(n, 10.0), lon, True))]
+    assert step[0] < -0.08 and step[1] == pytest.approx(-0.05, abs=0.002)
 
 
 def test_storms_that_end_heatwaves_and_the_mirror(made_up):

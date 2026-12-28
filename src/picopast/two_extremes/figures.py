@@ -347,6 +347,7 @@ VERSIONS = (("main", "Main analysis"), ("72 days for heatwaves too", "72 days fo
             ("200 km", "Within 200 km"), ("100 km", "Within 100 km"), ("hurricanes", "Storms of at least 64 kt"),
             ("heatwaves without the warming trend", "Heatwaves without the warming trend"), ("noaa", "NOAA's heatwave maps"),
             ("own trend removed", "Trend in chlorophyll removed"), ("bands of latitude", "Compared inside 10° of latitude"),
+            ("boxes of 10 by 30 degrees", "Compared inside boxes of 10° × 30°"),
             ("no period means", "Not compared with other water"), ("to 40 degrees", "Study waters to 40°"),
             ("weighted by normal chlorophyll", "In milligrams of chlorophyll"), ("1998-2011", "1998–2011 only"), ("2012-2025", "2012–2025 only"),
             ("bbp", "Light scatter by particles"), ("carbon", "Phytoplankton carbon"))

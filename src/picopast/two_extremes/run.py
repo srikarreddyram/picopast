@@ -45,6 +45,7 @@ class Job:
     hot: str = "hot"                                    # or hot_flat: heatwaves without each cell's warming trend
     strong: bool = False
     bands: bool = False                                 # period means inside 10 degree bands of latitude
+    boxes: bool = False                                 # period means inside boxes of 10 degrees of latitude by 30 of longitude
     means: bool = True
     flat: bool = False                                  # each cell's own trend in y taken out
     by_heat: bool = False
@@ -72,6 +73,12 @@ def _values(ocean: str, y: str, flat: bool) -> np.ndarray:
     return stage.without_trend(a) if flat else a
 
 
+def group_of(lat: np.ndarray, lon: np.ndarray, boxes: bool) -> np.ndarray:
+    """The band of 10 degrees of latitude of every cell (from 5 on, each hemisphere for itself), or its box of 10 by 30 degrees."""
+    band = ((np.abs(lat) - 5) // 10).astype(int)
+    return band + 10 * (np.mod(lon, 360) // 30).astype(int) if boxes else band
+
+
 @lru_cache(maxsize=2)
 def _far(ocean: str) -> np.ndarray:
     return B.running(np.asarray(_ocean(ocean)["near"]) < B.FAR_KM)
@@ -81,7 +88,7 @@ def sums(job: Job) -> dict[str, np.ndarray]:
     d = _ocean(job.ocean)
     n = d["cell"].size if job.max_lat > stage.MAX_LAT else int(d["inner"])
     y, h, near, w = _values(job.ocean, job.y, job.flat)[:, :n], d[job.hot][:, :n], d["near"][:, :n], d["area"][:n]
-    group = ((np.abs(d["lat"][:n]) - 5) // 10).astype(int) if job.bands else None
+    group = group_of(d["lat"][:n], d["lon"][:n], job.boxes) if job.bands or job.boxes else None
     if job.what == "heat":
         if job.moved:
             h = np.roll(h, stage.SLOTS * job.moved, axis=0)
@@ -135,6 +142,7 @@ def plan_of(ocean: str, y: str) -> dict[str, list[Job]]:
            "heatwaves without the warming trend": [replace(heat, hot="hot_flat"), *lags(replace(lift, hot="hot_flat"))],
            "no period means": [replace(heat, means=False), *lags(replace(lift, means=False))],
            "bands of latitude": [replace(heat, bands=True), *lags(replace(lift, bands=True))],
+           "boxes of 10 by 30 degrees": [replace(heat, boxes=True), *lags(replace(lift, boxes=True))],
            "to 40 degrees": [replace(heat, max_lat=40.0), *lags(replace(lift, max_lat=40.0))],
            "own trend removed": [replace(heat, flat=True), *lags(replace(lift, flat=True))],
            "72 days for heatwaves too": [replace(heat, after=B.LAGS)], "heat before the storm": lags(replace(lift, by_heat=True))}
@@ -178,7 +186,7 @@ def compose(ocean: str, y: str, got: dict[str, list[dict]]) -> dict:
         more[name] = bal(beta, lifts(got[name], W, len(rings)), H, exposures(ocean, rings)[1], waters)
     more["hurricanes"] = bal(beta, lifts(got["hurricanes"], W, m), H, exposures(ocean, strong=True)[1], waters)
     for name, hot, lat in (("heatwaves without the warming trend", "hot_flat", 35.0), ("no period means", "hot", 35.0), ("bands of latitude", "hot", 35.0),
-                           ("to 40 degrees", "hot", 40.0), ("own trend removed", "hot", 35.0), ("carbon", "hot", 35.0)):
+                           ("boxes of 10 by 30 degrees", "hot", 35.0), ("to 40 degrees", "hot", 40.0), ("own trend removed", "hot", 35.0), ("carbon", "hot", 35.0)):
         if name in got:
             e = exposures(ocean, hot=hot, max_lat=lat)
             more[name] = bal(B.solve(got[name][0]["A"], got[name][0]["b"], W)[:, 0], lifts(got[name][1:], W, m), *e)

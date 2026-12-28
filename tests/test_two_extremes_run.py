@@ -1,5 +1,7 @@
 """The stages of the paper's numbers: heatwaves, calendar, normals, and one made-up ocean through the whole run."""
 
+from dataclasses import replace
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -7,6 +9,14 @@ import pytest
 from picopast import mhw
 from picopast.two_extremes import balance as B
 from picopast.two_extremes import heat, run, stage
+
+
+class InOrder:
+    """Stands in for the pool of workers: one job after the other, in this process."""
+
+    @staticmethod
+    def map(f, jobs, chunksize=1):
+        return [f(j) for j in jobs]
 
 
 def test_the_quick_normals_are_those_of_the_definition():
@@ -86,6 +96,7 @@ def made_up(tmp_path, monkeypatch):
     d = stage.folder("South Indian")
     d.mkdir(parents=True)
     a = np.where(rng.random((T, n)) < 0.2, np.nan, a).astype(np.float32)
+    a = stage.anomaly(a, stage.normal_of(a))                                                   # relative to the mean of all years, like the real files
     for name, v in {"chl": a, "bbp": 0.5 * a, "chl_normal": np.full((46, n), -1.0, np.float32), "bbp_normal": np.full((46, n), -2.8, np.float32), "hot": h, "hot_flat": h,
                     "strong": strong.astype(np.float32), "cold": cold, "warm": 1.5 * h, "near": near, "wind": np.where(near <= 500, 90, 0).astype(np.uint8)}.items():
         np.save(d / f"{name}.npy", v)
@@ -98,6 +109,10 @@ def made_up(tmp_path, monkeypatch):
 
 def test_a_made_up_ocean_goes_through_every_version(made_up, monkeypatch):
     monkeypatch.setattr(run, "MEASURES", ("chl",))
+    passes = run.clean("South Indian", InOrder())
+    put = (run.exposures("South Indian")[1].sum(axis=0)[:, :3] @ [0.2, 0.1, 0.05]).sum() / stage.YEARS
+    assert set(passes) == {"chl", "bbp", "carbon", "warm", "hot"} and passes["chl"][-1] == pytest.approx(put, rel=0.1)
+    assert sorted(f.name for f in (stage.folder("South Indian") / "normal").iterdir()) == [f"{y}_free.npz" for y in ("bbp", "carbon", "chl", "hot", "warm")]
     plan = run.plan_of("South Indian", "chl")
     res = run.compose("South Indian", "chl", {k: [run.sums(j) for j in jobs] for k, jobs in plan.items()})
     H, S, waters = run.exposures("South Indian")
@@ -110,7 +125,8 @@ def test_a_made_up_ocean_goes_through_every_version(made_up, monkeypatch):
     assert set(res["variations"]) >= {"40 days", "100 km", "200 km", "hurricanes", "no period means", "bands of latitude", "to 40 degrees", "own trend removed",
                                       "heatwaves without the warming trend", "1998-2011", "2012-2025", "weighted by normal chlorophyll",
                                       "72 days for heatwaves too", "boxes of 10 by 30 degrees", "same place, same year", "strong heatwaves only", "against neither",
-                                      "wakes counted once"}
+                                      "wakes counted once", "500 km", "all storms at once"}
+    assert res["variations"]["all storms at once"]["share"]["estimate"] == pytest.approx(truth, rel=0.12) and 1.0 <= res["widen"]["scale"] < 1.2
     assert res["variations"]["wakes counted once"]["reach"]["cyclone"]["estimate"] < main["reach"]["cyclone"]["estimate"]
     by, cold = res["by_strength"], res["cold_spells"]
     assert abs(by["moderate"]["estimate"] + 0.05) < 0.004 and abs(by["strong"]["estimate"] + 0.07) < 0.004 and by["difference"]["hi"] < 0
@@ -134,6 +150,42 @@ def test_a_made_up_ocean_goes_through_every_version(made_up, monkeypatch):
     assert both["share"]["estimate"] == pytest.approx(main["share"]["estimate"]) and both["change"] == c and both["1998-2011"]["share"]["estimate"] == early["share"]["estimate"]
 
 
+def test_storms_hidden_in_the_normal_are_found(made_up, monkeypatch):
+    """Storms that come every year to one part of the ocean and never to the other. The mean of all years there contains their blooms: the
+    plan's method misses a good part of the lift and its wrong years lie below zero; the cleaned normal returns what was put in."""
+    monkeypatch.setattr(run, "MEASURES", ("chl",))
+    f, rng, T, n = stage.folder("South Indian"), np.random.default_rng(8), 1288, 400
+    near, slot, column = np.full((T, n), np.inf, np.float32), np.arange(T) % 46, np.arange(200) % 20
+    for t in np.flatnonzero((slot > 20) & (slot < 36) & (rng.random(T) < 0.08)):                 # about one a year, each over nine of twenty columns
+        away = np.abs(column - rng.integers(0, 20))
+        km = 65 * np.minimum(away, 20 - away) + rng.uniform(0, 40, 200)
+        near[t, :200] = np.where(km < 500, km, np.inf)
+    a = rng.normal(0, 0.02, (T, n)) + rng.normal(0, 0.1, T)[:, None]
+    a = (a + run._effect(B.ring_of(near), run.KNOWN)).astype(np.float32)
+    np.save(f / "chl.npy", stage.anomaly(a, stage.normal_of(a)))
+    np.save(f / "near.npy", near)
+    np.save(f / "hot.npy", np.zeros((T, n), np.float32))
+    run._ocean.cache_clear()
+    run._far.cache_clear()
+    passes = run.clean("South Indian", InOrder(), ("chl",))["chl"]
+    plan, one = run.plan_of("South Indian", "chl"), np.ones((1, stage.YEARS))
+    passed = run.exposures("South Indian")[1].sum(axis=0) / stage.YEARS
+    gain = lambda jobs: (run.lifts([run.sums(j) for j in jobs], one, 3)[0] * passed).sum() / (run.KNOWN * passed).sum()                # noqa: E731
+    assert gain(plan["as planned"]) < 0.85 and gain(plan["main"][1:]) == pytest.approx(1.0, abs=0.03) and len(passes) > 3
+    planned, cleaned = (np.mean([gain([replace(j, normal=k) for j in plan[f"moved {m}"][1:]]) for m in run.MOVES]) for k in (run.PLANNED, run.FREE))
+    assert planned < -0.15 and abs(cleaned) < 0.08
+    lift = run._panel(run.sums(plan["all storms at once"][0]), one, 3)[1]
+    assert (lift[0] * passed).sum() / (run.KNOWN * passed).sum() == pytest.approx(1.0, abs=0.04)
+
+
+def test_the_known_lift_comes_back(made_up, monkeypatch):
+    """The check that ``run known`` makes in every ocean, and the made-up record it uses."""
+    monkeypatch.setattr(run, "saved", lambda: ["South Indian"])
+    got = run.known(InOrder())["South Indian"]
+    assert np.allclose(got[run.FREE], 1.0, atol=0.03) and max(got[run.PLANNED]) < min(got[run.FREE])
+    assert not list((stage.folder("South Indian") / "normal").glob("made*"))
+
+
 def test_water_that_differs_before_the_event_is_seen(made_up):
     """A dip of 0.05 in the 8 days before every storm turns up there and only there; so does one of 0.04 in the 8 days before heatwave days."""
     f, one, plan = stage.folder("South Indian") / "chl.npy", np.ones((1, stage.YEARS)), run.plan_of("South Indian", "chl")
@@ -145,7 +197,7 @@ def test_water_that_differs_before_the_event_is_seen(made_up):
             np.save(f, np.concatenate([a[:-1] - d, a[-1:]]).astype(np.float32))
             run._ocean.cache_clear()
             run._values.cache_clear()
-            got.append(np.array([B.solve(g["A"], g["b"], one)[0, first:last] for g in map(run.sums, plan[jobs])]))
+            got.append(np.array([B.solve(g["A"], g["b"], one)[0, first:last] for g in map(run.sums, (replace(j, normal=run.PLANNED) for j in plan[jobs]))]))
         return got[1] - got[0]
 
     storm = steps("weeks before a storm", 0, 3, 0.05 * (near[1:] <= 300))                        # 4, 3, 2 and 1 periods before
@@ -230,6 +282,7 @@ def test_smoothing_keeps_to_the_study_cells():
 
 
 def test_storms_that_end_heatwaves_and_the_mirror(made_up):
+    run.clean("South Indian", InOrder(), ("warm", "hot"))
     got = {"warm": [run.sums(run.Job("South Indian", "heat", "warm")), *[run.sums(run.Job("South Indian", "lift", "warm", lag=k)) for k in range(B.LAGS)]],
            "ended": [run.sums(run.Job("South Indian", "lift", "hot", lag=k)) for k in range(B.LAGS)]}
     r = run.mirror("South Indian", got, np.full(B.N_BOOT + 1, -0.05))

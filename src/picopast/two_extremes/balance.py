@@ -116,6 +116,37 @@ def heat_sums_within(a: np.ndarray, h: np.ndarray, ring: np.ndarray, w: np.ndarr
     return A, b
 
 
+def panel_sums(a: np.ndarray, h: np.ndarray, ring: np.ndarray, w: np.ndarray, block: np.ndarray, rings: int, lags: int = LAGS,
+               slots: int = 46) -> tuple[np.ndarray, np.ndarray]:
+    """All storms and all heatwaves in one regression, the textbook way: h and one term per ring and lag, each taken relative to its own
+    mean in the cell and time of year, as the anomaly is, and to the mean of the period. The first term is h."""
+    p, blocks, (T, n) = 1 + rings * lags, int(block.max()) + 1, a.shape
+    ok, h = np.isfinite(a), np.nan_to_num(h)
+    usual, count = np.zeros((p, slots, n), np.float32), np.zeros((slots, n), np.float32)
+    for t in range(lags - 1, T):
+        s = t % slots
+        count[s] += ok[t]
+        usual[0, s] += np.where(ok[t], h[t], 0)
+        for lag in range(lags):
+            hit = np.flatnonzero((ring[t - lag] >= 0) & ok[t])
+            usual[1 + rings * lag + ring[t - lag, hit], s, hit] += 1
+    three = lambda x, axis: x + np.roll(x, 1, axis) + np.roll(x, -1, axis)                                # noqa: E731
+    usual = three(usual, 1) / np.maximum(three(count, 0), 1)[None]
+    A, b = np.zeros((blocks, p, p)), np.zeros((blocks, p))
+    for t in range(lags - 1, T):
+        idx = np.flatnonzero(ok[t])
+        if idx.size < MIN_CELLS:
+            continue
+        X = np.zeros((idx.size, p))
+        X[:, 0] = h[t, idx]
+        _storms(X, ring, t, idx, 1, lags, rings)
+        X -= usual[:, t % slots, idx].T
+        c, d = inside_period(X, a[t, idx].astype(float), w[idx])
+        A[block[t]] += c
+        b[block[t]] += d
+    return A, b
+
+
 def before(a: np.ndarray, t: int) -> np.ndarray:
     """The state before period ``t`` (from 2 on): mean of the valid values of the two periods before."""
     x = a[t - 2:t]

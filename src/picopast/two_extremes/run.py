@@ -6,6 +6,7 @@
     python -m picopast.two_extremes.run history              # reach of both since 1982
     python -m picopast.two_extremes.run waters               # size, storms and coverage of each ocean
     python -m picopast.two_extremes.run places               # the balance on the map, after all oceans
+    python -m picopast.two_extremes.run known                # does the method return a lift that was put in? every ocean
 """
 
 from __future__ import annotations
@@ -30,6 +31,11 @@ STRONG_KT = 64.0
 CARBON = (13_000.0, 0.00035)                            # mg C per m3 from backscatter at 443 nm
 SHORT_LAGS = 5                                          # 40 days
 EARLY = 4                                               # the check of the weeks before an event: 32 days
+WIDE = (*B.RINGS, B.FAR_KM)                             # storms out to where the comparison water begins
+PLANNED, FREE = "planned", "free"                       # the normal: mean of all years, or of water without the two extremes
+PASSES, CLOSE = 10, 0.01                                # the second is found in passes, until the gain changes by less than 1%
+KNOWN = np.log10(1 + np.array([15, 15, 6, 4, 3, 2, 1, 1, 1]) / 100) * np.array([1.0, 0.65, 0.4])[:, None]     # a made-up lift, rings x lags
+NOISE = (7, 17)                                         # years by which real chlorophyll is moved to serve as noise around it
 HALVES = (("1998-2011", 0, 14), ("2012-2025", 14, 28))
 RESULTS = world.OUT / "results"
 WORKERS = 8
@@ -40,7 +46,7 @@ class Job:
     """One regression: what is explained, by what, with which choices. The defaults are the main analysis."""
 
     ocean: str
-    what: str                                           # "heat" or "lift"
+    what: str                                           # "heat", "lift", or "panel": all storms and heatwaves in one regression
     y: str = "chl"                                      # chl, bbp, carbon, hot (share of heatwave days) or warm (temperature)
     lag: int = 0
     moved: int = 0                                      # years by which the heatwaves ("heat") or the storms ("lift") are moved
@@ -58,6 +64,7 @@ class Job:
     within: bool = False                                # the mean of every cell in every year taken out too
     early: int = 0                                      # periods by which every storm is said to have come before it did
     ahead: int = 0                                      # periods to come whose heatwave days get slopes of their own
+    normal: str = FREE                                  # what the values are compared with: planned, free, or the state after a pass
 
 
 # ---------------------------------------------------------------- one regression, in a worker
@@ -67,17 +74,21 @@ def _ocean(name: str) -> dict:
     return stage.load(name)
 
 
-@lru_cache(maxsize=2)
-def _values(ocean: str, y: str, flat: bool) -> np.ndarray:
+@lru_cache(maxsize=1)
+def _values(ocean: str, y: str, flat: bool, normal: str) -> np.ndarray:
     d = _ocean(ocean)
-    if y != "carbon" and not flat:
+    if y in d and not flat and normal == PLANNED:
         return d[y]
-    return np.concatenate([_piece(d, y, flat, slice(k, k + 4000)) for k in range(0, d["cell"].size, 4000)], axis=1)
+    own = None if normal == PLANNED else np.load(_own_file(ocean, y, normal))["own"]
+    return np.concatenate([_piece(d, y, flat, slice(k, k + 4000), own) for k in range(0, d["cell"].size, 4000)], axis=1)
 
 
-def _piece(d: dict, y: str, flat: bool, cells: slice) -> np.ndarray:
-    """Some cells at a time, so that eight workers side by side fit into the memory."""
-    if y == "carbon":
+def _piece(d: dict, y: str, flat: bool, cells: slice, own: np.ndarray | None = None) -> np.ndarray:
+    """Some cells at a time, so that eight workers side by side fit into the memory. ``own``: what the extremes themselves add to the
+    normal of every cell and slot (``clean``); given back to the values, they are left relative to water without the extremes."""
+    if y.startswith("made"):
+        a = _made_up(d, y, cells)
+    elif y == "carbon":
         a = np.asarray(d["bbp"][:, cells])
         raw = (a.reshape(-1, stage.SLOTS, a.shape[1]) + d["bbp_normal"][:, cells][None]).reshape(a.shape)
         c = CARBON[0] * (10.0**raw - CARBON[1])
@@ -85,7 +96,45 @@ def _piece(d: dict, y: str, flat: bool, cells: slice) -> np.ndarray:
         a = stage.anomaly(x, stage.normal_of(x))
     else:
         a = np.asarray(d[y][:, cells])
+    if own is not None:
+        if y in ("hot", "warm"):                                                   # not relative to the years of the study yet
+            a = stage.anomaly(a, stage.normal_of(a))
+        a = (a.reshape(-1, stage.SLOTS, a.shape[1]) + own[None, :, cells]).reshape(a.shape)
     return stage.without_trend(a) if flat else a
+
+
+def _made_up(d: dict, y: str, cells: slice) -> np.ndarray:
+    """"made 7": chlorophyll of a year 7 years off, which knows nothing of the storms of the day. "made 7 +": the same with the known lift
+    after every passage, relative to its own normal like any record."""
+    a = np.asarray(d["chl"][:, cells])
+    x = np.where(np.isfinite(a), np.roll(a, stage.SLOTS * int(y.split()[1]), axis=0), np.nan)
+    if y.endswith("+"):
+        x = x + _effect(B.ring_of(np.asarray(d["near"][:, cells])), KNOWN)
+    return stage.anomaly(x.astype(np.float32), stage.normal_of(x))
+
+
+def _effect(ring: np.ndarray, theta: np.ndarray) -> np.ndarray:
+    """Sum of the lifts of all storms of the last nine periods, for every cell and period."""
+    table, e = np.vstack([theta, np.zeros((1, theta.shape[1]))]).astype(np.float32), np.zeros(ring.shape, np.float32)
+    for lag in range(theta.shape[1]):
+        e[lag:] += table[ring[:ring.shape[0] - lag], lag]                          # ring -1, no storm, is the row of zeros at the end
+    return e
+
+
+def _own_file(ocean: str, y: str, normal: str):
+    return stage.folder(ocean) / "normal" / f"{y.replace(' ', '_')}_{normal}.npz"
+
+
+def own_share(task: tuple) -> None:
+    """What heatwaves (a step) and storms (lifts out to 500 km) add to the normal of every cell and slot of the year: their effect on
+    every value there is, averaged over the years exactly as the normal is."""
+    ocean, y, beta, theta, normal = task
+    d, out = _ocean(ocean), []
+    for k in range(0, d["cell"].size, 4000):
+        cells = slice(k, k + 4000)
+        e = beta * np.nan_to_num(d["hot"][:, cells]) + _effect(B.ring_of(np.asarray(d["near"][:, cells]), WIDE), theta)
+        out.append(stage.normal_of(np.where(np.isfinite(_piece(d, y, False, cells)), e, np.nan).astype(np.float32)))
+    np.savez(_own_file(ocean, y, normal), own=np.concatenate(out, axis=1), beta=beta, theta=theta)
 
 
 def group_of(lat: np.ndarray, lon: np.ndarray, boxes: bool) -> np.ndarray:
@@ -102,8 +151,12 @@ def _far(ocean: str) -> np.ndarray:
 def sums(job: Job) -> dict[str, np.ndarray]:
     d = _ocean(job.ocean)
     n = d["cell"].size if job.max_lat > stage.MAX_LAT else int(d["inner"])
-    y, h, near, w = _values(job.ocean, job.y, job.flat)[:, :n], d[job.hot][:, :n], d["near"][:, :n], d["area"][:n]
+    y, h, near, w = _values(job.ocean, job.y, job.flat, job.normal)[:, :n], d[job.hot][:, :n], d["near"][:, :n], d["area"][:n]
     group = group_of(d["lat"][:n], d["lon"][:n], job.boxes) if job.bands or job.boxes else None
+    if job.what == "panel":
+        h, near = (np.roll(x, stage.SLOTS * job.moved, axis=0) if job.moved else x for x in (h, near))
+        A, b = B.panel_sums(y, h, B.ring_of(near, job.rings), w, d["block"], len(job.rings))
+        return {"A": A, "b": b}
     if job.what == "heat":
         if job.moved:
             h = np.roll(h, stage.SLOTS * job.moved, axis=0)
@@ -171,7 +224,10 @@ def plan_of(ocean: str, y: str) -> dict[str, list[Job]]:
     """Every regression of one ocean and one measure, by the name of the version it belongs to: the heatwave step first, then the lags."""
     heat, lift = Job(ocean, "heat", y), Job(ocean, "lift", y)
     lags = lambda j: [replace(j, lag=k) for k in range(B.LAGS)]                                        # noqa: E731
+    panel = Job(ocean, "panel", y, rings=WIDE, normal=PLANNED)                                         # takes the means of the storms out itself
     out = {"main": [heat, *lags(lift)], "100 km": lags(replace(lift, rings=(100.0,))), "200 km": lags(replace(lift, rings=(100.0, 200.0))),
+           "500 km": lags(replace(lift, rings=WIDE)), "as planned": lags(replace(lift, normal=PLANNED)),
+           "all storms at once": [replace(panel, moved=k) for k in (0, *MOVES[::3])],
            "hurricanes": lags(replace(lift, strong=True)),
            "heatwaves without the warming trend": [replace(heat, hot="hot_flat"), *lags(replace(lift, hot="hot_flat"))],
            "no period means": [replace(heat, means=False), *lags(replace(lift, means=False))],
@@ -189,8 +245,9 @@ def plan_of(ocean: str, y: str) -> dict[str, list[Job]]:
     return out
 
 
-def compose(ocean: str, y: str, got: dict[str, list[dict]]) -> dict:
-    """The balance of one ocean and one measure, and every variation of it."""
+def compose(ocean: str, y: str, got: dict[str, list[dict]], scale: float | None = None) -> dict:
+    """The balance of one ocean and one measure, and every variation of it. ``scale``: by how much the cleaned normal scales the gain up;
+    the interval grows with it. It belongs to the storms of an ocean and is taken from chlorophyll for both measures."""
     W, m, T = years_drawn(), len(B.RINGS), float(stage.YEARS)
     H, S, waters = exposures(ocean)
     beta = B.solve(got["main"][0]["A"], got["main"][0]["b"], W)[:, 0]
@@ -200,15 +257,19 @@ def compose(ocean: str, y: str, got: dict[str, list[dict]]) -> dict:
     heat_moved = np.array([B.solve(got[f"moved {k}"][0]["A"], got[f"moved {k}"][0]["b"], one)[0, 0] for k in MOVES])
     lift_moved = np.stack([lifts(got[f"moved {k}"][1:], one, m)[0] for k in MOVES])
     gain_moved = (lift_moved * passed).sum(axis=(1, 2))
-    widen = (wrong(beta, heat_moved), wrong((theta * passed).sum(axis=(1, 2)), gain_moved))
+    gain_planned = float((lifts(got["as planned"], one, m)[0] * passed).sum())
+    if scale is None:
+        scale = max(1.0, float((theta[0] * passed).sum()) / gain_planned) if gain_planned > 0 else 1.0
+    wider = wrong(beta, heat_moved), wrong((theta * passed).sum(axis=(1, 2)), gain_moved)
+    widen = (wider[0], wider[1] * scale)
 
     def bal(b, t, H, S, waters, W=W, years=T):
         return B.balance(b, t, H, S, W, years, waters, widen)
 
     main = bal(beta, theta, H, S, waters)
     draws = main.pop("draws")
-    cell_wide = np.maximum(1.0, np.sqrt(np.mean(lift_moved**2, axis=0)) / theta[1:].std(axis=0))
-    out = {"main": main, "widen": {"heatwave": widen[0], "cyclone": widen[1]},
+    cell_wide = scale * np.maximum(1.0, np.sqrt(np.mean(lift_moved**2, axis=0)) / theta[1:].std(axis=0))
+    out = {"main": main, "widen": {"heatwave": widen[0], "cyclone": widen[1], "wrong_years": wider[1], "scale": scale}, "gain_as_planned": gain_planned,
            "beta": B.summary(beta, widen[0]), "beta_years_only": B.summary(beta),
            "theta": [[B.summary(theta[:, r, k], cell_wide[r, k]) for k in range(B.LAGS)] for r in range(m)],
            "moved": {"heatwave": heat_moved.tolist(), "cyclone": gain_moved.tolist()},
@@ -222,6 +283,11 @@ def compose(ocean: str, y: str, got: dict[str, list[dict]]) -> dict:
     for name, rings in (("100 km", (100.0,)), ("200 km", (100.0, 200.0))):
         more[name] = bal(beta, lifts(got[name], W, len(rings)), H, exposures(ocean, rings)[1], waters)
     more["hurricanes"] = bal(beta, lifts(got["hurricanes"], W, m), H, exposures(ocean, strong=True)[1], waters)
+    more["500 km"] = bal(beta, lifts(got["500 km"], W, len(WIDE)), H, exposures(ocean, WIDE)[1], waters)
+    # one regression with all storms: its step for heatwaves, and the whole lift, h left out, so that heatwave days that storms end count
+    both, whole = zip(*[_panel(g, W if i == 0 else one, m) for i, g in enumerate(got["all storms at once"])])
+    spread = wrong(both[0], np.array([b[0] for b in both[1:]])), wrong((whole[0] * passed).sum(axis=(1, 2)), np.array([(t[0] * passed).sum() for t in whole[1:]]))
+    more["all storms at once"] = B.balance(both[0], whole[0], H, S, W, T, waters, spread)
     for name, hot, lat in (("heatwaves without the warming trend", "hot_flat", 35.0), ("no period means", "hot", 35.0), ("bands of latitude", "hot", 35.0),
                            ("boxes of 10 by 30 degrees", "hot", 35.0), ("to 40 degrees", "hot", 40.0), ("own trend removed", "hot", 35.0), ("carbon", "hot", 35.0)):
         if name in got:
@@ -265,7 +331,13 @@ def compose(ocean: str, y: str, got: dict[str, list[dict]]) -> dict:
     return out
 
 
-def mirror(ocean: str, got: dict[str, list[dict]], beta_chl: np.ndarray) -> dict:
+def _panel(g: dict, W: np.ndarray, m: int) -> tuple[np.ndarray, np.ndarray]:
+    """From the sums of all storms at once: the heatwave step, and the lifts (rings x lags) without h among the terms."""
+    t = B.solve(g["A"][:, 1:, 1:], g["b"][:, 1:], W)
+    return B.solve(g["A"], g["b"], W)[:, 0], t.reshape(len(t), B.LAGS, -1).transpose(0, 2, 1)[:, :m]
+
+
+def mirror(ocean: str, got: dict[str, list[dict]], beta_chl: np.ndarray, scale: float = 1.0) -> dict:
     """The same two regressions for temperature, and the heatwave days that storms end (worth: their number x the heatwave step)."""
     W, m, T = years_drawn(), len(B.RINGS), float(stage.YEARS)
     _, S, _ = exposures(ocean)
@@ -274,9 +346,9 @@ def mirror(ocean: str, got: dict[str, list[dict]], beta_chl: np.ndarray) -> dict
     ended = lifts(got["ended"], W, m)
     days = (ended * passed).sum(axis=(1, 2))
     return {"heatwave_warmth": B.summary(B.solve(got["warm"][0]["A"], got["warm"][0]["b"], W)[:, 0]),
-            "cooling": [[B.summary(warm[:, r, k]) for k in range(B.LAGS)] for r in range(m)],
-            "ended": [[B.summary(ended[:, r, k]) for k in range(B.LAGS)] for r in range(m)],
-            "heatwave_km2_days_ended_per_year": B.summary(-days), "worth": B.summary(days * beta_chl)}
+            "cooling": [[B.summary(warm[:, r, k], scale) for k in range(B.LAGS)] for r in range(m)],
+            "ended": [[B.summary(ended[:, r, k], scale) for k in range(B.LAGS)] for r in range(m)],
+            "heatwave_km2_days_ended_per_year": B.summary(-days, scale), "worth": B.summary(days * beta_chl, scale)}
 
 
 # ---------------------------------------------------------------- everything
@@ -285,19 +357,67 @@ def one(job: Job) -> dict:
     return sums(job)
 
 
+def clean(ocean: str, pool, measures: tuple[str, ...] = (*MEASURES, "carbon", "warm", "hot")) -> dict[str, list[float]]:
+    """The normal of water without the two extremes. A mean over all years contains the blooms of the storms and the losses of the
+    heatwaves, so part of them is hidden where they are frequent. In passes: find the effects, take their share out of the normal,
+    find them again, until the gain stands still. Returns the gain (storms out to 500 km) of every pass; the first is that of the plan."""
+    (stage.folder(ocean) / "normal").mkdir(exist_ok=True)
+    passed, one_draw = exposures(ocean, WIDE)[1].sum(axis=0) / stage.YEARS, np.ones((1, stage.YEARS))
+    gains, normal, left = {y: [] for y in measures}, PLANNED, list(measures)
+    for k in range(PASSES):
+        jobs = [j for y in left for j in (Job(ocean, "heat", y, normal=normal), *[Job(ocean, "lift", y, lag=i, rings=WIDE, normal=normal) for i in range(B.LAGS)])]
+        got, tasks = list(pool.map(one, jobs, chunksize=2)), []
+        for i, y in enumerate(left):
+            g = got[i * (B.LAGS + 1):(i + 1) * (B.LAGS + 1)]
+            beta, theta = B.solve(g[0]["A"], g[0]["b"], one_draw)[0, 0], lifts(g[1:], one_draw, len(WIDE))[0]
+            gains[y].append(float((theta * passed).sum()))
+            tasks.append((ocean, y, 0.0 if y == "hot" or y.startswith("made") else float(beta), theta, f"pass{k}"))
+        list(pool.map(own_share, tasks))
+        still = [y for y in left if k + 1 < PASSES and (k == 0 or abs(gains[y][-1] - gains[y][-2]) > CLOSE * abs(gains[y][-1]))]
+        for y in left:
+            if y not in still:
+                _own_file(ocean, y, f"pass{k}").rename(_own_file(ocean, y, FREE))
+            if k:
+                _own_file(ocean, y, normal).unlink()
+        normal, left = f"pass{k}", still
+        if not left:
+            break
+    return gains
+
+
+def known(pool) -> dict:
+    """Does the method return a lift that was put in? The known lift after every real passage on top of chlorophyll of a wrong year, once with
+    it and once without; the difference over what was put in, with the normal of the plan and with the cleaned one."""
+    out = {}
+    for name in saved():
+        put = float((KNOWN * exposures(name)[1].sum(axis=0) / stage.YEARS).sum())
+        g = clean(name, pool, tuple(f"made {k}{plus}" for k in NOISE for plus in ("", " +")))
+        out[name] = {kind: [(g[f"made {k} +"][i] - g[f"made {k}"][i]) / put for k in NOISE] for kind, i in ((PLANNED, 0), (FREE, -1))}
+        for f in (stage.folder(name) / "normal").glob("made_*.npz"):
+            f.unlink()
+        print(name, out[name], flush=True)
+    (RESULTS / "known.json").write_text(json.dumps(out, indent=1))
+    return out
+
+
 def ocean(name: str, pool: ProcessPoolExecutor) -> dict:
     """All regressions of one ocean, side by side, then its numbers."""
+    passes = clean(name, pool)
     plans = {y: plan_of(name, y) for y in MEASURES}
     warm = Job(name, "lift", "warm")
     plans["warm"] = {"warm": [Job(name, "heat", "warm"), *[replace(warm, lag=k) for k in range(B.LAGS)]],
                      "ended": [Job(name, "lift", "hot", lag=k) for k in range(B.LAGS)]}
     jobs = list(dict.fromkeys(j for p in plans.values() for js in p.values() for j in js))
-    jobs.sort(key=lambda j: (j.y, j.flat, j.what))                              # the same arrays one after the other
+    jobs.sort(key=lambda j: (j.y, j.normal, j.flat, j.what))                    # the same arrays one after the other
     done = dict(zip(jobs, pool.map(one, jobs, chunksize=4)))
     RESULTS.mkdir(parents=True, exist_ok=True)
-    res = {y: compose(name, y, {k: [done[j] for j in js] for k, js in plans[y].items()}) for y in MEASURES}
+    res, scale = {}, None
+    for y in MEASURES:
+        res[y] = compose(name, y, {k: [done[j] for j in js] for k, js in plans[y].items()}, scale)
+        scale = res["chl"]["widen"]["scale"]
+        res[y]["passes"] = passes[y]
     beta = np.load(RESULTS / f"{stage.folder(name).name}_chl.npz")["beta"]
-    res["mirror"] = mirror(name, {k: [done[j] for j in js] for k, js in plans["warm"].items()}, beta)
+    res["mirror"] = mirror(name, {k: [done[j] for j in js] for k, js in plans["warm"].items()}, beta, scale)
     (RESULTS / f"{stage.folder(name).name}.json").write_text(json.dumps(res, indent=1))
     return res
 
@@ -489,6 +609,10 @@ def main(argv: list[str]) -> int:
         with ProcessPoolExecutor(WORKERS, mp_context=get_context("spawn")) as pool:
             for n, r in noaa(pool).items():
                 print(n, r["chl"]["share"])
+        return 0
+    if argv[0] == "known":
+        with ProcessPoolExecutor(WORKERS, mp_context=get_context("spawn")) as pool:
+            known(pool)
         return 0
     names = TESTED if argv[0] == "others" else (argv[0],)
     if argv[0] != HOME and HOME not in saved():

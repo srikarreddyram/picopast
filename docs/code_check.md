@@ -1,6 +1,6 @@
 # Reading every script once, line by line
 
-28 December 2026. Read: all 117 modules in `src/picopast/`, the five files in `scripts/` and all tests, about 33,000 lines.
+28 December 2026. Read: all 118 modules in `src/picopast/`, the five files in `scripts/` and all tests, about 34,500 lines.
 
 **Result: no error that changes a published result.** The reading was done by the AI assistant that also wrote much of this
 code (Claude Code), so it is a careful second look, not an independent review. The panel may open any file: read the parts you

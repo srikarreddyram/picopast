@@ -2267,5 +2267,231 @@
   "volume": "29(19)",
   "pages": null,
   "doi": "10.1029/2002gl015114"
+ },
+ "gormley14": {
+  "authors": [
+   [
+    "Gormley",
+    "T. A."
+   ],
+   [
+    "Matsa",
+    "D. A."
+   ]
+  ],
+  "year": 2014,
+  "title": "Common Errors: How to (and Not to) Control for Unobserved Heterogeneity",
+  "journal": "Review of Financial Studies",
+  "volume": "27",
+  "pages": "617–661",
+  "doi": "10.1093/rfs/hht047"
+ },
+ "dong26": {
+  "authors": [
+   [
+    "Dong",
+    "L."
+   ],
+   [
+    "Wang",
+    "W."
+   ],
+   [
+    "Wang",
+    "J."
+   ],
+   [
+    "Sheng",
+    "L."
+   ]
+  ],
+  "year": 2026,
+  "title": "Effects of Marine Heatwaves on Chlorophyll-A Concentration and Carbon Uptake in the Northwest Pacific over the past Decade",
+  "journal": "Journal of Geophysical Research: Oceans",
+  "volume": "131",
+  "pages": "e2026JC024050",
+  "doi": "10.1029/2026JC024050"
+ },
+ "zhan26pacific": {
+  "authors": [
+   [
+    "Zhan",
+    "W."
+   ],
+   [
+    "Zhang",
+    "Y."
+   ],
+   [
+    "Zhan",
+    "H."
+   ],
+   [
+    "He",
+    "Q."
+   ]
+  ],
+  "year": 2026,
+  "title": "Unexpected Ecological Vulnerability in Tropical Pacific Heatwave Refuge",
+  "journal": "Global Change Biology",
+  "volume": "32",
+  "pages": "e71065",
+  "doi": "10.1111/gcb.71065"
+ },
+ "smith25": {
+  "authors": [
+   [
+    "Smith",
+    "K. E."
+   ],
+   [
+    "Sen Gupta",
+    "A."
+   ],
+   [
+    "Amaya",
+    "D."
+   ],
+   [
+    "Benthuysen",
+    "J. A."
+   ],
+   [
+    "Burrows",
+    "M. T."
+   ],
+   [
+    "Capotondi",
+    "A."
+   ],
+   [
+    "Filbee-Dexter",
+    "K."
+   ],
+   [
+    "Frölicher",
+    "T. L."
+   ],
+   [
+    "Hobday",
+    "A. J."
+   ],
+   [
+    "Holbrook",
+    "N. J."
+   ],
+   [
+    "Malan",
+    "N."
+   ],
+   [
+    "Moore",
+    "P. J."
+   ],
+   [
+    "Oliver",
+    "E. C. J."
+   ],
+   [
+    "Richaud",
+    "B."
+   ],
+   [
+    "Salcedo-Castro",
+    "J."
+   ],
+   [
+    "Smale",
+    "D. A."
+   ],
+   [
+    "Thomsen",
+    "M."
+   ],
+   [
+    "Wernberg",
+    "T."
+   ]
+  ],
+  "year": 2025,
+  "title": "Baseline matters: Challenges and implications of different marine heatwave baselines",
+  "journal": "Progress in Oceanography",
+  "volume": "231",
+  "pages": "103404",
+  "doi": "10.1016/j.pocean.2024.103404"
+ },
+ "amaya23": {
+  "authors": [
+   [
+    "Amaya",
+    "D. J."
+   ],
+   [
+    "Jacox",
+    "M. G."
+   ],
+   [
+    "Fewings",
+    "M. R."
+   ],
+   [
+    "Saba",
+    "V. S."
+   ],
+   [
+    "Stuecker",
+    "M. F."
+   ],
+   [
+    "Rykaczewski",
+    "R. R."
+   ],
+   [
+    "Ross",
+    "A. C."
+   ],
+   [
+    "Stock",
+    "C. A."
+   ],
+   [
+    "Capotondi",
+    "A."
+   ],
+   [
+    "Petrik",
+    "C. M."
+   ],
+   [
+    "Bograd",
+    "S. J."
+   ],
+   [
+    "Alexander",
+    "M. A."
+   ],
+   [
+    "Cheng",
+    "W."
+   ],
+   [
+    "Hermann",
+    "A. J."
+   ],
+   [
+    "Kearney",
+    "K. A."
+   ],
+   [
+    "Powell",
+    "B. S."
+   ]
+  ],
+  "year": 2023,
+  "title": "Marine heatwaves need clear definitions so coastal communities can adapt",
+  "journal": "Nature",
+  "volume": "616",
+  "pages": "29–32",
+  "doi": "10.1038/d41586-023-00924-2"
  }
 }

@@ -456,6 +456,51 @@ def _other_seas(args):
     print(accuracy_report.report_other_seas(cfg))
 
 
+def _floats(args):
+    from picopast import floats, floats_report
+
+    cfg = load_config(args.config)
+    if args.fetch:
+        _tell(floats.fetch(cfg))
+    if not args.report_only:
+        floats.run(cfg)
+    print(floats_report.write(cfg))
+
+
+def _early_years(args):
+    from picopast import early_years, early_years_report
+
+    cfg = load_config(args.config)
+    if args.fetch:
+        _tell(early_years.fetch(cfg))
+    if not args.report_only:
+        early_years.run(cfg, args.workers)
+    print(early_years_report.write(cfg))
+
+
+def _other_products(args):
+    from picopast import other_products, other_products_report
+
+    cfg = load_config(args.config)
+    if args.fetch:
+        _tell(other_products.fetch(cfg))
+    if not args.report_only:
+        other_products.run(cfg)
+    print(other_products_report.write(cfg))
+
+
+def _data_sweep(args):
+    from picopast import data_sweep
+
+    print(data_sweep.write())
+
+
+def _tell(failed: list[str]) -> None:
+    """What a download could not get; the command goes on with what is there."""
+    for line in failed:
+        print("missing:", line)
+
+
 def _model_settings(args):
     from picopast import accuracy_report, model_settings
 
@@ -618,6 +663,22 @@ def main(argv=None):
     c.add_argument("--workers", type=int, default=2, help="parallel processes for the MOANA maps")
     c.add_argument("--report-only", action="store_true", help="rewrite the report from the saved scores")
     c.set_defaults(func=_other_seas)
+    c = sub.add_parser("floats", help="do floats in the water see the story's two steps? 104 BGC-Argo floats, 2011-2026 (pre-registered)")
+    c.add_argument("--fetch", action="store_true", help="first download the float files (about 510 MB, no login)")
+    c.add_argument("--report-only", action="store_true", help="rewrite the page from the saved results")
+    c.set_defaults(func=_floats)
+    c = sub.add_parser("early-years", help="the story in 1997-2011, years the index has never seen, and the older ship counts in their own week "
+                       "(pre-registered; about half an hour, goes on where it stopped)")
+    c.add_argument("--fetch", action="store_true", help="first download OC-CCI's colours for 1997 to 2011 (about 5 GB, no login)")
+    c.add_argument("--workers", type=int, default=3, help="years at the same time")
+    c.add_argument("--report-only", action="store_true", help="rewrite the page from the saved results")
+    c.set_defaults(func=_early_years)
+    c = sub.add_parser("other-products", help="other teams' maps beside ours: Copernicus' plankton groups at the ship stations, NOAA's heatwaves in the story "
+                       "(pre-registered)")
+    c.add_argument("--fetch", action="store_true", help="first download NOAA's maps and the Copernicus windows (needs a Copernicus Marine login)")
+    c.add_argument("--report-only", action="store_true", help="rewrite the page from the saved results")
+    c.set_defaults(func=_other_products)
+    sub.add_parser("data-sweep", help="write the page about the archives asked for more data, from results/data_sweep").set_defaults(func=_data_sweep)
     c = sub.add_parser("model-settings", help="compare the settings of the record's and the forecast's models (pre-registered; about an hour)")
     c.add_argument("--report-only", action="store_true", help="rewrite the report from the saved scores")
     c.set_defaults(func=_model_settings)

@@ -1,0 +1,24 @@
+decision,data,holds,link,why
+now,"OC-CCI v6.0 ocean colour, 1997–2011","Six colours every 8 days from ESA's merged satellites, 14 years before our record",https://www.oceancolour.org,The story in years the index has never seen: [early years](early_years.md)
+now,BGC-Argo floats,"104 floats with chlorophyll in our two seas, 2011–2026",https://doi.org/10.17882/42182,Do instruments in the water see the same two steps: [floats](floats.md)
+now,Older ship counts in their own week,"Surface counts of 2000, 2001, 2002 and 2005 from BCO-DMO 793451, used before only against an average season",https://www.bco-dmo.org/dataset/793451,"Same counts, now beside the right week: [early years](early_years.md)"
+now,Copernicus plankton groups,"Daily 4 km maps of green algae and of all cells below 2 µm, from 1997",https://doi.org/10.48670/moi-00280,Is our index better than maps that already exist: [other maps](other_products.md)
+now,NOAA Coral Reef Watch heatwave maps,"Daily 5 km heatwave maps by another team, from 1985",https://coralreefwatch.noaa.gov/product/marine_heatwave/,Does the heatwave side hold with their maps: [other maps](other_products.md)
+later,"Sentinel-3 OLCI, NOAA-20 and NOAA-21",The satellites that still fly after Suomi NPP was switched off,https://oceandata.sci.gsfc.nasa.gov,A live index with more satellites; needs a new model and its own test
+later,"Pigments of the central Arabian Sea, 2017 and 2018",Pigment-based size classes from two cruises,https://doi.org/10.17632/kjhfp2rsm6,"The site needs a browser for the download; pigments, not counts"
+later,"Grone et al. (2024), Bay of Bengal 2015–2018","Counts of the small groups: 18 stations of August–September 2015 and 27 casts of June 2018, in a supplement",https://enviromicro-journals.onlinelibrary.wiley.com/doi/10.1111/1462-2920.16605,The publisher refuses automatic downloads; a person can fetch it in a browser. The best lead we have for the Bay
+later,"Liu et al. (2024), eastern Indian Ocean, spring 2022","Counts of all three groups, 10°S–15°N",https://www.frontiersin.org/articles/10.3389/fmars.2024.1449869/full,The counts are only drawn in figures; the article has no table and no supplement
+later,Tara Oceans 2010,Ten stations in our seas; cells counted by flow cytometry,https://data.mendeley.com/datasets/p9r9wttjkm/2,The site needs a browser for the download; too few stations for a test of their own
+later,"MIRAI, December 2019 (GO-SHIP I08N)",A section through our box,https://cchdo.ucsd.edu/cruise/49NZ20191205,The open files hold fluorescence and no counts; the institute's own server did not answer
+later,"Size classes from ocean colour, 1997–2025",Monthly carbon in three size classes,https://zenodo.org/records/23250214,Monthly maps are too slow for cyclones; useful for a long view
+later,Picophytoplankton carbon (ESA),"Monthly maps, 9 km, to 2020",https://catalogue.ceda.ac.uk/uuid/6a6ccbb8ef2645308a60dc47e9b8b5fb,"Monthly, as above"
+later,"Three-dimensional chlorophyll of the northern Indian Ocean, 2000–2019","Chlorophyll by depth, made by a model from floats and satellites",https://zenodo.org/records/10452898,"Made from the same floats and satellites, so not an independent check"
+later,"Cyclone Mocha, May 2023",Processed data of one storm in the Bay of Bengal,https://zenodo.org/records/24380350,One storm; a good example for a talk
+no,AIGD-PFT daily plankton groups,Daily 4 km maps of plankton groups,https://zenodo.org/records/10910206,Only January 2023 is open
+no,"MAP-IO flow cytometry, 2021–2024",Counts from a ship out of La Réunion,https://www.seanoe.org/data/00783/89505/,South of our box
+no,"Argo Basin cruise, 2022",Counts and rates in the eastern Indian Ocean,https://www.bco-dmo.org/dataset/916288,South of our box
+no,"RV Sonne, 2014",Pigments and bacteria,https://doi.org/10.1594/PANGAEA.898929,"13 pigment samples, no counts"
+no,"Valente et al., version 3",Ship chlorophyll for checking satellites,https://doi.org/10.1594/PANGAEA.941314,"217 chlorophyll values in our box, no groups"
+no,Picoplankton database 1987–2004 (Vaulot),Flow cytometry of 30 cruises,https://figshare.com/articles/dataset/Picoplankton_cytometry_accdb/3180280/2,None in our box
+no,Genetic records in OBIS and GBIF,Where a species' genes were found,https://obis.org,"They say that a group was there, not how many cells"
+no,"Global three-dimensional chlorophyll, 2005–2025",Chlorophyll by depth,https://zenodo.org/records/22726410,1° and monthly: too coarse for a storm

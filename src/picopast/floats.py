@@ -43,6 +43,7 @@ PRE, POST = (-16.0, 0.0), (1.0, 17.0)          # days from D0
 NEAR_IN_TIME = 10.0                            # days: the profile that gives a float's place when a storm passes
 MIN_PROFILES = 10                              # matched profiles a float needs to rank them
 N_BOOT, SEED = 2000, 0
+SHIFTS = (*range(-20, 0), *range(1, 8))        # years: the placebo takes each profile's heatwave state from another year
 MEASURES = {"chl20": "chlorophyll, 0–20 m", "chl100": "chlorophyll, 0–100 m", "bbp20": "light scatter by particles, 0–20 m",
             "mld": "mixed layer (m)", "sat_chl": "satellite chlorophyll at the same profiles", "sat_index": "our index at the same profiles (SD)"}
 SEASONS = ("winter", "pre-monsoon", "SW monsoon", "post-monsoon")
@@ -313,6 +314,50 @@ def storm_effect(d: pd.DataFrame, events: pd.DataFrame, measure: str, n_boot: in
                              "by_sea": {s: {"mean": float(z.groupby("sid")["x"].mean().mean()), "storms": int(z["sid"].nunique())} for s, z in e.groupby("sea")}}
 
 
+# ---------------------------------------------------------------- how large is chance? (post hoc)
+
+def wrong_years(cfg: Config, d: pd.DataFrame) -> dict:
+    """The heatwave effect with the heatwave state of the same place and day in 27 other years. It should be zero; its spread says
+    how far the effect moves by chance."""
+    from picopast.heatwave_end import cube_dir
+
+    g, hot = np.load(cube_dir(cfg) / "grid.npz"), np.load(cube_dir(cfg) / "hot.npy", mmap_mode="r")
+    days = pd.DatetimeIndex(g["time"].astype("datetime64[ns]"))
+    q = d[(d["lat"] >= H.LAT_MIN) & d["free"] & d["heat"].notna() & np.isfinite(d["chl20"]) & np.isfinite(d["sat_chl_usual"])].reset_index(drop=True)
+    discs = [storms.disc(g["lat"], g["lon"], a, b, storms.R_KM, g["ocean"]) for a, b in zip(q["lat"], q["lon"])]
+    got = {}
+    for s in SHIFTS:
+        k, share = days.get_indexer((q["time"] + pd.DateOffset(years=s)).dt.normalize()), np.full(len(q), np.nan)
+        for i in np.argsort(k):
+            if k[i] >= 0 and discs[i][0].size:
+                share[i] = np.asarray(hot[k[i]])[discs[i]].mean()
+        got[s] = heat_effect(q.assign(heat=H.heatwave_class(share)), "chl20", n_boot=1)["estimate"]
+    v = np.array(list(got.values()))
+    return {"by_shift": got, "mean": float(v.mean()), "sd": float(v.std(ddof=1)), "lowest": float(v.min()), "highest": float(v.max()), "years": len(v)}
+
+
+def calm_moments(d: pd.DataFrame, events: pd.DataFrame, n_draws: int = N_BOOT) -> dict:
+    """The cyclone effect with every storm passage replaced by a storm-free profile of the same sea and season, drawn by chance."""
+    value = d["chl20"].to_numpy(float) - d["sat_chl_usual"].to_numpy(float)
+    groups = {w: np.asarray(k) for w, k in d.groupby("wmo").indices.items()}
+    calm = d.index[d["calm"] & (d["lat"] >= H.LAT_MIN)]
+    c = pd.DataFrame({"x": [change_around(d, d.at[i, "wmo"], d.at[i, "time"], value, groups)[0] for i in calm], "sea": d.loc[calm, "sea"].to_numpy(),
+                      "season": d.loc[calm, "season"].to_numpy()}).dropna()
+    pool = {k: z.to_numpy() - z.mean() for k, z in c.groupby(["sea", "season"])["x"]}
+    seen = np.array([np.isfinite(change_around(d, r.wmo, r.d0, value, groups)[0]) and (r.sea, r.season) in pool for r in events.itertuples()], bool)
+    e, rng = events[seen], np.random.default_rng(SEED)
+    storm = pd.factorize(e["sid"])[0]
+    X = np.stack([rng.choice(pool[r.sea, r.season], n_draws) for r in e.itertuples()])
+    per = np.stack([X[storm == i].mean(axis=0) for i in range(storm.max() + 1)]).mean(axis=0)
+    return {"mean": float(per.mean()), "sd": float(per.std(ddof=1)), "lowest": float(per.min()), "highest": float(per.max()), "draws": n_draws, "storms": int(storm.max() + 1)}
+
+
+def with_chance(effect: dict, chance: dict) -> dict:
+    """An effect with the wider interval that the spread of the placebo gives."""
+    e, w = effect["estimate"], 1.96 * chance["sd"]
+    return {"estimate": e, "lo": e - w, "hi": e + w}
+
+
 # ---------------------------------------------------------------- does the index rank the water as the floats do?
 
 def inside_floats(d: pd.DataFrame, departures: bool, n_boot: int = N_BOOT) -> dict:
@@ -370,10 +415,13 @@ def run(cfg: Config) -> dict:
     beside = {"night profiles only": {"heatwaves": heat_effect(night, "chl20"), "cyclones": storm_effect(night, near, "chl20")},
               "inside one year only": {"heatwaves": heat_effect(d, "chl20", "float_year")},
               "storms within 300 km": {"cyclones": storm_effect(d, wide, "chl20")}}
+    chance = {"heatwaves": wrong_years(cfg, d), "cyclones": calm_moments(d, near)}
+    for k, r in (("heatwaves", heat["chl20"]), ("cyclones", storm["chl20"])):
+        chance[k]["interval"] = with_chance(r, chance[k])
     res = {"profiles": len(d), "floats": int(d["wmo"].nunique()), "first": f"{d['time'].min():%Y-%m-%d}", "last": f"{d['time'].max():%Y-%m-%d}",
            "with_value": {m: int(np.isfinite(d[m]).sum()) for m in MEASURES}, "day_share": float(d["day"].mean()),
            "heatwaves": heat, "heatwaves_by_sea": {m: heat_effect(d, m, by_sea=True) for m in ("chl20", "chl100", "bbp20", "sat_chl")},
-           "cyclones": storm, "reading": read(heat["chl20"], storm["chl20"]), "beside": beside,
+           "cyclones": storm, "reading": read(heat["chl20"], storm["chl20"]), "beside": beside, "chance": chance,
            "ranks": {"values": inside_floats(d, False), "departures": inside_floats(d, True)}}
     OUT.mkdir(parents=True, exist_ok=True)
     d.to_parquet(OUT / "profiles_beside.parquet", index=False)

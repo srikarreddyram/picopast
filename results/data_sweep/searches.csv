@@ -1,0 +1,16 @@
+archive,questions,found,what
+DataCite (every repository that gives data a DOI),30,514,"records about cells, pigments or chlorophyll in our seas or the South China Sea"
+Zenodo,28,17,data sets
+Figshare,35,80,data sets
+OpenAlex (papers),2,395,papers on the small groups or flow cytometry in these seas
+Europe PMC (papers),2,114,papers
+PANGAEA,25,3533,data sets inside our box; of a question with more than 600 answers the first 600 were read
+BCO-DMO,17,303,data sets
+NOAA NCEI,12,570,records that touch our box
+CCHDO (hydrographic cruises),1,7,"cruises through our box since 1997, of 2,560 listed"
+NASA's catalogue,30,1365,collections
+SeaBASS (NASA's ship optics),1,2,files whose name points to cells or pigments in our box; both were read in November and hold no counts
+Argo index of biogeochemical floats,1,104,"floats with chlorophyll in our box; the index lists 420,856 profiles"
+OBIS (species records),16,79,data sets with one of 16 plankton groups in our box
+GBIF (species records),16,190,data sets with one of 16 plankton groups in our box
+20 ERDDAP data servers,180,440,"data sets that touch our box; 4 servers did not answer (NOAA CoastWatch West Coast, INCOIS, Marine Institute Ireland, PolarWatch)"

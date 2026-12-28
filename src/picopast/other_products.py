@@ -107,7 +107,7 @@ def windows(sets: dict) -> list[dict]:
     out = {}
     for check in sets.values():
         for (cruise, p), z in check["table"].groupby(["cruise", "periods"]):
-            days = (periods_of_cruise(cruise)[0], week(periods_of_cruise(cruise)[-1])[1]) if p == "mean" else week(p)
+            days = days_of(cruise, p)[0], week(days_of(cruise, p)[-1])[1]
             wide = z["lat"].max() - z["lat"].min() > 25 or z["lon"].max() - z["lon"].min() > 25
             for _, q in (z.groupby(np.arange(len(z))) if wide else [(0, z)]):
                 name = f"{pd.Timestamp(days[0]):%Y%m%d}_{pd.Timestamp(days[1]):%Y%m%d}_{q['lat'].min():.2f}_{q['lon'].min():.2f}_{q['lat'].max():.2f}_{q['lon'].max():.2f}"
@@ -145,8 +145,8 @@ def theirs(cfg: Config, d: pd.DataFrame) -> pd.DataFrame:
         with xr.open_dataset(f) as ds:
             ds = ds.load().rename(latitude="lat", longitude="lon").sortby("lat", ascending=False)
         for (cruise, p), z in d.groupby(["cruise", "periods"]):
-            starts = periods_of_cruise(cruise) if p == "mean" else [pd.Timestamp(p)]
-            if f"{pd.Timestamp(starts[0]):%Y-%m-%d}" != w["start"] or f"{week(starts[-1])[1]:%Y-%m-%d}" != w["end"]:
+            starts = days_of(cruise, p)
+            if f"{starts[0]:%Y-%m-%d}" != w["start"] or f"{week(starts[-1])[1]:%Y-%m-%d}" != w["end"]:
                 continue
             here = z.index[z["lat"].between(w["lat_min"], w["lat_max"]) & z["lon"].between(w["lon_min"], w["lon_max"])]
             if here.empty:
@@ -161,18 +161,18 @@ def theirs(cfg: Config, d: pd.DataFrame) -> pd.DataFrame:
     return d
 
 
-def side_by_side(d: pd.DataFrame, run: np.ndarray | None, n_boot: int = N_BOOT) -> dict:
-    """Spearman's rho inside cruises for ours, GREEN and PICO on the shared stations, and ours minus each. The same stations are
-    redrawn for all three: single stations or runs of ten, inside their own cruise."""
+def side_by_side(d: pd.DataFrame, run: np.ndarray | None, n_boot: int = N_BOOT, names: tuple = ("ours", *GROUPS)) -> dict:
+    """Spearman's rho inside cruises for every estimate in ``names`` on the shared stations, and the first minus each other. The
+    same stations are redrawn for all: single stations or runs of ten, inside their own cruise."""
     from picopast.scs_check import runs_of
     from picopast.ship_checks import _centred
 
-    ok = np.isfinite(d[["ours", *GROUPS]]).all(axis=1).to_numpy()
+    ok = np.isfinite(d[list(names)]).all(axis=1).to_numpy()
     run = runs_of(d["cruise"].to_numpy())[ok] if run is None else np.asarray(run)[ok]
     q = d[ok].reset_index(drop=True)
     if len(q) < 10:
         return {"n": len(q)}
-    y, xs, cruise = q["count"].to_numpy(float), [q[c].to_numpy(float) for c in ("ours", *GROUPS)], q["cruise"].to_numpy()
+    y, xs, cruise = q["count"].to_numpy(float), [q[c].to_numpy(float) for c in names], q["cruise"].to_numpy()
     members = [[np.flatnonzero(run == r) for r in np.unique(run[cruise == c])] for c in pd.unique(cruise)]
 
     def rhos(rows) -> list[float]:
@@ -185,19 +185,59 @@ def side_by_side(d: pd.DataFrame, run: np.ndarray | None, n_boot: int = N_BOOT) 
     rng = np.random.default_rng(SEED)
     T = np.array([rhos([np.concatenate(m) for m in members])]
                  + [rhos([np.concatenate([m[i] for i in rng.integers(0, len(m), len(m))]) for m in members]) for _ in range(n_boot)])
-    res = {"n": len(q), "stations": len(d), "cruises": len(members), **{k: C.summary(T[:, i]) for i, k in enumerate(("ours", *GROUPS))},
-           "minus": {g: C.summary(T[:, 0] - T[:, i + 1]) for i, g in enumerate(GROUPS)}}
-    lo, hi = zip(*[(res["minus"][g]["lo"], res["minus"][g]["hi"]) for g in GROUPS])
+    res = {"n": len(q), "stations": len(d), "cruises": len(members), **{k: C.summary(T[:, i]) for i, k in enumerate(names)},
+           "minus": {g: C.summary(T[:, 0] - T[:, i + 1]) for i, g in enumerate(names[1:])}}
+    lo, hi = zip(*[(v["lo"], v["hi"]) for v in res["minus"].values()])
     return res | {"reading": "better" if min(lo) > 0 else "worse" if min(hi) < 0 else "no clear difference"}
 
 
+def days_of(cruise: str, periods: str) -> pd.DatetimeIndex:
+    """The first day of every 8-day period behind a station's value."""
+    return periods_of_cruise(cruise) if periods == "mean" else pd.DatetimeIndex([periods])
+
+
+def why_east(cfg: Config, d: pd.DataFrame) -> dict:
+    """Post hoc: do sea temperature, an index learned from more satellites (OC-CCI) or plain chlorophyll rank the stations of
+    2015-2019, as Copernicus' maps do?"""
+    from picopast import reconstruct as R
+    from picopast.early_years import look, train
+    from picopast.matchup import match
+
+    with xr.open_dataset(cfg.path("interim") / "storms" / "oisst_daily_mhw.nc") as ds:
+        sst, day, la, lo = ds["sst"].values, pd.DatetimeIndex(ds["time"].values), ds["lat"].values, ds["lon"].values
+    lat, lon, offshore = R._grid_and_offshore(cfg)
+    near = np.zeros_like(offshore)
+    for r in d.itertuples():                                     # only the pixels around the stations are worked out
+        near |= (np.abs(lat - r.lat) < EDGE)[:, None] & (np.abs(lon - r.lon) < EDGE)[None, :]
+    booster, m = train(cfg)["model"], cfg["matchup"]
+    d = d.assign(temperature=np.nan, merged=np.nan)
+    for (cruise, p), z in d.groupby(["cruise", "periods"]):
+        starts, maps = days_of(cruise, p), []
+        k = (day >= starts[0]) & (day <= week(starts[-1])[1])
+        for i in z.index:
+            box = sst[k][:, np.abs(la - d.at[i, "lat"]) < 0.38][:, :, np.abs(lo - d.at[i, "lon"]) < 0.38]
+            d.loc[i, "temperature"] = float(np.nanmean(box)) if np.isfinite(box).any() else np.nan
+        for a in starts:
+            seen, v = look(cfg, a, week(a)[1], offshore & near, lat, lon), np.full(offshore.shape, np.nan, np.float32)
+            if seen is not None and len(seen[1]):
+                v[seen[0]] = booster.predict(seen[1], num_threads=4)
+            maps.append(v)
+        n = np.isfinite(maps).sum(axis=0)
+        mean = np.where(n >= (2 if p == "mean" else 1), np.nansum(maps, axis=0) / np.maximum(n, 1), np.nan)
+        field = xr.DataArray(mean[None].astype(np.float32), dims=("time", "lat", "lon"), coords={"time": [pd.Timestamp("2000-01-01")], "lat": lat, "lon": lon})
+        d.loc[z.index, "merged"] = match(z[["lat", "lon"]].assign(time_utc=pd.Timestamp("2000-01-01")), field, m["window_px"], m["min_valid_px"], (0,))["sat_value"].to_numpy()
+    alone = {k: side_by_side(d, np.arange(len(d)), names=(k, "ours")) for k in ("temperature", "merged")}
+    return {k: {"n": r["n"], **r[k]} for k, r in alone.items()}
+
+
 def groups_at_ships(cfg: Config) -> dict:
-    res = {}
+    res, east = {}, None
     for name, check in station_sets(cfg).items():
         d = theirs(cfg, check["table"])
         d.to_csv(OUT / f"groups_{len(res)}.csv", index=False)
         res[name] = side_by_side(d, check["run"])
-    return res
+        east = why_east(cfg, d) if "2015–2019" in name else east
+    return {"checks": res, "why_east": east}
 
 
 # ---------------------------------------------------------------- Part K: NOAA's heatwaves

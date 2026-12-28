@@ -181,7 +181,7 @@ def report(cfg: Config, res: dict | None = None) -> Path:
          "of these counts was put beside a satellite value.", "",
          "**In short**", "", *summary(cfg, res), "", f"![Ship checks](figures/{FIGURE})", "",
          "Left: every ship station used so far. Blue circles are the old counts of check C, orange squares the new ones of 2015–2019, black "
-         "triangles the 2025 cruise. Right: ρ is the rank agreement; 0 is none and 1 is perfect. Blue: the interval lies above 0. "
+         "dots the 2025 cruise. Right: ρ is the rank agreement; 0 is none and 1 is perfect. Blue: the interval lies above 0. "
          "Orange: it ends below 0.30. Grey: undecided.", "",
          "## 1. The record in its own years, 2015 to 2019", "",
          "Three spring cruises of the Chinese Eastern Indian Ocean programme (2015, 2016, 2019) and I09N (2016). Stations and estimates are "

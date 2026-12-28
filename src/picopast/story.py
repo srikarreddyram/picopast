@@ -33,6 +33,12 @@ FILES = {                       # name -> (file under data/interim, the command 
     "bloom": ("storms/final_results.json", "final-test"),
     "ends": ("heatwave_end/results.json", "heatwave-end"),
     "gate": ("route_d/results.json", "route-d"),
+    "ships": ("accuracy/ship_checks_new.json", "ship-checks"),
+}
+RULER = {                       # how good is the ruler: the checks of 28 December 2026
+    "inputs": ("accuracy/new_inputs/results_peuk.json", "new-inputs"),
+    "elsewhere": ("accuracy/other_seas.json", "other-seas"),
+    "settings": ("accuracy/settings/summary.json", "model-settings"),
 }
 REVIEW0 = {                     # the results that answer the five questions of Review 0
     "routes": ("reconstruct/validation_snpp_operational.csv", "reconstruct"),
@@ -57,6 +63,14 @@ class Step:
     short: str                                  # one sentence for the README
     rows: tuple[tuple[str, str, str, str], ...]  # (result, estimate, status, report under docs)
     needs: tuple[tuple[str, bool], ...]         # (result the claim rests on, does it hold)
+
+
+@dataclass(frozen=True)
+class Check:
+    """One check of the ruler."""
+    question: str
+    answer: str
+    report: str                                 # under docs
 
 
 @dataclass(frozen=True)
@@ -181,9 +195,15 @@ def facts(root: Path = ROOT) -> dict:
     asked = review0(N, root)                                                # names the missing files before they are read
     by_sea = json.loads((Path(root) / REVIEW0["seas"][0]).read_text())["peuk"]
     arabian, bay = by_sea["Arabian Sea"], by_sea["Bay of Bengal"]
-    return N | {"review0": asked, "ship_stations": arabian["n"] + bay["n"], "ship_arabian": arabian["n"], "ship_bay": bay["n"],
-                "gate_arabian": num(_interval(arabian, "rho"), 2, sign=False),
-                "back_bay_chl": _back(z["chlorophyll"]["by_sea"]["Bay of Bengal"]["Q4"])}
+    newer, cruise = next(x for x in R["ships"]["record"]["rows"] if x["estimate"] == "index"), R["ships"]["bay"]
+    N |= {"review0": asked, "ship_stations": arabian["n"] + bay["n"], "ship_arabian": arabian["n"], "ship_bay": bay["n"],
+          "gate_arabian": num(_interval(arabian, "rho"), 2, sign=False),
+          "ship_new": num(_interval(newer, "rho"), 2, sign=False), "ship_new_n": newer["n"], "ship_new_cruises": newer["n_clusters"],
+          "ship_new_holds": newer["verdict"] == "consistent",
+          "ship_new_poor": R["ships"]["record"]["control"]["index_range"][1] < min(R["ships"]["record"]["control"]["thresholds"].values()), "ship_2025": cruise["groups"]["peuk"]["stats"]["n"]["value"],
+          "ship_2025_days": cruise["station_days"], "ship_2025_clear": cruise["groups"]["peuk"]["verdict"] != "insufficient_matchups",
+          "back_bay_chl": _back(z["chlorophyll"]["by_sea"]["Bay of Bengal"]["Q4"])}
+    return N | {"ruler": ruler(N, root)}
 
 
 def _back(q4: dict) -> str:
@@ -219,13 +239,15 @@ def steps(N: dict) -> list[Step]:
     return [
         Step("First we built a ruler",
              "NASA's PACE satellite lets us estimate the smallest phytoplankton, but only since 2024. We checked its "
-             f"estimates against ship counts, and one group of three passed: the picoeukaryotes (ρ {N['gate']}). We then "
-             "carried that group back to 2012 with an older satellite, one map every 8 days. Water is **hospitable** "
-             "where the index is above that sea's normal level.",
+             "estimates against ship counts of 1993–2005, most of them from the Arabian Sea, and one group of three passed: "
+             f"the picoeukaryotes (ρ {N['gate']}). We then carried that group back to 2012 with an older satellite, one map "
+             f"every 8 days. {newer_ships(N)} Water is **hospitable** where the index is above that sea's normal level.",
              "**We built a ruler:** a satellite record of the picoeukaryotes from 2012 to 2026, the only group of three "
-             "whose estimates passed our check against ship counts.",
-             (("PACE picoeukaryote estimate against ship counts, Spearman ρ", N["gate"], "passes the trust gate",
-               "reports/trust_gate_fallback.md"),),
+             "whose estimates passed our check against ship counts (1993–2005, mostly the Arabian Sea).",
+             (("PACE picoeukaryote estimate against ship counts of 1993–2005, Spearman ρ", N["gate"], "passes the trust gate",
+               "reports/trust_gate_fallback.md"),
+              (f"The record against ship counts of 2015–2019 in the east, {N['ship_new_n']} stations, Spearman ρ", N["ship_new"],
+               "pre-registered, " + ("consistent" if N["ship_new_holds"] else "not consistent"), "reports/ship_checks_new.md")),
              (("picoeukaryotes pass the trust gate", groups["peuk"]["moana_verdict"] == "pattern consistent"),
               ("the other two groups do not",
                all(groups[g]["moana_verdict"] != "pattern consistent" for g in ("syn", "pro"))))),
@@ -358,8 +380,8 @@ def review0(N: dict, root: Path = ROOT) -> list[Asked]:
     groups = {g: v["moana_verdict"] == "pattern consistent" for g, v in N["raw"]["gate"]["groups"].items()}
     return [
         Asked("RQ1", "Can PACE's estimates of the three groups be trusted here?",
-              f"One of the three can: the picoeukaryotes follow the ship counts (ρ {N['gate']}).",
-              "The ruler uses this group only.", "reports/trust_gate_fallback.md",
+              f"One of the three can, with limits: the picoeukaryotes follow the ship counts of 1993–2005 (ρ {N['gate']}), most of them "
+              "from the Arabian Sea.", "The ruler uses this group only.", "reports/trust_gate_fallback.md",
               groups == {"peuk": True, "syn": False, "pro": False} and T["seas"]["peuk"]["Arabian Sea"]["lo"] > 0
               and sum(x["n"] for x in T["seas"]["peuk"].values()) == N["raw"]["gate"]["groups"]["peuk"]["moana_stats"]["n"]),
         Asked("RQ2", "How much of the signal is left in the older satellite's five bands?",
@@ -379,6 +401,57 @@ def review0(N: dict, root: Path = ROOT) -> list[Asked]:
               "This became the main question, with cyclones added.", "reports/climate.md",
               all(x.r < 0 and x.p_fdr < 0.05 for x in link.values()) and phase["lo"][high] > 0 > phase["hi"][low]
               and _below(N["raw"]["zone"]["main"]["Q1"])),
+    ]
+
+
+def _right(x: dict) -> str:
+    return f"{100 * x['estimate']:.0f}% [{100 * x['lo']:.0f}–{100 * x['hi']:.0f}%]"
+
+
+def newer_ships(N: dict) -> str:
+    """The check of the record in its own years, in one sentence."""
+    where = f"{N['ship_new_n']} stations of {N['ship_new_cruises']} cruises in the east, 2015–2019"
+    return (f"It also ranks the newer counts ({where}; ρ {N['ship_new']})." if N["ship_new_holds"] else
+            f"Newer counts do not support it: it does not rank {where} (ρ {N['ship_new']}).")
+
+
+def ruler(N: dict, root: Path = ROOT) -> list[Check]:
+    """How good is the ruler? Every check of the picoeukaryote index, with the answer read from its result."""
+    _need(RULER, root)
+    T = {k: json.loads((Path(root) / f).read_text()) for k, (f, _) in RULER.items()}
+    base, can = T["inputs"]["candidates"]["present"]["times"], T["inputs"]["candidates"]
+    tried = {c: r for c, r in can.items() if c not in ("present", "noaa20")}
+    cut = {c: min(r[t]["error_cut"]["estimate"] for t in ("places", "times")) for c, r in tried.items()}
+    best = max(cut, key=cut.get)
+    more = {t: tried[best][t]["error_cut"]["estimate"] for t in ("places", "times")}
+    chosen = T["inputs"]["chosen"]
+    seas = T["elsewhere"]["scores"]["as it is"]
+    away = next(k for k in seas if k not in ("Arabian Sea", "Bay of Bengal"))
+    x, own = seas[away], T["elsewhere"]["scores"][f"as it is, taught in the {away}"][away]
+    order, final = T["settings"]["ranking"], T["settings"]["final"]
+    name = {"neighbours": "the pixels next door", "aqua": "MODIS-Aqua", "occci": "OC-CCI, a blend of all satellites", "all": "all of them together",
+            "occci alone": "OC-CCI instead of VIIRS"}
+    present = 1 / min(order.values()) - 1                                   # the present settings' error above the best one's
+    return [
+        Check("Does it agree with PACE in months it never saw?",
+              f"Yes. {_right(base['right'])} of pixels fall on the right side of the middle; the season alone gets {100 * base['right_season']:.0f}%.",
+              "reports/confusion_matrices.md"),
+        Check("Does it agree with cells counted on ships?",
+              f"In the Arabian Sea in 1993–2005, yes (ρ {N['gate_arabian']}, {N['ship_arabian']} stations). In the east in 2015–2019, "
+              + ("yes" if N["ship_new_holds"] else "no") + f" (ρ {N['ship_new']}, {N['ship_new_n']} stations)."
+              + ("" if N["ship_2025_clear"] else " A cruise of 2025 in the Bay of Bengal was too cloudy to tell."), "reports/ship_checks_new.md"),
+        Check(f"Does it work in a sea it never saw, the {away}?",
+              ("Yes, against PACE: " if x["carries_over"] else "Not by our rule: ") + f"{_right(x['right'])} of pixels are on the right side; that sea's own "
+              f"season gets {100 * x['season_right']:.0f}%, and a model trained there {_right(own['right'])}.", "reports/other_seas.md"),
+        Check("Would more satellites make it better?",
+              (f"Yes: with {name[chosen]} the error falls by {100 * more['places']:.1f}% in new places and {100 * more['times']:.1f}% in new months."
+               if chosen else f"A little, too little to change it. The best addition ({name[best]}) lowers the error by {100 * more['places']:.1f}% in new "
+               f"places and {100 * more['times']:.1f}% in new months; our rule asks for 3% in both."), "reports/new_inputs.md"),
+        Check("Are the model's settings right?",
+              f"Yes. None of {len(order) - 1} alternatives is better." if order["present settings"] <= min(order.values()) else
+              f"Close to it. Of {len(order) - 1} alternatives the best is {100 * present:.1f}% better on average, and "
+              + ("it held up on data kept aside." if final["replaces"] else "it did not hold up on data kept aside, so the settings stay."),
+              "reports/model_settings.md"),
     ]
 
 
@@ -442,9 +515,11 @@ def limits(N: dict) -> list[str]:
             f"**One group, seen from space.** It is a relative index, not a cell count. The zone agrees with a zone built "
             f"from chlorophyll on {N['same_as_chlorophyll']} of cell-periods, so the result is as much about greener "
             "water as about one group.",
-            f"**The ruler was checked mostly in the Arabian Sea.** {N['ship_arabian']} of the {N['ship_stations']} ship stations are "
-            f"there, and they pass on their own (ρ {N['gate_arabian']}). The other {N['ship_bay']} lie along the southern edge of the "
-            "Bay of Bengal, too few to test it. A zone built from chlorophyll, which does not need that check, gives "
+            f"**The ruler was checked mostly in the Arabian Sea.** {N['ship_arabian']} of the {N['ship_stations']} ship stations of 1993–2005 "
+            f"are there, and they pass on their own (ρ {N['gate_arabian']}). The other {N['ship_bay']} lie along the southern edge of the "
+            f"Bay of Bengal, too few to test it. {newer_ships(N)} "
+            + ("" if N["ship_new_holds"] or not N["ship_new_poor"] else "All of those stations lie in water the index already calls not hospitable, so the line between "
+               "the two kinds of water was not tested there. ") + "A zone built from chlorophyll, which does not need that check, gives "
             f"{N['back_bay_chl']} back in the Bay, next to {N['back_bay']} in the main result.",
             "**Energy stress is a hypothesis** about ecosystems. No animals were measured.",
             f"**Few heated storms.** Only {N['storms_hot']} cyclones over heatwave water have usable maps, mostly because of "
@@ -477,9 +552,11 @@ def storyline(N: dict) -> list[str]:
           "The fifth became its main question.", "",
           "| Review 0 asked | Answer | What the story takes from it |", "| --- | --- | --- |"]
     L += [f"| **{a.id}.** {a.question} | [{a.answer}]({a.report}) | {a.use} |" for a in asked]
-    L += ["", "Errors are for months the models never saw, for the picoeukaryotes, against the PACE estimate. One part of RQ4 is open: the "
-          "archives we searched hold no ship counts of these groups here from 2012 on, so the record is checked against counts of "
-          "1993–2005 only.", "", "## What each step rests on", "",
+    L += ["", "Errors are for months the models never saw, for the picoeukaryotes, against the PACE estimate.", "",
+          "## How good is the ruler?", "", "| We asked | Answer |", "| --- | --- |"]
+    L += [f"| {c.question} | [{c.answer}]({c.report}) |" for c in N["ruler"]]
+    L += ["", "PACE's estimate is a model and not a count, so only the second line is a test against the cells themselves.", "",
+          "## What each step rests on", "",
           "| Step | Result | Estimate [95%] | Status |", "| --- | --- | --- | --- |"]
     for i, s in enumerate(S, 1):
         for k, (what, est, status, report) in enumerate(s.rows):

@@ -14,7 +14,8 @@ title-change window closes on 13 January 2027.
 
 1. **The registered work is done, and part of it ended in clear limits.** We evaluated NASA's PACE picophytoplankton
    estimates (MOANA) in the North Indian Ocean and extended them back to 2012 with VIIRS.
-   - Only picoeukaryotes passed our pre-registered check against ship counts. The two cyanobacteria groups did not.
+   - Only picoeukaryotes passed our pre-registered check against ship counts (1993–2005, mostly the Arabian Sea). The two
+     cyanobacteria groups did not. Newer counts from the east (2015–2019) do not support the picoeukaryote index there.
    - A full title built on three groups therefore overstates what the data support.
 2. **The strongest results are about cyclones and marine heatwaves.** They were all pre-registered and run on open NASA
    and NOAA data:

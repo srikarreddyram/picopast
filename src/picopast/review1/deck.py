@@ -26,6 +26,17 @@ def _off(text: str) -> str:
     return text.lstrip("+−")
 
 
+def _words(n: int) -> str:
+    """Small counts as words, as they are spoken."""
+    names = ("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
+    return names[n] if n < len(names) else str(n)
+
+
+def _newer(N: dict, years: str = "") -> str:
+    """The ship counts of the record's own years, in one short sentence for a slide."""
+    return f"Newer counts from the east{years} {'agree too' if N['ship_new_holds'] else 'do not agree'}."
+
+
 def _three(s, y: float, h: float, cards: list[tuple[str, str]], size: float = 19):
     for k, (tint, text) in enumerate(cards):
         s.card(MARGIN + k * (THIRD + GAP), y, THIRD, h, [text], tint, size)
@@ -91,7 +102,8 @@ def ruler(D: Deck, N: dict, F: dict):
         f"If asked where the ships went: {N['ship_arabian']} of the {N['ship_stations']} stations are in the Arabian Sea, and they pass on "
         f"their own. The other {N['ship_bay']} lie along the southern edge of the Bay of Bengal, too few to test it. So for the Bay we also "
         f"built the zone from chlorophyll, which does not need this check: {N['back_bay_chl']} is given back there, next to "
-        f"{N['back_bay']}.\n\n"
+        f"{N['back_bay']}. {story.newer_ships(N)}"
+        f"{' All of them lie in water the index already calls poor, so they do not test the line between poor and hospitable water.' if N['ship_new_poor'] and not N['ship_new_holds'] else ''}\n\n"
         f"If asked for the explainable machine learning of the registered title: SHAP shows what the model leans on. In the version that "
         f"also uses sea temperature, {N['leans_colour']} comes from ratios of blue to green light and {N['leans_sst']} from temperature. "
         f"It explains the model, not the sea.\n\n"
@@ -102,8 +114,8 @@ def ruler(D: Deck, N: dict, F: dict):
     _, y, _, h = s.picture(F["ruler_bare"], MARGIN, 5.4, BODY_W, 6.2, "Four panels: the PACE estimate, its agreement with ship counts for "
                            "three groups, the index from 2012 to 2026, and hospitable water in one 8-day period")
     _three(s, y + h + 0.6, 4.9, [
-        ("plain", f"**Checked** at {N['stations']} ship stations, {N['ship_arabian']} of them in the Arabian Sea. The other two groups did "
-                  "not pass: EXPLORATORY."),
+        ("plain", f"**Checked** at {N['stations']} ship stations, {N['ship_arabian']} in the Arabian Sea. {_newer(N)} The other two "
+                  "groups: EXPLORATORY."),
         ("plain", f"**Tested on months it never saw:** it puts {N['record_months']['side']} of the sea on the right side of normal. The "
                   f"season alone gets {N['record_months']['side_season']}."),
         ("plain", "**A relative index.** It says high or low against normal. It is never a cell count.")])
@@ -168,21 +180,24 @@ def forecast(D: Deck, N: dict, F: dict):
 
 
 def failures(D: Deck, N: dict, F: dict):
-    s = D.slide("What did not work, and what we do instead", (
-        "At Review 0 our question was: can we estimate three phytoplankton groups from space and carry them back? One group "
-        "worked. That gave us the ruler, and the question became: what do heatwaves and cyclones do to it?\n\nFive things failed on "
-        "the way. For each one we had written the pass mark down before we looked, so we could not talk ourselves past it. Failing "
-        "in public is part of the method. If the panel wants proof: the rules are dated files in the repository, committed before the "
-        "results."), "Rules and results: docs/*_preregistration.md, docs/reports/")
-    y = s.text(MARGIN, TOP, BODY_W, ["Review 0 asked whether three phytoplankton groups can be estimated and carried back. One can. The "
-                                     "question is now what heatwaves and cyclones do to it."], 19)
-    s.table(MARGIN, y + 0.6, [9.8, 9.2, 12.2], ["We tried", "What happened", "What we do now"], [
+    rows = [
         ["Use all three groups", "One passed the check against ship counts", "The other two are shown, marked EXPLORATORY"],
         ["Match the older satellite to PACE band by band", "Failed its gate for every group", "Train on the older satellite's own data"],
         ["Forecast the index 1–3 months ahead", "Failed its gate", "Forecast hospitable water 1–16 days ahead: passes"],
         ["Predict energy stress after a storm", f"Failed its gate: skill {N['model_skill']}", "Shown in the app with the word \"failed\""],
-        ["Improve the forecast with the ocean state", "No gain at either lead", "Save real ocean forecasts, to test again"]], 17,
-        pad=0.22)
+        ["Improve the forecast with the ocean state", "No gain at either lead", "Save real ocean forecasts, to test again"]]
+    if not N["ship_new_holds"]:
+        rows.insert(1, ["Check the index on newer ship counts, 2015–2019", f"No agreement at {N['ship_new_n']} stations in the east",
+                        "Say where the check holds: Arabian Sea, 1993–2005"])
+    s = D.slide("What did not work, and what we do instead", (
+        "At Review 0 our question was: can we estimate three phytoplankton groups from space and carry them back? One group "
+        f"worked. That gave us the ruler, and the question became: what do heatwaves and cyclones do to it?\n\n{_words(len(rows)).capitalize()} things "
+        "failed on the way. For each one we had written the pass mark down before we looked, so we could not talk ourselves past it. Failing "
+        "in public is part of the method. If the panel wants proof: the rules are dated files in the repository, committed before the "
+        "results."), "Rules and results: docs/*_preregistration.md, docs/reports/")
+    y = s.text(MARGIN, TOP, BODY_W, ["Review 0 asked whether three phytoplankton groups can be estimated and carried back. One can. The "
+                                     "question is now what heatwaves and cyclones do to it."], 19)
+    s.table(MARGIN, y + 0.6, [9.8, 9.2, 12.2], ["We tried", "What happened", "What we do now"], rows, 17, pad=0.2)
 
 
 def demo(D: Deck, N: dict, F: dict, shots: dict, examples: list[dict]):
@@ -221,7 +236,8 @@ def since_review0(D: Deck, N: dict, F: dict):
         f"on the estimates for the Bay of Bengal. On {N['nasa_pixels']} pixels of NASA's own Atlantic file the typical difference is "
         f"{N['nasa_gap']} for the picoeukaryotes. The verdict covers the whole box, but only {N['ship_bay']} ship stations are on the Bay's "
         "side, so for the Bay it is weak, and we say so. Questions 2 to 5 were planned for Reviews II and III.\n\n"
-        "Still open: ship counts from 2012 on. The archives we searched hold none of these groups here."),
+        f"Also open at Review 0: ship counts from 2012 on. We have since found {N['ship_new_n']} stations of {N['ship_new_cruises']} cruises, 2015 to 2019, all in the east. "
+        f"{'The index ranks them too.' if N['ship_new_holds'] else 'The index does not rank them, and we show that.'}"),
         "Reports: docs/storyline.md, section \"Where the five questions of Review 0 went\"")
     s.table(MARGIN, TOP + 0.1, [9.4, 14.8, 7.0], ["Review 0 asked", "Answer today", "What the story takes"],
             [[a.question, a.answer.replace("(r ", "(r\u00a0"), a.use] for a in N["review0"]], 18, pad=0.24)       # "r −0.5" stays whole
@@ -258,8 +274,9 @@ def backlog(D: Deck, N: dict, F: dict):
         ("Sprint 1, done", [points[e, "Sprint 1"] for e in epics], "9CC1F0"),
         ("Sprint 2, candidates", [points[e, "Sprint 2"] for e in epics], "F6C3AC")],
         "Stacked bars: story points of each epic by sprint", 15)
-    s.text(MARGIN, 15.6, 17.5, [f"{total} points in all. Priorities and points are proposals; the team confirms them in Planner. US19 to US24 "
-                                "were added on 27 December, to match what was built."], 15)
+    late = sorted((int(x[2:]) for x in C.ADDED))
+    s.text(MARGIN, 15.6, 17.5, [f"{total} points in all. Priorities and points are proposals; the team confirms them in Planner. US{late[0]} to US{late[-1]} "
+                                "were added on 27 and 28 December, to match what was built."], 15)
     s.card(19.6, TOP, MARGIN + BODY_W - 19.6, 14.2, ["Team: paste the MS Planner board here"], size=18, dashed=True, align="center")
 
 
@@ -275,7 +292,7 @@ def sprint(D: Deck, N: dict, F: dict):
     w = (BODY_W - 1.0) / 2
     for k, part in enumerate((done[:half], done[half:])):
         s.table(MARGIN + k * (w + 1.0), TOP + 0.1, [2.1, w - 6.9, 2.3, 2.5], ["ID", "Story", "Points", "Status"],
-                [[x[0], C.SHORT[x[0]], x[7], x[9]] for x in part], 16, pad=0.24)
+                [[x[0], C.SHORT[x[0]], x[7], x[9]] for x in part], 15, pad=0.12)
     s.text(MARGIN, 16.2, BODY_W, [f"{sum(x[7] for x in done)} story points. {sum(len(C.TASKS[x[0]]) for x in done)} tasks, listed per story in "
                                   "the Sprint 1 Backlog. Owners are assigned in MS Planner."], 17)
 
@@ -418,20 +435,21 @@ def closing(D: Deck, N: dict, F: dict):
 
 def backup(D: Deck, N: dict, F: dict):
     s = D.slide("Backup: every way of counting says only part comes back", (
-        f"Use this if someone asks whether 15% depends on our choices. We changed the distance, the time window, the threshold, the "
+        f"Use this if someone asks whether {N['back']} depends on our choices. We changed the distance, the time window, the threshold, the "
         f"satellite record and the way of counting. The share given back runs from {N['lowest']} to {N['highest']}, and no interval "
-        f"reaches 100%. Three cases cannot be read, because there the gain alone is not clearly above zero."),
+        f"reaches 100%. {_words(len(N['counted']) - N['readable']).capitalize()} cases cannot be read, because there the gain alone is not clearly above zero."),
         f"Numbers: {COMPARE}. The cell-by-cell counts and the cyclone-season run were added after the main result (post-hoc)")
-    _, y, _, h = s.picture(F["choices"], MARGIN, TOP - 0.1, BODY_W, 13.2, "Share given back under seventeen choices, with 95% intervals; none reaches "
-                           "100 percent")
+    _, y, _, h = s.picture(F["choices"], MARGIN, TOP - 0.1, BODY_W, 13.2, f"Share given back under {len(N['counted'])} choices, with 95% intervals; none "
+                           "reaches 100 percent")
     s.text(MARGIN, y + h + 0.3, BODY_W, [f"From {N['lowest']} to {N['highest']} across {N['readable']} readable versions; the highest interval ends at "
                                          f"{N['highest_end']}."], 18)
 
     s = D.slide("Backup: energy stress, the idea and its four tests", (
         "Demand rises with temperature through the Q10 rule: life needs about two to three times as much energy per 10 degrees. "
         "Supply is chlorophyll and particulate carbon from space. Stress is demand minus supply, in logs, against 2012 to 2019.\n\n"
-        "Demand is high in heatwaves by definition, so we never test it alone. We test supply and the change after a storm. Three of "
-        "the four tests pass. The one that fails says that a heatwave does not make the relief bigger."), f"Numbers: {STRESS}")
+        f"Demand is high in heatwaves by definition, so we never test it alone. We test supply and the change after a storm. {_words(N['passed']).capitalize()} "
+        f"of the {_words(len(N['stress_tests']))} tests pass. The one that fails, H2b, expected the relief to be larger over "
+        "heatwaves. We did not find that."), f"Numbers: {STRESS}")
     s.text(MARGIN, TOP, BODY_W, ["**Stress** = ln demand − ln supply, each against its 2012–2019 normal.",
                                  "**Demand** follows sea temperature: × 2 or × 3 for every 10 °C (Q10). **Supply** is chlorophyll-a and "
                                  "particulate organic carbon."], 19)
@@ -461,8 +479,8 @@ def backup(D: Deck, N: dict, F: dict):
     left = ["**Associations, not causes.** Weak winds or El Niño can bring both a heatwave and poorer water.",
             f"**One group, seen from space.** The zone agrees with one built from chlorophyll on {N['same_as_chlorophyll']} of cells, so the "
             "result is as much about greener water.",
-            f"**Checked mostly in the Arabian Sea.** {N['ship_arabian']} of {N['ship_stations']} ship stations are there. In the Bay of Bengal a "
-            f"zone built from chlorophyll gives {N['back_bay_chl']} back, next to {N['back_bay']}.",
+            f"**Checked mostly in the Arabian Sea.** {N['ship_arabian']} of {N['ship_stations']} ship stations are there. {_newer(N, ' (2015–2019)')} In the Bay of "
+            f"Bengal a zone built from chlorophyll gives {N['back_bay_chl']} back, next to {N['back_bay']}.",
             f"**Few heated storms.** {N['storms_hot']} cyclones over heatwave water have usable maps; clouds hide the rest."]
     right = ["**Energy stress is a hypothesis.** No animals were measured.",
              f"**Reach is a choice.** Within 300 km instead of 150, the share is {N['back_300']}.",
@@ -483,8 +501,9 @@ def backup(D: Deck, N: dict, F: dict):
         ["Sea surface temperature, 1982–", "NOAA OISST v2.1", "Marine heatwaves"],
         ["Cyclone tracks", "IBTrACS", "Where and when each cyclone passed"],
         ["Counts made on ships, 1993–2005", "PANGAEA and BCO-DMO", "The check of the satellite estimates"],
+        ["Counts made on ships, 2015–2019, 2025", "BCO-DMO, SeaFlow, authors' repositories", "The newer check"],
         ["Water column, daily", "Copernicus Marine ARMOR3D", "Mixing and heat below the surface; the forecast"],
-        ["Argo floats", "Argo data centres", "Warm-layer depth; a check of the Copernicus fields"]], 17, pad=0.27)
+        ["Argo floats", "Argo data centres", "Warm-layer depth; a check of the Copernicus fields"]], 17, pad=0.22)
 
 
 def build(N: dict, F: dict, extra: dict, examples: list[dict], path: Path) -> Path:

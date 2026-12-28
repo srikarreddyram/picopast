@@ -1,6 +1,6 @@
 # Cloud selection bias in post-storm chlorophyll (WP5.1)
 
-Generated 2026-12-22 by `picopast cloud-bias`. Rules: `docs/cloud_bias_preregistration.md` (committed before any value here was computed). Robustness check: the final heatwave-bloom verdict stands by its own rule.
+Generated 2026-12-28 by `picopast cloud-bias`. Rules: `docs/cloud_bias_preregistration.md` (committed before any value here was computed). Robustness check: the final heatwave-bloom verdict stands by its own rule.
 
 ## Q1: who loses a usable bloom
 

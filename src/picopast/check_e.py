@@ -281,8 +281,8 @@ def report(cfg: Config) -> Path:
           "- Pigment per cell changes with light and nutrients, so a pigment rank is not a cell-count rank.",
           "- Stations come from a handful of cruises; intervals resample whole cruises and are wide.",
           "- Same-period matching loses stations under cloud; there is no gap filling.",
-          "- No new *Synechococcus* or *Prochlorococcus* cell counts exist in the open archives searched "
-          "(PANGAEA, BCO-DMO, gVOD, SeaBASS), so *Synechococcus* cannot be re-tested here.", ""]
+          "- *Synechococcus* has no pigment of its own, so it cannot be re-tested here. Cell counts of 2015–2019 were found "
+          "on 28 December 2026 and are used in a check of their own (`ship_checks_new.md`).", ""]
     out = cfg.path("reports") / "check_e.md"
     out.write_text("\n".join(L))
     return out

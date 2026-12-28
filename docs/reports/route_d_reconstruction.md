@@ -1,6 +1,6 @@
 # Route D back-extension: Synechococcus and Prochlorococcus, 2012–2026
 
-Generated 2026-11-21 by `picopast route-d-reconstruct`. The pre-registered decision (`docs/route_d_preregistration.md`): both groups passed check C with D2 (`route_d.md`), so both are reconstructed from D2. *Synechococcus* is a **relative index**. *Prochlorococcus* then failed the pre-registered check E against 2007–2025 HPLC divinyl chlorophyll a (`check_e.md`) and is **exploratory**. Per 8-day period: OISST, VIIRS chlorophyll and PAR, WOA23 nitrate for the month, season. Reliable pixels: every input inside the 1–99% importance-weighted range of the training samples. Index = SD units of the whole record.
+Generated 2026-12-28 by `picopast route-d-reconstruct`. The pre-registered decision (`docs/route_d_preregistration.md`): both groups passed check C with D2 (`route_d.md`), so both are reconstructed from D2. *Synechococcus* is a **relative index**. *Prochlorococcus* then failed the pre-registered check E against 2007–2025 HPLC divinyl chlorophyll a (`check_e.md`) and is **exploratory**. Per 8-day period: OISST, VIIRS chlorophyll and PAR, WOA23 nitrate for the month, season. Reliable pixels: every input inside the 1–99% importance-weighted range of the training samples. Index = SD units of the whole record.
 
 | group | tier | check C ρ, D2 | check C ρ, MOANA | check E (record vs HPLC pigment) | training stations (effective n) | 8-day periods | reliable share of valid pixels |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -69,8 +69,8 @@ Reliable pixels thin out during heatwaves because the warmest water leaves the t
 | --- | --- | --- | --- | --- | --- |
 | Arabian Sea C/E | Synechococcus | 65% / 78% | -0.42 [-0.47, -0.35] | -0.10 [-0.17, -0.03] | -0.52 [-0.58, -0.43] |
 | Arabian Sea C/E | Prochlorococcus | 52% / 62% | +0.06 [-0.03, +0.15] | +0.10 [+0.01, +0.21] | +0.21 [+0.13, +0.30] |
-| Bay of Bengal | Synechococcus | 67% / 80% | -0.50 [-0.66, -0.38] | -0.17 [-0.34, -0.08] | -0.55 [-0.67, -0.46] |
-| Bay of Bengal | Prochlorococcus | 52% / 69% | +0.02 [-0.05, +0.07] | +0.06 [-0.01, +0.12] | +0.06 [+0.03, +0.11] |
+| Bay of Bengal | Synechococcus | 67% / 80% | -0.50 [-0.66, -0.37] | -0.17 [-0.34, -0.08] | -0.55 [-0.67, -0.46] |
+| Bay of Bengal | Prochlorococcus | 52% / 69% | +0.01 [-0.05, +0.07] | +0.06 [-0.01, +0.12] | +0.06 [+0.03, +0.11] |
 | Study box | Synechococcus | 64% / 79% | -0.35 [-0.56, -0.21] | -0.06 [-0.17, +0.01] | -0.48 [-0.57, -0.39] |
 | Study box | Prochlorococcus | 48% / 60% | -0.07 [-0.15, +0.09] | -0.06 [-0.15, +0.11] | +0.15 [+0.06, +0.20] |
 

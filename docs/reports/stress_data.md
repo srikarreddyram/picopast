@@ -25,7 +25,7 @@ SST comes from the daily OISST cube (already on disk) and is averaged over each 
 | Kd490 (VIIRS SNPP) | 72% | 67% | 80% | 70% |
 | PAR (VIIRS SNPP) | 100% | 100% | 100% | 100% |
 
-Colour variables are missing under cloud; SST (microwave plus in situ, optimally interpolated) is gap-free. A cell keeps a 4 km average only with at least 20% valid pixels (pre-registered). Seasons: pre-monsoon March-June, post-monsoon September-December, other January, February, July and August.
+Colour variables are missing under cloud; SST (OISST: satellite infrared plus ships, buoys and Argo floats, optimally interpolated) is gap-free. A cell keeps a 4 km average only with at least 20% valid pixels (pre-registered). Seasons: pre-monsoon March-June, post-monsoon September-December, other January, February, July and August.
 
 ## 3. Storm points (primary points of the storm table)
 

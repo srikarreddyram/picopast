@@ -377,9 +377,9 @@ def report(cfg: Config, refresh: bool = False) -> Path:
     L = ["# Route D back-extension: Synechococcus and Prochlorococcus, 2012–2026", "",
          f"Generated {date.today().isoformat()} by `picopast route-d-reconstruct`. The pre-registered decision "
          "(`docs/route_d_preregistration.md`): both groups passed check C with D2 (`route_d.md`), so both are "
-         "reconstructed from D2. *Synechococcus* is a **relative index**. *Prochlorococcus* then failed the "
+         "reconstructed from D2. Under that rule *Synechococcus* is a **relative index**. *Prochlorococcus* then failed the "
          "pre-registered check E against 2007–2025 HPLC divinyl chlorophyll a (`check_e.md`) and is "
-         "**exploratory**. Per 8-day period: OISST, VIIRS chlorophyll and PAR, WOA23 "
+         "**exploratory**. The project's story treats both as exploratory. Per 8-day period: OISST, VIIRS chlorophyll and PAR, WOA23 "
          "nitrate for the month, season. Reliable pixels: every input inside the 1–99% importance-weighted range "
          "of the training samples. Index = SD units of the whole record.", "",
          "| group | tier | check C ρ, D2 | check C ρ, MOANA | check E (record vs HPLC pigment) | "
@@ -392,7 +392,7 @@ def report(cfg: Config, refresh: bool = False) -> Path:
         q = regional[(regional["region"] == "study_box") & (regional["series"] == g)]
         e = e_res.get(g, {}).get("E2", {})
         e_txt = (f"{e['record']['rho']:+.2f} [{e['record']['lo']:+.2f}, {e['record']['hi']:+.2f}], "
-                 f"*{e['verdict']}*" if "verdict" in e else "no verdict (zeaxanthin is shared; no new counts)")
+                 f"*{e['verdict']}*" if "verdict" in e else "no verdict (zeaxanthin is shared by both cyanobacteria)")
         L.append(f"| {NAMES[g]} | {TIERS[g].split(' (')[0]} | {r['D2']['stats']['rho']:.2f} | "
                  f"{r['moana_stats']['rho']:.2f} | {e_txt} | "
                  f"{meta['train'][g]['n_train']:,} ({meta['train'][g]['ess']:.0f}) | {meta['n_periods']} | "
@@ -415,10 +415,12 @@ def report(cfg: Config, refresh: bool = False) -> Path:
         L.append(f"| {NAMES[g]} | " + " | ".join(cells) + " |")
     if have_n20:
         z2 = index_series(cfg, "noaa20")
+        moana_drift = climate.drift_per_decade(cfg)
         L += ["", "## SNPP vs NOAA-20 (same model, the other satellite's chlorophyll and PAR)", "",
               "Monthly study-box index from each satellite over the overlap. Gap = mean SNPP − NOAA-20; drift = "
               "Theil–Sen slope of that difference per decade (95% interval). For comparison, the MOANA-based "
-              "exploratory records drifted +0.13 (*Synechococcus*) and +0.25 (*Prochlorococcus*) SD per decade. "
+              f"exploratory records drifted {moana_drift['syn']:+.2f} (*Synechococcus*) and {moana_drift['pro']:+.2f} "
+              "(*Prochlorococcus*) SD per decade. "
               "Both copies share OISST and the nitrate climatology, so part of the agreement is built in; the "
               "models without SST see only what differs between the satellites (chlorophyll and PAR) and are the "
               "fairer test.", "",

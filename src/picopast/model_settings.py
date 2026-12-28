@@ -43,6 +43,8 @@ def make(name: str):
     """An unfitted model for the record."""
     if name in TREES:
         return R._lgbm().set_params(**TREES[name])
+    # 0.7% of the pixels lack a ratio (a band at or below 0); only the tree models accept a gap
+    from sklearn.impute import SimpleImputer
     from sklearn.pipeline import make_pipeline
     from sklearn.preprocessing import StandardScaler
 
@@ -54,11 +56,12 @@ def make(name: str):
         from sklearn.compose import TransformedTargetRegressor
         from sklearn.neural_network import MLPRegressor
 
-        net = MLPRegressor((64, 64), early_stopping=True, validation_fraction=0.1, batch_size=1024, max_iter=100, random_state=SEED)
-        return make_pipeline(StandardScaler(), TransformedTargetRegressor(net, transformer=StandardScaler()))
+        net = MLPRegressor(hidden_layer_sizes=(64, 64), early_stopping=True, validation_fraction=0.1, batch_size=1024, max_iter=100,
+                           random_state=SEED)
+        return make_pipeline(SimpleImputer(strategy="median"), StandardScaler(), TransformedTargetRegressor(net, transformer=StandardScaler()))
     from sklearn.linear_model import Ridge
 
-    return make_pipeline(StandardScaler(), Ridge(alpha=1.0))
+    return make_pipeline(SimpleImputer(strategy="median"), StandardScaler(), Ridge(alpha=1.0))
 
 
 # ---------------------------------------------------------------- the record's model

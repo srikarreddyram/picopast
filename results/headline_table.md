@@ -1,6 +1,6 @@
 # PicoPast headline results
 
-Built 2026-12-27 by `picopast headline` from the analyses' own score files (`data/interim/reconstruct/validation_*.csv`, `data/interim/harmonise/results.json`, `data/interim/rq2/scores.csv`, `data/interim/route_d/results.json`, `data/interim/stress/*.json`, `data/interim/habitat/*.json`, `data/interim/heatwave_end/results.json`). No number here is typed by hand. The story they tell: `docs/storyline.md`.
+Built 2026-12-28 by `picopast headline` from the analyses' own score files (`data/interim/reconstruct/validation_*.csv`, `data/interim/harmonise/results.json`, `data/interim/rq2/scores.csv`, `data/interim/route_d/results.json`, `data/interim/stress/*.json`, `data/interim/habitat/*.json`, `data/interim/heatwave_end/results.json`, `data/interim/accuracy/**/*.json`). No number here is typed by hand. The story they tell: `docs/storyline.md`.
 
 ## Hospitable water: what heatwaves take and cyclones give back (pre-registered)
 
@@ -79,6 +79,7 @@ Heatwave minus normal storm bloom: −0.008 [−0.030, +0.014] log10 chlorophyll
 | ridge (baseline), real VIIRS SNPP | baseline | 0.27 | 0.34 | 0.88 / 0.80 | – / – |  |
 | Route A (LightGBM), real VIIRS SNPP | product | 0.39 | 0.39 | 0.91 / 0.83 | 89% / 89% | relative index |
 | Route A (LightGBM), real VIIRS NOAA-20 | product | 0.40 | 0.41 | 0.91 / 0.84 | 89% / 89% | relative index |
+| Route A without sea temperature, real VIIRS SNPP: the index of the story | product | 0.38 | 0.38 | 0.91 / 0.83 | – / – | relative index |
 | two-stage: harmonised (H3) + virtual-band model, real SNPP | failed gate (WP1) | 0.36 | 0.37 | 0.90 / 0.82 | 72% / 71% | not used |
 | ceiling: full PACE spectrum (not a product) | upper bound | 0.72 | 0.75 | 0.99 / 0.98 | – / – |  |
 | ceiling: VIIRS bands simulated from PACE (not a product) | upper bound | 0.56 | 0.56 | 0.96 / 0.93 | – / – |  |
@@ -116,3 +117,23 @@ Heatwave minus normal storm bloom: −0.008 [−0.030, +0.014] log10 chlorophyll
 | Prochlorococcus | 0.09 [-0.21, 0.36] | inconclusive | 0.45 [0.25, 0.63] | pattern consistent | 179 (14) |
 
 Tiers come from the pre-registered tests: trust gate, check C, Route D and check E. * Synechococcus's Route D record holds "relative index (Route D)" under the Route D rule (check E could not score it: zeaxanthin is shared with Prochlorococcus). The team must confirm whether this label stands; see `docs/open_items.md`.
+
+## Against newer cell counts (2015–2019, in the east of the box; pre-registered)
+
+| counted on the ship | estimate beside it | ρ inside cruises [95%] | stations (cruises) | verdict |
+| --- | --- | --- | --- | --- |
+| picoeukaryotes | record without sea temperature (the story's index) | −0.06 [−0.28, 0.18] | 76 (4) | not consistent |
+| picoeukaryotes | main record (with sea temperature) | −0.02 [−0.24, 0.21] | 76 (4) |  |
+| picoeukaryotes | VIIRS chlorophyll alone | −0.07 [−0.29, 0.18] | 76 (4) |  |
+| Synechococcus | record learned from PACE | 0.28 [0.02, 0.49] | 76 (4) |  |
+| Synechococcus | Route D | 0.03 [−0.20, 0.24] | 76 (4) |  |
+| Prochlorococcus | record learned from PACE | 0.31 [0.07, 0.49] | 76 (4) |  |
+| Prochlorococcus | Route D | 0.00 [−0.22, 0.24] | 76 (4) |  |
+
+## Would more satellites help? (picoeukaryotes, pre-registered: 3% lower error in both)
+
+| added input | error on new places lower by [95%] | error on new times lower by [95%] | reading |
+| --- | --- | --- | --- |
+| neighbouring pixels | 1.6% [1.4, 1.9] | 3.0% [2.5, 3.6] | fails |
+| MODIS-Aqua | 1.8% [1.6, 2.0] | 2.8% [1.8, 3.7] | fails |
+| NOAA-20 | 4.2% [3.9, 4.5] | 5.5% [4.7, 6.4] | information only |

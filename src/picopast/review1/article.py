@@ -10,9 +10,11 @@ import re
 from pathlib import Path
 
 from picopast import story
+from picopast.habitat_report import num
 from picopast.meta import PROJECT_TITLE, TITLE_STATUS
 from picopast.review1 import docx_util as W
 from picopast.review1.slides import runs
+from picopast.story import _interval
 
 FIG = Path("docs/reports/figures")
 CODE = "github.com/srikarreddyram/picopast"
@@ -47,6 +49,12 @@ REFS = {
     "armor": "S. Guinehut, A.-L. Dhomps, G. Larnicol and P.-Y. Le Traon, \"High resolution 3-D temperature and salinity fields "
              "derived from in situ and satellite observations,\" *Ocean Sci.*, vol. 8, pp. 845–857, 2012.",
     "lgbm": "G. Ke et al., \"LightGBM: A highly efficient gradient boosting decision tree,\" in *Proc. NeurIPS*, 2017.",
+    "wei19": "Y. Wei et al., \"Dynamic responses of picophytoplankton to physicochemical variation in the eastern Indian Ocean,\" "
+             "*Ecol. Evol.*, vol. 9, no. 8, pp. 5003–5017, 2019.",
+    "wei22": "Y. Wei et al., \"Exploring the dynamics of marine picophytoplankton among the Yellow Sea, Indian Ocean and Pacific Ocean: The "
+             "importance of temperature and nitrogen,\" *Environ. Res.*, vol. 214, 113870, 2022.",
+    "lomas": "M. W. Lomas and B. Twining, *Phytoplankton diversity along with carbon and nitrogen uptake rates collected along the GO-SHIP IO9 "
+             "repeat hydrography section of the Indian Ocean*, BCO-DMO, version 2, doi: 10.26008/1912/bco-dmo.723191.2.",
     "deutsch": "C. Deutsch et al., \"Climate change tightens a metabolic constraint on marine habitats,\" *Science*, vol. 348, "
                "pp. 1132–1135, 2015.",
 }
@@ -177,7 +185,8 @@ def abstract(N: dict) -> str:
             f"Indian Ocean gets both, but their effects on phytoplankton are mostly studied apart, on different measures. We compare "
             f"them on one: the area of *hospitable water*, where a satellite index of picoeukaryotes, a group of very small "
             f"phytoplankton, is above its 2012–2019 median. The index follows estimates from NASA's PACE mission that agree in "
-            f"pattern with counts from {N['stations']} ship stations, and an older satellite carries it back to 2012. In heatwave "
+            f"pattern with ship counts of 1993–2005, mostly from the Arabian Sea; {N['ship_new_n']} newer stations in the east "
+            f"{'agree with it too' if N['ship_new_holds'] else 'do not support it'}. An older satellite carries it back to 2012. In heatwave "
             f"water, {N['take']} percentage points less of the sea is hospitable. After a cyclone the share rises by "
             f"{N['give_normal']} points over normal water and {N['give_hot']} over heatwave water, compared with similar water "
             f"without a cyclone, and we found no difference between the two. Yet cyclones give back only {N['back']} "
@@ -202,7 +211,7 @@ def introduction(P: Paper):
         "this question. Le Grix et al. [@legrix21] already mapped hot and low-chlorophyll extremes together. We add cyclones, "
         "one measure for both events, and the balance between them. This paper presents:")
     P.points([
-        "a satellite record of picoeukaryotes for 2012–2026, checked against counts made on ships;",
+        "a satellite record of picoeukaryotes for 2012–2026, checked against two sets of counts made on ships;",
         "a comparison of heatwaves and cyclones on one measure, and the share of the loss that cyclones give back;",
         "the reach of both events since 1982;",
         "a forecast of hospitable water up to 16 days ahead, tested on years it never saw."])
@@ -217,6 +226,7 @@ def data(P: Paper):
         ["Sea surface temperature, 1982–", "NOAA OISST v2.1 [@oisst]", "Heatwaves; energy demand"],
         ["Cyclone tracks", "IBTrACS [@ibtracs]", "Cyclones"],
         ["Counts from ships, 1993–2005", "PANGAEA and BCO-DMO archives", "Check of the PACE estimates"],
+        ["Counts from ships, 2015–2019", "Eastern Indian Ocean cruises [@wei19, @wei22]; I09N [@lomas]", "Check of the record in its own years"],
         ["Water column", "Copernicus ARMOR3D [@armor]", "Mixing, temperature at 100 m; forecast input"]], [2.6, 3.0, 3.0])
 
 
@@ -228,7 +238,8 @@ def methods(P: Paper, N: dict):
         "It was built on Atlantic data, so we first tested it in our region. We compared the PACE-era mean of each month with "
         "surface counts made on ships in the same place and month of 1993–2005. We accepted a group only if the 95% interval of its "
         "rank correlation, from resampling whole cruises, lay above zero, with at least 30 stations. This tests where and when values are high or low. It "
-        "cannot test today's values, because the counts are twenty years older.",
+        "cannot test today's values, because the counts are twenty years older. A second check, added later with its own rule fixed in advance, "
+        f"uses counts from the record's own years: {N['ship_new_n']} stations of {N['ship_new_cruises']} cruises, 2015–2019, ranked inside each cruise.",
         "For the accepted group we trained gradient-boosted trees [@lgbm] on the 8-day periods since March 2024 that both "
         "satellites saw. The inputs are VIIRS reflectances and their ratios, light, position and season; the target is the PACE "
         f"estimate. Applied to all VIIRS data, the model gives {N['periods']} maps from January 2012 to September 2026. Sea "
@@ -277,6 +288,19 @@ def methods(P: Paper, N: dict):
         "their size on one scale, the balance and the forecast were new. Checks that we added later are marked *post-hoc* below.")
 
 
+def _newer(N: dict) -> str:
+    """The check against counts of 2015-2019, with what it can and cannot say."""
+    if N["ship_new_holds"]:
+        return f"{story.newer_ships(N)} "
+    c = N["raw"]["ships"]["record"]["control"]
+    poor = ("All of these stations lie in clear water that the index already calls not hospitable, so the check does not test the line between "
+            "poor and hospitable water. " if N["ship_new_poor"] else "")
+    same = c["satellite_vs_ship_chl"]
+    control = (f"Satellite chlorophyll does not rank the ships' own chlorophyll there either ({num(_interval(same, 'rho'), 2, sign=False)}, {same['n']} "
+               "stations). " if same["lo"] <= 0 else "")
+    return f"{story.newer_ships(N)} {poor}{control}"
+
+
 def results(P: Paper, N: dict, F: dict):
     g, months, places = N["raw"]["gate"]["groups"], N["record_months"], N["record_places"]
     first, last = N["blocks"][0], N["blocks"][-1]
@@ -286,6 +310,7 @@ def results(P: Paper, N: dict, F: dict):
         f"The picoeukaryote estimates agree with the ship counts (rank correlation {N['gate']}, {N['stations']} stations, "
         f"{N['cruises']} cruises). Most stations ({N['ship_arabian']}) are in the Arabian Sea, and they pass on their own "
         f"({N['gate_arabian']}). The other {N['ship_bay']} lie along the southern edge of the Bay of Bengal and are too few to test it. "
+        f"{_newer(N)}"
         f"*Synechococcus* ({g['syn']['moana_stats']['rho']:.2f}) and *Prochlorococcus* "
         f"({g['pro']['moana_stats']['rho']:.2f}) do not pass, so we do not use them here. On six months that the record's model never "
         f"saw, its error is {months['better']} below that of the seasonal average, and it puts {months['side']} of the pixels on the "
@@ -384,8 +409,8 @@ def discussion(P: Paper, N: dict):
         f"any time, while heatwaves now cover {N['blocks'][-1]['heat_only']} of it on an average day. Cyclones are deadly on land. Nothing here is an argument for more of them.",
         "The results have limits. They are associations: weak winds or El Niño can bring both a heatwave and poorer water. One group is "
         f"measured, by satellite, at the surface. Its hospitable zone agrees with a zone built from chlorophyll in "
-        f"{N['same_as_chlorophyll']} of cases, so the result is as much about greener water as about one group. The ship check says "
-        f"little about the Bay of Bengal. There a zone built from chlorophyll, which does not need that check, gives a share of "
+        f"{N['same_as_chlorophyll']} of cases, so the result is as much about greener water as about one group. The support from ship counts "
+        f"comes from the Arabian Sea; {'the newer check adds the east' if N['ship_new_holds'] else 'the newer check in the east does not add to it'}. For the Bay of Bengal, a zone built from chlorophyll, which does not need that check, gives a share of "
         f"{N['back_bay_chl']}, next to {N['back_bay']} for the index. Clouds hide many "
         f"storms: only {N['storms_hot']} cyclones over heatwave water have usable maps. After allowing for season and sea, though, "
         f"chlorophyll was missing about equally often after storms over heatwave and over normal water ({N['cloud_adjusted']} points).",

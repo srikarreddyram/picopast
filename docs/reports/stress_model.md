@@ -2,7 +2,7 @@
 
 *How Marine Heatwaves and Cyclones Reshape Ecosystem Energy Stress and Phytoplankton in the North Indian Ocean*
 
-Generated 2026-12-22 by `picopast stress-model`. Rules: `docs/stress_model_preregistration.md` (committed before any value here was computed). Settings fixed in advance; nothing tuned.
+Generated 2026-12-28 by `picopast stress-model`. Rules: `docs/stress_model_preregistration.md` (committed before any value here was computed). Settings fixed in advance; nothing tuned.
 
 **Gate: FAILED.**
 

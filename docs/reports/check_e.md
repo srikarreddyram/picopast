@@ -1,6 +1,6 @@
 # Check E: new, independent HPLC stations vs Route D
 
-Generated 2026-11-21 by `picopast check-e`. Rules: `docs/check_e_preregistration.md`, committed before this ran. Divinyl chlorophyll a (made only by *Prochlorococcus*) scores *Prochlorococcus*; zeaxanthin, made by both cyanobacteria, is shown for *Synechococcus* as a description only. Pigments are not cell counts: these are rank tests.
+Generated 2026-12-28 by `picopast check-e`. Rules: `docs/check_e_preregistration.md`, committed before this ran. Divinyl chlorophyll a (made only by *Prochlorococcus*) scores *Prochlorococcus*; zeaxanthin, made by both cyanobacteria, is shown for *Synechococcus* as a description only. Pigments are not cell counts: these are rank tests.
 
 Station-days (surface, one UTC day × one 4.6 km pixel): 149, of which 0 coastal (excluded by check C's offshore rule).
 
@@ -64,4 +64,4 @@ These were looked at after the verdict above and do not change it.
 - Pigment per cell changes with light and nutrients, so a pigment rank is not a cell-count rank.
 - Stations come from a handful of cruises; intervals resample whole cruises and are wide.
 - Same-period matching loses stations under cloud; there is no gap filling.
-- No new *Synechococcus* or *Prochlorococcus* cell counts exist in the open archives searched (PANGAEA, BCO-DMO, gVOD, SeaBASS), so *Synechococcus* cannot be re-tested here.
+- *Synechococcus* has no pigment of its own, so it cannot be re-tested here. Cell counts of 2015–2019 were found on 28 December 2026 and are used in a check of their own (`ship_checks_new.md`).

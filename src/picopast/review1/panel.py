@@ -53,7 +53,8 @@ def questions(N: dict, extra: dict | None = None) -> list[tuple[str, list[tuple[
              f"our code for PACE matching NASA's: on {N['nasa_pixels']} pixels of NASA's own Atlantic file the typical difference is "
              f"{N['nasa_gap']} for the picoeukaryotes. And a verdict on the estimates for the Bay of Bengal: we have one for the whole box, "
              f"but it is weak for the Bay, with only {N['ship_bay']} ship stations on its side. The questions planned for Reviews II and III "
-             "have first answers too. Still open: ship counts from 2012 on, the finished paper, and the release of the data."),
+             f"have first answers too. We have also found ship counts from the record's own years, {N['ship_new_n']} stations of 2015 to 2019; the "
+             f"index {'ranks them too' if N['ship_new_holds'] else 'does not rank them'}. Still open: the finished paper and the release of the data."),
             ("Why is the title different from the registered one?", _title())]),
         ("The ruler", [
             ("Is this real phytoplankton or a model?", "It is a satellite estimate. PACE estimates the group from the colour of the sea. A model "
@@ -68,10 +69,20 @@ def questions(N: dict, extra: dict | None = None) -> list[tuple[str, list[tuple[
              f"they pass on their own (ρ {N['gate_arabian']}). The other {N['ship_bay']} lie along the southern edge of the Bay of Bengal, "
              f"too few to test it. That matters, because the balance can be read best in the Bay. So we also built the zone there from "
              f"chlorophyll, which does not need this check: {N['back_bay_chl']} is given back, next to {N['back_bay']}."),
+            ("Did you check the index against newer counts?", f"Yes. {story.newer_ships(N)} " + ("" if N["ship_new_holds"] else (
+                "All of these stations lie in clear spring water that the index already calls poor. So the test asks whether the index sorts "
+                "stations inside poor water, and there it does not. It does not test the line between poor and hospitable water. " if N["ship_new_poor"] else "")
+                + "We say this wherever we say that the index was checked. ") + "A cruise of 2025 in the Bay of Bengal "
+             + ("gave enough clear days to judge PACE's estimates." if N["ship_2025_clear"] else f"was too cloudy: {N['ship_2025']} of {N['ship_2025_days']} station-days had a clear "
+                "view.")),
+            ("Would more satellites make the index better?", next(c.answer for c in N["ruler"] if c.question.startswith("Would more satellites"))),
+            ("Does the method work in another sea?", next(c.answer for c in N["ruler"] if c.question.startswith("Does it work in a sea"))),
+            ("Did you tune the model?", "No. The settings were fixed before the first run. Later we checked them. "
+             + next(c.answer for c in N["ruler"] if c.question.startswith("Are the model's settings"))),
             ("Is your index not just chlorophyll?", f"Nearly. The two zones agree on {N['same_as_chlorophyll']} of cells, and we say so. Built "
              f"from chlorophyll, the share given back is {back('Hospitable zone built from chlorophyll')} instead of {N['back']}. So the "
              "result is as much about greener water as about one group. The gain from our record is that this group was checked against "
-             "ship counts."),
+             "ship counts, and passed in the Arabian Sea."),
             ("Why is the middle value the limit for \"hospitable\"?", "It leaves the same room for a loss as for a gain. A higher limit would "
              f"favour gains. With the top 40% of the index the share given back is {back('Hospitable means the top 40% of the index')}, with "
              f"the top 25% it is {back('Hospitable means the top 25%')}."),

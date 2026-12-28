@@ -125,6 +125,33 @@ def _gate():
                        **{g: {"moana_stats": no, "moana_verdict": "inconclusive"} for g in ("syn", "pro")}}}
 
 
+def _ships():
+    row = {"group": "peuk", "estimate": "index", "rho": -0.05, "lo": -0.3, "hi": 0.2, "n": 70, "n_clusters": 4, "verdict": "not consistent"}
+    return {"record": {"rows": [row], "control": {"index_range": [-1.4, -0.3], "thresholds": {"Arabian Sea": 0.6, "Bay of Bengal": -0.1},
+                                                     "satellite_vs_ship_chl": {"rho": 0.05, "lo": -0.2, "hi": 0.3, "n": 60}}},
+            "bay": {"station_days": 500, "groups": {"peuk": {"stats": {"n": {"value": 9}}, "verdict": "insufficient_matchups"}}}}
+
+
+def _ruler(root):
+    """How good the ruler is: more satellites, another sea, other settings."""
+    from picopast import story
+
+    def model(cut):
+        one = {"rmse": 0.13, "error_cut": ci(cut, cut - 0.01, cut + 0.01), "right": ci(0.87, 0.86, 0.88), "right_season": 0.79}
+        return {"places": one, "times": one, "passes": cut >= 0.03, "seen": {}}
+
+    def sea(right, season):
+        return {"rho": ci(0.7, 0.6, 0.8), "right": ci(right, right - 0.02, right + 0.02), "season_right": season, "carries_over": True}
+    away = "South China Sea"
+    data = {"inputs": {"chosen": None, "candidates": {"present": model(0.0), "neighbours": model(0.01), "aqua": model(0.02), "noaa20": model(0.05)}},
+            "elsewhere": {"scores": {"as it is": {"Arabian Sea": sea(0.88, 0.8), "Bay of Bengal": sea(0.86, 0.8), away: sea(0.75, 0.7)},
+                                     f"as it is, taught in the {away}": {away: sea(0.85, 0.7)}}},
+            "settings": {"ranking": {"255 leaves": 0.99, "present settings": 1.0, "15 leaves": 1.01}, "final": {"best": "255 leaves", "replaces": False}}}
+    for name, (file, _) in story.RULER.items():
+        (root / file).parent.mkdir(parents=True, exist_ok=True)
+        (root / file).write_text(json.dumps(data[name]))
+
+
 def _review0(root):
     """The files that answer the five questions of Review 0, and two that the panel answers use."""
     ship = {"rho": 0.44, "lo": 0.19, "hi": 0.56, "n": 165, "n_clusters": 11, "northernmost": 24.0}
@@ -160,7 +187,7 @@ def write_results(root):
     from picopast import story
 
     data = {"zone": _zone(), "forecast": _forecast(), "history": _history(), "stress": _stress(), "model": _model(),
-            "bloom": _bloom(), "ends": _ends(), "gate": _gate()}
+            "bloom": _bloom(), "ends": _ends(), "gate": _gate(), "ships": _ships()}
     for name, (file, _) in story.FILES.items():
         (root / file).parent.mkdir(parents=True, exist_ok=True)
         (root / file).write_text(json.dumps(data[name]))
@@ -173,6 +200,7 @@ def write_results(root):
         "peuk,spatial,A without sst,1000,0.13,0.41,0.90,0.87,0.81\n"
         "peuk,temporal,A without sst,1000,0.14,0.37,0.84,0.86,0.79\n")
     _review0(root)
+    _ruler(root)
     return data
 
 

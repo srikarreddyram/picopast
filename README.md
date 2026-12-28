@@ -50,12 +50,16 @@ number: [results/headline_table.md](results/headline_table.md).
 This was the Review 0 work. The story stands on it.
 
 **RQ1: can MOANA be trusted here?**
-- No PACE-era cell counts exist in open archives, so pre-registered pattern checks against 1993–2005 Indian Ocean ship
-  counts decide ([rule](docs/trust_gate_preregistration.md), [result](docs/reports/trust_gate_fallback.md)).
+- Pre-registered pattern checks against 1993–2005 Indian Ocean ship counts decide
+  ([rule](docs/trust_gate_preregistration.md), [result](docs/reports/trust_gate_fallback.md)). Open counts from the PACE years
+  exist for one cruise in our box, and clouds left 9 of its 503 station-days: too few to judge.
 - Picoeukaryotes pass (ρ 0.51 [0.24, 0.64]). *Synechococcus* (0.18) and *Prochlorococcus* (0.09) are inconclusive
   with MOANA.
 - 165 of the 181 stations are in the Arabian Sea, where the picoeukaryotes also pass on their own (0.45 [0.20, 0.56]). The
   Bay of Bengal has 16, all along its southern edge: too few to test it.
+- **Newer counts do not support the index.** It does not rank 76 stations of four cruises in the east, 2015–2019 (ρ −0.06
+  [−0.28, 0.18]). All of them lie in water the index already calls not hospitable
+  ([new ship checks](docs/reports/ship_checks_new.md)).
 - Our MOANA code matches NASA's own Atlantic file on 32,550 pixels (typical difference 0.3% for picoeukaryotes;
   `picopast moana-check 2025-01-15`).
 

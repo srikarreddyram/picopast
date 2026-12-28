@@ -158,6 +158,16 @@ def test_edge_jump_sees_tiles():
     assert S.edge_jump(slope + 5 * np.floor(lon), lon) > 50
 
 
+@pytest.mark.parametrize("name", [S.PRESENT, "small", *S.OTHERS])
+def test_every_kind_of_model_can_be_fitted(name):
+    rng = np.random.default_rng(0)
+    X = pd.DataFrame(rng.random((600, 4)), columns=list("abcd"))
+    y = 3 * X["a"].to_numpy() + 0.05 * rng.normal(size=600)
+    X.iloc[::50, 1] = np.nan                                                     # some ratios cannot be formed
+    p = S.make(name).fit(X.iloc[:500], y[:500]).predict(X.iloc[500:])
+    assert p.shape == (100,) and np.isfinite(p).all()
+
+
 def test_ranking_and_forecast_table():
     done = {S.PRESENT: {"places": 0.10, "times": 0.20}, "a": {"places": 0.09, "times": 0.20}, "b": {"places": 0.12, "times": 0.20}}
     order = S.ranking(done)

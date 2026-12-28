@@ -430,6 +430,18 @@ def _ci(s: dict) -> str:
     return f"{s['rho']:.2f} [{s['lo']:.2f}, {s['hi']:.2f}]"
 
 
+def _nitrate_line(cfg: Config) -> list[str]:
+    """What happens when nitrate is read between the 1° cells instead of from the nearest one (post hoc, `model_settings`)."""
+    path = cfg.path("interim") / "accuracy" / "settings" / "nitrate.json"
+    if not path.exists():
+        return []
+    x = json.loads(path.read_text())
+    parts = ", ".join(f"{NAMES[g]} {x[g]['nearest']['rho']:.2f} to {x[g]['between']['rho']:.2f}" for g in GROUPS)
+    kept = all(x[g]["between"]["verdict"] == x[g]["nearest"]["verdict"] for g in GROUPS)
+    return [f"- Nitrate comes from the nearest cell of a 1° map. Read between the cells instead (post hoc, 28 December 2026), D2's agreement "
+            f"changes: {parts}. {'Every verdict stays' if kept else 'Not every verdict stays'} (`model_settings.md`)."]
+
+
 def report(cfg: Config, refresh: bool = False) -> Path:
     path = cfg.path("interim") / "route_d" / "results.json"
     res = evaluate(cfg) if refresh or not path.exists() else json.loads(path.read_text())
@@ -494,7 +506,7 @@ def report(cfg: Config, refresh: bool = False) -> Path:
           "- Most Atlantic samples are from the cold North Atlantic; the weights help only where conditions "
           "overlap (effective n above).",
           "- Nitrate is a fixed climatology. SST is an input, so any climate association of a Route D record "
-          "must be repeated without SST.", ""]
+          "must be repeated without SST.", *_nitrate_line(cfg), ""]
     out = cfg.path("reports") / "route_d.md"
     out.write_text("\n".join(L))
     return out

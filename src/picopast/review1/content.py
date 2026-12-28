@@ -7,10 +7,10 @@ team to assign.
 
 from __future__ import annotations
 
-#: Stories written on 27 December 2026, after the sprint's first commitment. US23 records Sprint 0 work that had no story.
-ADDED = {"US19", "US20", "US21", "US22", "US23", "US24"}
-ADDED_NOTE = ("US19 to US24 were added on 27 December 2026, after the sprint's first commitment, so that the backlog matches what "
-              "was built. The Product Owner should confirm them in MS Planner.")
+#: Stories written on 27 and 28 December 2026, after the sprint's first commitment. US23 records Sprint 0 work that had no story.
+ADDED = {"US19", "US20", "US21", "US22", "US23", "US24", "US25", "US26", "US27", "US28", "US29", "US30"}
+ADDED_NOTE = ("US19 to US24 were added on 27 December 2026 and US25 to US30 on 28 December 2026, after the sprint's first commitment, so "
+              "that the backlog matches what was built. The Product Owner should confirm them in MS Planner.")
 
 # (id, epic, role, want, so_that, acceptance criteria [(ac_id, text, test node)], priority, points, sprint, status)
 STORIES = [
@@ -161,6 +161,48 @@ STORIES = [
       ("V5", "The balance is given as numbers with their intervals, not only as bars",
        "tests/test_zone_explorer.py::test_balance_table_carries_every_interval")],
      "Must", 8, "Sprint 1", "Done"),
+    ("US25", "E8 Hospitable water", "panel reviewer", "maps of hospitable water at the satellite's own detail of 4.6 km",
+     "I can see single events, not only averages",
+     [("AC25.1", "The file behind the maps gives back the index, the zone and the calendar it was made from",
+       "tests/test_zone_hd.py::test_index_zone_and_calendar_survive_the_round_trip"),
+      ("AC25.2", "How often a place is hospitable counts only the periods in which it was seen",
+       "tests/test_zone_hd.py::test_frequency_counts_seen_periods_only")],
+     "Should", 5, "Sprint 1", "Done"),
+    ("US26", "E9 Checks of the record", "panel reviewer", "a confusion matrix for every yes-or-no result",
+     "I can see which mistakes each model makes, not only how many",
+     [("AC26.1", "Counts and scores agree with a calculation by hand", "tests/test_confusion.py::test_tally_and_scores_by_hand"),
+      ("AC26.2", "A model that never says yes is exposed, however often it is right",
+       "tests/test_confusion.py::test_a_guess_that_never_says_yes_looks_right_but_scores_nothing"),
+      ("AC26.3", "Intervals redraw whole blocks, and rivals are scored on the same cases",
+       "tests/test_confusion.py::test_blocks_are_redrawn_whole_and_rivals_use_the_same_cases")],
+     "Must", 5, "Sprint 1", "Done"),
+    ("US27", "E9 Checks of the record", "ocean scientist", "the record checked against ship counts of its own years",
+     "I know where it can be trusted",
+     [("AC27.1", "Stations are ranked inside each cruise, because each cruise has its own instrument",
+       "tests/test_ship_checks.py::test_ranks_inside_cruises"),
+      ("AC27.2", "A downloaded table that has changed is refused", "tests/test_ship_checks.py::test_a_changed_file_is_refused"),
+      ("AC27.3", "The same day comes before the day before", "tests/test_ship_checks.py::test_the_same_day_comes_before_the_day_before")],
+     "Must", 8, "Sprint 1", "Done"),
+    ("US28", "E9 Checks of the record", "ocean scientist", "to know whether more satellites would make the record better",
+     "it is changed only for a clear gain",
+     [("AC28.1", "An added satellite must win in new places and in new months, and clearly",
+       "tests/test_accuracy.py::test_a_candidate_must_win_in_both_tests_and_clearly"),
+      ("AC28.2", "Every period is tested once, with a gap to the training periods",
+       "tests/test_accuracy.py::test_time_parts_test_every_period_once_and_leave_a_gap")],
+     "Should", 5, "Sprint 1", "Done"),
+    ("US29", "E9 Checks of the record", "panel reviewer", "the method tried in a sea it never saw",
+     "I can see whether it is good for more than its own two seas",
+     [("AC29.1", "No model learns from the tested months, or from the sea it is tested in",
+       "tests/test_accuracy.py::test_no_model_learns_from_the_tested_months_or_from_the_wrong_sea"),
+      ("AC29.2", "Where there is nothing to carry over, the test says so",
+       "tests/test_accuracy.py::test_an_index_carries_over_only_where_there_is_something_to_carry")],
+     "Should", 8, "Sprint 1", "Done"),
+    ("US30", "E9 Checks of the record", "ocean scientist", "the settings of the models compared with others",
+     "a better setting is not missed",
+     [("AC30.1", "Alternatives are ranked on new places and new months together", "tests/test_accuracy.py::test_ranking_and_forecast_table"),
+      ("AC30.2", "Every kind of model that is compared can be fitted",
+       "tests/test_accuracy.py::test_every_kind_of_model_can_be_fitted")],
+     "Should", 3, "Sprint 1", "Done"),
     ("US15", "E6 Reporting", "guide", "every number in a report to come from a script output",
      "nothing is typed in by hand", [("AC15.1", "The headline table is built from the score files",
                                      "tests/test_headline.py")],
@@ -200,7 +242,9 @@ SHORT = {  # one line per story, for tables that must be read at a distance
     "US19": "What heatwaves take, what cyclones give", "US20": "Forecast of hospitable water",
     "US21": "Hospitable water view", "US15": "Every number from a script", "US16": "Title set in one place",
     "US22": "One story in every document", "US17": "Argo column model, version 2", "US18": "South Indian Ocean replication",
-    "US24": "Forecast with real ocean forecasts",
+    "US24": "Forecast with real ocean forecasts", "US25": "Maps at 4.6 km", "US26": "Confusion matrices",
+    "US27": "Checked against newer ship counts", "US28": "Would more satellites help?", "US29": "Tried in another sea",
+    "US30": "Model settings compared",
 }
 
 TASKS = {  # story -> tasks (Sprint 1 only)
@@ -225,6 +269,14 @@ TASKS = {  # story -> tasks (Sprint 1 only)
              "Save one Copernicus forecast a day"],
     "US21": ["Compact map files and a demo set", "Linked maps with heatwaves and cyclone tracks",
              "Before-and-after bars and the balance", "Headless tests and browser check"],
+    "US25": ["Index and zone at 4.6 km, 2012-2026", "Coastline", "Maps of events picked by rule", "Report zone_maps.md"],
+    "US26": ["Write the rules", "Counts and scores with block intervals", "Figures and report confusion_matrices.md"],
+    "US27": ["Search open archives", "Pre-register the checks", "Matchups with the record and with daily PACE maps",
+             "Report ship_checks_new.md"],
+    "US28": ["Pre-register the 3% rule", "Download MODIS-Aqua and OC-CCI", "Compare on new places and new months", "Report new_inputs.md"],
+    "US29": ["Pre-register the rule", "Download PACE, VIIRS and sea temperature for the South China Sea", "One sea teaches another",
+             "Report other_seas.md"],
+    "US30": ["Pre-register the comparison", "Record and forecast settings", "One final test", "Report model_settings.md"],
     "US22": ["One set of checked facts", "Storyline and README", "Deck, article and panel answers from the same facts"],
     "US15": ["Headline table script"],
     "US16": ["meta.PROJECT_TITLE", "Guide note on the title"],
@@ -264,6 +316,11 @@ FRS = [  # (id, requirement, stories)
     ("FR20", "Show any 8 days since 2020: forecast, satellite view, heatwaves, cyclones and the balance.", "US21"),
     ("FR21", "Take the numbers of every document from one set of checked facts; refuse to write when a result no longer "
      "supports the story.", "US22"),
+    ("FR22", "Draw hospitable water at 4.6 km for events picked by rule.", "US25"),
+    ("FR23", "Write the confusion matrix, its scores and their intervals for every yes-or-no result.", "US26"),
+    ("FR24", "Check the record against ship counts of 2015-2019 and the PACE estimates against counts of 2025-2026.", "US27"),
+    ("FR25", "Test the record's method with more satellites, in the South China Sea and with other settings, under rules fixed "
+     "beforehand.", "US28, US29, US30"),
 ]
 
 NFRS = [  # (id, category, requirement, measure, stories)
@@ -289,7 +346,7 @@ NFRS = [  # (id, category, requirement, measure, stories)
 ROLES_MATRIX = [  # (capability, developer, reviewer/viewer, guide)
     ("Run downloads (needs a personal NASA Earthdata or Copernicus Marine login)", "yes", "no", "no"),
     ("Run the analysis pipeline and regenerate reports", "yes", "no", "on request"),
-    ("Edit pre-registrations (dated change log only)", "yes", "no", "approves"),
+    ("Edit pre-registrations (dated change log only)", "yes", "no", "can read"),
     ("Open the app (read-only)", "yes", "yes", "yes"),
     ("Change the project title setting", "yes", "no", "decides"),
 ]

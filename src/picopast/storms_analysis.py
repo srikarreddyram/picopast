@@ -467,6 +467,15 @@ def excess_cooling(cfg: Config, prim: pd.DataFrame, n_boot: int = N_BOOT) -> dic
             "control_normal": float(m.loc[0.0, "control"]), "excess_normal": float(m.loc[0.0, "excess"])}
 
 
+def _own_cooling(x: dict) -> str:
+    """What is left of the stronger cooling over heatwaves once their own decay is taken off."""
+    gap = x["storm_heatwave"] - x["storm_normal"]
+    clear = x["hi"] < 0
+    return (f"The storm's own extra cooling is {'still stronger' if clear else 'not clearly stronger'} over heatwave water: "
+            f"**{_fmt(x, 'diff', 2)} °C** ({x['n_points']} points). Of the unadjusted gap of {gap:+.2f} °C, "
+            f"{100 * (1 - x['diff'] / gap):.0f}% is the heatwave decaying anyway.")
+
+
 def report(cfg: Config, refresh: bool = False, with_replication: bool = False) -> Path:
     from picopast import storms
 
@@ -537,9 +546,7 @@ def report(cfg: Config, refresh: bool = False, with_replication: bool = False) -
           f"{x['excess_heatwave']:+.2f} °C |",
           f"| normal points | {x['storm_normal']:+.2f} °C | {x['control_normal']:+.2f} °C | {x['excess_normal']:+.2f} °C |",
           "",
-          f"The storm's own extra cooling is still stronger over heatwave water by **{_fmt(x, 'diff', 2)} °C** "
-          f"({x['n_points']} points): about half the unadjusted gap is the heatwave decaying anyway.", "",
-          ]
+          _own_cooling(x), ""]
     L += rq3_section(res["rq3_extended"], cfg)
     L += ["### Cross-check: PACE MOANA, storms since 2024 (descriptive)", "",
           "Median change in log10 cells over each storm's points (post minus pre, 150 km). *Synechococcus* and "

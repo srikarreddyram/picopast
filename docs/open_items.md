@@ -4,8 +4,8 @@
 
 The documents in `docs/review1/` are written from the results by `picopast review-docs`. These points cannot be:
 
-1. **Backlog.** US19 to US24 were added on 27 December, after the work. The Product Owner confirms them, their priorities and
-   their points in MS Planner. Then paste the board on slide 13 (Product backlog).
+1. **Backlog.** US19 to US24 were added on 27 December and US25 to US30 on 28 December, after the work. The Product Owner
+   confirms them, their priorities and their points in MS Planner. Then paste the board on slide 13 (Product backlog).
 2. **Scrum records.** Slide 15 (Daily scrum) is empty on purpose. Put in the Scrum roles and two or three real stand-up entries.
    Do not present it empty.
 3. **Owners** for the Sprint 1 and Sprint 2 tasks, in MS Planner (D4, D12).
@@ -30,6 +30,8 @@ The documents in `docs/review1/` are written from the results by `picopast revie
   The Review I brief's rule 6 says only picoeukaryotes are "relative index" unless a pre-registered test upgrades a
   group. Check C was pre-registered, so the label can be argued either way. Decide whether slides and the paper say
   "relative index (Route D)" or "EXPLORATORY". Until then, every document marks it "team to confirm".
+  *New on 28 December, and it argues for EXPLORATORY:* when nitrate is read smoothly instead of from 1° squares, the group's
+  agreement with the ship counts falls from ρ 0.50 to 0.30 [0.04, 0.55] (`docs/reports/model_settings.md`).
 - **D2. Carbon / sustainability tool.** Which tool was chosen at Review 0 (for example CodeCarbon or another tracker)?
   The sustainability set-up document needs the name.
 - **D3. Instruction sheet.** The Review I pack holds the "Product-oriented Projects" sheet. Confirm with the

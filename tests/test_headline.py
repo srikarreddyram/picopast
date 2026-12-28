@@ -62,3 +62,17 @@ def test_stress_rows_from_result_files(tmp_path):
     assert "gate FAILED" in text and "| H2b |" in text and "no / no" in text and "yes / yes" in text
     assert "| 0.400 | 0.500 | 0.300 | 0.320 |" in text          # every baseline column present
     assert headline.stress_lines(tmp_path / "missing") == []
+
+
+def test_accuracy_rows_follow_the_result_files(results_root):
+    root = results_root / "accuracy"
+    f = root / "ship_checks_new.json"
+    d = json.loads(f.read_text())
+    d["record"]["rows"][0]["words"] = "the record"
+    f.write_text(json.dumps(d))
+    text = "\n".join(headline.accuracy_lines(root))
+    assert "| picoeukaryotes | the record | −0.05 [−0.30, 0.20] | 70 (4) | not consistent |" in text
+    assert "| MODIS-Aqua | 2.0% [1.0, 3.0] | 2.0% [1.0, 3.0] | fails |" in text and "information only" in text
+    assert "does not pass the rule" in text
+    (root / "settings" / "summary.json").unlink()
+    assert "Are the settings right?" not in "\n".join(headline.accuracy_lines(root))

@@ -45,6 +45,13 @@ def rows(cfg: Config) -> pd.DataFrame:
                             "coverage_spatial": _v(v, g, "spatial", model, "coverage_90"),
                             "coverage_temporal": _v(v, g, "temporal", model, "coverage_90"),
                             "tier": TIER_ROUTE_A[g] if model == "A" else ""})
+    own = interim / "climate" / "peuk_no_sst_snpp_validation.csv"
+    if own.exists():
+        v = pd.read_csv(own).set_index("split")
+        out.append({"group": "peuk", "route": "Route A without sea temperature, real VIIRS SNPP: the index of the story", "kind": "product",
+                    "spatial_skill": v.loc["spatial", "skill"], "temporal_skill": v.loc["temporal", "skill"],
+                    "spatial_rho": v.loc["spatial", "spearman"], "temporal_rho": v.loc["temporal", "spearman"],
+                    "coverage_spatial": np.nan, "coverage_temporal": np.nan, "tier": TIER_ROUTE_A["peuk"]})
     h = json.loads((interim / "harmonise" / "results.json").read_text())
     for g in NAMES:
         S = h["groups"][g]["scores"]
@@ -70,7 +77,7 @@ def rows(cfg: Config) -> pd.DataFrame:
 
 
 def ship_rows(cfg: Config) -> pd.DataFrame:
-    """Check C: Spearman rho against 1993-2005 Indian Ocean ship counts (the only test against cell counts)."""
+    """Check C: Spearman rho against 1993-2005 Indian Ocean ship counts. The newer counts are in ``accuracy_lines``."""
     r = json.loads((cfg.path("interim") / "route_d" / "results.json").read_text())["groups"]
     out = []
     for g in NAMES:
@@ -80,6 +87,50 @@ def ship_rows(cfg: Config) -> pd.DataFrame:
                     "Route D (D2)": f"{d2['rho']:.2f} [{d2['lo']:.2f}, {d2['hi']:.2f}]",
                     "Route D verdict": r[g]["D2"]["verdict"], "stations (cruises)": f"{d2['n']} ({d2['n_clusters']})"})
     return pd.DataFrame(out)
+
+
+def accuracy_lines(root: Path) -> list[str]:
+    """The checks of 28 December 2026: newer ship counts, more satellites, another sea, other settings. A missing file is left out."""
+    from picopast import new_inputs as N
+
+    def load(name: str) -> dict | None:
+        return json.loads((root / name).read_text()) if (root / name).exists() else None
+
+    def pc(x: dict, digits: int = 0) -> str:
+        return minus(f"{100 * x['estimate']:.{digits}f}% [{100 * x['lo']:.{digits}f}, {100 * x['hi']:.{digits}f}]")
+
+    ships, inputs, seas, settings = (load(f) for f in ("ship_checks_new.json", "new_inputs/results_peuk.json", "other_seas.json", "settings/summary.json"))
+    L: list[str] = []
+    if ships:
+        L += ["## Against newer cell counts (2015–2019, in the east of the box; pre-registered)", "",
+              "| counted on the ship | estimate beside it | ρ inside cruises [95%] | stations (cruises) | verdict |", "| --- | --- | --- | --- | --- |"]
+        for r in ships["record"]["rows"]:
+            rho = num({"estimate": r["rho"], "lo": r["lo"], "hi": r["hi"]}, 2, sign=False)
+            L.append(f"| {NAMES[r['group']]} | {r['words']} | {rho} | {r['n']} ({r['n_clusters']}) | {r.get('verdict', '')} |")
+        L.append("")
+    if inputs:
+        L += ["## Would more satellites help? (picoeukaryotes, pre-registered: 3% lower error in both)", "",
+              "| added input | error on new places lower by [95%] | error on new times lower by [95%] | reading |", "| --- | --- | --- | --- |"]
+        for name, r in inputs["candidates"].items():
+            if name != "present":
+                cuts = [pc(r[t]["error_cut"], 1) for t in ("places", "times")]
+                word = "information only" if name in N.INFORMATION_ONLY else "passes" if r["passes"] else "fails"
+                L.append(f"| {N.NAMES[name].lstrip('+ ')} | {cuts[0]} | {cuts[1]} | {word} |")
+        L.append("")
+    if seas:
+        L += ["## Does the index work in another sea? (against PACE, months it never saw; pre-registered)", "",
+              "| sea | ρ [95%] | right side of the middle [95%] | that sea's own season | carries over |", "| --- | --- | --- | --- | --- |"]
+        for name, x in seas["scores"]["as it is"].items():
+            L.append(f"| {name} | {num(x['rho'], 2, sign=False)} | {pc(x['right'])} | {100 * x['season_right']:.0f}% | {'yes' if x['carries_over'] else 'no'} |")
+        L.append("")
+    if settings:
+        order, final = settings["ranking"], settings["final"]
+        best = final["best"]
+        L += ["## Are the settings right? (pre-registered)", "",
+              f"{len(order) - 1} alternatives to the record's model. Best: {best}, average error {100 * (1 - order[best]):.1f}% lower in the comparison. "
+              + ("" if best == "present settings" else "On data kept aside it " + ("passes the rule." if final["replaces"] else
+                                                                                   "does not pass the rule, so the settings stay.")), ""]
+    return L
 
 
 def _f(v, pct=False):
@@ -213,7 +264,7 @@ def write(cfg: Config) -> Path:
          f"Built {date.today()} by `picopast headline` from the analyses' own score files "
          "(`data/interim/reconstruct/validation_*.csv`, `data/interim/harmonise/results.json`, "
          "`data/interim/rq2/scores.csv`, `data/interim/route_d/results.json`, `data/interim/stress/*.json`, "
-         "`data/interim/habitat/*.json`, `data/interim/heatwave_end/results.json`). No number here is typed by hand. The "
+         "`data/interim/habitat/*.json`, `data/interim/heatwave_end/results.json`, `data/interim/accuracy/**/*.json`). No number here is typed by hand. The "
          "story they tell: `docs/storyline.md`.", ""]
     L += habitat_lines() + stress_lines()
     L += ["## The picophytoplankton records behind it (Review 0 work)", "",
@@ -239,6 +290,7 @@ def write(cfg: Config) -> Path:
           "* Synechococcus's Route D record holds \"relative index (Route D)\" under the Route D rule "
           "(check E could not score it: zeaxanthin is shared with Prochlorococcus). The team must confirm whether "
           "this label stands; see `docs/open_items.md`.", ""]
+    L += accuracy_lines(cfg.path("interim") / "accuracy")
     path = out / "headline_table.md"
     path.write_text("\n".join(L))
     return path

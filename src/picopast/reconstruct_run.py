@@ -181,7 +181,7 @@ def _shift_text(box_series: pd.DataFrame, finals: dict) -> str:
 def write_report(cfg, table, scores, finals, routes, series, sensor, mapping, tiers) -> Path:
     periods = viirs_periods(cfg, sensor)
     first, last = table["time"].min(), table["time"].max()
-    L = ["# Back-extension to 2012: first attempt", "",
+    L = ["# Back-extension to 2012", "",
          f"Generated {date.today().isoformat()} by `picopast reconstruct`. Models learn MOANA ({mapping} mapping) "
          f"from VIIRS {_LABEL[sensor]} 8-day inputs in the PACE era and are applied to every VIIRS 8-day period on "
          "disk. They reproduce MOANA, so they can be no more right than MOANA is.", "",
@@ -191,7 +191,8 @@ def write_report(cfg, table, scores, finals, routes, series, sensor, mapping, ti
         route, beats = routes[g]
         L.append(f"| {NAMES[g]} | {tiers[g]} | {route} | {'yes' if beats else '**no**'} |")
     L += ["", "Only a group that passed the trust gate is used for headline results. The exploratory records are "
-          "an attempt, shown with their bottlenecks below; they are not validated estimates.", "",
+          "shown with their bottlenecks below; they are not validated estimates. The story uses the picoeukaryote record "
+          "trained without sea temperature (`climate.md`, `habitat_comparison.md`).", "",
           "## Training data", "",
           f"- PACE-era 8-day periods with both MOANA and VIIRS: {table['time'].nunique()} "
           f"({first:%d %b %Y} to {last:%d %b %Y}); up to {cfg['reconstruction']['per_period_sample']:,} offshore "
@@ -259,8 +260,8 @@ def write_report(cfg, table, scores, finals, routes, series, sensor, mapping, ti
                    .mean() if len(box_series) else np.nan)
     L += ["", "## Bottlenecks", "",
           "All groups:", "",
-          "- **The labels are MOANA estimates, not cell counts.** The models learn MOANA, errors included. No "
-          "PACE-era cell counts exist in the box (trust gate, `docs/reports/trust_gate_fallback.md`).",
+          "- **The labels are MOANA estimates, not cell counts.** The models learn MOANA, errors included. "
+          "The only cruise that counted cells in this box in the PACE years was too cloudy to test it (`ship_checks_new.md`).",
           f"- **Short training record.** {table['time'].nunique()} periods over about 2.6 years. Extending to 2012 "
           "assumes the VIIRS-to-MOANA relation holds in other years; the out-of-range table tracks input shift, "
           "not a change in the relation.",
@@ -268,8 +269,8 @@ def write_report(cfg, table, scores, finals, routes, series, sensor, mapping, ti
           "pixels, but only from the cloud-free parts of each scene; in the reconstruction "
           f"{sw_cover:.0%} of study-box pixels have a value in the SW monsoon against {other_cover:.0%} in other "
           "seasons. SW monsoon results are reported separately (PRD section 2.1).",
-          "- **Missing inputs.** No mixed-layer depth yet (needs a Copernicus Marine account). Route B and the "
-          "virtual-VIIRS step wait for the VIIRS response tables.",
+          "- **Inputs.** Mixed-layer depth is left out on purpose, because storms and heatwaves act through it. Rebuilding a "
+          "PACE spectrum first (Route B) did worse than learning directly (`route_b.md`).",
           "- **Sensor drift.** " + _shift_text(box_series, finals), "",
           "Prochlorococcus (exploratory):", "",
           "- Check A *not supported* (12 matched station-days, one cruise); check C *inconclusive*.",
@@ -286,11 +287,11 @@ def write_report(cfg, table, scores, finals, routes, series, sensor, mapping, ti
           "the record leans on OISST.", "",
           "Synechococcus (exploratory):", "",
           "- Check C *inconclusive*; check B found no relation with flow-through phycoerythrin.",
-          "- How much Synechococcus information survives in the broad VIIRS bands (RQ2) is untested until virtual "
-          "VIIRS is built.", "",
+          "- How much Synechococcus information survives in the broad VIIRS bands (RQ2) is in `rq2_information.md`.", "",
           "Picoeukaryotes (relative index):", "",
           "- Passed check C against 1993–2005 counts, a pattern check only: the record is a relative index, "
-          "never cells/mL. MOANA picoeukaryotes follow chlorophyll; a chlorophyll-only comparison is still due.", ""]
+          "never cells/mL. MOANA picoeukaryotes follow chlorophyll closely (`chlorophyll_comparison.md`).",
+          "- Against counts of 2015–2019 in the east of the box, the record did not rank the stations (`ship_checks_new.md`).", ""]
     out = cfg.path("reports") / f"reconstruction{_suffix(sensor)}.md"
     out.write_text("\n".join(L) + "\n")
     return out

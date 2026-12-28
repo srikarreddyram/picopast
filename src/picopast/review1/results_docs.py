@@ -160,12 +160,12 @@ RETRO = {
         "Failed gates were reported as failures: matching the satellites, the 1-3 month forecast, the stress prediction, and "
         "the ocean state in the new forecast.",
         "One story now runs through every document, and the documents cannot be built when a result stops supporting it.",
-        "Automated tests cover every acceptance criterion and run without a network in under a minute.",
+        "Automated tests cover every acceptance criterion and run without a network.",
         "The app has a made-up demo set, so the live demo does not depend on a network or on large files.",
     ],
     "poorly": [
         "Three directions failed their gates before the story became clear. That cost time and changed the question mid-sprint.",
-        "The backlog fell behind the work: six stories (US19 to US24) were written only on 27 December.",
+        "The backlog fell behind the work: twelve stories (US19 to US30) were written only on 27 and 28 December.",
         "Task owners and daily stand-ups were not recorded in MS Planner / OneNote as the sprint went on.",
         "Downloads over a slow line took days and met server errors.",
         "Clouds hide many storms, most of all over heatwave water and in the Arabian Sea.",
@@ -297,8 +297,8 @@ def demo_script(N: dict, examples: list[dict]) -> Path:
          "\"The same cyclone, close up. The water was warm before and is cooler after, and energy stress falls.\" Check on the screen "
          "that it does before you say it.", "US8, US9, US10"],
         ["7", "Point at the model panel.", "\"This model failed its test on new storms. We show it, and we say so.\"", "US11"],
-        ["8", "Switch to Picophytoplankton records and change the group.", "\"Only the picoeukaryotes passed our check against ship counts. "
-         "The other two are marked EXPLORATORY.\"", "US12, US14"],
+        ["8", "Switch to Picophytoplankton records and change the group.", "\"Only the picoeukaryotes passed our check against ship counts, most of them from "
+         "the Arabian Sea. The other two are marked EXPLORATORY.\"", "US12, US14"],
         ["9", "Go back to Hospitable water.", "\"Name a cyclone or a date since 2020, and we will look at it together.\"", "US21"]]
     W.table(doc, ["Step", "Do", "Say", "Story"], steps, [1.1, 5.2, 8.7, 2.0])
     if len(examples) > 1:
@@ -333,7 +333,8 @@ def trl(N: dict, rows: list[dict], n_suite: int, n_pass: int, shots: dict) -> Pa
         ["3, as named at Review 0", "The pipeline produces MOANA labels, pairs of PACE and VIIRS data, and a verdict of the trust gate for one "
          "region", f"All three exist, for the whole study box: docs/reports/rq2_information.md and trust_gate_fallback.md. Our MOANA code "
          f"matches NASA's own Atlantic file on {N['nasa_pixels']} pixels (typical difference {N['nasa_gap']} for the picoeukaryotes). "
-         f"The verdict rests on {N['ship_arabian']} stations in the Arabian Sea and only {N['ship_bay']} at the edge of the Bay of Bengal.",
+         f"The verdict rests on {N['ship_arabian']} stations in the Arabian Sea and only {N['ship_bay']} at the edge of the Bay of Bengal. "
+         f"{story.newer_ships(N)}",
          "Yes"],
         ["4 Lab Validation", "All modules integrated; integration tests", "Due at Review II", "No"],
     ], [3, 5, 7, 1.5])

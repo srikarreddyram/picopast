@@ -257,7 +257,7 @@ def groups(z: Zones) -> dict:
     cmap, norm = share_colours()
     waters = z.waters()
     cube = group_frequency(z)
-    heads = {"peuk": "Picoeukaryotes (checked against ship counts)", "syn": r"$\it{Synechococcus}$ (exploratory)",
+    heads = {"peuk": "Picoeukaryotes (passed its ship check)", "syn": r"$\it{Synechococcus}$ (exploratory)",
              "pro": r"$\it{Prochlorococcus}$ (exploratory)"}
     for i, ax in enumerate(p.axes):
         season, g = list(Z.SEASONS)[i // 3], list(heads)[i % 3]
@@ -612,7 +612,8 @@ def report(res: dict) -> Path:
           "Eddies, filaments and the real shape of the cloud gaps. The results still use the 0.25° cells: they average 36 pixels, which "
           "removes noise, and every test was fixed on them.", "",
           "## All three groups (two of them exploratory)", *figure(res["groups"]["file"], "Three groups by season"),
-          "Only the picoeukaryote index passed its check against ship counts. *Synechococcus* follows a similar pattern, "
+          "Only the picoeukaryote index passed its check against ship counts (1993–2005, mostly the Arabian Sea; newer counts from the east "
+          "did not support it, see `ship_checks_new.md`). *Synechococcus* follows a similar pattern, "
           "*Prochlorococcus* mostly the opposite one: it does best in the clear, food-poor water.", "",
           "**Do not read the fine detail of the two right-hand columns.** The square tiles are not in the sea: the model behind these two "
           "groups uses a nitrate map with 1° squares.", "",

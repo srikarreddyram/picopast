@@ -166,8 +166,13 @@ def report(res: dict) -> Path:
          f"16 days. It finds hospitable and not hospitable water about equally well ({pct(f8['score']['hit'])} and "
          f"{pct(f8['score']['no_caught'])} at 8 days), so the score does not come from favouring one answer.",
          f"- The record puts {ci(rec['score']['right'])} of pixels on the right side of the middle in six months it never saw.",
-         f"- Against cells counted on ships, {ci(ship['score']['right'])} of stations fall on the right side. That is the only "
-         "matrix here whose truth is a count, and it is clearly weaker than the satellite-against-satellite ones."]
+         f"- Against cells counted on ships in 1993–2005, most of them in the Arabian Sea, {ci(ship['score']['right'])} of stations fall on the "
+         "right side. That is clearly weaker than satellite against satellite."]
+    newer = next((m for n, m in by.items() if n.startswith("Record in 2015–2019") and "picoeukaryote" in n), None)
+    if newer:
+        x = newer["score"]["right"]
+        L.append(f"- Against counts of 2015–2019 in the east of our box it is {ci(x)}, "
+                 + ("better than guessing." if x["lo"] > 0.5 else "no better than guessing (50%). See `ship_checks_new.md`."))
     if never:
         L.append(f"- The energy-stress model looks {pct(bad['score']['right'])} right and is useless: it says \"not bad\" almost "
                  f"every time and finds {pct(bad['score']['hit'])} of the bad cases. This is why a share right is never shown "

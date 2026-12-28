@@ -466,7 +466,7 @@ def _guards(res: dict) -> list[str]:
     if "by_sea" in c:
         bay, own = c["by_sea"]["Bay of Bengal"], res["by_sea"]["Bay of Bengal"]
         L.append("- **The Bay of Bengal on its own (post-hoc).** The check of the index against ship counts rests mostly on the Arabian "
-                 "Sea (`trust_gate_fallback.md`). In the Bay a zone built from chlorophyll, which does not need that check, gives "
+                 "Sea (`trust_gate_fallback.md`), and newer counts from the east do not add support (`ship_checks_new.md`). In the Bay a zone built from chlorophyll, which does not need that check, gives "
                  f"Q1 {pts(bay['Q1'])}, Q2 {pts(bay['Q2'])} and a share given back of {num(bay['Q4'], 2, sign=False)}, next to "
                  f"{num(own['Q4'], 2, sign=False)} for the picoeukaryote zone. The two zones agree there on "
                  f"{100 * bay['agreement']['share']:.0f}% of cell-periods.")

@@ -74,6 +74,35 @@ def test_an_answer_that_no_longer_holds_stops_the_story(results_root, name, edit
         story.storyline(story.facts(results_root))
 
 
+def test_the_ruler_is_judged_from_the_result_files(results_root):
+    N = story.facts(results_root)
+    said = {c.report: c.answer for c in N["ruler"]}
+    text = "\n".join(story.storyline(N))
+    assert "## How good is the ruler?" in text and all(f"[{a}]({r})" in text for r, a in said.items())
+    assert "87% [86–88%]" in said["reports/confusion_matrices.md"] and "79%" in said["reports/confusion_matrices.md"]
+    assert "2015–2019, no (ρ −0.05 [−0.30, 0.20], 70 stations)" in said["reports/ship_checks_new.md"]
+    assert said["reports/other_seas.md"].startswith("Yes, against PACE: 75%")
+    assert "(MODIS-Aqua) lowers the error by 2.0%" in said["reports/new_inputs.md"]        # NOAA-20 is information, not a candidate
+    assert "Of 2 alternatives the best is 1.0% better" in said["reports/model_settings.md"]
+    assert "Newer counts do not support it" in text and "already calls not hospitable" in text
+
+
+def test_the_ruler_turns_with_its_results(results_root):
+    def change(file, edit):
+        p = results_root / file
+        d = json.loads(p.read_text())
+        edit(d)
+        p.write_text(json.dumps(d))
+    change(story.FILES["ships"][0], lambda d: d["record"]["rows"][0].update(verdict="consistent", rho=0.5, lo=0.3, hi=0.7))
+    change(story.RULER["elsewhere"][0], lambda d: d["scores"]["as it is"]["South China Sea"].update(carries_over=False))
+    change(story.RULER["inputs"][0], lambda d: (d.update(chosen="aqua"), d["candidates"]["aqua"].update(passes=True)))
+    change(story.RULER["settings"][0], lambda d: d["ranking"].update({"255 leaves": 1.02}))
+    N = story.facts(results_root)
+    text = "\n".join(story.storyline(N))
+    assert "It also ranks the newer counts" in text and "do not support it" not in text and "already calls not hospitable" not in text
+    assert "Not by our rule:" in text and "Yes: with MODIS-Aqua" in text and "None of 2 alternatives is better" in text
+
+
 def test_missing_results_name_the_command_to_run(results_root):
     assert story.available(results_root)
     (results_root / story.FILES["forecast"][0]).unlink()

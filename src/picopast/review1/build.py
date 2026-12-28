@@ -147,6 +147,8 @@ def architecture() -> Path:
          "NASA OB.DAAC, NOAA PSL, IBTrACS, Copernicus Marine, Argo GDAC", "data/raw"],
         ["The record", "Estimates three groups from PACE, checks them against ship counts, carries the group that passes back to 2012",
          "PACE and VIIRS files, ship counts", "reconstruction/snpp/8D, cells_peuk_no_sst_snpp.nc"],
+        ["Checks of the record", "Confusion matrices; newer ship counts; more satellites; another sea; other settings",
+         "The record, ship counts, MODIS-Aqua, OC-CCI, South China Sea files", "confusion.json, ship_checks_new.json, other_seas.json"],
         ["Hospitable water", "What heatwaves take, what cyclones give back, the balance, and the reach of both since 1982",
          "The record, OISST heatwaves, IBTrACS", "comparison.json, reach_history.json, zone_maps.nc"],
         ["Forecast", "Hospitable water for the next 8 days and for days 9 to 16, scored once against simple rules",
@@ -167,6 +169,11 @@ def architecture() -> Path:
                                                                   "groups may be used"],
         ["climate", "sst_free_maps, score_sst_free", "The picoeukaryote record without sea temperature; its score on held-back places and "
                                                     "months"],
+        ["confusion", "tally, scores, draws", "Confusion matrix of every yes-or-no result, with intervals that redraw blocks"],
+        ["ship_checks", "record_2015_2019, bay_2025, gate", "The record against counts of 2015-2019; daily PACE maps against counts of 2025-2026"],
+        ["new_inputs, model_settings", "compare, passes; ranking, final_test", "Added satellites and other settings, under rules fixed beforehand"],
+        ["other_seas", "estimates, score", "Each sea teaches the others; the South China Sea as a sea never seen"],
+        ["zone_hd, zone_maps", "build, Page", "The index and the zone at 4.6 km, and the maps of single events"],
         ["habitat", "load_record, thresholds, zone", "The index on the full 8-day calendar; hospitable or not; difference from normal"],
         ["habitat_compare", "q1, storm_minus_free, balance", "The four tests; loss, gain and the share given back, resampling whole years"],
         ["habitat_history", "heatwave_reach, cyclone_reach, blocks", "Share of the sea each reaches, 1982 to 2026"],
@@ -206,7 +213,7 @@ def architecture() -> Path:
 
 # ---------------------------------------------------------------- 5: functional document
 
-def functional() -> Path:
+def functional(N: dict) -> Path:
     doc = W.new("Functional Document")
     W.heading(doc, "1. Introduction")
     W.para(doc, f"{story.SETTING} **{story.QUESTION}** The product answers this question for 0-25 N, 50-100 E and 2012-2026, from open "
@@ -237,7 +244,8 @@ def functional() -> Path:
     W.heading(doc, "8. Assumptions")
     W.bullets(doc, [
         "The archives of NASA, NOAA, IBTrACS, Copernicus Marine and Argo stay open; no data are requested from authors.",
-        "The phytoplankton record is a relative index of one group that passed a check against ship counts. It is not a cell count.",
+        f"The phytoplankton record is a relative index of one group. It passed a check against ship counts of 1993-2005, {N['ship_arabian']} "
+        f"of {N['ship_stations']} stations in the Arabian Sea. {story.newer_ships(N)} It is not a cell count.",
         "Energy stress is a hypothesis about ecosystems. No animals are measured.",
         "Results are associations, not causes.",
         f"The title is the {TITLE_STATUS}; the registered title is: {REGISTERED_TITLE}."])
@@ -259,8 +267,8 @@ def carbon_rows(log: dict) -> list[list[str]]:
 def goals(N: dict) -> list[list[str]]:
     """The Sustainable Development Goals named at Review 0, with what the work adds today and the limit of each claim."""
     return [["14.a (primary)", "More scientific knowledge of the ocean",
-             "A record of one phytoplankton group for the North Indian Ocean since 2012, checked against ship counts, with its rules, "
-             "failures and limits written down", "Knowledge, not protection of the sea"],
+             "A record of one phytoplankton group for the North Indian Ocean since 2012, with the ship counts that support it and "
+             "those that do not, and its rules, failures and limits written down", "Knowledge, not protection of the sea"],
             ["13.3 (primary)", "Awareness of climate change and capacity to respond",
              f"Heatwaves now reach about {N['times']} times as much of these waters as cyclones do, and cyclones give back about "
              f"{N['back']} of the hospitable water that heatwaves take", "Associations, not projections or attribution"],
@@ -294,7 +302,7 @@ def build_static(N: dict) -> list[Path]:
     out += sprint_backlog()
     out.append(daily_scrum_template())
     out.append(architecture())
-    out.append(functional())
+    out.append(functional(N))
     out.append(sustainability(N))
     return out
 

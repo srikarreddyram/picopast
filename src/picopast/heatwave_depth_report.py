@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import numpy as np
@@ -142,7 +143,8 @@ def report(cfg: Config, res: dict, frame: pd.DataFrame | None = None) -> Path:
             for lab, e in s["effect_at_h"].items():
                 L.append(f"  - Heatwave effect on the bloom at the {lab} ({e['h_m']:.0f} m): {_ci(e, 3, ' log10')}.")
         if key == "H4":
-            L.append("  - The virtual model predicted −4.1 m [−4.8, −3.5].")
+            v = json.loads((cfg.path("interim") / "virtual" / "results.json").read_text())["base"]["heatwave_points"]["mld_max"]
+            L.append(f"  - The virtual model predicted {_ci(v, 1, ' m')}.")
     L += ["", "![Heatwave survival against pre-storm warm-layer depth](figures/" + fig.name + ")", ""]
     L += ["## All tests", "", "| Test | Points | Storms (heatwave / normal) | Effect [95%] | p | Holm p | Verdict |",
           "| --- | ---: | --- | --- | --- | --- | --- |", _row("H1 survival × depth (heatwave points)", h1, "H1")]

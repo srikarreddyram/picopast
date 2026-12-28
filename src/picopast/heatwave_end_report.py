@@ -102,12 +102,17 @@ def plot_encounters(res: dict, out: Path) -> Path:
     return out
 
 
+def _spans_zero(e: dict) -> bool:
+    return e["lo"] <= 0 <= e["hi"]
+
+
 def report(cfg: Config, res: dict) -> Path:
     figdir = APPENDIX / "figures"
     figdir.mkdir(parents=True, exist_ok=True)
     f_surv = plot_survival(res, figdir / "heatwave_end_survival.png")
     f_enc = plot_encounters(res, figdir / "heatwave_end_encounters.png")
     w1, pt, ds, chk = res["W1"], res["points"], res["descriptive"], res["checks"]
+    d6 = ds["D6_band_control"]
     prim = w1["primary"]
     pooled = prim["pooled"]
     L = ["# Storms end heatwaves: the whole record, 1982–2026", "",
@@ -147,15 +152,17 @@ def report(cfg: Config, res: dict) -> Path:
           f"water survived to D0 + 5 under storms against {_pct(s1['control_share'])} far away "
           f"({_ci(s1, scale=100, digits=0, unit=' points')}; {s1['n_points']} points, {s1['n_storms']} storms; "
           f"Holm p {_p(s1['p_holm'])}). With the control limited to the same 5° latitude band (D6) the "
-          f"earlier era gives {_ci(ds['D6_band_control']['S1'], scale=100, digits=0, unit=' points')} (smaller, "
-          f"and its interval includes zero); the whole "
+          f"earlier era gives {_ci(d6['S1'], scale=100, digits=0, unit=' points')} "
+          f"({'smaller' if abs(d6['S1']['effect']) < abs(s1['effect']) else 'not smaller'}, and its interval "
+          f"{'includes' if _spans_zero(d6['S1']) else 'stays clear of'} zero); the whole "
           f"record gives {_ci(ds['D6_band_control']['survival 1982-2026'], scale=100, digits=0, unit=' points')}.",
           f"- **S2, return time: {s2['verdict']}.** Once a storm ends a heatwave, the next one arrives after "
           f"{s2['storm_days']:.0f} days on average, against {s2['control_days']:.0f} days for heatwaves that "
-          f"ended on their own ({_ci(s2, digits=1, unit=' days')}; Holm p {_p(s2['p_holm'])}). **Not robust:** "
-          f"with the control limited to the same 5° latitude band (D6) the difference is "
-          f"{_ci(ds['D6_band_control']['S2'], digits=1, unit=' days')}, so storm-ended heatwaves return about "
-          "as fast as others at the same latitude. Either way, storms do not keep heatwaves away for months.",
+          f"ended on their own ({_ci(s2, digits=1, unit=' days')}; Holm p {_p(s2['p_holm'])}). "
+          f"{'**Not robust:** with' if _spans_zero(d6['S2']) else 'With'} the control limited to the same 5° latitude band (D6) "
+          f"the difference is {_ci(d6['S2'], digits=1, unit=' days')}"
+          + (", so storm-ended heatwaves return about as fast as others at the same latitude. " if _spans_zero(d6["S2"]) else
+             ", so the difference stays. ") + "Either way, storms do not keep heatwaves away for months.",
           f"- **S3, the next month: {s3['verdict']}.** Heatwave days over D0 + 6 to D0 + 35: "
           f"{_pct(s3['storm_occupancy'], 1)} under storms against {_pct(s3['control_occupancy'], 1)} expected "
           f"({_ci(s3, scale=100, digits=1, unit=' points')}, {s3['percent_of_control']:+.0f}% of the expected; "

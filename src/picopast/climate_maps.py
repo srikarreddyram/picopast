@@ -434,8 +434,9 @@ def report(cfg: Config) -> Path:
           "## Cyanobacteria (exploratory)", "",
           "These are the MOANA-based records learned from VIIRS (Route A), shown for completeness: they did not "
           "pass the trust gate and the two satellites disagree on their long-term change "
-          "(`sensor_comparison.md`). The cyanobacteria records that did pass are from Route D, with their own "
-          "maps in `route_d_reconstruction.md`.", "",
+          "(`sensor_comparison.md`). Route D gives a second set of cyanobacteria records, with their own maps in "
+          "`route_d_reconstruction.md`. Both passed check C against ship counts of 1993–2005; *Prochlorococcus* then "
+          "failed check E. The story treats both as exploratory.", "",
           "![exploratory](figures/climate_maps_exploratory.png)", ""]
     out = cfg.path("reports") / "climate_maps.md"
     out.write_text("\n".join(L))

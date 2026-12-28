@@ -112,8 +112,8 @@ def report(res: dict) -> str:
     for v in VARS:
         lines.append(f"| {NAMES[v]} | {_pc(c['overall'][v])} | " +
                      " | ".join(_pc(c["by_season"][s][v]) for s in sorted(c["by_season"])) + " |")
-    lines += ["", "Colour variables are missing under cloud; SST (microwave plus in situ, optimally interpolated) "
-              "is gap-free. A cell keeps a 4 km average only with at least 20% valid pixels (pre-registered). Seasons: "
+    lines += ["", "Colour variables are missing under cloud; SST (OISST: satellite infrared plus ships, buoys and Argo "
+              "floats, optimally interpolated) is gap-free. A cell keeps a 4 km average only with at least 20% valid pixels (pre-registered). Seasons: "
               "pre-monsoon March-June, post-monsoon September-December, other January, February, July and August.",
               ""]
     if "storms" in res:

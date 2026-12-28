@@ -1,6 +1,6 @@
 # Climate associations (RQ5): first pass
 
-Generated 2026-12-27 by `picopast climate`, from the VIIRS SNPP back-extension, reliable pixels only (every model input inside the range seen in training). Values are anomalies of the relative index in SD units. Associations, not causes. Only picoeukaryotes passed the trust gate and agree between the two VIIRS sensors; Synechococcus and Prochlorococcus rows are exploratory and shown for completeness.
+Generated 2026-12-28 by `picopast climate`, from the VIIRS SNPP back-extension, reliable pixels only (every model input inside the range seen in training). Values are anomalies of the relative index in SD units. Associations, not causes. Only picoeukaryotes passed the trust gate and agree between the two VIIRS sensors; Synechococcus and Prochlorococcus rows are exploratory and shown for completeness.
 
 ## Trends (core seasons, annual means)
 
@@ -68,9 +68,9 @@ Heatwave periods: at least half of the region's ocean pixel-days in a heatwave (
 | Arabian Sea C/E | picoeukaryotes | relative index | 92 (11) | 369 | -0.36 | [-0.43, -0.25] |
 | Arabian Sea C/E | Synechococcus | EXPLORATORY | 92 (11) | 369 | +0.10 | [+0.04, +0.16] |
 | Arabian Sea C/E | Prochlorococcus | EXPLORATORY | 92 (11) | 369 | +0.15 | [+0.08, +0.24] |
-| Bay of Bengal | picoeukaryotes | relative index | 58 (10) | 336 | -0.27 | [-0.35, -0.21] |
-| Bay of Bengal | Synechococcus | EXPLORATORY | 58 (10) | 336 | +0.02 | [-0.02, +0.07] |
-| Bay of Bengal | Prochlorococcus | EXPLORATORY | 58 (10) | 336 | +0.12 | [+0.04, +0.18] |
+| Bay of Bengal | picoeukaryotes | relative index | 58 (10) | 337 | -0.27 | [-0.35, -0.21] |
+| Bay of Bengal | Synechococcus | EXPLORATORY | 58 (10) | 337 | +0.02 | [-0.02, +0.07] |
+| Bay of Bengal | Prochlorococcus | EXPLORATORY | 58 (10) | 337 | +0.12 | [+0.04, +0.18] |
 | Study box | picoeukaryotes | relative index | 42 (6) | 356 | -0.25 | [-0.33, -0.15] |
 | Study box | Synechococcus | EXPLORATORY | 42 (6) | 356 | -0.03 | [-0.08, +0.00] |
 | Study box | Prochlorococcus | EXPLORATORY | 42 (6) | 356 | +0.06 | [+0.01, +0.15] |

@@ -213,6 +213,15 @@ def _f(x, d=3):
     return f"{x:+.{d}f}"
 
 
+def _against_final_test(t: dict, path: Path = Path("data/interim/storms/final_results.json")) -> str:
+    """Does the recomputed T1 equal the final test's own?"""
+    if not path.exists():
+        return "is not compared here with the final test's T1 (no result file)"
+    f = json.loads(path.read_text())["t1"]
+    same = f["n_points"] == t["n_points"] and all(abs(f[k] - t[k]) < 5e-4 for k in ("effect", "lo", "hi"))
+    return "matches the final test's T1" if same else f"differs from the final test's T1 ({_f(f['effect'])} [{_f(f['lo'])}, {_f(f['hi'])}])"
+
+
 def report(res: dict, path: Path = Path("docs/reports/cloud_bias.md")) -> Path:
     q1, q2 = res["q1"], res["q2"]
     dd, adj = q1["diff"], q1["adjusted"]
@@ -251,8 +260,8 @@ def report(res: dict, path: Path = Path("docs/reports/cloud_bias.md")) -> Path:
               f"{100 * q1['diff_relaxed']['hi']:+.1f}].",
               f"- **Verdict {'unchanged' if t0.get('verdict') == tr.get('verdict') else 'changed'}** under the relaxed "
               "window.",
-              "- The original-window row is recomputed with this script's pooled table and matches the final test's "
-              "T1. Usable points include rows the T1 fit later drops for missing covariates.",
+              f"- The original-window row is recomputed with this script's pooled table and {_against_final_test(t0)}. "
+              "Usable points include rows the T1 fit later drops for missing covariates.",
               f"- Self-check: this code with the original windows reproduces the stored bloom on "
               f"{res['self_check_original_windows']['rows_both']} North VIIRS primary points (largest difference "
               f"{res['self_check_original_windows']['max_abs_diff']}; rows valid in only one: "

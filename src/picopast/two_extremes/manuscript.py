@@ -6,7 +6,8 @@
 TEXT.py defines ``build(p: Paper)`` and takes its numbers from the saved results. The text itself is not in this repository.
 
 Marks inside a text: ``[@key; @key]`` or ``[e.g. @key]`` a citation in brackets, ``@key`` one in the sentence, ``*italic*``, ``**bold**``,
-``_{sub}`` and ``^{super}``.
+``_{sub}`` and ``^{super}``. ``**[Authors: ...]**`` is something the authors must still fill in; it is marked yellow.
+A text that sets ``PREFIX = "S"`` gets Figure S1, Table S1 and so on.
 """
 
 from __future__ import annotations
@@ -17,7 +18,7 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
-from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_LINE_SPACING
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_COLOR_INDEX, WD_LINE_SPACING
 from docx.oxml import OxmlElement, parse_xml
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt
@@ -158,6 +159,8 @@ class Paper:
                 r.font.subscript = True
             elif kind == "^{":
                 r.font.superscript = True
+            elif inner.startswith("[Authors"):
+                r.font.highlight_color = WD_COLOR_INDEX.YELLOW
 
     def title(self, text: str) -> None:
         p = self.doc.add_paragraph()
@@ -211,7 +214,14 @@ class Paper:
 
     def table(self, header: list[str], rows: list[list], caption: str, widths_cm: list[float] | None = None, size: float = 9.5) -> None:
         self._caption("Table", caption, 4).paragraph_format.keep_with_next = True
-        W.table(self.doc, header, rows, widths_cm, size)
+        t = W.table(self.doc, header, rows, widths_cm, size)
+        for k, row in enumerate(t.rows):
+            for cell in row.cells:
+                if INLINE.search(cell.text):
+                    text, p = cell.text, cell.paragraphs[0]
+                    for r in p.runs:
+                        p._p.remove(r._r)
+                    self._runs(p, text, size, bold=k == 0)
         self.doc.add_paragraph().paragraph_format.space_after = Pt(4)
 
     def reference_list(self) -> None:
@@ -231,15 +241,17 @@ class Paper:
         return W.save(self.doc, path)
 
 
-def load_text(path: Path) -> Callable[[Paper], None]:
+def load_text(path: Path) -> tuple[Callable[[Paper], None], str]:
+    """The text's ``build`` and the letter before its figure and table numbers."""
     space: dict = {"__name__": "text", "__file__": str(path)}
     exec(compile(path.read_text(), str(path), "exec"), space)                       # our own file, named by the caller
-    return space["build"]
+    return space["build"], space.get("PREFIX", "")
 
 
 def main(argv: list[str]) -> int:
-    p = Paper()
-    load_text(Path(argv[0]))(p)
+    build, prefix = load_text(Path(argv[0]))
+    p = Paper(prefix=prefix)
+    build(p)
     out = p.save(Path(argv[1]))
     print(f"{out}: {p.words():,} words, {len(p.refs.used)} references, {p.count}")
     return 0

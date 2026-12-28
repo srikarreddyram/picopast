@@ -17,6 +17,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from picopast import witnesses
 from picopast.explorer.zone_data import days
 from picopast.habitat_report import MINUS, lasting, minus, num, pts, share, span
 from picopast.meta import PROJECT_TITLE, TITLE_STATUS
@@ -207,7 +208,7 @@ def facts(root: Path = ROOT) -> dict:
           "ship_new_poor": R["ships"]["record"]["control"]["index_range"][1] < min(R["ships"]["record"]["control"]["thresholds"].values()), "ship_2025": cruise["groups"]["peuk"]["stats"]["n"]["value"],
           "ship_2025_days": cruise["station_days"], "ship_2025_clear": cruise["groups"]["peuk"]["verdict"] != "insufficient_matchups",
           "back_bay_chl": _back(z["chlorophyll"]["by_sea"]["Bay of Bengal"]["Q4"]), **other_waters(R["ships"])}
-    N["second"] = second(root)
+    N |= {"second": second(root), "witnesses": witnesses.facts(root)}
     return N | {"ruler": ruler(N, root)}
 
 
@@ -332,11 +333,11 @@ def steps(N: dict) -> list[Step]:
              "the energy that warm water makes ocean life demand with the phytoplankton there to supply it. Before a "
              f"storm it is {N['stress_up'][0]} {N['stress_up'][1]} higher in heatwave water. The demand half is true by "
              f"definition, because heatwaves are warm, so we tested the supply half: it is {N['supply_down'][0]} "
-             f"{N['supply_down'][1]} lower.",
+             f"{N['supply_down'][1]} lower.{in_the_water(N, 'heatwaves')}",
              f"**Heatwaves take:** {N['take']} points less of the sea is hospitable, and phytoplankton supply is "
              f"{N['supply_down'][0]} lower.",
              (("Q1: hospitable water, heatwave minus normal (points)", N["q1"], "pre-registered, clear", zone),
-              ("H1-S: supply before a storm, heatwave minus normal (ln)", N["h1s"], "pre-registered, passes", stress)),
+              ("H1-S: supply before a storm, heatwave minus normal (ln)", N["h1s"], "pre-registered, passes", stress), *heatwave_rows(N)),
              (("Q1 is clear and negative", v["Q1"]["clear"] and _below(m["Q1"])), ("H1-S passes", holds["H1-S"]),
               ("stress is higher in heatwaves", _above(R["stress"]["q2"]["h1"]["Q"])))),
         Step("Cyclones give back",
@@ -344,12 +345,12 @@ def steps(N: dict) -> list[Step]:
              f"that had no cyclone. Energy stress falls by {N['relief'][0]} {N['relief'][1]}, mostly because supply rises by "
              f"{N['supply_up'][0]}. It lasts: {N['h3'].split(' ')[0]} of relieved places are still relieved 8 days "
              f"later. The extra hospitable water is clear for {N['lasts_normal']} days, or {N['lasts_hot']} days over "
-             "heatwave water.",
+             f"heatwave water.{in_the_water(N, 'cyclones')}",
              f"**Cyclones give back:** hospitable water rises by {N['give_normal']} points for a few weeks, and energy "
              f"stress falls by {N['relief'][0]}.",
              (("Q2: change after a cyclone, normal water (points)", N["q2"], "pre-registered, clear", zone),
               ("H2a: change in energy stress, storm minus no-storm years (ln)", N["h2a"], "pre-registered, passes", stress),
-              ("H3: relieved places still relieved one period later", N["h3"], "pre-registered, passes", stress)),
+              ("H3: relieved places still relieved one period later", N["h3"], "pre-registered, passes", stress), *cyclone_rows(N)),
              (("Q2 is clear and positive", v["Q2"]["clear"] and _above(m["Q2"])), ("H2a passes", holds["H2a"]),
               ("H3 passes", holds["H3"]),
               ("the gain is there cell by cell, in both halves of the record", _above(by_cell["change"]["first_two"])
@@ -388,7 +389,7 @@ def steps(N: dict) -> list[Step]:
               ("Strength where it happens: cyclone (points)", N["strength_cyclone_ci"], "descriptive", zone),
               ("Reach: heatwaves ÷ cyclones", N["times_ci"], "descriptive", zone),
               ("Q4 counted cell by cell: as a change; as a level", f"{N['cells_num']}; {N['level_num']}", "post-hoc check",
-               zone),
+               zone), *balance_rows(N),
               ("Heatwave ending rate under a storm ÷ elsewhere, 1982–2026", N["ends_times_ci"], "pre-registered, clear",
                "appendix_cyclone_heatwave/heatwave_end.md"),
               ("Share of heatwave endings due to storms", N["ends_share"], "pre-registered",
@@ -407,11 +408,11 @@ def steps(N: dict) -> list[Step]:
              f"In {a['years']} heatwaves and cyclones reached about the same share of the sea on an average day "
              f"({a['heat_only']} and {a['cyclone_only']}). In {c['years']} heatwaves reach {c['heat_only']} and cyclones "
              f"still {c['cyclone_only']}. Part of that rise is the warming itself, because a heatwave is counted against "
-             "a fixed 1991–2020 normal.",
+             f"a fixed 1991–2020 normal.{balance_then(N)}",
              f"**The gap is recent:** in {a['years']} both reached about the same share of the sea; in {c['years']} "
-             f"heatwaves reach {c['heat_only']} and cyclones {c['cyclone_only']}.",
-             tuple((f"Reach {b['years']}: heatwaves; cyclones", f"{b['heat']}; {b['cyclone']}", "descriptive, post-hoc", zone)
-                   for b in N["blocks"]),
+             f"heatwaves reach {c['heat_only']} and cyclones {c['cyclone_only']}.{balance_then(N, short=True)}",
+             (*((f"Reach {b['years']}: heatwaves; cyclones", f"{b['heat']}; {b['cyclone']}", "descriptive, post-hoc", zone)
+                for b in N["blocks"]), *then_rows(N)),
              (("reach was not detectably different at first", _contains(first["times"], 1.0)),
               ("heatwaves reach further now", _above(last["times"], 1.0)),
               ("the reach of cyclones has not clearly changed", first["cyclone"]["lo"] <= last["cyclone"]["hi"]
@@ -440,6 +441,63 @@ def steps(N: dict) -> list[Step]:
               ("and there no better than the season at days 9 to 16", _contains(
                   R["forecast"]["h2"]["conditions"]["after cyclones"]["versus"]["climatology"]["brier_skill"])))),
     ]
+
+
+# ---------------------------------------------------------------- what other data say about a step: told only where the result exists
+
+def in_the_water(N: dict, what: str) -> str:
+    """One sentence on the floats, which owe nothing to a satellite."""
+    f = N["witnesses"]["floats"]
+    if not f:
+        return ""
+    if not f["agree"][what]:
+        return " Floats that measure chlorophyll in the water do not show this clearly."
+    if what == "heatwaves":
+        return f" Floats in the water see it too: {f['heat']} less chlorophyll near the surface."
+    return f" Floats in the water see it too: {f['storm']} more chlorophyll near the surface" + (
+        f", and {f['deep_gain']} more over the upper 100 m, so it is not only stirred up." if f["deep_clear"] else ", though not clearly over the upper 100 m.")
+
+
+def _float_row(N: dict, what: str, words: str, key: str) -> list[tuple]:
+    f = N["witnesses"]["floats"]
+    return [(words, f[key], f"pre-registered, {'agrees' if f['agree'][what] else 'does not agree'}; interval post-hoc", witnesses.FILES["floats"][1])] if f else []
+
+
+def heatwave_rows(N: dict) -> list[tuple]:
+    x, e = N["witnesses"]["wrong"], N["witnesses"]["early"]
+    return _float_row(N, "heatwaves", "Floats: less chlorophyll near the surface in heatwave water", "heat") + \
+        ([(f"Q1 with the interval that heatwave dates from {x['years']} wrong years give (points)", x["interval"], "post-hoc check", witnesses.FILES["wrong"][1])] if x else []) + \
+        ([("Q1 in 1997–2011, from a longer satellite record (points)", e["q1"], f"pre-registered, {e['reads']['Q1']}", witnesses.FILES["early"][1])] if e and e["fit"] else [])
+
+
+def cyclone_rows(N: dict) -> list[tuple]:
+    e = N["witnesses"]["early"]
+    return _float_row(N, "cyclones", "Floats: more chlorophyll near the surface after a cyclone", "storm") + \
+        ([("Q2 in 1997–2011, from a longer satellite record (points)", e["q2"], f"pre-registered, {e['reads']['Q2']}", witnesses.FILES["early"][1])] if e and e["fit"] else [])
+
+
+def balance_rows(N: dict) -> list[tuple]:
+    n = N["witnesses"]["others"]
+    return [("Q4 with NOAA's own heatwave maps: share given back", n["back"], f"pre-registered, {'holds' if n['holds'] else 'does not hold'}", witnesses.FILES["others"][1])] if n else []
+
+
+def then_rows(N: dict) -> list[tuple]:
+    e = N["witnesses"]["early"]
+    if not e or not e["fit"]:
+        return []
+    told = "" if e["borne_out"] is None else f"; predicted about {e['expected']}: {'borne out' if e['borne_out'] else 'not borne out'}"
+    return [("Q4 in 1997–2011: share given back", e["back"] or "cannot be read", f"pre-registered{told}", witnesses.FILES["early"][1])]
+
+
+def balance_then(N: dict, short: bool = False) -> str:
+    """The balance of the years before the record, where it can be read."""
+    e = N["witnesses"]["early"]
+    if not e or not e["fit"] or not e["readable"]:
+        return ""
+    if short:
+        return f" In 1997–2011 cyclones gave back {e['back']}."
+    return (f" The balance moved with it. A longer satellite record shows that in 1997–2011 cyclones gave back {e['back']}. From the reach alone we had predicted about {e['expected']}."
+            + ("" if e["borne_out"] else " The prediction was not borne out."))
 
 
 def review0(N: dict, root: Path = ROOT) -> list[Asked]:
@@ -563,6 +621,7 @@ def ruler(N: dict, root: Path = ROOT) -> list[Check]:
         Check("And against cells counted in the South China Sea?",
               f"{'Yes' if N['south_holds'] else 'No'}, within {N['south_cruises']} cruises of 2006–2012 (ρ {N['south']}, {N['south_n']} stations). It does "
               f"{N['south_versus']} (ρ {N['south_chl']}){_not_deep(N)}.", "reports/ship_checks_new.md"),
+        *other_maps(N),
         Check(f"Does it work in a sea it never saw, the {away}?",
               ("Yes, against PACE: " if x["carries_over"] else "Not by our rule: ") + f"{_right(x['right'])} of pixels are on the right side; that sea's own "
               f"season gets {100 * x['season_right']:.0f}%, and a model trained there {_right(own['right'])}.", "reports/other_seas.md"),
@@ -578,6 +637,12 @@ def ruler(N: dict, root: Path = ROOT) -> list[Check]:
               + ("it held up on data kept aside." if final["replaces"] else "it did not hold up on data kept aside, so the settings stay."),
               "reports/model_settings.md"),
     ]
+
+
+def other_maps(N: dict) -> list[Check]:
+    """Other teams' plankton maps at the ship stations, where the comparison exists."""
+    n = N["witnesses"]["others"]
+    return [Check("Do other teams' plankton maps do better?", witnesses.plankton_maps(n), witnesses.FILES["others"][1])] if n else []
 
 
 def check(S: list[Step]) -> list[Step]:
@@ -635,6 +700,27 @@ def failures(N: dict) -> list[str]:
             f"share given back is {N['back_bay']}."]
 
 
+def years_before(N: dict) -> str:
+    """What is known about the years before the record."""
+    e = N["witnesses"]["early"]
+    if not e:
+        return "**No phytoplankton before 2012.** The reach since 1982 is known; the balance in those years is not."
+    if not e["fit"]:
+        return "**The years before 2012 cannot be tested.** A longer satellite record goes back to 1997, but it does not show both steps even in the years we know."
+    return ("**The years before 2012 are seen through another record.** It goes back to 1997 and learned from the same PACE estimates, so it is a second look with the same idea, not an "
+            "independent one. " + (f"Its balance for 1997–2011 is uncertain ({e['back']}), and only " if e["back"] else "Its balance for 1997–2011 cannot be read, and only ")
+            + f"{e['hot_storms']} storms met heatwave water then. Before 1997 we know the reach, not the balance.")
+
+
+def look_back(N: dict) -> str:
+    """The balance of the years before the record, for the slides and the article: one to three sentences."""
+    e = N["witnesses"]["early"]
+    if not e or not e["fit"] or not e["back"]:
+        return "We have no phytoplankton record before 2012 that can be read, so we know the reach in those years, not the balance."
+    return (f"A longer satellite record goes back to 1997. On it, cyclones gave back {e['back']} in 1997–2011"
+            + (f" and {e['back_now']} in 2012–2026" if e["back_now"] else "") + ". Before 1997 we know the reach, not the balance.")
+
+
 def limits(N: dict) -> list[str]:
     newer = [N["ship_new_holds"], N["pacific_holds"], N["south_holds"]]
     return ["**Associations, not causes.** Weak winds or El Niño can bring both a heatwave and poorer water.",
@@ -660,12 +746,19 @@ def limits(N: dict) -> list[str]:
             "that only a small part comes back.",
             f"**How far a cyclone reaches is a choice.** We count water within 150 km for 64 days. With 300 km the share "
             f"given back is {N['back_300']}: larger, still well short of all of it.",
-            "**No phytoplankton before 2012.** The reach since 1982 is known; the balance in those years is not.",
+            years_before(N),
             "**The satellite of the record is gone.** Suomi NPP was switched off on 2 November 2026, and our record ends on 29 September. The forecast "
             f"goes on with its sister, NOAA-20, and is as good there: {N['live']['right1']} and {N['live']['right2']} right."]
 
 
 # ---------------------------------------------------------------- the documents
+
+def elsewhere(N: dict) -> list[str]:
+    """The section on other data; nothing where none of them exists."""
+    told = witnesses.tell(N["witnesses"])
+    return ["## What do other data say?", "", "The steps rest on one satellite record and on our own heatwave dates. These checks bring other data or other dates.", "",
+            "| We asked | Answer |", "| --- | --- |", *(f"| {w.question} | [{w.answer}]({w.report}) |" for w in told), ""] if told else []
+
 
 def storyline(N: dict) -> list[str]:
     S, asked = check(steps(N)), check_review0(N["review0"])
@@ -684,7 +777,7 @@ def storyline(N: dict) -> list[str]:
     L += ["", "Errors are for months the models never saw, for the picoeukaryotes, against the PACE estimate.", "",
           "## How good is the ruler?", "", "| We asked | Answer |", "| --- | --- |"]
     L += [f"| {c.question} | [{c.answer}]({c.report}) |" for c in N["ruler"]]
-    L += ["", "PACE's estimate is a model and not a count, so only the second, third and fourth lines are tests against the cells themselves.", "",
+    L += ["", "PACE's estimate is a model and not a count, so only the lines about ship counts are tests against the cells themselves.", "", *elsewhere(N),
           "## What each step rests on", "",
           "| Step | Result | Estimate [95%] | Status |", "| --- | --- | --- | --- |"]
     for i, s in enumerate(S, 1):
@@ -714,7 +807,8 @@ def readme_block(N: dict) -> list[str]:
     L = [MARK[0], "", f"{SETTING} **{QUESTION}**", "", f"**{answer(N)}**", "",
          "![Heatwaves and cyclones: strength, reach and balance](docs/reports/figures/habitat_balance.png)", ""]
     L += [f"{i}. {s.short}" for i, s in enumerate(S, 1)]
-    return L + ["", f"{meaning(N)} These are associations, not causes.", "", MARK[1]]
+    other = witnesses.in_short(N["witnesses"])
+    return L + ["", *([other, ""] if other else []), f"{meaning(N)} These are associations, not causes.", "", MARK[1]]
 
 
 def put_block(text: str, block: list[str]) -> str:

@@ -41,7 +41,8 @@ def test_the_file_opens_again_with_its_marks(tmp_path):
     p = M.Paper()
     p.text("Area in km^{2}, scatter b_{bp}, *slope* and **bold** [@hobday16].")
     assert p.equation(M.sub("a", "i"), M.run(" = β "), M.total("r=1", "3", M.sub("θ", "r"))) == 1
-    p.table(["a", "b"], [["1", "2"]], "A table.")
+    p.table(["a (10^{6})", "b"], [["b_{x}", "2"]], "A table.")
+    p.text("**[Authors: names.]** End.")
     p.reference_list()
     d = Document(str(p.save(tmp_path / "x.docx")))
     first = {r.text: r for q in d.paragraphs for r in q.runs}
@@ -49,6 +50,16 @@ def test_the_file_opens_again_with_its_marks(tmp_path):
     text = "\n".join(q.text for q in d.paragraphs)
     assert "(Hobday et al., 2016)" in text and "Table 1. A table." in text and "https://doi.org/10.1016/j.pocean.2015.12.014" in text
     assert "oMath" in d.element.xml and "lnNumType" in d.element.xml
+    assert first["[Authors: names.]"].font.highlight_color is not None and first["bold"].font.highlight_color is None
+    head, cell = (d.tables[0].rows[k].cells[0].paragraphs[0].runs for k in (0, 1))
+    assert [r.text for r in head] == ["a (10", "6", ")"] and head[1].font.superscript and head[0].font.bold and cell[1].font.subscript
+
+
+def test_a_supplement_numbers_its_tables_with_a_letter(tmp_path):
+    f = tmp_path / "s.py"
+    f.write_text("PREFIX = 'S'\ndef build(p):\n    p.table(['a'], [['1']], 'More.')\n")
+    assert M.main([str(f), str(tmp_path / "s.docx")]) == 0
+    assert any(q.text == "Table S1. More." for q in Document(str(tmp_path / "s.docx")).paragraphs)
 
 
 def test_numbers_are_written_with_their_interval():

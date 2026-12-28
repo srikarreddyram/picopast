@@ -447,6 +447,7 @@ def _guards(res: dict) -> list[str]:
          "Added after the result was seen (post-hoc, no verdict changes):",
          f"- Loss counted with same-year comparisons only: share given back {num(h['same_year_loss']['ratio'], 2, sign=False)}.",
          f"- Loss counted in the cyclone seasons only: {num(h['cyclone_seasons_only']['ratio'], 2, sign=False)}."]
+    L += wrong_dates(H.OUT / "wrong_years.json")
     L += record_check(H.OUT.parent / "climate" / "peuk_no_sst_snpp_validation.csv")
     L += _by_cell(res) + ["",
          "| Choice | Q1 heatwave | Q2 cyclone, normal | Q3 cyclone, heatwave | Q4 share given back |",
@@ -481,6 +482,19 @@ def _guards(res: dict) -> list[str]:
     L += ["", "*Prochlorococcus* moves the other way, which fits a group that does well in warm, nutrient-poor water. Its "
           "record failed an independent check (check E), so this is a hint, not a finding.", ""]
     return L
+
+
+def wrong_dates(path: Path) -> list[str]:
+    """The heatwave step with heatwave dates from wrong years (`python -m picopast.wrong_years`)."""
+    if not Path(path).exists():
+        return []
+    q, y = (json.loads(Path(path).read_text())["reading"][k] for k in ("Q1", "same_year_Q1"))
+    spread = {k: {"estimate": x["mean"], "lo": x["lowest"], "hi": x["highest"]} for k, x in (("Q1", q), ("year", y))}
+    return [f"- **Heatwave dates from the wrong year.** The heatwave maps were moved by 1 to {q['years']} years, so their number and shape stay and only their timing is wrong. Q1 should "
+            f"then be 0. It is {pts(spread['Q1'])} points (mean, lowest and highest of {q['years']} moves). "
+            + ("The real one lies below all of them: **it stands**." if q["stands"] else "**The real one does not lie below all of them: read Q1 with care.**")
+            + (f" Their spread is wider than the interval from redrawing whole years. The wider one is {pts(q['interval'])}." if q["wider"] else "")
+            + f" Comparing only within the same year, the moves give {pts(spread['year'])}, the real one {pts(y['own'])}."]
 
 
 def record_check(path: Path) -> list[str]:

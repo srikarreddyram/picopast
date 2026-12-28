@@ -161,6 +161,7 @@ The only truth here that is a measurement of the cells themselves.
 | South China Sea, 2006–2012, picoeukaryotes | 336 | 68% [63–72%] | 68% [63–72%] | 51% | 67% | 68% | 67% | 0.67 | 0.36 |
 | South China Sea, 2006–2012, Synechococcus (exploratory) | 336 | 54% [49–58%] | 54% [49–58%] | 51% | 53% | 54% | 53% | 0.53 | 0.07 |
 | South China Sea, 2006–2012, Prochlorococcus (exploratory) | 323 | 54% [49–59%] | 54% [49–59%] | 50% | 54% | 55% | 54% | 0.54 | 0.08 |
+| Older ship counts in their own week, 2000–2005, picoeukaryotes | 40 | 75% [73–81%] | 75% [63–78%] | 52% | 74% | 76% | 74% | 0.74 | 0.50 |
 
 *Two decades apart: this tests places and seasons, not days.*
 
@@ -172,6 +173,8 @@ The only truth here that is a measurement of the cells themselves.
 
 *South China Sea: seven cruises before PACE, high or low against the middle station of the same cruise. It tests the colour rule, not our maps.*
 
+*2000–2005: the counts of check C from OC-CCI's years, high or low against the middle station of the same month.*
+
 Against simpler guesses on the same cases (share right):
 
 | Result | Ours | Chlorophyll alone |
@@ -182,6 +185,25 @@ Against simpler guesses on the same cases (share right):
 | South China Sea, 2006–2012, picoeukaryotes | 67.9% | 61.9% |
 | South China Sea, 2006–2012, Synechococcus (exploratory) | 53.6% | 65.5% |
 | South China Sea, 2006–2012, Prochlorococcus (exploratory) | 54.2% | 38.1% |
+| Older ship counts in their own week, 2000–2005, picoeukaryotes | 75.0% | 77.5% |
+
+## The index against floats in the water
+
+Truth: chlorophyll measured by drifting floats, 0–20 m deep. It checks the direction, not the group. See `floats.md`.
+
+| Result | Cases | Share right | Balanced | Commoner answer always | Yes found | No found | Yes that was true | F1 | Matthews |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Index against floats in the water, values | 5,250 | 80% [77–83%] | 80% [77–83%] | 50% | 79% | 81% | 80% | 0.80 | 0.60 |
+| Index against floats in the water, departures from normal | 5,250 | 65% [62–67%] | 65% [62–67%] | 50% | 64% | 65% | 65% | 0.64 | 0.29 |
+
+*Floats measure chlorophyll, not picoeukaryotes: this checks the direction, not the group.*
+
+Against simpler guesses on the same cases (share right):
+
+| Result | Ours | Satellite chlorophyll |
+| --- | --- | --- |
+| Index against floats in the water, values | 80.0% | 77.8% |
+| Index against floats in the water, departures from normal | 64.6% | 62.3% |
 
 ## Two satellites, and the index against chlorophyll
 
@@ -195,6 +217,18 @@ Against simpler guesses on the same cases (share right):
 *Both records use sea temperature here, because NOAA-20's was built that way.*
 
 *Neither is the truth. A low share means the index says something chlorophyll does not.*
+
+## Our heatwave flags against NOAA's
+
+Taken as the truth: the heatwave maps of NOAA's Coral Reef Watch. They are another team's answer, not a measurement. See `other_products.md`.
+
+| Result | Cases | Share right | Balanced | Commoner answer always | Yes found | No found | Yes that was true | F1 | Matthews |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Our heatwave flags against NOAA's, 2012–2026 | 58,931,768 | 87% [85–89%] | 77% [73–80%] | 77% | 59% | 95% | 78% | 0.67 | 0.60 |
+| Our heatwave flags against NOAA's: Arabian Sea | 35,720,832 | 89% [87–91%] | 80% [76–82%] | 79% | 65% | 95% | 78% | 0.71 | 0.64 |
+| Our heatwave flags against NOAA's: Bay of Bengal | 23,210,936 | 84% [82–87%] | 73% [70–77%] | 75% | 51% | 96% | 80% | 0.62 | 0.55 |
+
+*Two sea-temperature products, two codes and two normals (ours 1991–2020, NOAA's 1985–2012).*
 
 ## Other seas
 

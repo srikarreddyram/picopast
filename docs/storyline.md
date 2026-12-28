@@ -19,15 +19,15 @@ A marine heatwave puts a warm lid on the sea and keeps nutrients below. A cyclon
 
 **1. First we built a ruler.** NASA's PACE satellite lets us estimate the smallest phytoplankton, but only since 2024. We checked its estimates against ship counts of 1993–2005, most of them from the Arabian Sea, and one group of three passed: the picoeukaryotes (ρ 0.51 [0.24, 0.64]). We then carried that group back to 2012 with an older satellite, one map every 8 days. Newer counts do not support it: it does not rank 76 stations of 4 cruises in the east, 2015–2019 (ρ −0.06 [−0.28, 0.18]). The colour rule behind it does rank counts from a voyage through the Pacific, 2016–2018 (78 stations; ρ 0.82 [0.63, 0.89]), no better than plain chlorophyll, and counts from 7 cruises in the South China Sea, 2006–2012 (336 stations; ρ 0.48 [0.36, 0.56] within a cruise), better than plain chlorophyll, except in water deeper than 200 m. Water is **hospitable** where the index is above that sea's normal level.
 
-**2. Heatwaves take.** In heatwave water, 15 percentage points less of the sea is hospitable. Energy stress compares the energy that warm water makes ocean life demand with the phytoplankton there to supply it. Before a storm it is 19% [10–29%] higher in heatwave water. The demand half is true by definition, because heatwaves are warm, so we tested the supply half: it is 11% [4–17%] lower.
+**2. Heatwaves take.** In heatwave water, 15 percentage points less of the sea is hospitable. Energy stress compares the energy that warm water makes ocean life demand with the phytoplankton there to supply it. Before a storm it is 19% [10–29%] higher in heatwave water. The demand half is true by definition, because heatwaves are warm, so we tested the supply half: it is 11% [4–17%] lower. Floats in the water see it too: 34% [20–45%] less chlorophyll near the surface.
 
-**3. Cyclones give back.** After a cyclone passes, hospitable water rises by 18 points compared with similar waters that had no cyclone. Energy stress falls by 33% [25–40%], mostly because supply rises by 43%. It lasts: 87% of relieved places are still relieved 8 days later. The extra hospitable water is clear for 32 days, or 16 days over heatwave water.
+**3. Cyclones give back.** After a cyclone passes, hospitable water rises by 18 points compared with similar waters that had no cyclone. Energy stress falls by 33% [25–40%], mostly because supply rises by 43%. It lasts: 87% of relieved places are still relieved 8 days later. The extra hospitable water is clear for 32 days, or 16 days over heatwave water. Floats in the water see it too: 105% [63–158%] more chlorophyll near the surface, and 20% [7–35%] more over the upper 100 m, so it is not only stirred up.
 
 **4. We found no sign that a heatwave spoils the gift.** Three tests looked for a difference and none found one: in energy stress, in hospitable water, and in the chlorophyll bloom. Only the bloom test is precise enough to rule out a meaningful effect (−2% [−7%, +3%], 448 storms, whole Indian Ocean). Heatwave water that a cyclone hits goes from 11 points below normal to 13 points above it.
 
 **5. Yet the books do not balance.** Cyclones give back only about **15%** [5–32%] of what heatwaves take. The reason is mostly reach. Where they strike, a heatwave takes 13 points and a cyclone, averaged over two months, adds 10. But on an average day 18% of these waters is in a heatwave, while only 4% has had a cyclone within the past two months. The heat itself tells the same story: heatwave water under a cyclone is 4.0 times as likely to leave the heatwave that day, yet cyclones account for only 0.5% of heatwave endings in the North Indian Ocean since 1982.
 
-**6. The gap in reach is recent.** In 1982–1996 heatwaves and cyclones reached about the same share of the sea on an average day (2% and 3%). In 2012–2026 heatwaves reach 17% and cyclones still 3%. Part of that rise is the warming itself, because a heatwave is counted against a fixed 1991–2020 normal.
+**6. The gap in reach is recent.** In 1982–1996 heatwaves and cyclones reached about the same share of the sea on an average day (2% and 3%). In 2012–2026 heatwaves reach 17% and cyclones still 3%. Part of that rise is the warming itself, because a heatwave is counted against a fixed 1991–2020 normal. The balance moved with it. A longer satellite record shows that in 1997–2011 cyclones gave back 49% [14–101%]. From the reach alone we had predicted about 42%.
 
 **7. We can see it coming, though less well after a cyclone.** A forecast made from the recent state and the season calls 88% of the sea right for the next 8 days and 86% for days 9 to 16; the season alone gets 83%. It is weakest where a cyclone has passed: 83% right against 89% in quiet water, and beyond 8 days no better there than the season. Adding today's ocean state did not help, so we do not claim it does. It also looks ahead: the forecast for 1 to 8 January 2027 was written down on 28 December 2026, before those days began, and is never changed.
 
@@ -55,11 +55,24 @@ Errors are for months the models never saw, for the picoeukaryotes, against the 
 | Does it agree with cells counted on ships? | [In the Arabian Sea in 1993–2005, yes (ρ 0.45 [0.20, 0.56], 165 stations). In the east in 2015–2019, no (ρ −0.06 [−0.28, 0.18], 76 stations). A cruise of 2025 in the Bay of Bengal was too cloudy to tell.](reports/ship_checks_new.md) |
 | Does its colour rule work in another ocean? | [Yes, against cells counted on a voyage through the Pacific in 2016–2018 (ρ 0.82 [0.63, 0.89], 78 stations). It does no better than plain chlorophyll (ρ 0.83 [0.63, 0.86]).](reports/ship_checks_new.md) |
 | And against cells counted in the South China Sea? | [Yes, within 7 cruises of 2006–2012 (ρ 0.48 [0.36, 0.56], 336 stations). It does better than plain chlorophyll (ρ 0.37 [0.25, 0.48]), except in water deeper than 200 m.](reports/ship_checks_new.md) |
+| Do other teams' plankton maps do better? | [Ours ranks the counts better in the South China Sea (ρ +0.44 against +0.30 and +0.24); theirs rank them better in the east of our own seas in 2015–2019 (ρ −0.06 against +0.27 and +0.36); no clear difference in our own seas in 2000–2005 (ρ +0.47 against +0.29 and +0.44) and the Pacific (ρ +0.80 against +0.76 and +0.48).](reports/other_products.md) |
 | Does it work in a sea it never saw, the South China Sea? | [Yes, against PACE: 81% [79–83%] of pixels are on the right side; that sea's own season gets 74%, and a model trained there 82% [81–84%].](reports/other_seas.md) |
 | Would more satellites make it better? | [Yes: with all of them together the error falls by 5.2% in new places and 7.3% in new months. On a full record made with more satellites the story's four tests say the same: 14% [4–29%] given back.](reports/new_inputs.md) |
 | Are the model's settings right? | [Close to it. Of 16 alternatives the best is 1.1% better on average, and it did not hold up on data kept aside, so the settings stay.](reports/model_settings.md) |
 
-PACE's estimate is a model and not a count, so only the second, third and fourth lines are tests against the cells themselves.
+PACE's estimate is a model and not a count, so only the lines about ship counts are tests against the cells themselves.
+
+## What do other data say?
+
+The steps rest on one satellite record and on our own heatwave dates. These checks bring other data or other dates.
+
+| We asked | Answer |
+| --- | --- |
+| Do instruments in the water see that heatwaves take? | [Yes. 77 floats measure 34% [20–45%] less chlorophyll near the surface in heatwave water.](reports/floats.md) |
+| And that cyclones give? | [Yes. In the 17 days after a storm they measure 105% [63–158%] more near the surface (24 storms). The whole upper 100 m gains 20% [7–35%], so it is not only stirred up.](reports/floats.md) |
+| Does it hang on our own heatwave dates? | [No. With NOAA's own heatwave maps the loss is −15.3 [−17.2, −12.4] points, and cyclones give back 11% [4–23%]. The two maps give the same answer for 87% of all places and days.](reports/other_products.md) |
+| Could heatwave dates picked by chance do the same? | [No. With the dates of 14 wrong years the change is between −3.2 and +2.7 points. Their spread gives the real loss the interval −15.1 [−18.7, −11.6].](reports/habitat_comparison.md) |
+| Was it so before 2012? | [Yes. In 1997–2011 heatwave water has −7.5 [−10.5, −5.0] points and a cyclone adds +16.5 [+8.5, +25.8], seen by a longer satellite record. Cyclones gave back 49% [14–101%] then. We had expected about 42%, because heatwaves were rarer: that prediction came true.](reports/early_years.md) |
 
 ## What each step rests on
 
@@ -71,9 +84,14 @@ PACE's estimate is a model and not a count, so only the second, third and fourth
 |  | [The same rule against ship counts of 2006–2012 in the South China Sea, 336 stations, Spearman ρ within a cruise](reports/ship_checks_new.md) | 0.48 [0.36, 0.56] | pre-registered, consistent |
 | 2 | [Q1: hospitable water, heatwave minus normal (points)](reports/habitat_comparison.md) | −15.1 [−17.4, −12.1] | pre-registered, clear |
 |  | [H1-S: supply before a storm, heatwave minus normal (ln)](reports/stress_storms.md) | −0.116 [−0.189, −0.037] | pre-registered, passes |
+|  | [Floats: less chlorophyll near the surface in heatwave water](reports/floats.md) | 34% [20–45%] | pre-registered, agrees; interval post-hoc |
+|  | [Q1 with the interval that heatwave dates from 14 wrong years give (points)](reports/habitat_comparison.md) | −15.1 [−18.7, −11.6] | post-hoc check |
+|  | [Q1 in 1997–2011, from a longer satellite record (points)](reports/early_years.md) | −7.5 [−10.5, −5.0] | pre-registered, holds |
 | 3 | [Q2: change after a cyclone, normal water (points)](reports/habitat_comparison.md) | +18.0 [+11.9, +27.3] | pre-registered, clear |
 |  | [H2a: change in energy stress, storm minus no-storm years (ln)](reports/stress_storms.md) | −0.403 [−0.510, −0.289] | pre-registered, passes |
 |  | [H3: relieved places still relieved one period later](reports/stress_storms.md) | 87% [81, 93] | pre-registered, passes |
+|  | [Floats: more chlorophyll near the surface after a cyclone](reports/floats.md) | 105% [63–158%] | pre-registered, agrees; interval post-hoc |
+|  | [Q2 in 1997–2011, from a longer satellite record (points)](reports/early_years.md) | +16.5 [+8.5, +25.8] | pre-registered, holds |
 | 4 | [Q3: change after a cyclone, heatwave water (points)](reports/habitat_comparison.md) | +19.0 [+9.2, +27.6] | pre-registered, clear |
 |  | [Heatwave minus normal water in that change (points)](reports/habitat_comparison.md) | +1.0 [−11.3, +11.1] | no detectable difference |
 |  | [H2b: heatwave minus normal in the relief (ln)](reports/stress_storms.md) | +0.034 [−0.154, +0.213] | pre-registered, fails |
@@ -83,11 +101,13 @@ PACE's estimate is a model and not a count, so only the second, third and fourth
 |  | [Strength where it happens: cyclone (points)](reports/habitat_comparison.md) | +9.8 [+3.0, +16.6] | descriptive |
 |  | [Reach: heatwaves ÷ cyclones](reports/habitat_comparison.md) | 4.9 [3.1, 8.1] | descriptive |
 |  | [Q4 counted cell by cell: as a change; as a level](reports/habitat_comparison.md) | 0.13 [0.04, 0.27]; 0.08 [0.02, 0.16] | post-hoc check |
+|  | [Q4 with NOAA's own heatwave maps: share given back](reports/other_products.md) | 11% [4–23%] | pre-registered, holds |
 |  | [Heatwave ending rate under a storm ÷ elsewhere, 1982–2026](appendix_cyclone_heatwave/heatwave_end.md) | 4.0 [3.3, 4.8] | pre-registered, clear |
 |  | [Share of heatwave endings due to storms](appendix_cyclone_heatwave/heatwave_end.md) | 0.5% [0.4, 0.6] | pre-registered |
 | 6 | [Reach 1982–1996: heatwaves; cyclones](reports/habitat_comparison.md) | 2.1% [1.2, 3.1]; 2.8% [2.1, 3.7] | descriptive, post-hoc |
 |  | [Reach 1997–2011: heatwaves; cyclones](reports/habitat_comparison.md) | 4.8% [3.1, 7.1]; 2.6% [2.2, 3.1] | descriptive, post-hoc |
 |  | [Reach 2012–2026: heatwaves; cyclones](reports/habitat_comparison.md) | 17.0% [11.5, 23.5]; 3.3% [2.5, 4.2] | descriptive, post-hoc |
+|  | [Q4 in 1997–2011: share given back](reports/early_years.md) | 49% [14–101%] | pre-registered; predicted about 42%: borne out |
 | 7 | [F1: error against the season, next 8 days; days 9–16 (Brier skill)](reports/habitat_forecast.md) | +0.30 [+0.26, +0.33]; +0.16 [+0.13, +0.20] | gate passes |
 |  | [F2: gain from today's ocean state (Brier skill)](reports/habitat_forecast.md) | 0.00 [0.00, +0.01]; 0.00 [−0.02, +0.01] | gate fails |
 |  | [The same forecast from NOAA-20, called right: next 8 days; days 9–16](reports/forecast_now.md) | 88% [87, 89]; 86% [85, 87] | pre-registered, passes |
@@ -115,7 +135,7 @@ PACE's estimate is a model and not a count, so only the second, third and fourth
 - **One secondary test disagrees a little.** Against storm-free years, the storm's own bloom was 8% weaker over heatwaves (T4). That is below the size we had fixed as meaningful, and the decisive test stands.
 - **How the gain is counted is a choice too.** The main result averages over points along each track. Counting every crossed cell once instead gives +16 points in the first 16 days and 13% [4–27%] given back. Counting only the level afterwards, not the change, gives 8% [2–16%]. Every way of counting says that only a small part comes back.
 - **How far a cyclone reaches is a choice.** We count water within 150 km for 64 days. With 300 km the share given back is 28% [9–59%]: larger, still well short of all of it.
-- **No phytoplankton before 2012.** The reach since 1982 is known; the balance in those years is not.
+- **The years before 2012 are seen through another record.** It goes back to 1997 and learned from the same PACE estimates, so it is a second look with the same idea, not an independent one. Its balance for 1997–2011 is uncertain (49% [14–101%]), and only 7 storms met heatwave water then. Before 1997 we know the reach, not the balance.
 - **The satellite of the record is gone.** Suomi NPP was switched off on 2 November 2026, and our record ends on 29 September. The forecast goes on with its sister, NOAA-20, and is as good there: 88% and 86% right.
 
 ## Data

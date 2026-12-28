@@ -416,7 +416,7 @@ def results(P: Paper, N: dict, F: dict):
         f"{first['heat']} and {first['cyclone']} (Fig. 5; descriptive, post-hoc). This counts all sea in the box north of 5°N, because "
         f"the study waters were chosen by recent storm tracks. In {last['years']} heatwaves reach {last['heat']} "
         f"and cyclones {last['cyclone']}. Part of this rise is the warming itself, because heatwaves are counted against a fixed "
-        "1991–2020 normal. We have no phytoplankton record before 2012, so we know the reach in those years, not the balance.")
+        "1991–2020 normal. " + story.look_back(N))
     P.figure(FIG / "habitat_reach_history.png", "Share of the sea in a heatwave, and share within 64 days of a cyclone, on an average "
              "day of each year. Thick lines are means of 15 years.", 13.5)
     P.subhead("Hospitable water can be forecast")

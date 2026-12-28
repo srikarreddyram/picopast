@@ -153,8 +153,7 @@ def reach(D: Deck, N: dict, F: dict):
         f"heatwave and how much had had a cyclone in the last two months. In the eighties and nineties the two were about the "
         f"same, {first['heat_only']} and {first['cyclone_only']}. Now heatwaves reach {last['heat_only']} on an average day; cyclones are "
         f"still at {last['cyclone_only']}.\n\nBe open about this: a heatwave is counted against a fixed normal, 1991 to 2020. So part "
-        f"of the rise is the warming itself. And we have no phytoplankton record before 2012, so we know the reach in the "
-        f"eighties, not the balance."), f"Numbers: {COMPARE}, section \"Was it always like this?\"")
+        f"of the rise is the warming itself. {story.look_back(N)}"), f"Numbers: {COMPARE}, section \"Was it always like this?\"")
     _, y, w, h = s.picture(FIG / "habitat_reach_history.png", MARGIN, TOP + 0.1, 22.6, 9.6, "Share of the sea reached on an average day, "
                            "1982 to 2026. Heatwaves rise from about 2 to 17 percent; cyclones stay near 3 percent", "left")
     x = MARGIN + w + 0.7
@@ -523,7 +522,7 @@ def backup(D: Deck, N: dict, F: dict):
              "heatwaves, below the size fixed as meaningful.",
              f"**Counting is a choice.** Every crossed cell once gives {N['cells_back']} given back; the level afterwards, not the change, "
              f"gives {N['level_back']}.",
-             "**No phytoplankton before 2012.** We know the reach in the 1980s, not the balance."]
+             f"**Before 2012 the balance is less sure.** {story.look_back(N)}"]
     for k, part in enumerate((left, right)):
         s.card(MARGIN + k * (half + GAP), TOP, half, 14.4, part, "plain", 18, gap=13)
 

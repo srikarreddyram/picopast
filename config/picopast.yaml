@@ -101,6 +101,16 @@ products:
     name_pattern: "JPSS1_VIIRS.*.L3m.{period}.PAR.par.4km.nc"
     variables: from_name
     box_read: chunked        # (44, 87) chunks: fetch only the box's ~2% of each file
+  viirs_noaa20_rrs_nrt:                   # near-real-time files, replaced by the standard ones after about five weeks
+    short_name: VIIRSJ1_L3m_RRS_NRT
+    name_pattern: "JPSS1_VIIRS.*.L3m.{period}.RRS.Rrs_*.4km.NRT.nc"
+    variables: from_name
+    box_read: chunked
+  viirs_noaa20_par_nrt:
+    short_name: VIIRSJ1_L3m_PAR_NRT
+    name_pattern: "JPSS1_VIIRS.*.L3m.{period}.PAR.par.4km.NRT.nc"
+    variables: from_name
+    box_read: chunked
   cmc_sst:                                # MOANA's SST input in the PACE era
     short_name: CMC0.1deg-CMC-L4-GLOB-v3.0
     name_pattern: "*"

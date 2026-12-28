@@ -340,6 +340,17 @@ def _habitat_forecast(args):
     print(habitat_report.report_forecast())
 
 
+def _forecast_now(args):
+    from picopast import forecast_now, forecast_now_report
+
+    cfg = load_config(args.config)
+    if args.fetch:
+        print(forecast_now.fetch(cfg), "NOAA-20 files since the study")
+    if not args.report_only:
+        forecast_now.run(cfg)
+    print(forecast_now_report.report())
+
+
 def _fetch_copernicus(args):
     """Runs in its own environment: copernicusmarine needs a newer boto3 than the NASA code."""
     import subprocess
@@ -565,6 +576,11 @@ def main(argv=None):
                        "gates)")
     c.add_argument("--report-only", action="store_true", help="rebuild the report from the saved scores")
     c.set_defaults(func=_habitat_forecast)
+
+    c = sub.add_parser("forecast-now", help="forecast hospitable water for days that have not happened yet, from NOAA-20 (pre-registered)")
+    c.add_argument("--fetch", action="store_true", help="first download NOAA-20's newest files (needs the Earthdata login)")
+    c.add_argument("--report-only", action="store_true", help="only write the page again")
+    c.set_defaults(func=_forecast_now)
     c = sub.add_parser("zone-hd", help="the hospitable zone at the satellite's own 4.6 km, 2012-2026 (about ten minutes)")
     c.add_argument("--refresh", action="store_true", help="build the file again")
     c.set_defaults(func=_zone_hd)

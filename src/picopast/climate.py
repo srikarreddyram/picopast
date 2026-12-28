@@ -129,6 +129,11 @@ def load_indices(cfg: Config) -> pd.DataFrame:
     return pd.concat({"DMI": dmi, "ONI": oni}, axis=1)
 
 
+def period_end(start: pd.Timestamp) -> pd.Timestamp:
+    """Last day of NASA's 8-day period that starts on `start`: the year's last period stops on 31 December."""
+    return min(start + pd.Timedelta(days=7), pd.Timestamp(start.year, 12, 31))
+
+
 def heatwave_share(cfg: Config, periods: pd.DatetimeIndex) -> pd.DataFrame:
     """Share of each region's ocean pixel-days in a marine heatwave, per 8-day period (OISST, Hobday)."""
     from picopast import mhw
@@ -154,8 +159,40 @@ def heatwave_share(cfg: Config, periods: pd.DatetimeIndex) -> pd.DataFrame:
             n_ocean += ocean.sum(axis=(1, 2))
             del arr, hot, ocean
         daily = pd.Series(n_hot / np.maximum(n_ocean, 1), index=time)
-        rows[region] = [daily[p:p + pd.Timedelta(days=7)].mean() for p in periods]
+        rows[region] = [daily[p:period_end(p)].mean() for p in periods]
     return pd.DataFrame(rows, index=periods)
+
+
+def sst_free_model(cfg: Config, sensor: str = "snpp", group: str = "peuk"):
+    """(estimate, mean, sd) of a Route A model trained without SST on one sensor's PACE-era pixels.
+
+    ``estimate(v, ok, lat2, lon2, mid, mean, sd)`` maps the bands of one period to SD units of the given mean and sd; NaN
+    where ``ok`` is False or an input lies outside the range seen in training. ``mean`` and ``sd`` are the training pixels'.
+    """
+    from picopast import reconstruct as R
+
+    table = pd.read_parquet(cfg.path("interim") / "reconstruct" / f"training_{sensor}_operational.parquet")
+    feats = [f for f in R.FEATURES["A"] if f != "sst"]
+    d = table[np.isfinite(table[group])]
+    model = R._lgbm().fit(d[feats], d[group].values)
+    ranges = {f: (np.nanpercentile(d[f], 0.5), np.nanpercentile(d[f], 99.5))
+              for f in feats if f not in ("lat", "lon", "doy_sin", "doy_cos")}
+
+    def estimate(v, ok, lat2, lon2, mid, mean, sd):
+        idx = np.flatnonzero(ok.ravel())
+        z = np.full(ok.size, np.nan, np.float32)
+        if not idx.size:
+            return z.reshape(ok.shape)
+        X = R.features({k: a.ravel()[idx] for k, a in v.items()}, np.zeros(idx.size, np.float32),
+                       lat2.ravel()[idx], lon2.ravel()[idx], mid)
+        reliable = np.ones(idx.size, bool)
+        for f, (a, b) in ranges.items():
+            reliable &= (X[f].values >= a) & (X[f].values <= b)
+        if reliable.any():
+            z[idx[reliable]] = (model.predict(X.loc[reliable, feats]) - mean) / sd
+        return z.reshape(ok.shape)
+
+    return estimate, float(d[group].mean()), float(d[group].std())
 
 
 def sst_free_maps(cfg: Config, sensor: str = "snpp", group: str = "peuk"):
@@ -167,28 +204,14 @@ def sst_free_maps(cfg: Config, sensor: str = "snpp", group: str = "peuk"):
     """
     from picopast import reconstruct as R
 
-    table = pd.read_parquet(cfg.path("interim") / "reconstruct" / f"training_{sensor}_operational.parquet")
-    feats = [f for f in R.FEATURES["A"] if f != "sst"]
-    d = table[np.isfinite(table[group])]
-    model = R._lgbm().fit(d[feats], d[group].values)
-    ranges = {f: (np.nanpercentile(d[f], 0.5), np.nanpercentile(d[f], 99.5))
-              for f in feats if f not in ("lat", "lon", "doy_sin", "doy_cos")}
-    mean, sd = float(d[group].mean()), float(d[group].std())
+    estimate, mean, sd = sst_free_model(cfg, sensor, group)
     lat, lon, offshore = R._grid_and_offshore(cfg)
     lat2, lon2 = np.meshgrid(lat, lon, indexing="ij")
     oisst = R.Oisst(cfg, lat, lon)
     for p in R.viirs_periods(cfg, sensor).itertuples():
         v = R.load_viirs(cfg, sensor, p.start)
         ok = R._inputs_valid(v, oisst.mean(p.start, p.end)) & offshore  # same pixels as the main record
-        idx = np.flatnonzero(ok.ravel())
-        X = R.features({k: a.ravel()[idx] for k, a in v.items()}, np.zeros(idx.size, np.float32),
-                       lat2.ravel()[idx], lon2.ravel()[idx], p.start + (p.end - p.start) / 2)
-        reliable = np.ones(idx.size, bool)
-        for f, (a, b) in ranges.items():
-            reliable &= (X[f].values >= a) & (X[f].values <= b)
-        z = np.full(ok.size, np.nan, np.float32)
-        z[idx[reliable]] = (model.predict(X.loc[reliable, feats]) - mean) / sd
-        yield p.start, z.reshape(ok.shape), lat, lon
+        yield p.start, estimate(v, ok, lat2, lon2, p.start + (p.end - p.start) / 2, mean, sd), lat, lon
 
 
 def score_sst_free(table: pd.DataFrame, group: str = "peuk", n_folds: int = 5, block_deg: float = 2.0,
@@ -359,17 +382,21 @@ def monsoon_phases(series: pd.DataFrame, seasons: dict, group: str = "peuk", n_b
 # ---------------------------------------------------------------- report
 
 
-def _drift_text(cfg: Config) -> str:
-    """SNPP minus NOAA-20 Theil-Sen slope per decade, per group (from the RQ4 comparison)."""
+def drift_per_decade(cfg: Config) -> dict[str, float]:
+    """SNPP minus NOAA-20 Theil-Sen slope per decade in SD units, per group (from the RQ4 comparison); empty if not run."""
     path = cfg.path("products") / "reconstruction" / "snpp_vs_noaa20_8D.csv"
     if not path.exists():
-        return "an unknown amount (run sensor-comparison)"
+        return {}
     from picopast.sensor_comparison import _drift
 
     pp = pd.read_csv(path, parse_dates=["time"])
-    work = cfg.path("interim") / "reconstruct"
-    sds = {g: json.loads((work / "final_snpp_operational.json").read_text())[g]["index_sd"] for g in GROUPS}
-    return ", ".join(f"{_drift(pp, g, sds[g])['slope']:+.2f} ({NAMES[g]})" for g in GROUPS)
+    final = json.loads((cfg.path("interim") / "reconstruct" / "final_snpp_operational.json").read_text())
+    return {g: _drift(pp, g, final[g]["index_sd"])["slope"] for g in GROUPS}
+
+
+def _drift_text(cfg: Config) -> str:
+    drift = drift_per_decade(cfg)
+    return ", ".join(f"{drift[g]:+.2f} ({NAMES[g]})" for g in GROUPS) if drift else "an unknown amount (run sensor-comparison)"
 
 
 def report(cfg: Config, sensor: str = "snpp") -> Path:

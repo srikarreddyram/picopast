@@ -11,8 +11,10 @@ Built here:
 - Route C (niche, Flombaum-style): SST + PAR only.
 - Baselines: seasonal climatology (training mean by calendar month in 2.5 degree
   cells) and ridge regression.
-Not built yet: Route B (needs the VIIRS response tables, PRD item 10), the MLP,
-mixed-layer depth (needs a Copernicus Marine account), the NOAA-20 copy.
+Elsewhere: Route B with its neural network (``route_b``), the simulated VIIRS bands
+(``rq2``), the NOAA-20 copy (``sensor_comparison``), the record without sea temperature
+that the story uses (``climate.sst_free_maps``). Mixed-layer depth is left out on
+purpose: storms and heatwaves act through it.
 
 Every group is reconstructed, but each output carries its trust-gate tier
 (config ``reconstruction.tiers``): picoeukaryotes passed the gate and are a
@@ -48,6 +50,7 @@ BANDS = (410, 443, 486, 551, 671)  # feature names follow SNPP's band centres (n
 # each sensor gets its own models (PRD: the two reconstructions are built independently).
 SENSOR_BANDS = {"snpp": BANDS, "noaa20": (411, 445, 489, 556, 667)}
 PREFIX = {"snpp": "SNPP_VIIRS", "noaa20": "JPSS1_VIIRS"}
+_FILES = {False: ("", ""), True: ("_nrt", ".NRT")}  # near-real-time files: folder ending, name ending
 FEATURES = {
     "A": [f"rrs{b}" for b in BANDS] + ["r443_551", "r486_551", "r410_443", "r671_551", "mbr",
                                         "par", "sst", "lat", "lon", "doy_sin", "doy_cos"],
@@ -82,32 +85,32 @@ def to_target(group: str, cells_ml):
 # ---------------------------------------------------------------- inputs
 
 
-def viirs_periods(cfg: Config, sensor: str = "snpp") -> pd.DataFrame:
-    """8-day periods with all five Rrs bands and PAR on disk: columns start, end."""
-    raw, prefix = cfg.path("raw"), PREFIX[sensor]
+def viirs_periods(cfg: Config, sensor: str = "snpp", nrt: bool = False) -> pd.DataFrame:
+    """8-day periods with all five Rrs bands and PAR on disk: columns start, end. ``nrt``: near-real-time files."""
+    raw, prefix, (tag, tail) = cfg.path("raw"), PREFIX[sensor], _FILES[nrt]
     have: dict[str, set] = {}
-    for path in (raw / f"viirs_{sensor}_par").glob(f"{prefix}.*.L3m.8D.PAR.par.4km.box.nc"):
+    for path in (raw / f"viirs_{sensor}_par{tag}").glob(f"{prefix}.*.L3m.8D.PAR.par.4km{tail}.box.nc"):
         have.setdefault(_PERIOD.search(path.name).group(1), set()).add("par")
-    for path in (raw / f"viirs_{sensor}_rrs").glob(f"{prefix}.*.L3m.8D.RRS.Rrs_*.4km.box.nc"):
+    for path in (raw / f"viirs_{sensor}_rrs{tag}").glob(f"{prefix}.*.L3m.8D.RRS.Rrs_*.4km{tail}.box.nc"):
         have.setdefault(_PERIOD.search(path.name).group(1), set()).add(path.name.split("Rrs_")[1][:3])
     need = {"par"} | {str(b) for b in SENSOR_BANDS[sensor]}
     rows = []
-    for path in (raw / f"viirs_{sensor}_par").glob(f"{prefix}.*.L3m.8D.PAR.par.4km.box.nc"):
+    for path in (raw / f"viirs_{sensor}_par{tag}").glob(f"{prefix}.*.L3m.8D.PAR.par.4km{tail}.box.nc"):
         m = _PERIOD.search(path.name)
         if need <= have.get(m.group(1), set()):
             rows.append((pd.Timestamp(m.group(1)), pd.Timestamp(m.group(2))))
     return pd.DataFrame(rows, columns=["start", "end"]).sort_values("start", ignore_index=True)
 
 
-def load_viirs(cfg: Config, sensor: str, start: pd.Timestamp) -> dict[str, np.ndarray]:
+def load_viirs(cfg: Config, sensor: str, start: pd.Timestamp, nrt: bool = False) -> dict[str, np.ndarray]:
     """The five Rrs bands and PAR of one 8-day period on the analysis grid (float32)."""
-    raw, prefix, stamp = cfg.path("raw"), PREFIX[sensor], start.strftime("%Y%m%d")
+    raw, prefix, stamp, (tag, tail) = cfg.path("raw"), PREFIX[sensor], start.strftime("%Y%m%d"), _FILES[nrt]
     out = {}
     for name, b in zip(BANDS, SENSOR_BANDS[sensor]):
-        (path,) = (raw / f"viirs_{sensor}_rrs").glob(f"{prefix}.{stamp}_*.L3m.8D.RRS.Rrs_{b}.4km.box.nc")
+        (path,) = (raw / f"viirs_{sensor}_rrs{tag}").glob(f"{prefix}.{stamp}_*.L3m.8D.RRS.Rrs_{b}.4km{tail}.box.nc")
         with xr.open_dataset(path) as ds:
             out[f"rrs{name}"] = ds[f"Rrs_{b}"].values.astype(np.float32)
-    (path,) = (raw / f"viirs_{sensor}_par").glob(f"{prefix}.{stamp}_*.L3m.8D.PAR.par.4km.box.nc")
+    (path,) = (raw / f"viirs_{sensor}_par{tag}").glob(f"{prefix}.{stamp}_*.L3m.8D.PAR.par.4km{tail}.box.nc")
     with xr.open_dataset(path) as ds:
         out["par"] = ds["par"].values.astype(np.float32)
     return out

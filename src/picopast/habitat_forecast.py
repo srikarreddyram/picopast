@@ -148,15 +148,15 @@ def _row(x: np.ndarray, k: np.ndarray) -> np.ndarray:
 
 
 def rows(d: dict, lead: int, targets: np.ndarray, leave_out: int | None, perfect: bool = False,
-         need_truth: bool = True) -> dict:
+         need_truth: bool = True, clim: dict | None = None) -> dict:
     """Predictors, baselines and truth for the given target periods; `leave_out` drops one year from every
     climatology. Rows are the study cells with a valid target and a valid normal state; with `need_truth=False` the
-    cloudy cells are kept too (their truth is NaN), for maps."""
+    cloudy cells are kept too (their truth is NaN), for maps. `clim` hands in ready climatologies (``forecast_now``)."""
     slot = stress.slots(d["starts"])
     base = d["base"] & (d["starts"].year != leave_out) if leave_out else d["base"]
     k = np.asarray(targets) - lead
     ts = slot[targets]
-    clim = {n: stress.climatology(d[n], slot, base, H.MIN_CLIM) for n in ("index", "state", "sst", "mld", "t100", "sss")}
+    clim = clim or {n: stress.climatology(d[n], slot, base, H.MIN_CLIM) for n in ("index", "state", "sst", "mld", "t100", "sss")}
     need = np.unique(np.concatenate([k - j for j in range(MEMORY)]))
     need = need[need >= 0]
     anom = np.full(d["index"].shape, np.nan, np.float32)

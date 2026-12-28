@@ -24,6 +24,7 @@ dependencies = [
     "earthaccess>=0.9",
     "scikit-learn>=1.4",
     "openpyxl>=3.1",  # MAREDAT picophytoplankton spreadsheet
+    "python-calamine>=0.3",  # the new ship counts come as .xls and .xlsx
 ]
 
 [project.optional-dependencies]

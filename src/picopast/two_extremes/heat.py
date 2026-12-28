@@ -25,7 +25,7 @@ from picopast.two_extremes import fetch, stage, world
 
 BASE = ("1991-01-01", "2020-12-31")
 TREND = ("1991-01-01", "2025-12-31")
-BLOCK = 4000                                        # cells per piece of work: about 0.8 GB each
+BLOCK = 2500                                        # cells per piece of work: about 0.8 GB each
 SST = world.OUT / "sst.npy"
 KIND = {"hot": np.uint8, "strong": np.uint8, "cold": np.uint8, "hot_flat": np.uint8, "warm": np.int16, "hot_year": np.uint16, "cold_year": np.uint16}
 OUT = {k: world.OUT / f"{k}.npy" for k in KIND}

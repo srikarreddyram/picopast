@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import struct
 import time
 from datetime import date
@@ -29,7 +30,14 @@ _SEASON_CENTRE_MONTH = {
 
 
 def _dap_array(url: str, expr: str, dtype: str, pause: float = _PAUSE_S) -> np.ndarray:
-    """Read one array through OPeNDAP's binary (DAP2 .dods) response.
+    """Read one array through OPeNDAP."""
+    return next(iter(_dap_arrays(url, expr, dtype, pause).values()))
+
+
+def _dap_arrays(url: str, expr: str, dtype: str, pause: float = _PAUSE_S) -> dict[str, np.ndarray]:
+    """Read one array or several of the same type through OPeNDAP's binary (DAP2 .dods) response, by name.
+
+    The server sends them in its own order, whatever the order of the request; the header in front of the data tells which is which.
 
     Plain HTTPS instead of the netCDF library's DAP client, which fails against
     this server on macOS wheels ("NetCDF: I/O failure"). The payload after the
@@ -46,16 +54,22 @@ def _dap_array(url: str, expr: str, dtype: str, pause: float = _PAUSE_S) -> np.n
                     "or use `picopast fetch-open --oisst-method file`."
                 )
             r.raise_for_status()
-            _, marker, data = r.content.partition(b"\nData:\n")
+            header, marker, data = r.content.partition(b"\nData:\n")
             if not marker:
                 raise RuntimeError(f"unexpected OPeNDAP response for {expr}")
-            n = struct.unpack(">i", data[:4])[0]
-            values = np.frombuffer(data, dtype=dtype, count=n, offset=8)
+            out, at = {}, 0
+            for name in re.findall(rb"^\s*\w+ (\w+)\[[^;]*;", header, re.M):
+                n = struct.unpack(">i", data[at:at + 4])[0]
+                values = np.frombuffer(data, dtype=dtype, count=n, offset=at + 8)
+                out[name.decode()] = values.astype(values.dtype.newbyteorder("="))
+                at += 8 + values.nbytes
+            if not out or at != len(data):
+                raise RuntimeError(f"unexpected OPeNDAP response for {expr}")
             time.sleep(pause)  # stay well under the server's request limit
-            return values.astype(values.dtype.newbyteorder("="))
+            return out
         except RateLimited:
             raise
-        except (requests.RequestException, RuntimeError, ValueError) as e:
+        except (requests.RequestException, RuntimeError, ValueError, struct.error) as e:
             last_error = e  # truncated or dropped responses are common on this server
             time.sleep(5 * (attempt + 1))
     raise RuntimeError(f"OPeNDAP read failed after retries: {expr}") from last_error

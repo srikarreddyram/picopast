@@ -30,56 +30,59 @@ def running(flag: np.ndarray) -> np.ndarray:
     return np.concatenate([np.zeros((1, flag.shape[1]), np.int16), np.cumsum(flag, axis=0, dtype=np.int16)])
 
 
-def inside_period(X: np.ndarray, y: np.ndarray, w: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Weighted cross products of the differences from the mean of the period."""
-    s = w.sum()
-    X, y = X - (w @ X) / s, y - (w @ y) / s
+def inside_period(X: np.ndarray, y: np.ndarray, w: np.ndarray, means: bool = True) -> tuple[np.ndarray, np.ndarray]:
+    """Weighted cross products of the differences from the mean of the period. Without period means the last column is a constant."""
+    if means:
+        s = w.sum()
+        X, y = X - (w @ X) / s, y - (w @ y) / s
+    else:
+        X[:, -1] = 1.0
     Xw = X * w[:, None]
     return Xw.T @ X, Xw.T @ y
 
 
 def heat_sums(a: np.ndarray, h: np.ndarray, ring: np.ndarray, w: np.ndarray, block: np.ndarray, lags: int = LAGS,
-              group: np.ndarray | None = None, rings: int = len(RINGS)) -> tuple[np.ndarray, np.ndarray]:
+              group: np.ndarray | None = None, rings: int = len(RINGS), means: bool = True) -> tuple[np.ndarray, np.ndarray]:
     """Anomaly on the share of heatwave days, with one term per ring and lag for the storms before. (blocks, p, p) and (blocks, p).
 
-    ``group`` splits the ocean further (bands of latitude); every group then has its own mean in every period."""
-    p, B = 1 + rings * lags, int(block.max()) + 1
+    ``group`` splits the ocean further (bands of latitude); every group then has its own mean in every period. The first periods are
+    left out, because the storms before them are not in the calendar."""
+    p, B = 1 + rings * lags + int(not means), int(block.max()) + 1
     A, b = np.zeros((B, p, p)), np.zeros((B, p))
-    for t in range(a.shape[0]):
+    for t in range(lags - 1, a.shape[0]):
         ok = np.flatnonzero(np.isfinite(a[t]) & np.isfinite(h[t]))
         for idx in _groups(ok, group):
             if idx.size < MIN_CELLS:
                 continue
             X = np.zeros((idx.size, p))
             X[:, 0] = h[t, idx]
-            for lag in range(min(lags, t + 1)):
+            for lag in range(lags):
                 r = ring[t - lag, idx]
                 hit = np.flatnonzero(r >= 0)
                 X[hit, 1 + rings * lag + r[hit]] = 1.0
-            c, d = inside_period(X, a[t, idx].astype(float), w[idx])
+            c, d = inside_period(X, a[t, idx].astype(float), w[idx], means)
             A[block[t]] += c
             b[block[t]] += d
     return A, b
 
 
-def before(a: np.ndarray) -> np.ndarray:
-    """The state before: mean of the valid values of the two periods before."""
-    x = np.full((2,) + a.shape, np.nan, np.float32)
-    x[0, 1:], x[1, 2:] = a[:-1], a[:-2]
+def before(a: np.ndarray, t: int) -> np.ndarray:
+    """The state before period ``t`` (from 2 on): mean of the valid values of the two periods before."""
+    x = a[t - 2:t]
     n = np.isfinite(x).sum(axis=0)
-    return np.where(n > 0, np.nansum(x, axis=0) / np.maximum(n, 1), np.nan).astype(np.float32)
+    return np.where(n > 0, np.nansum(x, axis=0) / np.maximum(n, 1), np.nan)
 
 
-def lift_sums(y: np.ndarray, pre: np.ndarray, h: np.ndarray, near: np.ndarray, w: np.ndarray, block: np.ndarray, lag: int,
+def lift_sums(y: np.ndarray, h: np.ndarray, near: np.ndarray, w: np.ndarray, block: np.ndarray, lag: int,
               rings=RINGS, barred: np.ndarray | None = None, group: np.ndarray | None = None, by_heat: bool = False,
-              strong: np.ndarray | None = None) -> dict:
+              strong: np.ndarray | None = None, means: bool = True) -> dict:
     """Value ``lag`` periods after a passage, against water of the same ocean and period without any storm.
 
     ``barred``: running sums of water that may not enter at all (the real storms, when the storms are moved to a wrong year).
     ``strong``: passages that count; the others are left out, they are not compared with. ``by_heat`` adds heat before x passage."""
     ring, m = ring_of(near, rings), len(rings)
     c300, c500 = running(near < max(rings)), running(near < FAR_KM)
-    p, B, T = m + 2 + int(by_heat), int(block.max()) + 1, y.shape[0]
+    p, B, T = m + 2 + int(by_heat) + int(not means), int(block.max()) + 1, y.shape[0]
     A, b, used, seen = np.zeros((B, p, p)), np.zeros((B, p)), np.zeros((B, m)), np.zeros((B, m))
     for t in range(2, T - lag):
         r = ring[t]
@@ -93,7 +96,8 @@ def lift_sums(y: np.ndarray, pre: np.ndarray, h: np.ndarray, near: np.ndarray, w
             hit, quiet = hit & free, quiet & free
         if not hit.any():
             continue
-        have = np.isfinite(y[t + lag]) & np.isfinite(pre[t]) & np.isfinite(h[t - 1])
+        pre = before(y, t)
+        have = np.isfinite(y[t + lag]) & np.isfinite(pre) & np.isfinite(h[t - 1])
         seen[block[t]] += np.bincount(r[hit], w[hit], m)
         for idx in _groups(np.flatnonzero((hit | quiet) & have), group):
             if idx.size < MIN_CELLS:
@@ -103,10 +107,10 @@ def lift_sums(y: np.ndarray, pre: np.ndarray, h: np.ndarray, near: np.ndarray, w
             if not k.size:
                 continue
             X[k, r[idx[k]]] = 1.0
-            X[:, m], X[:, m + 1] = pre[t, idx], h[t - 1, idx]
+            X[:, m], X[:, m + 1] = pre[idx], h[t - 1, idx]
             if by_heat:
                 X[k, m + 2] = h[t - 1, idx[k]]
-            c, d = inside_period(X, y[t + lag, idx].astype(float), w[idx])
+            c, d = inside_period(X, y[t + lag, idx].astype(float), w[idx], means)
             A[block[t]] += c
             b[block[t]] += d
             used[block[t]] += np.bincount(r[idx[k]], w[idx[k]], m)
@@ -180,7 +184,7 @@ def balance(beta: np.ndarray, theta: np.ndarray, H: np.ndarray, S: np.ndarray, W
     out["readable"] = bool(out["loss"]["lo"] > 0 and out["gain"]["lo"] > 0)
     with np.errstate(divide="ignore", invalid="ignore"):
         r = np.where(loss > 0, gain / loss, np.inf)
-    lo, hi = np.percentile(r[1:], [2.5, 97.5])
+    lo, hi = np.percentile(r[1:], [2.5, 97.5], method="inverted_cdf")               # real draws only: some can be infinite
     out["share"] = {"estimate": float(r[0]), "lo": float(lo), "hi": float(hi), "p": out["net"]["p"]}
     out["strength"] = {"heatwave": summary(beta), "cyclone": summary(gain / passed.sum(axis=(1, 2)))}
     out["reach"] = {"heatwave": summary(hot / (waters * 365.25)), "cyclone": summary(passed.sum(axis=(1, 2)) / (waters * 365.25))}

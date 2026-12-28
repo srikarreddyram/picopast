@@ -146,3 +146,24 @@ def test_oisst_days_are_scaled_and_written_by_year(tmp_path, monkeypatch):
     with pytest.raises(FileExistsError):                                         # a fuller file is never cut down to a few days
         open_data.fetch_oisst_days(cfg, "2025-01-01", "2025-01-01", workers=1)
     assert open_data.fetch_oisst_days(cfg, "2025-01-01", "2025-01-03", workers=1) == [paths[1]]      # but it can grow
+
+
+def test_several_arrays_are_told_apart_by_name_not_by_order(monkeypatch):
+    """The server answers in its own order; the header in front of the data says which array comes first."""
+    import struct
+
+    from picopast.ingest import open_data
+
+    head = ("Dataset {\n    Structure {\n        Float32 bbp[time = 1][lat = 1][lon = 2];\n    } bbp;\n"
+            "    Structure {\n        Float32 chl[time = 1][lat = 1][lon = 3];\n    } chl;\n} X;\n")
+    body = b"".join(struct.pack(">ii", len(v), len(v)) + np.array(v, ">f4").tobytes() for v in ([1.0, 2.0], [7.0, 8.0, 9.0]))
+
+    class Answer:
+        status_code, content = 200, head.encode() + b"\nData:\n" + body
+
+        def raise_for_status(self):
+            pass
+
+    monkeypatch.setattr(open_data.requests, "get", lambda *a, **k: Answer())
+    got = open_data._dap_arrays("http://x", "chl.chl[0],bbp.bbp[0]", ">f4", pause=0)
+    assert got["chl"].tolist() == [7.0, 8.0, 9.0] and got["bbp"].tolist() == [1.0, 2.0]

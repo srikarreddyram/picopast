@@ -1,0 +1,129 @@
+"""The stages of the paper's numbers: heatwaves, calendar, normals, and one made-up ocean through the whole run."""
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from picopast import mhw
+from picopast.two_extremes import balance as B
+from picopast.two_extremes import heat, run, stage
+
+
+def test_the_quick_normals_are_those_of_the_definition():
+    time = pd.date_range("1990-06-01", "2021-03-31")
+    rng = np.random.default_rng(0)
+    season = 200 * np.sin(2 * np.pi * time.day_of_year.to_numpy() / 365.25)
+    sst = np.round(2700 + season[:, None] + rng.normal(0, 80, (len(time), 6)).cumsum(axis=0) * 0.02 + rng.normal(0, 60, (len(time), 6))).astype(np.float32)
+    seas, high = mhw.climatology(sst, time)
+    a, b = heat.normals(sst, time)
+    assert np.allclose(a, seas, atol=2e-3) and np.allclose(b, high, atol=2e-3)
+
+
+def test_days_become_periods_and_southern_years_start_in_july():
+    days = pd.date_range("1997-12-30", "2026-01-03")
+    p = stage.period_of(days)
+    assert (p[:2] == -1).all() and p[2] == 0 and p[-1] == -1
+    got = heat.per_period(np.ones((len(days), 2), np.uint8), p, 1288)
+    assert np.array_equal(got[:, 0], stage.lengths()) and set(stage.lengths()) == {5, 6, 8}
+    c, south = stage.calendar(), stage.blocks(True)
+    assert np.array_equal(stage.blocks(False), c.year - 1998)
+    same = south[c.get_loc(pd.Timestamp("2005-07-04"))]
+    assert same == 7 == south[c.get_loc(pd.Timestamp("2006-06-26"))] and south[c.get_loc(pd.Timestamp("2005-06-26"))] == 6
+    assert south[0] == south[-1] == 27 and (np.bincount(south) == 46).all()
+
+
+def test_the_normal_is_the_mean_of_the_slot_and_its_neighbours():
+    cycle = np.arange(46.0)
+    x = np.tile(cycle, 28)[:, None].repeat(2, axis=1).astype(np.float32)
+    x[:, 1] = np.nan
+    x[5:9, 1] = 1.0                                                                             # four values are too few for a normal
+    n = stage.normal_of(x)
+    assert n[10, 0] == pytest.approx(10.0) and n[0, 0] == pytest.approx((45 + 0 + 1) / 3) and np.isnan(n[:, 1]).all()
+    a = stage.anomaly(x, n)
+    assert np.allclose(a[46 + 10, 0], 0.0) and a.shape == x.shape
+    line = np.linspace(0, 2, 1288)[:, None] + 0.1 * np.sin(np.arange(1288))[:, None]
+    flat = stage.without_trend(line.astype(np.float32))
+    assert abs(np.polyfit(np.arange(1288), flat[:, 0], 1)[0]) < 1e-7 and flat.std() < 0.08
+
+
+def test_the_nearest_storm_of_a_period_gives_distance_and_wind():
+    day = (pd.Timestamp("1999-01-03") - pd.Timestamp("1970-01-01")).days
+    p = {"cell": np.array([7, 7, 7, 9]), "km": np.array([250.0, 80.0, 90.0, 40.0], np.float32), "day": np.array([day, day + 1, day + 2, day + 400 * 30]),
+         "wind": np.array([100.0, 40.0, 70.0, 50.0], np.float32)}
+    near, wind = stage.nearest(p, np.array([3, 7, 9]))
+    assert near[46, 1] == 80.0 and wind[46, 1] == 40 and np.isinf(near[:, 0]).all() and np.isinf(near[46, 2])
+
+
+@pytest.fixture()
+def made_up(tmp_path, monkeypatch):
+    """One ocean of 400 cells and 28 years in the files that ``stage.build`` writes: a heatwave step of -0.05, a lift of 0.2, 0.1, 0.05 for
+    three periods in every ring, whole-ocean weeks and noise."""
+    monkeypatch.setattr(stage.world, "OUT", tmp_path)
+    monkeypatch.setattr(run, "RESULTS", tmp_path / "results")
+    monkeypatch.setattr(run, "MOVES", (4, 9, 14, 19))
+    monkeypatch.setattr(B, "N_BOOT", 300)
+    for f in (run._ocean, run._values, run._far):
+        f.cache_clear()
+    rng, T, n = np.random.default_rng(5), 1288, 400
+    lat, x, y = np.r_[np.full(330, 18.0), np.full(70, 37.0)], np.tile(np.arange(20), 20) * 25.0, np.repeat(np.arange(20), 20) * 25.0
+    h, near = np.zeros((T, n), np.float32), np.full((T, n), np.inf, np.float32)
+    for _ in range(500):
+        t, a, b, r = rng.integers(0, T), rng.uniform(0, 500), rng.uniform(0, 500), rng.uniform(80, 220)
+        h[t:t + rng.integers(1, 9), np.hypot(x - a, y - b) < r] = 1.0
+    for _ in range(260):
+        t, c = rng.integers(3, T), rng.uniform(-300, 800)
+        near[t] = np.minimum(near[t], np.abs(y - c))
+    near[near > 500] = np.inf
+    a = -0.05 * h + rng.normal(0, 0.04, (T, n)) + rng.normal(0, 0.1, T)[:, None]
+    for lag, up in enumerate((0.2, 0.1, 0.05)):
+        a[lag:] += up * (near[:T - lag] <= 300)
+    d = stage.folder("South Indian")
+    d.mkdir(parents=True)
+    a = np.where(rng.random((T, n)) < 0.2, np.nan, a).astype(np.float32)
+    for name, v in {"chl": a, "bbp": 0.5 * a, "chl_normal": np.full((46, n), -1.0, np.float32), "bbp_normal": np.full((46, n), -2.8, np.float32), "hot": h, "hot_flat": h,
+                    "warm": 1.5 * h, "near": near, "wind": np.where(near <= 500, 90, 0).astype(np.uint8)}.items():
+        np.save(d / f"{name}.npy", v)
+    np.savez(d / "cells.npz", index=np.arange(n), inner=330, cell=np.arange(n), lat=lat, lon=np.full(n, 60.0), area=np.full(n, 700.0))
+    (tmp_path / "results").mkdir()
+    yield {"h": h, "near": near}
+    for f in (run._ocean, run._values, run._far):
+        f.cache_clear()
+
+
+def test_a_made_up_ocean_goes_through_every_version(made_up):
+    plan = run.plan_of("South Indian", "chl")
+    res = run.compose("South Indian", "chl", {k: [run.sums(j) for j in jobs] for k, jobs in plan.items()})
+    H, S, waters = run.exposures("South Indian")
+    truth = 0.35 * (S.sum(axis=0)[:, 0].sum()) / (0.05 * H.sum())
+    main = res["main"]
+    assert waters == pytest.approx(330 * 700.0) and main["readable"]
+    assert abs(res["beta"]["estimate"] + 0.05) < 0.004 and abs(res["theta"][0][0]["estimate"] - 0.2) < 0.02 and abs(res["theta"][2][8]["estimate"]) < 0.02
+    assert main["share"]["estimate"] == pytest.approx(truth, rel=0.12)
+    assert set(res["variations"]) >= {"40 days", "100 km", "200 km", "hurricanes", "no period means", "bands of latitude", "to 40 degrees", "own trend removed",
+                                      "heatwaves without the warming trend", "1998-2011", "2012-2025", "weighted by normal chlorophyll"}
+    for k in ("no period means", "bands of latitude", "own trend removed", "1998-2011", "weighted by normal chlorophyll", "hurricanes"):
+        assert res["variations"][k]["share"]["estimate"] == pytest.approx(truth, rel=0.3), k
+    assert res["variations"]["100 km"]["gain"]["estimate"] < main["gain"]["estimate"] and abs(res["heat_before"]["estimate"]) < 0.03
+    assert max(map(abs, res["moved"]["heatwave"])) < 0.02 and min(res["widen"].values()) >= 1.0
+
+
+def test_storms_that_end_heatwaves_and_the_mirror(made_up):
+    got = {"warm": [run.sums(run.Job("South Indian", "heat", "warm")), *[run.sums(run.Job("South Indian", "lift", "warm", lag=k)) for k in range(B.LAGS)]],
+           "ended": [run.sums(run.Job("South Indian", "lift", "hot", lag=k)) for k in range(B.LAGS)]}
+    r = run.mirror("South Indian", got, np.full(B.N_BOOT + 1, -0.05))
+    assert r["heatwave_warmth"]["estimate"] == pytest.approx(1.5, abs=0.01) and abs(r["ended"][0][0]["estimate"]) < 0.05
+
+
+def test_holm_and_the_verdicts():
+    assert run.holm([0.01, 0.04, 0.03]) == pytest.approx([0.03, 0.06, 0.06])
+    def s(e, lo, hi, p):
+        return {"estimate": e, "lo": lo, "hi": hi, "p": p}
+    good = {"chl": {"beta": s(-0.1, -0.15, -0.05, 0.0005), "main": {"gain": s(1, 0.5, 1.5, 0.0005), "loss": s(4, 3, 5, 0.0005), "net": s(-3, -4, -2, 0.0005),
+                                                                   "share": s(0.25, 0.1, 0.4, 0.0005), "readable": True}}}
+    more = {"chl": {**good["chl"], "main": {**good["chl"]["main"], "share": s(1.6, 1.2, 2.0, 0.0005), "net": s(2, 1, 3, 0.0005)}}}
+    dim = {"chl": {**good["chl"], "main": {**good["chl"]["main"], "gain": s(1, -0.5, 2.5, 0.2), "readable": False}}}
+    names = run.TESTED
+    v = run.verdicts({names[0]: good, names[1]: good, names[2]: good, names[3]: good, names[4]: more})
+    assert v["oceans"][names[4]]["H3"]["word"] == "contradicted" and v["claim_stands"] and v["not_below_one"] == [names[4]]
+    v = run.verdicts({names[0]: good, names[1]: dim, names[2]: good, names[3]: good, names[4]: more})
+    assert v["oceans"][names[1]]["H2"]["word"] == "cannot tell" and v["oceans"][names[1]]["H3"]["word"] == "cannot tell" and not v["claim_stands"]

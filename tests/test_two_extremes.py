@@ -52,9 +52,8 @@ def test_the_heatwave_step_is_found_in_spite_of_drift_and_storms(sea):
 
 
 def test_the_lift_is_found_for_every_ring_and_lag(sea):
-    pre = B.before(sea["a"])
     got = np.array([B.solve(z["A"], z["b"], np.ones((1, 12)))[0, :3] for z in
-                    (B.lift_sums(sea["a"], pre, sea["h"], sea["near"], sea["w"], sea["block"], lag) for lag in (0, 1, 3, 8))]).T
+                    (B.lift_sums(sea["a"], sea["h"], sea["near"], sea["w"], sea["block"], lag) for lag in (0, 1, 3, 8))]).T
     assert np.abs(got - LIFT[:, [0, 1, 3, 8]]).max() < 0.02
 
 
@@ -62,9 +61,9 @@ def test_the_balance_returns_the_known_share(sea):
     W = B.weights(12, 400)
     A, b = B.heat_sums(sea["a"], sea["h"], sea["ring"], sea["w"], sea["block"])
     beta = B.solve(A, b, W)[:, 0]
-    pre, th = B.before(sea["a"]), []
+    th = []
     for lag in range(B.LAGS):
-        z = B.lift_sums(sea["a"], pre, sea["h"], sea["near"], sea["w"], sea["block"], lag)
+        z = B.lift_sums(sea["a"], sea["h"], sea["near"], sea["w"], sea["block"], lag)
         assert (z["used"] <= z["seen"] + 1e-6).all() and z["used"].sum() > 0
         th.append(B.solve(z["A"], z["b"], W)[:, :3])
     H, S = B.exposure(sea["h"], sea["ring"], sea["w"], sea["days"], sea["block"])
@@ -77,7 +76,7 @@ def test_the_balance_returns_the_known_share(sea):
 def test_storms_and_heatwaves_of_the_wrong_year_do_nothing(sea):
     """Moved by five years, with the real storms kept out, the lift is 0; so is the step of moved heatwaves."""
     far = B.running(sea["near"] < B.FAR_KM)
-    z = B.lift_sums(sea["a"], B.before(sea["a"]), sea["h"], np.roll(sea["near"], 46 * 5, axis=0), sea["w"], sea["block"], 1, barred=far)
+    z = B.lift_sums(sea["a"], sea["h"], np.roll(sea["near"], 46 * 5, axis=0), sea["w"], sea["block"], 1, barred=far)
     s = [B.summary(d) for d in B.solve(z["A"], z["b"], B.weights(12, 400))[:, :3].T]
     assert max(abs(x["estimate"]) for x in s) < 0.02
     A, b = B.heat_sums(sea["a"], np.roll(sea["h"], 46 * 5, axis=0), sea["ring"], sea["w"], sea["block"])
@@ -91,10 +90,11 @@ def test_the_sums_agree_with_a_plain_regression_with_one_term_per_period(sea):
     A, b = B.heat_sums(a, h, ring, sea["w"], np.zeros(first, int), lags=2)
     ours = B.solve(A, b, np.ones((1, 1)))[0]
     t, c = np.nonzero(np.isfinite(a))
+    t, c = t[t >= 1], c[t >= 1]                                                                  # the storms before the first period are not known
     X = np.zeros((t.size, 1 + 6 + first))
     X[:, 0] = h[t, c]
     for lag in range(2):
-        r = np.where(t >= lag, ring[np.maximum(t - lag, 0), c], -1)
+        r = ring[t - lag, c]
         X[np.flatnonzero(r >= 0), 1 + 3 * lag + r[r >= 0]] = 1
     X[np.arange(t.size), 7 + t] = 1
     plain = np.linalg.lstsq(X, a[t, c].astype(float), rcond=None)[0]
@@ -103,7 +103,7 @@ def test_the_sums_agree_with_a_plain_regression_with_one_term_per_period(sea):
 
 def test_the_state_before_is_the_mean_of_what_was_seen():
     a = np.array([[1.0], [np.nan], [3.0], [5.0]], np.float32)
-    assert np.allclose(B.before(a), [[np.nan], [1.0], [1.0], [3.0]], equal_nan=True)
+    assert [float(B.before(a, t)[0]) for t in (2, 3)] == [1.0, 3.0] and np.isnan(B.before(np.full((3, 1), np.nan), 2)[0])
 
 
 def test_every_place_has_the_right_ocean():

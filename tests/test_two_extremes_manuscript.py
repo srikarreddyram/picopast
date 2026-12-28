@@ -1,0 +1,60 @@
+"""The paper's Word file: citations, reference list, equations and small marks; and how the numbers of the results page are written."""
+
+import json
+
+import pytest
+from docx import Document
+
+from picopast.two_extremes import manuscript as M
+from picopast.two_extremes import report as R
+
+
+@pytest.fixture
+def refs(tmp_path):
+    f = tmp_path / "refs.json"
+    f.write_text(json.dumps({
+        "hu26b": {"authors": [["Hu", "Q."], ["Ma", "X."], ["Li", "A."]], "year": 2026, "title": "Depth of heat", "journal": "J", "volume": "2", "pages": "1–9", "doi": "10.1/b"},
+        "hu26a": {"authors": [["Hu", "Q."], ["Ma", "X."], ["Li", "A."]], "year": 2026, "title": "Contrasting", "journal": "J", "volume": "1", "pages": "e7", "doi": "10.1/a"},
+        "ma25": {"authors": [["Ma", "X."], ["Chen", "G."]], "year": 2025, "title": "Shapes", "journal": "C", "volume": None, "pages": None, "doi": None}}))
+    return M.References(f)
+
+
+def test_citations_name_the_authors_and_tell_works_of_one_year_apart(refs):
+    assert refs.cite("low [@ma25; @hu26a; @hu26b].") == "low (Ma and Chen, 2025; Hu et al., 2026a, 2026b)."
+    assert refs.cite("As @hu26b show") == "As Hu et al. (2026b) show"
+    assert refs.cite("[OISST; @ma25]") == "(OISST; Ma and Chen, 2025)"
+    assert refs.sorted() == ["hu26a", "hu26b", "ma25"]
+    assert refs.entry("ma25") == "Ma, X., & Chen, G. (2025). Shapes. *C*."
+    with pytest.raises(KeyError):
+        refs.cite("[@nobody20]")
+
+
+def test_every_reference_of_the_paper_is_complete():
+    r = M.References()
+    for k, v in r.all.items():
+        assert v["authors"] and v["year"] and v["title"] and v["journal"], k
+        assert v["doi"] or k == "holm79", k
+        assert v.get("kind") == "dataset" or (v["volume"] and v["pages"]), k
+
+
+def test_the_file_opens_again_with_its_marks(tmp_path):
+    p = M.Paper()
+    p.text("Area in km^{2}, scatter b_{bp}, *slope* and **bold** [@hobday16].")
+    assert p.equation(M.sub("a", "i"), M.run(" = β "), M.total("r=1", "3", M.sub("θ", "r"))) == 1
+    p.table(["a", "b"], [["1", "2"]], "A table.")
+    p.reference_list()
+    d = Document(str(p.save(tmp_path / "x.docx")))
+    first = {r.text: r for q in d.paragraphs for r in q.runs}
+    assert first["2"].font.superscript and first["bp"].font.subscript and first["slope"].font.italic and first["bold"].font.bold
+    text = "\n".join(q.text for q in d.paragraphs)
+    assert "(Hobday et al., 2016)" in text and "Table 1. A table." in text and "https://doi.org/10.1016/j.pocean.2015.12.014" in text
+    assert "oMath" in d.element.xml and "lnNumType" in d.element.xml
+
+
+def test_numbers_are_written_with_their_interval():
+    s = {"estimate": -0.0321, "lo": -0.05, "hi": 0.0}
+    assert R.change(s) == "−7.1% [−10.9, 0.0]"
+    assert R.part({"estimate": 0.234, "lo": 0.151, "hi": 0.349}) == "23% [15–35%]"
+    assert R.part({"estimate": 0.2, "lo": 0.1, "hi": float("inf")}) == "20% [from 10%, no upper end]"
+    assert R.part({"estimate": 0.05, "lo": -0.1, "hi": 0.2}) == "5% [−10 to 20%]"
+    assert R.p_of(0.0002) == "< 0.001" and R.words(["a", "b", "c"]) == "a, b and c"

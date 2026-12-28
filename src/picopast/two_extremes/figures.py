@@ -258,13 +258,161 @@ def _ratio(r: dict, what: str) -> float:
     return abs(m["cyclone"]["estimate"] / m["heatwave"]["estimate"])
 
 
+# ---------------------------------------------------------------- 4: the same in the water
+
+WATER_ROWS = (("sat", "Satellite, where the floats were"), ("20", "Floats, 0–20 m"), ("200", "Floats, 0–200 m"))
+
+
+def water(got: dict, part: str = "six oceans") -> Path:
+    """(a) heatwaves and (b) cyclones, seen from above and measured by floats near the surface and over the sunlit column."""
+    plt = _plt()
+    fig, axes = plt.subplots(1, 2, figsize=(7.2, 2.9), sharey=True)
+    fig.subplots_adjust(left=0.31, right=0.98, top=0.86, bottom=0.27, wspace=0.12)
+    r = got[part]
+    for ax, key, colour, letter, title in ((axes[0], "beta", TAKE, "a", "In a heatwave"), (axes[1], "cyclone", GIVE, "b", "After a cyclone")):
+        for i, (layer, _) in enumerate(WATER_ROWS):
+            for y, off, filled in (("chl", -0.16, True), ("bbp", 0.16, False)):
+                _dot(ax, r[f"sat_{y}" if layer == "sat" else f"{y}{layer}"][key], i + off, colour, filled)
+        ax.axvline(0, color="black", lw=0.8)
+        ax.xaxis.set_major_locator(plt.MaxNLocator(5, steps=[1, 2, 5, 10], integer=True))
+        ax.xaxis.set_major_formatter(lambda x, _: minus(f"{x:+.0f}%") if x else "0")
+        _bare(ax, "x")
+        ax.spines["left"].set_visible(False)
+        ax.tick_params(axis="y", length=0)
+        _letter(ax, letter, title)
+        for filled, text in ((True, "chlorophyll"), (False, "light scatter by particles")):
+            ax.plot([], [], "o", ms=7, color=NOTE if filled else "white", mec="white" if filled else NOTE, mew=1.1 if filled else 1.6, label=text)
+    axes[0].set_yticks(range(3), [t for _, t in WATER_ROWS])
+    axes[0].set_ylim(2.5, -0.5)
+    h, t = axes[0].get_legend_handles_labels()
+    fig.legend(h, t, frameon=False, loc="lower left", bbox_to_anchor=(0.29, -0.01), ncol=2, handletextpad=0.2, columnspacing=1.2, fontsize=10)
+    return _save(fig, "fig4_water")
+
+
+# ---------------------------------------------------------------- 5: since 1982
+
+def since(h: dict) -> Path:
+    """Reach of both in every year, one panel for each ocean."""
+    plt = _plt()
+    names, x = [n for n in ORDER if n in h], np.array(h["years"])
+    fig, axes = plt.subplots(2, 3, figsize=(7.2, 4.2), sharex=True, sharey=True)
+    fig.subplots_adjust(left=0.09, right=0.985, top=0.93, bottom=0.17, hspace=0.3, wspace=0.12)
+    for ax, n in zip(axes.flat, names):
+        for key, colour, text in (("heatwave", TAKE, "in a heatwave"), ("cyclone", GIVE, "within 72 days of a cyclone passing within 300 km")):
+            ax.plot(x, 100 * np.array(h[n][key]), color=colour, lw=1.8, label=text)
+        ax.set_title(n, fontsize=11, loc="left", pad=4)
+        ax.set_xticks((1985, 2005, 2025))
+        ax.yaxis.set_major_formatter(lambda v, _: f"{v:.0f}%")
+        _bare(ax, "y")
+    axes.flat[0].set_ylim(0, 105 * max(max(h[n][k]) for n in names for k in ("heatwave", "cyclone")))
+    a, t = axes.flat[0].get_legend_handles_labels()
+    fig.legend(a, t, frameon=False, loc="lower center", bbox_to_anchor=(0.53, -0.01), ncol=2, handlelength=1.4, columnspacing=1.6, fontsize=10)
+    return _save(fig, "fig5_since_1982")
+
+
+# ---------------------------------------------------------------- supplement
+
+def wrong_years(res: dict) -> Path:
+    """Both effects with the events moved to 27 wrong years, where nothing should be found, and as they are."""
+    plt = _plt()
+    names = [n for n in ORDER if n in res]
+    fig, axes = plt.subplots(1, 2, figsize=(7.2, 3.6), sharey=True)
+    fig.subplots_adjust(left=0.2, right=0.98, top=0.9, bottom=0.25, wspace=0.1)
+    for i, n in enumerate(names):
+        r = res[n]["chl"]
+        w = r["waters_km2"] * 365.25
+        for ax, moved, real, colour in ((axes[0], percent(r["moved"]["heatwave"]), percent(r["beta"]["estimate"]), TAKE),
+                                        (axes[1], percent(np.array(r["moved"]["cyclone"]) / w), percent(r["main"]["gain"]["estimate"] / w), GIVE)):
+            ax.plot(moved, np.full(len(moved), i), "|", ms=11, color=NOTE, mew=1.0, label="events moved to a wrong year (27)" if not i else None)
+            ax.plot(real, i, "o", ms=8, color=colour, mec="white", zorder=4, label="events when they happened" if not i else None)
+    for ax, letter, title in ((axes[0], "a", "Heatwaves: effect while they last"), (axes[1], "b", "Cyclones: averaged over waters and days")):
+        ax.axvline(0, color="black", lw=0.8)
+        ax.xaxis.set_major_locator(plt.MaxNLocator(5, steps=[1, 2, 5, 10]))
+        ax.xaxis.set_major_formatter(lambda x, _: minus(f"{x:+.3g}%") if abs(x) > 1e-9 else "0")
+        _bare(ax, "x")
+        ax.spines["left"].set_visible(False)
+        ax.tick_params(axis="y", length=0)
+        _letter(ax, letter, title)
+    axes[0].set_yticks(range(len(names)), names)
+    axes[0].set_ylim(len(names) - 0.45, -0.55)
+    from matplotlib.lines import Line2D
+
+    fig.legend(handles=[Line2D([], [], ls="", marker="|", ms=11, color=NOTE, label="events moved to a wrong year (27)"),
+                        Line2D([], [], ls="", marker="o", ms=8, color="black", mec="white", label="events when they happened")],
+               frameon=False, loc="lower center", bbox_to_anchor=(0.58, -0.01), ncol=2, handletextpad=0.3, fontsize=10)
+    return _save(fig, "figS1_wrong_years")
+
+
+VERSIONS = (("main", "Main analysis"), ("72 days for heatwaves too", "72 days for heatwaves too"), ("40 days", "40 days after a passage"),
+            ("200 km", "Within 200 km"), ("100 km", "Within 100 km"), ("hurricanes", "Storms of at least 64 kt"),
+            ("heatwaves without the warming trend", "Heatwaves without the warming trend"), ("noaa", "NOAA's heatwave maps"),
+            ("own trend removed", "Trend in chlorophyll removed"), ("bands of latitude", "Compared inside 10° of latitude"),
+            ("no period means", "Not compared with other water"), ("to 40 degrees", "Study waters to 40°"),
+            ("weighted by normal chlorophyll", "In milligrams of chlorophyll"), ("1998-2011", "1998–2011 only"), ("2012-2025", "2012–2025 only"),
+            ("bbp", "Light scatter by particles"), ("carbon", "Phytoplankton carbon"))
+
+
+def version(res: dict, ocean: str, key: str, noaa: dict | None = None) -> dict | None:
+    """The balance of one ocean in one of the versions of the analysis."""
+    r = res[ocean]
+    if key == "main":
+        return r["chl"]["main"]
+    if key == "noaa":
+        return (noaa or {}).get(ocean, {}).get("chl")
+    if key == "bbp":
+        return r["bbp"]["main"]
+    return r["bbp"]["variations"].get("carbon") if key == "carbon" else r["chl"]["variations"].get(key)
+
+
+def versions(res: dict, noaa: dict | None = None) -> Path:
+    """The share given back in every version of the analysis, ocean by ocean."""
+    plt = _plt()
+    names, rows = [n for n in ORDER if n in res], [(k, t) for k, t in VERSIONS if k != "noaa" or noaa]
+    fig, axes = plt.subplots(1, len(names), figsize=(9.6, 0.27 * len(rows) + 1.1), sharey=True, sharex=True)
+    fig.subplots_adjust(left=0.25, right=0.99, top=0.93, bottom=0.1, wspace=0.1)
+    top = 0.0
+    for ax, n in zip(np.atleast_1d(axes), names):
+        for i, (k, _) in enumerate(rows):
+            v = version(res, n, k, noaa)
+            if v is None:
+                continue
+            if v["readable"]:
+                _dot(ax, v["share"], i, "black", k == "main", 7.5 if k == "main" else 6, f=lambda x: 100 * np.minimum(x, 9.99))
+                top = max(top, 100 * min(v["share"]["hi"], 2.0))
+            else:
+                ax.text(0.04, i, "cannot be read", fontsize=8, va="center", color=NOTE, transform=ax.get_yaxis_transform(),
+                        bbox={"fc": "white", "ec": "none", "pad": 0.6}, zorder=5)
+        ax.axvline(100, color="black", lw=1.0, ls=(0, (4, 3)))
+        ax.set_title(n, fontsize=10.5, loc="left", pad=5)
+        ax.xaxis.set_major_formatter(lambda x, _: f"{x:.0f}%")
+        _bare(ax, "x")
+        ax.spines["left"].set_visible(False)
+        ax.tick_params(axis="y", length=0)
+    first = np.atleast_1d(axes)[0]
+    first.set_xlim(0, max(125, 1.05 * top))
+    first.set_yticks(range(len(rows)), [t for _, t in rows])
+    first.set_ylim(len(rows) - 0.4, -0.6)
+    return _save(fig, "figS2_versions")
+
+
 # ---------------------------------------------------------------- everything
 
+def read(name: str) -> dict | None:
+    f = run.RESULTS / f"{name}.json"
+    return json.loads(f.read_text()) if f.exists() else None
+
+
 def main() -> list[Path]:
-    cfg, res = load_config(None), run.saved()
-    out = [effects(res), balance(res)]
+    from picopast.two_extremes import water as W
+
+    cfg, res, noaa, history = load_config(None), run.saved(), read("noaa"), read("history")
+    out = [effects(res), balance(res), wrong_years(res), versions(res, noaa)]
     if len(res) == len(world.BASINS):
         out.append(maps(cfg))
+    if (W.OUT / "water.json").exists():
+        out.append(water(json.loads((W.OUT / "water.json").read_text())))
+    if history:
+        out.append(since(history))
     return out
 
 

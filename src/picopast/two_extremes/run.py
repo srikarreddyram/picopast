@@ -4,6 +4,7 @@
     python -m picopast.two_extremes.run others               # the five oceans of the tests, then everything that joins them
     python -m picopast.two_extremes.run noaa                 # one more variation: NOAA's own heatwave maps
     python -m picopast.two_extremes.run history              # reach of both since 1982
+    python -m picopast.two_extremes.run waters               # size, storms and coverage of each ocean
 """
 
 from __future__ import annotations
@@ -334,6 +335,31 @@ def history() -> dict:
     return out
 
 
+def waters() -> dict:
+    """What each ocean holds: cells, area, storms that came within 300 km, and how much of the colour and of the passages is seen."""
+    from picopast.config import load_config
+    from picopast.two_extremes import passages
+
+    p = passages.load(load_config(None))
+    t = stage.period_of(np.datetime64("1970-01-01") + p["day"].astype("timedelta64[D]"))
+    near = np.flatnonzero((p["km"] < world.NEAR_KM) & (t >= 0))
+    where, out = np.zeros(world.LAT.size * world.LON.size, bool), {}
+    for name in world.BASINS:
+        d = stage.load(name)
+        n = int(d["inner"])
+        where[:] = False
+        where[d["cell"][:n]] = True
+        inside = near[where[p["cell"][near]]]
+        w = d["area"][:n] / d["area"][:n].sum()
+        out[name] = {"cells": n, "million_km2": float(d["area"][:n].sum() / 1e6), "storms": int(np.unique(p["storm"][inside]).size),
+                     "normal_chl": float(10 ** (np.nanmean(d["chl_normal"][:, :n], axis=0) @ w)),
+                     "seen": {y: float((np.isfinite(d[y][:, :n]) @ w).mean()) for y in MEASURES}}
+    out["storms_in_all"] = int(np.unique(p["storm"][near[np.isin(p["cell"][near], np.concatenate([stage.load(n)["cell"][:int(stage.load(n)["inner"])] for n in world.BASINS]))]]).size)
+    RESULTS.mkdir(parents=True, exist_ok=True)
+    (RESULTS / "waters.json").write_text(json.dumps(out, indent=1))
+    return out
+
+
 def saved() -> dict[str, dict]:
     return {n: json.loads(f.read_text()) for n in world.BASINS if (f := RESULTS / f"{stage.folder(n).name}.json").exists()}
 
@@ -341,6 +367,9 @@ def saved() -> dict[str, dict]:
 def main(argv: list[str]) -> int:
     if argv[0] == "history":
         print(json.dumps({k: v for k, v in history()["all"].items() if k.endswith("decade")}, indent=1))
+        return 0
+    if argv[0] == "waters":
+        print(json.dumps(waters(), indent=1))
         return 0
     if argv[0] == "noaa":
         with ProcessPoolExecutor(WORKERS, mp_context=get_context("spawn")) as pool:

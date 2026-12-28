@@ -1,0 +1,291 @@
+"""``docs/paper/results.md``: every number of the paper in one place, written from the saved results.
+
+    python -m picopast.two_extremes.report
+
+``Facts`` is also what the manuscript takes its numbers from, so page and paper cannot differ.
+"""
+
+from __future__ import annotations
+
+import json
+from datetime import date
+from functools import cached_property
+from pathlib import Path
+
+import numpy as np
+
+from picopast.habitat_report import minus
+from picopast.two_extremes import balance as B
+from picopast.two_extremes import figures, run, stage, world
+from picopast.two_extremes import water as W
+
+PAGE = Path("docs/paper/results.md")
+FIG = Path("docs/paper/figures")
+DAYS = 365.25
+
+
+# ---------------------------------------------------------------- how numbers are written
+
+def signed(v: float, digits: int = 1) -> str:
+    t = f"{v:+.{digits}f}"
+    return minus(t) if float(t) else f"{0:.{digits}f}"
+
+
+def change(s: dict, digits: int = 1, unit: str = "%") -> str:
+    """A difference of log10 as a change in percent with its interval: −7.1% [−8.9, −5.2]."""
+    mid, lo, hi = (signed(100 * (10.0 ** s[k] - 1), digits) for k in ("estimate", "lo", "hi"))
+    return f"{mid}{unit} [{lo}, {hi}]"
+
+
+def part(s: dict, digits: int = 0) -> str:
+    """A share as a percentage: 23% [15–35%]. An upper end that cannot be given is said to be open."""
+    mid, lo, hi = (100 * s[k] for k in ("estimate", "lo", "hi"))
+    if not np.isfinite(hi):
+        return f"{mid:.{digits}f}% [from {lo:.{digits}f}%, no upper end]"
+    return f"{minus(f'{mid:.{digits}f}')}% [{minus(f'{lo:.{digits}f}')}{'–' if lo >= 0 else ' to '}{hi:.{digits}f}%]"
+
+
+def plain(s: dict, digits: int = 2) -> str:
+    return f"{signed(s['estimate'], digits)} [{signed(s['lo'], digits)}, {signed(s['hi'], digits)}]"
+
+
+def p_of(p: float) -> str:
+    return "< 0.001" if p < 0.001 else f"{p:.3f}" if p < 0.1 else f"{p:.2f}"
+
+
+def words(names: list[str]) -> str:
+    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}" if names else "none"
+
+
+# ---------------------------------------------------------------- the results
+
+class Facts:
+    """The saved results, with the few numbers that are worked out from them."""
+
+    def __init__(self):
+        self.res = run.saved()
+        self.oceans = [n for n in figures.ORDER if n in self.res]
+        self.tested = [n for n in self.oceans if n != run.HOME]
+
+    def _read(self, name: str) -> dict | None:
+        return figures.read(name)
+
+    @cached_property
+    def all(self) -> dict | None:
+        return self._read("all")
+
+    @cached_property
+    def waters(self) -> dict | None:
+        return self._read("waters")
+
+    @cached_property
+    def noaa(self) -> dict | None:
+        return self._read("noaa")
+
+    @cached_property
+    def history(self) -> dict | None:
+        return self._read("history")
+
+    @cached_property
+    def check(self) -> dict | None:
+        return self._read("check_north_indian")
+
+    @cached_property
+    def floats(self) -> dict | None:
+        f = W.OUT / "water.json"
+        return json.loads(f.read_text()) if f.exists() else None
+
+    def main(self, ocean: str, y: str = "chl") -> dict:
+        return self.res[ocean][y]["main"]
+
+    def beta(self, ocean: str, y: str = "chl") -> dict:
+        return self.res[ocean][y]["beta"]
+
+    def averaged(self, ocean: str, what: str, y: str = "chl") -> dict:
+        """Loss (negative) or gain, averaged over all study waters and all days of the year, in log10 units."""
+        s, w, sign = self.main(ocean, y)[what], self.res[ocean][y]["waters_km2"] * DAYS, -1 if what == "loss" else 1
+        lo, hi = sorted((sign * s["lo"] / w, sign * s["hi"] / w))
+        return {"estimate": sign * s["estimate"] / w, "lo": lo, "hi": hi}
+
+    def peak(self, ocean: str, y: str = "chl") -> tuple[int, int, dict]:
+        """Ring, lag and size of the largest lift after a passage."""
+        t = self.res[ocean][y]["theta"]
+        r, k = max(((r, k) for r in range(len(B.RINGS)) for k in range(B.LAGS)), key=lambda q: t[q[0]][q[1]]["estimate"])
+        return r, k, t[r][k]
+
+    def ratio(self, ocean: str, what: str) -> float:
+        """Cyclone over heatwave, for strength or reach."""
+        m = self.main(ocean)[what]
+        return abs(m["cyclone"]["estimate"] / m["heatwave"]["estimate"])
+
+    def shares(self, key: str) -> dict[str, dict]:
+        """The balance of every ocean in one version of the analysis."""
+        return {n: v for n in self.oceans if (v := figures.version(self.res, n, key, self.noaa)) is not None}
+
+    def holding(self, test: str, word: str = "holds") -> list[str]:
+        return [n for n, v in self.all["verdicts"]["oceans"].items() if v[test]["word"] == word]
+
+
+# ---------------------------------------------------------------- the page
+
+def table(head: list[str], rows: list[list[str]]) -> str:
+    return "\n".join(["| " + " | ".join(head) + " |", "|" + " --- |" * len(head), *("| " + " | ".join(r) + " |" for r in rows)])
+
+
+def page(f: Facts) -> str:
+    out = ["# Do tropical cyclones make up for marine heatwaves? The results", "",
+           f"Written {date.today():%d %B %Y} from the saved results by `python -m picopast.two_extremes.report`. "
+           "The questions, definitions and tests are in the [analysis plan](analysis_plan.md), which was fixed first.", ""]
+    done = f.all is not None
+    if done:
+        out += _short(f)
+    out += _oceans(f) + _balance(f)
+    if done:
+        out += _tests(f)
+    out += _wrong(f) + _versions(f) + _more(f)
+    if f.floats:
+        out += _floats(f)
+    if f.history:
+        out += _history(f)
+    if f.check:
+        out += _check(f)
+    return "\n".join(out).rstrip() + "\n"
+
+
+def _short(f: Facts) -> list[str]:
+    v, t = f.all["verdicts"], f.all["together"]
+    say = {"H1": "Heatwaves take", "H2": "Cyclones give", "H3": "Cyclones give back only part"}
+    out = ["**In short**", ""]
+    for k, text in say.items():
+        yes, no = f.holding(k), f.holding(k, "contradicted")
+        rest = [n for n in f.tested if n not in yes + no]
+        out.append(f"- **{text}:** holds in {len(yes)} of the five oceans of the test" + (f" ({words(yes)})" if 0 < len(yes) < 5 else "")
+                   + (f"; contradicted in {words(no)}" if no else "") + (f"; cannot be told in {words(rest)}" if rest else "") + ".")
+    if t["chl"]["share"]["lo"] > 0:
+        out.append(f"- **All six oceans together:** cyclones give back {part(t['chl']['share'])} of the chlorophyll that heatwaves take.")
+    out.append(f"- **The claim of the paper {'stands' if v['claim_stands'] else 'falls'}** by the rule written before "
+               f"(it falls if the share is not below 1 in more than one of the five oceans; here it is so in {len(v['not_below_one'])}).")
+    return [*out, ""]
+
+
+def _oceans(f: Facts) -> list[str]:
+    head = ["Ocean", "Study waters (million km²)", "Storms 1998–2025", "Days in a heatwave", "Days within 72 days of a passage", "Usual chlorophyll (mg m⁻³)", "Colour seen"]
+    rows = []
+    for n in f.oceans:
+        w, r = (f.waters or {}).get(n), f.main(n)["reach"]
+        rows.append([n, f"{f.res[n]['chl']['waters_km2'] / 1e6:.1f}", f"{w['storms']:,}" if w else "", part(r["heatwave"], 1), part(r["cyclone"], 1),
+                     f"{w['normal_chl']:.3f}" if w else "", f"{100 * w['seen']['chl']:.0f}%" if w else ""])
+    return ["## 1. The oceans", "", "![Where they strike](figures/fig1_where.png)", "" if (FIG / "fig1_where.png").exists() else "", table(head, rows), "",
+            "Passages within 300 km. Every passage is credited with 72 days in full, also where wakes overlap, so the reach of cyclones is counted generously.", ""]
+
+
+def _balance(f: Facts) -> list[str]:
+    out = ["## 2. Two effects and one balance", "", "![Effects](figures/fig2_effects.png)", "", "![Balance](figures/fig3_balance.png)", ""]
+    for y, name in (("chl", "Chlorophyll"), ("bbp", "Light scatter by particles (443 nm)")):
+        rows = []
+        for n in f.oceans:
+            m = f.main(n, y)
+            rows.append([n, change(f.beta(n, y)), change(m["strength"]["cyclone"]), change(f.averaged(n, "loss", y), 2), change(f.averaged(n, "gain", y), 2),
+                         f"**{part(m['share'])}**" if m["readable"] else "cannot be read"])
+        out += [f"**{name}**", "", table(["Ocean", "In a heatwave", "After a passage, mean of 72 days and 300 km", "Heatwaves, all waters and days",
+                                           "Cyclones, all waters and days", "Share given back"], rows), ""]
+    return out
+
+
+def _tests(f: Facts) -> list[str]:
+    v = f.all["verdicts"]
+    rows = []
+    for n in f.tested:
+        o = v["oceans"][n]
+        rows.append([n, *(f"{o[k]['word']} (p {p_of(o[k]['p'])})" for k in ("H1", "H2", "H3"))])
+    t = f.all["together"]
+    return ["## 3. The tests", "", table(["Ocean", "H1: heatwaves take", "H2: cyclones give", "H3: only part comes back"], rows), "",
+            "p after Holm's correction over the five oceans inside each column. The North Indian Ocean is where the idea comes from and is not a test.", "",
+            f"Largest share among the five: {v['largest_share']} (predicted: Western Pacific).", "",
+            f"All six oceans together: {part(t['chl']['share'])} in chlorophyll" +
+            (f", {part(t['bbp']['share'])} in light scatter." if t["bbp"]["share"]["lo"] > 0 else "; in light scatter it cannot be read."), ""]
+
+
+def _wrong(f: Facts) -> list[str]:
+    rows = []
+    for n in f.oceans:
+        r = f.res[n]["chl"]
+        h, g, w = np.array(r["moved"]["heatwave"]), np.array(r["moved"]["cyclone"]) / (r["waters_km2"] * DAYS), r["widen"]
+        pc = lambda x: signed(100 * (10.0 ** float(x) - 1), 2)                                             # noqa: E731
+        rows.append([n, f"{pc(h.min())} to {pc(h.max())}%", signed(100 * (10.0 ** r["beta"]["estimate"] - 1), 2) + "%", f"×{w['heatwave']:.2f}",
+                     f"{pc(g.min())} to {pc(g.max())}%", signed(100 * (10.0 ** f.averaged(n, 'gain')['estimate'] - 1), 2) + "%", f"×{w['cyclone']:.2f}"])
+    return ["## 4. Events moved to a wrong year", "", "Both effects were worked out 27 more times with the heatwaves or the storms of another year, where nothing should be "
+            "found. Where these spread more than the draws of years, every interval of this page is that much wider.", "",
+            table(["Ocean", "Heatwave effect, 27 wrong years", "Real", "Interval", "Cyclone gain, 27 wrong years", "Real", "Interval"], rows), "",
+            "![Wrong years](figures/figS1_wrong_years.png)", ""]
+
+
+def _versions(f: Facts) -> list[str]:
+    rows = []
+    for k, name in figures.VERSIONS:
+        got = f.shares(k)
+        if got:
+            rows.append([name, *(part(got[n]["share"]) if n in got and got[n]["readable"] else "cannot be read" for n in f.oceans)])
+    return ["## 5. Other choices", "", "Share given back in every version of the analysis that the plan names.", "", table(["Version", *f.oceans], rows), "",
+            "![Versions](figures/figS2_versions.png)", ""]
+
+
+def _more(f: Facts) -> list[str]:
+    rows = []
+    for n in f.oceans:
+        r, m = f.res[n], f.res[n]["mirror"]
+        worth, gain = m["worth"]["estimate"], r["chl"]["main"]["gain"]["estimate"]
+        cold = min((m["cooling"][0][k] for k in range(B.LAGS)), key=lambda s: s["estimate"])
+        rows.append([n, plain(m["heatwave_warmth"]) + " °C", plain(cold) + " °C", f"{m['heatwave_km2_days_ended_per_year']['estimate'] / 1e6:,.1f}",
+                     f"{100 * worth / gain:.0f}%" if gain > 0 else "", change(r["chl"]["heat_before"])])
+    return ["## 6. Smaller questions", "", table(["Ocean", "Warmer in a heatwave", "Coldest after a passage (0–100 km)", "Heatwave area ended by storms (million km² × days a year)",
+                                                    "Part of the gain that comes from it", "Lift if a heatwave came before"], rows), "",
+            "The last column is the extra lift after storms that follow a full heatwave, against storms that follow none.", ""]
+
+
+def _floats(f: Facts) -> list[str]:
+    rows = []
+    label = {"sat_chl": "Satellite chlorophyll at the floats", "chl20": "Chlorophyll 0–20 m", "chl200": "Chlorophyll 0–200 m", "sat_bbp": "Satellite scatter at the floats",
+             "bbp20": "Scatter 0–20 m (700 nm)", "bbp200": "Scatter 0–200 m (700 nm)"}
+    for k, name in label.items():
+        q = f.floats["six oceans"][k]
+        rows.append([name, change(q["beta"]), change(q["cyclone_first_24_days"]), change(q["cyclone"]), part(q["share"]) if q["readable"] else "cannot be read", f"{q['floats']:,}", f"{q['values']:,}"])
+    out = ["## 7. In the water", "", f"BGC-Argo floats: {words([f'{v} in the {n}' for n, v in f.floats['floats_per_ocean'].items()])}.", "",
+           table(["Six oceans together", "In a heatwave", "First 24 days after a passage", "Mean of 72 days", "Share given back", "Floats", "Values"], rows), "",
+           "![Floats](figures/fig4_water.png)", ""]
+    rows = []
+    for w in ("without the North Indian", "North Indian"):
+        for k in ("chl20", "chl200", "bbp20", "bbp200"):
+            q = f.floats[w][k]
+            rows.append([w, label[k], change(q["beta"]), change(q["cyclone"]), part(q["share"]) if q["readable"] else "cannot be read", f"{q['floats']:,}"])
+    return [*out, table(["Waters", "Measure", "In a heatwave", "Mean of 72 days after a passage", "Share given back", "Floats"], rows), ""]
+
+
+def _history(f: Facts) -> list[str]:
+    h, rows = f.history, []
+    y = np.array(h["years"])
+    parts = ((y[0], 1996), (1997, 2011), (2012, y[-1]))
+    for n in (*f.oceans, "all"):
+        a = [np.array(h[n][k]) for k in ("heatwave", "cyclone")]
+        rows.append(["All six" if n == "all" else n, *(f"{100 * a[0][(y >= p) & (y <= q)].mean():.1f}% / {100 * a[1][(y >= p) & (y <= q)].mean():.1f}%" for p, q in parts),
+                     *(f"{plain({k: 100 * h[n][f'{e}_per_decade'][k] for k in ('estimate', 'lo', 'hi')}, 1)}" for e in ("heatwave", "cyclone"))])
+    return [f"## 8. Reach since {y[0]}", "", "Share of waters and days in a heatwave / within 72 days of a passage.", "",
+            table(["Ocean", *(f"{p}–{q}" for p, q in parts), "Heatwaves, points per decade", "Cyclones, points per decade"], rows), "",
+            "Trends are Theil–Sen slopes with 95% intervals.", "", "![Since 1982](figures/fig5_since_1982.png)", ""]
+
+
+def _check(f: Facts) -> list[str]:
+    c = f.check
+    return ["## 9. The second calculation", "", "Heatwaves, storm distances, normals and one regression were worked out again from the raw files with separate, plain code "
+            "(`src/picopast/two_extremes/check.py`).", "", "```", json.dumps(c, indent=1, default=float)[:3000], "```", ""]
+
+
+def main() -> Path:
+    f = Facts()
+    figures.main()
+    PAGE.write_text(page(f))
+    return PAGE
+
+
+if __name__ == "__main__":
+    print(main(), stage.YEARS, "years", len(world.BASINS), "oceans")

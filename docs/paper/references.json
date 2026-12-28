@@ -1,0 +1,2045 @@
+{
+ "hobday16": {
+  "authors": [
+   [
+    "Hobday",
+    "A. J."
+   ],
+   [
+    "Alexander",
+    "L. V."
+   ],
+   [
+    "Perkins",
+    "S. E."
+   ],
+   [
+    "Smale",
+    "D. A."
+   ],
+   [
+    "Straub",
+    "S. C."
+   ],
+   [
+    "Oliver",
+    "E. C. J."
+   ],
+   [
+    "Benthuysen",
+    "J. A."
+   ],
+   [
+    "Burrows",
+    "M. T."
+   ],
+   [
+    "Donat",
+    "M. G."
+   ],
+   [
+    "Feng",
+    "M."
+   ],
+   [
+    "Holbrook",
+    "N. J."
+   ],
+   [
+    "Moore",
+    "P. J."
+   ],
+   [
+    "Scannell",
+    "H. A."
+   ],
+   [
+    "Sen Gupta",
+    "A."
+   ],
+   [
+    "Wernberg",
+    "T."
+   ]
+  ],
+  "year": 2016,
+  "title": "A hierarchical approach to defining marine heatwaves",
+  "journal": "Progress in Oceanography",
+  "volume": "141",
+  "pages": "227–238",
+  "doi": "10.1016/j.pocean.2015.12.014"
+ },
+ "huang21": {
+  "authors": [
+   [
+    "Huang",
+    "B."
+   ],
+   [
+    "Liu",
+    "C."
+   ],
+   [
+    "Banzon",
+    "V."
+   ],
+   [
+    "Freeman",
+    "E."
+   ],
+   [
+    "Graham",
+    "G."
+   ],
+   [
+    "Hankins",
+    "B."
+   ],
+   [
+    "Smith",
+    "T."
+   ],
+   [
+    "Zhang",
+    "H.-M."
+   ]
+  ],
+  "year": 2021,
+  "title": "Improvements of the Daily Optimum Interpolation Sea Surface Temperature (DOISST) Version 2.1",
+  "journal": "Journal of Climate",
+  "volume": "34",
+  "pages": "2923–2939",
+  "doi": "10.1175/JCLI-D-20-0166.1"
+ },
+ "sathyendranath19": {
+  "authors": [
+   [
+    "Sathyendranath",
+    "S."
+   ],
+   [
+    "Brewin",
+    "R."
+   ],
+   [
+    "Brockmann",
+    "C."
+   ],
+   [
+    "Brotas",
+    "V."
+   ],
+   [
+    "Calton",
+    "B."
+   ],
+   [
+    "Chuprin",
+    "A."
+   ],
+   [
+    "Cipollini",
+    "P."
+   ],
+   [
+    "Couto",
+    "A."
+   ],
+   [
+    "Dingle",
+    "J."
+   ],
+   [
+    "Doerffer",
+    "R."
+   ],
+   [
+    "Donlon",
+    "C."
+   ],
+   [
+    "Dowell",
+    "M."
+   ],
+   [
+    "Farman",
+    "A."
+   ],
+   [
+    "Grant",
+    "M."
+   ],
+   [
+    "Groom",
+    "S."
+   ],
+   [
+    "Horseman",
+    "A."
+   ],
+   [
+    "Jackson",
+    "T."
+   ],
+   [
+    "Krasemann",
+    "H."
+   ],
+   [
+    "Lavender",
+    "S."
+   ],
+   [
+    "Martinez-Vicente",
+    "V."
+   ],
+   [
+    "Mazeran",
+    "C."
+   ],
+   [
+    "Mélin",
+    "F."
+   ],
+   [
+    "Moore",
+    "T."
+   ],
+   [
+    "Müller",
+    "D."
+   ],
+   [
+    "Regner",
+    "P."
+   ],
+   [
+    "Roy",
+    "S."
+   ],
+   [
+    "Steele",
+    "C."
+   ],
+   [
+    "Steinmetz",
+    "F."
+   ],
+   [
+    "Swinton",
+    "J."
+   ],
+   [
+    "Taberner",
+    "M."
+   ],
+   [
+    "Thompson",
+    "A."
+   ],
+   [
+    "Valente",
+    "A."
+   ],
+   [
+    "Zühlke",
+    "M."
+   ],
+   [
+    "Brando",
+    "V."
+   ],
+   [
+    "Feng",
+    "H."
+   ],
+   [
+    "Feldman",
+    "G."
+   ],
+   [
+    "Franz",
+    "B."
+   ],
+   [
+    "Frouin",
+    "R."
+   ],
+   [
+    "Gould",
+    "R."
+   ],
+   [
+    "Hooker",
+    "S."
+   ],
+   [
+    "Kahru",
+    "M."
+   ],
+   [
+    "Kratzer",
+    "S."
+   ],
+   [
+    "Mitchell",
+    "B."
+   ],
+   [
+    "Muller-Karger",
+    "F."
+   ],
+   [
+    "Sosik",
+    "H."
+   ],
+   [
+    "Voss",
+    "K."
+   ],
+   [
+    "Werdell",
+    "J."
+   ],
+   [
+    "Platt",
+    "T."
+   ]
+  ],
+  "year": 2019,
+  "title": "An Ocean-Colour Time Series for Use in Climate Studies: The Experience of the Ocean-Colour Climate Change Initiative (OC-CCI)",
+  "journal": "Sensors",
+  "volume": "19",
+  "pages": "4285",
+  "doi": "10.3390/s19194285"
+ },
+ "knapp10": {
+  "authors": [
+   [
+    "Knapp",
+    "K. R."
+   ],
+   [
+    "Kruk",
+    "M. C."
+   ],
+   [
+    "Levinson",
+    "D. H."
+   ],
+   [
+    "Diamond",
+    "H. J."
+   ],
+   [
+    "Neumann",
+    "C. J."
+   ]
+  ],
+  "year": 2010,
+  "title": "The International Best Track Archive for Climate Stewardship (IBTrACS)",
+  "journal": "Bulletin of the American Meteorological Society",
+  "volume": "91",
+  "pages": "363–376",
+  "doi": "10.1175/2009BAMS2755.1"
+ },
+ "skirving20": {
+  "authors": [
+   [
+    "Skirving",
+    "W."
+   ],
+   [
+    "Marsh",
+    "B."
+   ],
+   [
+    "De La Cour",
+    "J."
+   ],
+   [
+    "Liu",
+    "G."
+   ],
+   [
+    "Harris",
+    "A."
+   ],
+   [
+    "Maturi",
+    "E."
+   ],
+   [
+    "Geiger",
+    "E."
+   ],
+   [
+    "Eakin",
+    "C. M."
+   ]
+  ],
+  "year": 2020,
+  "title": "CoralTemp and the Coral Reef Watch Coral Bleaching Heat Stress Product Suite Version 3.1",
+  "journal": "Remote Sensing",
+  "volume": "12",
+  "pages": "3856",
+  "doi": "10.3390/rs12233856"
+ },
+ "xing12": {
+  "authors": [
+   [
+    "Xing",
+    "X."
+   ],
+   [
+    "Claustre",
+    "H."
+   ],
+   [
+    "Blain",
+    "S."
+   ],
+   [
+    "D'Ortenzio",
+    "F."
+   ],
+   [
+    "Antoine",
+    "D."
+   ],
+   [
+    "Ras",
+    "J."
+   ],
+   [
+    "Guinet",
+    "C."
+   ]
+  ],
+  "year": 2012,
+  "title": "Quenching correction for in vivo chlorophyll fluorescence acquired by autonomous platforms: A case study with instrumented elephant seals in the Kerguelen region (Southern Ocean)",
+  "journal": "Limnology and Oceanography: Methods",
+  "volume": "10",
+  "pages": "483–495",
+  "doi": "10.4319/lom.2012.10.483"
+ },
+ "claustre20": {
+  "authors": [
+   [
+    "Claustre",
+    "H."
+   ],
+   [
+    "Johnson",
+    "K. S."
+   ],
+   [
+    "Takeshita",
+    "Y."
+   ]
+  ],
+  "year": 2020,
+  "title": "Observing the Global Ocean with Biogeochemical-Argo",
+  "journal": "Annual Review of Marine Science",
+  "volume": "12",
+  "pages": "23–48",
+  "doi": "10.1146/annurev-marine-010419-010956"
+ },
+ "behrenfeld05": {
+  "authors": [
+   [
+    "Behrenfeld",
+    "M. J."
+   ],
+   [
+    "Boss",
+    "E."
+   ],
+   [
+    "Siegel",
+    "D. A."
+   ],
+   [
+    "Shea",
+    "D. M."
+   ]
+  ],
+  "year": 2005,
+  "title": "Carbon-based ocean productivity and phytoplankton physiology from space",
+  "journal": "Global Biogeochemical Cycles",
+  "volume": "19",
+  "pages": "2004GB002299",
+  "doi": "10.1029/2004GB002299"
+ },
+ "noh22": {
+  "authors": [
+   [
+    "Noh",
+    "K. M."
+   ],
+   [
+    "Lim",
+    "H.-G."
+   ],
+   [
+    "Kug",
+    "J.-S."
+   ]
+  ],
+  "year": 2022,
+  "title": "Global chlorophyll responses to marine heatwaves in satellite ocean color",
+  "journal": "Environmental Research Letters",
+  "volume": "17",
+  "pages": "064034",
+  "doi": "10.1088/1748-9326/ac70ec"
+ },
+ "bian26": {
+  "authors": [
+   [
+    "Bian",
+    "C."
+   ],
+   [
+    "Zhao",
+    "Z."
+   ],
+   [
+    "Holbrook",
+    "N. J."
+   ],
+   [
+    "Strutton",
+    "P. G."
+   ],
+   [
+    "Wu",
+    "L."
+   ]
+  ],
+  "year": 2026,
+  "title": "Marine heatwaves shift ocean net primary productivity from the tropics toward the poles",
+  "journal": "Nature Communications",
+  "volume": "17",
+  "pages": "4624",
+  "doi": "10.1038/s41467-026-71238-w"
+ },
+ "sengupta20": {
+  "authors": [
+   [
+    "Sen Gupta",
+    "A."
+   ],
+   [
+    "Thomsen",
+    "M."
+   ],
+   [
+    "Benthuysen",
+    "J. A."
+   ],
+   [
+    "Hobday",
+    "A. J."
+   ],
+   [
+    "Oliver",
+    "E."
+   ],
+   [
+    "Alexander",
+    "L. V."
+   ],
+   [
+    "Burrows",
+    "M. T."
+   ],
+   [
+    "Donat",
+    "M. G."
+   ],
+   [
+    "Feng",
+    "M."
+   ],
+   [
+    "Holbrook",
+    "N. J."
+   ],
+   [
+    "Perkins-Kirkpatrick",
+    "S."
+   ],
+   [
+    "Moore",
+    "P. J."
+   ],
+   [
+    "Rodrigues",
+    "R. R."
+   ],
+   [
+    "Scannell",
+    "H. A."
+   ],
+   [
+    "Taschetto",
+    "A. S."
+   ],
+   [
+    "Ummenhofer",
+    "C. C."
+   ],
+   [
+    "Wernberg",
+    "T."
+   ],
+   [
+    "Smale",
+    "D. A."
+   ]
+  ],
+  "year": 2020,
+  "title": "Drivers and impacts of the most extreme marine heatwave events",
+  "journal": "Scientific Reports",
+  "volume": "10",
+  "pages": "19359",
+  "doi": "10.1038/s41598-020-75445-3"
+ },
+ "oliver18": {
+  "authors": [
+   [
+    "Oliver",
+    "E. C. J."
+   ],
+   [
+    "Donat",
+    "M. G."
+   ],
+   [
+    "Burrows",
+    "M. T."
+   ],
+   [
+    "Moore",
+    "P. J."
+   ],
+   [
+    "Smale",
+    "D. A."
+   ],
+   [
+    "Alexander",
+    "L. V."
+   ],
+   [
+    "Benthuysen",
+    "J. A."
+   ],
+   [
+    "Feng",
+    "M."
+   ],
+   [
+    "Sen Gupta",
+    "A."
+   ],
+   [
+    "Hobday",
+    "A. J."
+   ],
+   [
+    "Holbrook",
+    "N. J."
+   ],
+   [
+    "Perkins-Kirkpatrick",
+    "S. E."
+   ],
+   [
+    "Scannell",
+    "H. A."
+   ],
+   [
+    "Straub",
+    "S. C."
+   ],
+   [
+    "Wernberg",
+    "T."
+   ]
+  ],
+  "year": 2018,
+  "title": "Longer and more frequent marine heatwaves over the past century",
+  "journal": "Nature Communications",
+  "volume": "9",
+  "pages": "1324",
+  "doi": "10.1038/s41467-018-03732-9"
+ },
+ "frolicher18": {
+  "authors": [
+   [
+    "Frölicher",
+    "T. L."
+   ],
+   [
+    "Fischer",
+    "E. M."
+   ],
+   [
+    "Gruber",
+    "N."
+   ]
+  ],
+  "year": 2018,
+  "title": "Marine heatwaves under global warming",
+  "journal": "Nature",
+  "volume": "560",
+  "pages": "360–364",
+  "doi": "10.1038/s41586-018-0383-9"
+ },
+ "hayashida20": {
+  "authors": [
+   [
+    "Hayashida",
+    "H."
+   ],
+   [
+    "Matear",
+    "R. J."
+   ],
+   [
+    "Strutton",
+    "P. G."
+   ]
+  ],
+  "year": 2020,
+  "title": "Background nutrient concentration determines phytoplankton bloom response to marine heatwaves",
+  "journal": "Global Change Biology",
+  "volume": "26",
+  "pages": "4800–4811",
+  "doi": "10.1111/gcb.15255"
+ },
+ "legrix21": {
+  "authors": [
+   [
+    "Le Grix",
+    "N."
+   ],
+   [
+    "Zscheischler",
+    "J."
+   ],
+   [
+    "Laufkötter",
+    "C."
+   ],
+   [
+    "Rousseaux",
+    "C. S."
+   ],
+   [
+    "Frölicher",
+    "T. L."
+   ]
+  ],
+  "year": 2021,
+  "title": "Compound high-temperature and low-chlorophyll extremes in the ocean over the satellite period",
+  "journal": "Biogeosciences",
+  "volume": "18",
+  "pages": "2119–2137",
+  "doi": "10.5194/bg-18-2119-2021"
+ },
+ "lin03": {
+  "authors": [
+   [
+    "Lin",
+    "I."
+   ],
+   [
+    "Liu",
+    "W. T."
+   ],
+   [
+    "Wu",
+    "C.-C."
+   ],
+   [
+    "Wong",
+    "G. T. F."
+   ],
+   [
+    "Hu",
+    "C."
+   ],
+   [
+    "Chen",
+    "Z."
+   ],
+   [
+    "Liang",
+    "W.-D."
+   ],
+   [
+    "Yang",
+    "Y."
+   ],
+   [
+    "Liu",
+    "K.-K."
+   ]
+  ],
+  "year": 2003,
+  "title": "New evidence for enhanced ocean primary production triggered by tropical cyclone",
+  "journal": "Geophysical Research Letters",
+  "volume": "30",
+  "pages": "2003GL017141",
+  "doi": "10.1029/2003GL017141"
+ },
+ "babin04": {
+  "authors": [
+   [
+    "Babin",
+    "S. M."
+   ],
+   [
+    "Carton",
+    "J. A."
+   ],
+   [
+    "Dickey",
+    "T. D."
+   ],
+   [
+    "Wiggert",
+    "J. D."
+   ]
+  ],
+  "year": 2004,
+  "title": "Satellite evidence of hurricane-induced phytoplankton blooms in an oceanic desert",
+  "journal": "Journal of Geophysical Research: Oceans",
+  "volume": "109",
+  "pages": "2003JC001938",
+  "doi": "10.1029/2003JC001938"
+ },
+ "hanshaw08": {
+  "authors": [
+   [
+    "Hanshaw",
+    "M. N."
+   ],
+   [
+    "Lozier",
+    "M. S."
+   ],
+   [
+    "Palter",
+    "J. B."
+   ]
+  ],
+  "year": 2008,
+  "title": "Integrated impact of tropical cyclones on sea surface chlorophyll in the North Atlantic",
+  "journal": "Geophysical Research Letters",
+  "volume": "35",
+  "pages": "2007GL031862",
+  "doi": "10.1029/2007GL031862"
+ },
+ "menkes16": {
+  "authors": [
+   [
+    "Menkes",
+    "C. E."
+   ],
+   [
+    "Lengaigne",
+    "M."
+   ],
+   [
+    "Lévy",
+    "M."
+   ],
+   [
+    "Ethé",
+    "C."
+   ],
+   [
+    "Bopp",
+    "L."
+   ],
+   [
+    "Aumont",
+    "O."
+   ],
+   [
+    "Vincent",
+    "E."
+   ],
+   [
+    "Vialard",
+    "J."
+   ],
+   [
+    "Jullien",
+    "S."
+   ]
+  ],
+  "year": 2016,
+  "title": "Global impact of tropical cyclones on primary production",
+  "journal": "Global Biogeochemical Cycles",
+  "volume": "30",
+  "pages": "767–786",
+  "doi": "10.1002/2015GB005214"
+ },
+ "foltz15": {
+  "authors": [
+   [
+    "Foltz",
+    "G. R."
+   ],
+   [
+    "Balaguru",
+    "K."
+   ],
+   [
+    "Leung",
+    "L. R."
+   ]
+  ],
+  "year": 2015,
+  "title": "A reassessment of the integrated impact of tropical cyclones on surface chlorophyll in the western subtropical North Atlantic",
+  "journal": "Geophysical Research Letters",
+  "volume": "42",
+  "pages": "1158–1164",
+  "doi": "10.1002/2015GL063222"
+ },
+ "da21": {
+  "authors": [
+   [
+    "Da",
+    "N. D."
+   ],
+   [
+    "Foltz",
+    "G. R."
+   ],
+   [
+    "Balaguru",
+    "K."
+   ]
+  ],
+  "year": 2021,
+  "title": "Observed Global Increases in Tropical Cyclone-Induced Ocean Cooling and Primary Production",
+  "journal": "Geophysical Research Letters",
+  "volume": "48",
+  "pages": "e2021GL092574",
+  "doi": "10.1029/2021GL092574"
+ },
+ "pun25": {
+  "authors": [
+   [
+    "Pun",
+    "I.-F."
+   ],
+   [
+    "Lin",
+    "I.-I."
+   ],
+   [
+    "Wu",
+    "C.-C."
+   ]
+  ],
+  "year": 2025,
+  "title": "Suppression of marine heatwave activity by tropical cyclone–induced upper ocean cooling",
+  "journal": "Science Advances",
+  "volume": "11",
+  "pages": "eadw8070",
+  "doi": "10.1126/sciadv.adw8070"
+ },
+ "deng25": {
+  "authors": [
+   [
+    "Deng",
+    "L."
+   ],
+   [
+    "Chen",
+    "S."
+   ],
+   [
+    "Zeng",
+    "X."
+   ],
+   [
+    "Wang",
+    "J."
+   ],
+   [
+    "Zhang",
+    "R."
+   ],
+   [
+    "Zhao",
+    "J."
+   ]
+  ],
+  "year": 2025,
+  "title": "A tropical cyclone-induced and satellite-detected chlorophyll a elevation accompanied by phytoplankton biomass decrease",
+  "journal": "Environmental Research Letters",
+  "volume": "20",
+  "pages": "124039",
+  "doi": "10.1088/1748-9326/ae21f3"
+ },
+ "xie26": {
+  "authors": [
+   [
+    "Xie",
+    "W."
+   ],
+   [
+    "Fang",
+    "W."
+   ],
+   [
+    "Fu",
+    "G."
+   ],
+   [
+    "Duan",
+    "A."
+   ]
+  ],
+  "year": 2026,
+  "title": "Decoupling of cyclone-induced surface blooms and water-column chlorophyll responses across 44 cyclones in the Bay of Bengal",
+  "journal": "Environmental Research Letters",
+  "volume": "21",
+  "pages": "184027",
+  "doi": "10.1088/1748-9326/aea874"
+ },
+ "zheng25": {
+  "authors": [
+   [
+    "Zheng",
+    "H."
+   ],
+   [
+    "Zhang",
+    "W.-Z."
+   ],
+   [
+    "Mei",
+    "Z."
+   ]
+  ],
+  "year": 2025,
+  "title": "Composite Three-Dimensional Biogeochemical Responses to Tropical Cyclones in the Northwest Pacific",
+  "journal": "Geophysical Research Letters",
+  "volume": "52",
+  "pages": "e2025GL117472",
+  "doi": "10.1029/2025GL117472"
+ },
+ "shao25": {
+  "authors": [
+   [
+    "Shao",
+    "Y."
+   ],
+   [
+    "Zhang",
+    "H."
+   ],
+   [
+    "Yuan",
+    "Y."
+   ],
+   [
+    "Wang",
+    "Y."
+   ],
+   [
+    "Fan",
+    "W."
+   ],
+   [
+    "Xing",
+    "X."
+   ]
+  ],
+  "year": 2025,
+  "title": "Impacts of Typhoon on Phytoplankton and CDOM in the South China Sea Revealed by BGC-Argo Floats and Satellite Composite Analysis",
+  "journal": "Journal of Geophysical Research: Biogeosciences",
+  "volume": "130",
+  "pages": "e2025JG008966",
+  "doi": "10.1029/2025JG008966"
+ },
+ "chai21": {
+  "authors": [
+   [
+    "Chai",
+    "F."
+   ],
+   [
+    "Wang",
+    "Y."
+   ],
+   [
+    "Xing",
+    "X."
+   ],
+   [
+    "Yan",
+    "Y."
+   ],
+   [
+    "Xue",
+    "H."
+   ],
+   [
+    "Wells",
+    "M."
+   ],
+   [
+    "Boss",
+    "E."
+   ]
+  ],
+  "year": 2021,
+  "title": "A limited effect of sub-tropical typhoons on phytoplankton dynamics",
+  "journal": "Biogeosciences",
+  "volume": "18",
+  "pages": "849–859",
+  "doi": "10.5194/bg-18-849-2021"
+ },
+ "vinayachandran03": {
+  "authors": [
+   [
+    "Vinayachandran",
+    "P. N."
+   ],
+   [
+    "Mathew",
+    "S."
+   ]
+  ],
+  "year": 2003,
+  "title": "Phytoplankton bloom in the Bay of Bengal during the northeast monsoon and its intensification by cyclones",
+  "journal": "Geophysical Research Letters",
+  "volume": "30",
+  "pages": "2002GL016717",
+  "doi": "10.1029/2002GL016717"
+ },
+ "knutson20": {
+  "authors": [
+   [
+    "Knutson",
+    "T."
+   ],
+   [
+    "Camargo",
+    "S. J."
+   ],
+   [
+    "Chan",
+    "J. C. L."
+   ],
+   [
+    "Emanuel",
+    "K."
+   ],
+   [
+    "Ho",
+    "C.-H."
+   ],
+   [
+    "Kossin",
+    "J."
+   ],
+   [
+    "Mohapatra",
+    "M."
+   ],
+   [
+    "Satoh",
+    "M."
+   ],
+   [
+    "Sugi",
+    "M."
+   ],
+   [
+    "Walsh",
+    "K."
+   ],
+   [
+    "Wu",
+    "L."
+   ]
+  ],
+  "year": 2020,
+  "title": "Tropical Cyclones and Climate Change Assessment: Part II: Projected Response to Anthropogenic Warming",
+  "journal": "Bulletin of the American Meteorological Society",
+  "volume": "101",
+  "pages": "E303–E322",
+  "doi": "10.1175/BAMS-D-18-0194.1"
+ },
+ "behrenfeld16": {
+  "authors": [
+   [
+    "Behrenfeld",
+    "M. J."
+   ],
+   [
+    "O’Malley",
+    "R. T."
+   ],
+   [
+    "Boss",
+    "E. S."
+   ],
+   [
+    "Westberry",
+    "T. K."
+   ],
+   [
+    "Graff",
+    "J. R."
+   ],
+   [
+    "Halsey",
+    "K. H."
+   ],
+   [
+    "Milligan",
+    "A. J."
+   ],
+   [
+    "Siegel",
+    "D. A."
+   ],
+   [
+    "Brown",
+    "M. B."
+   ]
+  ],
+  "year": 2016,
+  "title": "Revaluating ocean warming impacts on global phytoplankton",
+  "journal": "Nature Climate Change",
+  "volume": "6",
+  "pages": "323–330",
+  "doi": "10.1038/nclimate2838"
+ },
+ "ma25": {
+  "authors": [
+   [
+    "Ma",
+    "X."
+   ],
+   [
+    "Chen",
+    "G."
+   ]
+  ],
+  "year": 2025,
+  "title": "Marine heatwaves are shaping the vertical structure of phytoplankton in the global ocean",
+  "journal": "Communications Earth & Environment",
+  "volume": "6",
+  "pages": "715",
+  "doi": "10.1038/s43247-025-02718-y"
+ },
+ "wang25": {
+  "authors": [
+   [
+    "Wang",
+    "X."
+   ],
+   [
+    "Lian",
+    "T."
+   ],
+   [
+    "Zhang",
+    "H."
+   ],
+   [
+    "Roughan",
+    "M."
+   ],
+   [
+    "Li",
+    "J."
+   ],
+   [
+    "Liu",
+    "T."
+   ],
+   [
+    "Zhang",
+    "Y."
+   ]
+  ],
+  "year": 2025,
+  "title": "Strong impact of tropical cyclones on the genesis of subsurface marine heatwaves",
+  "journal": "Communications Earth & Environment",
+  "volume": "6",
+  "pages": "1035",
+  "doi": "10.1038/s43247-025-02992-w"
+ },
+ "zhan26": {
+  "authors": [
+   [
+    "Zhan",
+    "W."
+   ],
+   [
+    "Zhang",
+    "Y."
+   ],
+   [
+    "He",
+    "Q."
+   ],
+   [
+    "Feng",
+    "M."
+   ],
+   [
+    "Du",
+    "Y."
+   ],
+   [
+    "Shen",
+    "X."
+   ],
+   [
+    "Liu",
+    "Y."
+   ],
+   [
+    "Zhan",
+    "H."
+   ]
+  ],
+  "year": 2026,
+  "title": "Global Responses of Phytoplankton Size Structure to Marine Heatwaves",
+  "journal": "Global Biogeochemical Cycles",
+  "volume": "40",
+  "pages": "e2025GB008854",
+  "doi": "10.1029/2025GB008854"
+ },
+ "hu26arabian": {
+  "authors": [
+   [
+    "Hu",
+    "Q."
+   ],
+   [
+    "Chen",
+    "X."
+   ],
+   [
+    "Liang",
+    "Z."
+   ],
+   [
+    "Huan",
+    "Y."
+   ],
+   [
+    "Yu",
+    "S."
+   ]
+  ],
+  "year": 2026,
+  "title": "Contrasting photoacclimation and biomass accumulation shape subsurface phytoplankton responses to an extreme bimodal marine heatwave",
+  "journal": "Limnology and Oceanography",
+  "volume": "71",
+  "pages": "e70595",
+  "doi": "10.1002/lno.70595"
+ },
+ "arteaga23": {
+  "authors": [
+   [
+    "Arteaga",
+    "L. A."
+   ],
+   [
+    "Rousseaux",
+    "C. S."
+   ]
+  ],
+  "year": 2023,
+  "title": "Impact of Pacific Ocean heatwaves on phytoplankton community composition",
+  "journal": "Communications Biology",
+  "volume": "6",
+  "pages": "263",
+  "doi": "10.1038/s42003-023-04645-0"
+ },
+ "price81": {
+  "authors": [
+   [
+    "Price",
+    "J. F."
+   ]
+  ],
+  "year": 1981,
+  "title": "Upper Ocean Response to a Hurricane",
+  "journal": "Journal of Physical Oceanography",
+  "volume": "11",
+  "pages": "153–175",
+  "doi": "10.1175/1520-0485(1981)011<0153:UORTAH>2.0.CO;2"
+ },
+ "bhattacharya25": {
+  "authors": [
+   [
+    "Bhattacharya",
+    "T."
+   ],
+   [
+    "Ghosal",
+    "P. K."
+   ],
+   [
+    "Chakraborty",
+    "K."
+   ]
+  ],
+  "year": 2025,
+  "title": "Biogeochemical Response to Tropical Cyclones in the Northern Indian Ocean: Understanding and Gray Areas",
+  "journal": "Journal of Geophysical Research: Oceans",
+  "volume": "130",
+  "pages": "e2025JC022540",
+  "doi": "10.1029/2025JC022540"
+ },
+ "hu26tropical": {
+  "authors": [
+   [
+    "Hu",
+    "Q."
+   ],
+   [
+    "Chen",
+    "X."
+   ],
+   [
+    "Liang",
+    "Z."
+   ],
+   [
+    "Huan",
+    "Y."
+   ],
+   [
+    "Song",
+    "Z."
+   ]
+  ],
+  "year": 2026,
+  "title": "Depth-resolved phytoplankton responses to persistent marine heatwaves in the southern tropical indian ocean",
+  "journal": "International Journal of Applied Earth Observation and Geoinformation",
+  "volume": "149",
+  "pages": "105323",
+  "doi": "10.1016/j.jag.2026.105323"
+ },
+ "yang26": {
+  "authors": [
+   [
+    "Yang",
+    "J."
+   ],
+   [
+    "Peng",
+    "C."
+   ],
+   [
+    "Shi",
+    "K."
+   ],
+   [
+    "Woolway",
+    "R. I."
+   ],
+   [
+    "Brewin",
+    "R. J. W."
+   ],
+   [
+    "Ferreira",
+    "A."
+   ],
+   [
+    "Zhang",
+    "S."
+   ],
+   [
+    "Zhang",
+    "Z."
+   ],
+   [
+    "Pan",
+    "D."
+   ]
+  ],
+  "year": 2026,
+  "title": "Marine heatwave impacts are seasonally amplified by ocean biogeochemical gradients",
+  "journal": "Communications Earth & Environment",
+  "volume": "7",
+  "pages": "862",
+  "doi": "10.1038/s43247-026-03792-6"
+ },
+ "nielsen25": {
+  "authors": [
+   [
+    "Nielsen",
+    "D. M."
+   ],
+   [
+    "Chegini",
+    "F."
+   ],
+   [
+    "Serra",
+    "N."
+   ],
+   [
+    "Kumar",
+    "A."
+   ],
+   [
+    "Brüggemann",
+    "N."
+   ],
+   [
+    "Hohenegger",
+    "C."
+   ],
+   [
+    "Ilyina",
+    "T."
+   ]
+  ],
+  "year": 2025,
+  "title": "Resolved tropical cyclones trigger CO 2 uptake and phytoplankton bloom in an Earth system model simulation",
+  "journal": "Proceedings of the National Academy of Sciences",
+  "volume": "122",
+  "pages": "e2506103122",
+  "doi": "10.1073/pnas.2506103122"
+ },
+ "jangir26": {
+  "authors": [
+   [
+    "Jangir",
+    "B."
+   ],
+   [
+    "Reale",
+    "M."
+   ],
+   [
+    "Menna",
+    "M."
+   ],
+   [
+    "Mishra",
+    "A. K."
+   ],
+   [
+    "Martellucci",
+    "R."
+   ],
+   [
+    "Cossarini",
+    "G."
+   ],
+   [
+    "Salon",
+    "S."
+   ],
+   [
+    "Mauri",
+    "E."
+   ],
+   [
+    "Strobach",
+    "E."
+   ]
+  ],
+  "year": 2026,
+  "title": "The Response of the Physical and Biogeochemical Marine Environment to the Passage of Mediterranean Cyclones in the Presence of Eddies, Gyres, and Marine Heat Wave",
+  "journal": "Journal of Geophysical Research: Oceans",
+  "volume": "131",
+  "pages": "e2025JC023151",
+  "doi": "10.1029/2025jc023151"
+ },
+ "fang26": {
+  "authors": [
+   [
+    "Fang",
+    "Y."
+   ],
+   [
+    "Liu",
+    "C."
+   ],
+   [
+    "Chen",
+    "Y."
+   ],
+   [
+    "Li",
+    "P."
+   ],
+   [
+    "Li",
+    "M."
+   ]
+  ],
+  "year": 2026,
+  "title": "Contrasting physical drivers of chlorophyll a responses to summer marine heatwaves in the South China Sea",
+  "journal": "Ocean Science",
+  "volume": "22",
+  "pages": "3347–3367",
+  "doi": "10.5194/os-22-3347-2026"
+ },
+ "scardino25": {
+  "authors": [
+   [
+    "Scardino",
+    "G."
+   ],
+   [
+    "Kushabaha",
+    "A."
+   ],
+   [
+    "Miglietta",
+    "M. M."
+   ],
+   [
+    "Bonaldo",
+    "D."
+   ],
+   [
+    "Scicchitano",
+    "G."
+   ]
+  ],
+  "year": 2025,
+  "title": "When storms stir the Mediterranean depths: chlorophyll a response to Mediterranean cyclones",
+  "journal": "Ocean Science",
+  "volume": "21",
+  "pages": "2849–2872",
+  "doi": "10.5194/os-21-2849-2025"
+ },
+ "krishnapriya23": {
+  "authors": [
+   [
+    "Krishnapriya",
+    "M. S."
+   ],
+   [
+    "Varikoden",
+    "H."
+   ],
+   [
+    "Anjaneyan",
+    "P."
+   ],
+   [
+    "Kuttippurath",
+    "J."
+   ]
+  ],
+  "year": 2023,
+  "title": "Marine heatwaves during the pre-monsoon season and their impact on Chlorophyll-a in the north Indian Ocean in 1982–2021",
+  "journal": "Marine Pollution Bulletin",
+  "volume": "197",
+  "pages": "115783",
+  "doi": "10.1016/j.marpolbul.2023.115783"
+ },
+ "kuttippurath21": {
+  "authors": [
+   [
+    "Kuttippurath",
+    "J."
+   ],
+   [
+    "Sunanda",
+    "N."
+   ],
+   [
+    "Martin",
+    "M. V."
+   ],
+   [
+    "Chakraborty",
+    "K."
+   ]
+  ],
+  "year": 2021,
+  "title": "Tropical storms trigger phytoplankton blooms in the deserts of north Indian Ocean",
+  "journal": "npj Climate and Atmospheric Science",
+  "volume": "4",
+  "pages": "11",
+  "doi": "10.1038/s41612-021-00166-x"
+ },
+ "legrix22": {
+  "authors": [
+   [
+    "Le Grix",
+    "N."
+   ],
+   [
+    "Zscheischler",
+    "J."
+   ],
+   [
+    "Rodgers",
+    "K. B."
+   ],
+   [
+    "Yamaguchi",
+    "R."
+   ],
+   [
+    "Frölicher",
+    "T. L."
+   ]
+  ],
+  "year": 2022,
+  "title": "Hotspots and drivers of compound marine heatwaves and low net primary production extremes",
+  "journal": "Biogeosciences",
+  "volume": "19",
+  "pages": "5807–5835",
+  "doi": "10.5194/bg-19-5807-2022"
+ },
+ "graff15": {
+  "authors": [
+   [
+    "Graff",
+    "J. R."
+   ],
+   [
+    "Westberry",
+    "T. K."
+   ],
+   [
+    "Milligan",
+    "A. J."
+   ],
+   [
+    "Brown",
+    "M. B."
+   ],
+   [
+    "Dall’Olmo",
+    "G."
+   ],
+   [
+    "Dongen-Vogels",
+    "V. v."
+   ],
+   [
+    "Reifel",
+    "K. M."
+   ],
+   [
+    "Behrenfeld",
+    "M. J."
+   ]
+  ],
+  "year": 2015,
+  "title": "Analytical phytoplankton carbon measurements spanning diverse ecosystems",
+  "journal": "Deep Sea Research Part I: Oceanographic Research Papers",
+  "volume": "102",
+  "pages": "16–25",
+  "doi": "10.1016/j.dsr.2015.04.006"
+ },
+ "rathore22": {
+  "authors": [
+   [
+    "Rathore",
+    "S."
+   ],
+   [
+    "Goyal",
+    "R."
+   ],
+   [
+    "Jangir",
+    "B."
+   ],
+   [
+    "Ummenhofer",
+    "C. C."
+   ],
+   [
+    "Feng",
+    "M."
+   ],
+   [
+    "Mishra",
+    "M."
+   ]
+  ],
+  "year": 2022,
+  "title": "Interactions Between a Marine Heatwave and Tropical Cyclone Amphan in the Bay of Bengal in 2020",
+  "journal": "Frontiers in Climate",
+  "volume": "4",
+  "pages": "861477",
+  "doi": "10.3389/fclim.2022.861477"
+ },
+ "cornec21": {
+  "authors": [
+   [
+    "Cornec",
+    "M."
+   ],
+   [
+    "Claustre",
+    "H."
+   ],
+   [
+    "Mignot",
+    "A."
+   ],
+   [
+    "Guidi",
+    "L."
+   ],
+   [
+    "Lacour",
+    "L."
+   ],
+   [
+    "Poteau",
+    "A."
+   ],
+   [
+    "D'Ortenzio",
+    "F."
+   ],
+   [
+    "Gentili",
+    "B."
+   ],
+   [
+    "Schmechtig",
+    "C."
+   ]
+  ],
+  "year": 2021,
+  "title": "Deep Chlorophyll Maxima in the Global Ocean: Occurrences, Drivers and Characteristics",
+  "journal": "Global Biogeochemical Cycles",
+  "volume": "35",
+  "pages": "e2020GB006759",
+  "doi": "10.1029/2020GB006759"
+ },
+ "briggs11": {
+  "authors": [
+   [
+    "Briggs",
+    "N."
+   ],
+   [
+    "Perry",
+    "M. J."
+   ],
+   [
+    "Cetinić",
+    "I."
+   ],
+   [
+    "Lee",
+    "C."
+   ],
+   [
+    "D'Asaro",
+    "E."
+   ],
+   [
+    "Gray",
+    "A. M."
+   ],
+   [
+    "Rehm",
+    "E."
+   ]
+  ],
+  "year": 2011,
+  "title": "High-resolution observations of aggregate flux during a sub-polar North Atlantic spring bloom",
+  "journal": "Deep Sea Research Part I: Oceanographic Research Papers",
+  "volume": "58",
+  "pages": "1031–1039",
+  "doi": "10.1016/j.dsr.2011.07.007"
+ },
+ "sen68": {
+  "authors": [
+   [
+    "Sen",
+    "P. K."
+   ]
+  ],
+  "year": 1968,
+  "title": "Estimates of the Regression Coefficient Based on Kendall's Tau",
+  "journal": "Journal of the American Statistical Association",
+  "volume": "63",
+  "pages": "1379–1389",
+  "doi": "10.1080/01621459.1968.10480934"
+ },
+ "argo": {
+  "authors": [
+   [
+    "Argo",
+    ""
+   ]
+  ],
+  "year": 2000,
+  "title": "Argo float data and metadata from Global Data Assembly Centre (Argo GDAC)",
+  "journal": "SEANOE",
+  "volume": null,
+  "pages": null,
+  "doi": "10.17882/42182",
+  "kind": "dataset"
+ },
+ "etopo1": {
+  "authors": [
+   [
+    "NOAA National Geophysical Data Center",
+    ""
+   ]
+  ],
+  "year": 2009,
+  "title": "ETOPO1 1 Arc-Minute Global Relief Model",
+  "journal": "NOAA National Centers for Environmental Information",
+  "volume": null,
+  "pages": null,
+  "doi": "10.7289/V5C8276M",
+  "kind": "dataset"
+ },
+ "occci_data": {
+  "authors": [
+   [
+    "Sathyendranath",
+    "S."
+   ],
+   [
+    "Jackson",
+    "T."
+   ],
+   [
+    "Brockmann",
+    "C."
+   ],
+   [
+    "Brotas",
+    "V."
+   ],
+   [
+    "Calton",
+    "B."
+   ],
+   [
+    "Chuprin",
+    "A."
+   ],
+   [
+    "and others",
+    ""
+   ]
+  ],
+  "year": 2023,
+  "title": "ESA Ocean Colour Climate Change Initiative (Ocean_Colour_cci): Version 6.0, 4km resolution data",
+  "journal": "NERC EDS Centre for Environmental Data Analysis",
+  "volume": null,
+  "pages": null,
+  "doi": "10.5285/5011d22aae5a4671b0cbc7d05c56c4f0",
+  "kind": "dataset"
+ },
+ "oisst_data": {
+  "authors": [
+   [
+    "Huang",
+    "B."
+   ],
+   [
+    "Liu",
+    "C."
+   ],
+   [
+    "Banzon",
+    "V. F."
+   ],
+   [
+    "Freeman",
+    "E."
+   ],
+   [
+    "Graham",
+    "G."
+   ],
+   [
+    "Hankins",
+    "W."
+   ],
+   [
+    "Smith",
+    "T. M."
+   ],
+   [
+    "Zhang",
+    "H.-M."
+   ]
+  ],
+  "year": 2020,
+  "title": "NOAA 0.25-degree Daily Optimum Interpolation Sea Surface Temperature (OISST), Version 2.1",
+  "journal": "NOAA National Centers for Environmental Information",
+  "volume": null,
+  "pages": null,
+  "doi": "10.25921/RE9P-PT57",
+  "kind": "dataset"
+ },
+ "ibtracs_data": {
+  "authors": [
+   [
+    "Knapp",
+    "K. R."
+   ],
+   [
+    "Diamond",
+    "H. J."
+   ],
+   [
+    "Kossin",
+    "J. P."
+   ],
+   [
+    "Kruk",
+    "M. C."
+   ],
+   [
+    "Schreck",
+    "C. J."
+   ]
+  ],
+  "year": 2018,
+  "title": "International Best Track Archive for Climate Stewardship (IBTrACS) Project, Version 4",
+  "journal": "NOAA National Centers for Environmental Information",
+  "volume": null,
+  "pages": null,
+  "doi": "10.25921/82ty-9e16",
+  "kind": "dataset"
+ },
+ "holm79": {
+  "authors": [
+   [
+    "Holm",
+    "S."
+   ]
+  ],
+  "year": 1979,
+  "title": "A simple sequentially rejective multiple test procedure",
+  "journal": "Scandinavian Journal of Statistics",
+  "volume": "6",
+  "pages": "65–70",
+  "doi": null
+ }
+}

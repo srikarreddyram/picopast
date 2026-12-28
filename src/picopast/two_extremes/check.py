@@ -34,20 +34,22 @@ def leap_day(day: pd.Timestamp) -> int:
     return pd.Timestamp(2000, day.month, day.day).dayofyear
 
 
-def heatwave_share(sst: pd.Series) -> pd.Series:
-    """Share of heatwave days per period from a daily series, step by step after Hobday et al. (2016)."""
+def heatwave_share(sst: pd.Series) -> pd.DataFrame:
+    """Shares of heatwave days and of strong heatwave days per period from a daily series, step by step after Hobday et al. (2016, 2018).
+    With the sign of the series turned round, ``hot`` are the days of cold spells."""
     base = sst["1991":"2020"]
     by_day: dict[int, list[float]] = {k: [] for k in range(1, 367)}
     for day, v in base.items():
         by_day[leap_day(day)].append(v)
-    mean90 = {}
+    mean90, usual = {}, {}
     for k in range(1, 367):
         if k == 60:
             continue
         pool = [v for o in range(-5, 6) for v in by_day[(k + o - 1) % 366 + 1]]
-        mean90[k] = float(np.percentile(pool, 90))
-    mean90[60] = (mean90[59] + mean90[61]) / 2
-    line = pd.Series([mean90[k] for k in range(1, 367)] * 3).rolling(31, center=True).mean().iloc[366:732].to_numpy()
+        mean90[k], usual[k] = float(np.percentile(pool, 90)), float(np.mean(pool))
+    for a in (mean90, usual):
+        a[60] = (a[59] + a[61]) / 2
+    line, normal = (pd.Series([a[k] for k in range(1, 367)] * 3).rolling(31, center=True).mean().iloc[366:732].to_numpy() for a in (mean90, usual))
     above = [v > line[leap_day(day) - 1] for day, v in sst.items()]
     runs, at = [], 0
     for state, g in groupby(above):
@@ -64,7 +66,8 @@ def heatwave_share(sst: pd.Series) -> pd.Series:
     hot = np.zeros(len(above))
     for a, b in joined:
         hot[a:b] = 1
-    s = pd.Series(hot, index=sst.index)[START:END]
+    twice = np.array([v - normal[leap_day(day) - 1] >= 2 * (line[leap_day(day) - 1] - normal[leap_day(day) - 1]) for day, v in sst.items()])
+    s = pd.DataFrame({"hot": hot, "strong": hot * twice}, index=sst.index)[START:END]
     return s.groupby([label(d) for d in s.index]).mean()
 
 
@@ -121,8 +124,9 @@ def inputs(cfg: Config, ocean: str) -> dict:
     sst = pd.DataFrame(np.concatenate([np.load(world.folder(cfg) / "oisst" / f"{y}.npz")["sst"][:, column] for y in years]) / 100.0,
                        index=pd.date_range("1991-01-01", "2025-12-31"))
     out = {"cells": CELLS, "periods": len(order)}
-    share = pd.DataFrame({j: heatwave_share(sst[j]) for j in sst})
-    out["heatwave_share_largest_difference"] = float(np.abs(share.loc[order].to_numpy() - d["hot"][:, pick]).max())
+    warm, cold = ({j: heatwave_share(sign * sst[j]).loc[order] for j in sst} for sign in (1, -1))
+    for name, plain in (("hot", {j: q["hot"] for j, q in warm.items()}), ("strong", {j: q["strong"] for j, q in warm.items()}), ("cold", {j: q["hot"] for j, q in cold.items()})):
+        out[f"share_of_{name}_days_largest_difference"] = float(np.abs(pd.DataFrame(plain).to_numpy() - d[name][:, pick]).max())
     near = approaches(cfg, list(zip(d["lat"][pick], d["lon"][pick])))
     ours, bad, passes = d["near"][:, pick], [], 0
     for j, b in enumerate(near):

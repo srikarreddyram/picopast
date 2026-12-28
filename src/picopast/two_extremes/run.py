@@ -53,6 +53,8 @@ class Job:
     by_heat: bool = False
     max_lat: float = 35.0
     after: int = 1                                      # periods over which a heatwave may act, 1: only while it lasts
+    also: str = ""                                      # a second share of days with its own slope: strong (heatwaves) or cold (spells)
+    within: bool = False                                # the mean of every cell in every year taken out too
 
 
 # ---------------------------------------------------------------- one regression, in a worker
@@ -94,7 +96,13 @@ def sums(job: Job) -> dict[str, np.ndarray]:
     if job.what == "heat":
         if job.moved:
             h = np.roll(h, stage.SLOTS * job.moved, axis=0)
-        A, b = B.heat_sums(y, h, B.ring_of(near), w, d["block"], group=group, means=job.means, after=job.after)
+        if job.within:
+            A, b = B.heat_sums_within(y, h, B.ring_of(near), w, d["block"])
+            return {"A": A, "b": b}
+        also = np.asarray(d[job.also][:, :n]) if job.also else None
+        if job.also == "strong":
+            h = h - also                                                            # the other days of a heatwave
+        A, b = B.heat_sums(y, h, B.ring_of(near), w, d["block"], group=group, means=job.means, after=job.after, also=also)
         return {"A": A, "b": b}
     barred = None
     if job.moved:
@@ -158,7 +166,8 @@ def plan_of(ocean: str, y: str) -> dict[str, list[Job]]:
            "boxes of 10 by 30 degrees": [replace(heat, boxes=True), *lags(replace(lift, boxes=True))],
            "to 40 degrees": [replace(heat, max_lat=40.0), *lags(replace(lift, max_lat=40.0))],
            "own trend removed": [replace(heat, flat=True), *lags(replace(lift, flat=True))],
-           "72 days for heatwaves too": [replace(heat, after=B.LAGS)], "heat before the storm": lags(replace(lift, by_heat=True))}
+           "72 days for heatwaves too": [replace(heat, after=B.LAGS)], "heat before the storm": lags(replace(lift, by_heat=True)),
+           "strong": [replace(heat, also="strong")], "cold": [replace(heat, also="cold")], "same place, same year": [replace(heat, within=True)]}
     if y == "bbp":
         out["carbon"] = [replace(heat, y="carbon"), *lags(replace(lift, y="carbon"))]
     for k in MOVES:
@@ -206,6 +215,19 @@ def compose(ocean: str, y: str, got: dict[str, list[dict]]) -> dict:
     slopes = B.solve(got["72 days for heatwaves too"][0]["A"], got["72 days for heatwaves too"][0]["b"], W)[:, :B.LAGS]
     more["72 days for heatwaves too"] = bal(slopes.sum(axis=1), theta, H, S, waters)
     out["after_heatwaves"] = [B.summary(x, widen[0]) for x in slopes.T]
+    more["same place, same year"] = bal(B.solve(got["same place, same year"][0]["A"], got["same place, same year"][0]["b"], W)[:, 0], theta, H, S, waters)
+    # heatwaves by their strength, and cold spells beside heatwaves
+    by = B.solve(got["strong"][0]["A"], got["strong"][0]["b"], W)
+    more["strong heatwaves only"] = bal(by[:, 1], theta, exposures(ocean, hot="strong")[0], S, waters)
+    out["by_strength"] = {"moderate": B.summary(by[:, 0], widen[0]), "strong": B.summary(by[:, 1], widen[0]), "difference": B.summary(by[:, 1] - by[:, 0], widen[0])}
+    C, spells = exposures(ocean, hot="cold")[0][:, None, None], {}
+    for name, U in (("all", W), *((k, years_drawn(a, b)) for k, a, b in HALVES)):
+        two = B.solve(got["cold"][0]["A"], got["cold"][0]["b"], U)
+        spells[name] = B.balance(two[:, 0], two[:, 1, None, None], H, C, U, T, waters, (widen[0], widen[0]))
+        if name == "all":
+            more["against neither"] = bal(two[:, 0], theta, H, S, waters)
+    cold = [spells[k]["draws"] for k, _, _ in HALVES]
+    out["cold_spells"] = {k: {a: b for a, b in r.items() if a != "draws"} for k, r in spells.items()} | {"change": changed(*cold)}
     parts = []
     for name, a, b in HALVES:
         U = years_drawn(a, b)
@@ -218,7 +240,8 @@ def compose(ocean: str, y: str, got: dict[str, list[dict]]) -> dict:
     by_lag = passed.sum(axis=0) / passed.sum()
     out["heat_before"] = B.summary(extra @ by_lag, widen[1])
     np.savez(RESULTS / f"{stage.folder(ocean).name}_{y}.npz", beta=beta, theta=theta, loss=draws["loss"], gain=draws["gain"], heat_moved=heat_moved,
-             lift_moved=lift_moved, H=H, S=S, **{f"{k}_{when}": d[k] for when, d in zip(("early", "late"), parts) for k in ("loss", "gain")})
+             lift_moved=lift_moved, H=H, S=S, **{f"{k}_{when}": d[k] for when, d in zip(("early", "late"), parts) for k in ("loss", "gain")},
+             **{f"{k}_cold{when}": d[k] for when, d in zip(("", "_early", "_late"), (spells["all"]["draws"], *cold)) for k in ("loss", "gain")})
     return out
 
 
@@ -299,8 +322,9 @@ def together(res: dict[str, dict]) -> dict:
                 r = np.where(d["loss"] > 0, d["gain"] / d["loss"], np.inf)
             lo, hi = np.percentile(r[1:], [2.5, 97.5], method="inverted_cdf")
             return {"share": {"estimate": float(r[0]), "lo": float(lo), "hi": float(hi)}, "gain": B.summary(d["gain"]), "loss": B.summary(d["loss"])}, d
-        (out[y], _), (early, a), (late, b) = share(), share("_early"), share("_late")
-        out[y] |= {HALVES[0][0]: early, HALVES[1][0]: late, "change": changed(a, b)}
+        for key, tag in ((y, ""), (f"{y}, cold spells", "_cold")):
+            (out[key], _), (early, a), (late, b) = share(tag), share(f"{tag}_early"), share(f"{tag}_late")
+            out[key] |= {HALVES[0][0]: early, HALVES[1][0]: late, "change": changed(a, b)}
     return out
 
 
@@ -323,7 +347,7 @@ def noaa(pool: ProcessPoolExecutor) -> dict:
 
 def history() -> dict:
     """Reach of both extremes in every calendar year since the sea temperature starts, in the study waters of 1998-2025: days in a
-    heatwave, and 72 days for every passage within 300 km (one per cell and period), as shares of all days."""
+    heatwave, and 72 days for every passage within 300 km (one per cell and period), as shares of all days. Days in cold spells beside them."""
     from scipy.stats import theilslopes
 
     from picopast.config import load_config
@@ -331,7 +355,8 @@ def history() -> dict:
 
     s, p = stage.study(load_config(None)), passages.load(load_config(None))
     first = json.loads((world.OUT / "heat.json").read_text())["first_year"]
-    hot, years = np.load(world.OUT / "hot_year.npy", mmap_mode="r"), np.arange(first, stage.LAST + 1)
+    hot, cold = (np.load(world.OUT / f"{k}_year.npy", mmap_mode="r") for k in ("hot", "cold"))
+    years, both_ways = np.arange(first, stage.LAST + 1), ("heatwave", "cyclone", "cold")
     day = np.datetime64("1970-01-01") + p["day"].astype("timedelta64[D]")
     year = day.astype("datetime64[Y]").astype(int) + 1970
     slot = np.minimum((day - day.astype("datetime64[Y]").astype("datetime64[D]")).astype(int) // 8, stage.SLOTS - 1)
@@ -346,14 +371,13 @@ def history() -> dict:
         near = np.flatnonzero((p["km"] < world.NEAR_KM) & (year >= first) & (year <= stage.LAST) & (where[p["cell"]] >= 0))
         once = np.unique(((year[near] - first) * stage.SLOTS + slot[near]).astype(np.int64) * c.size + where[p["cell"][near]])
         area = np.bincount(once // c.size // stage.SLOTS, w[once % c.size], years.size)
-        heat = (hot[:, c] @ w) / (w.sum() * length)
-        storm = 8.0 * B.LAGS * area / (w.sum() * length)
-        out[name] = {"heatwave": heat.tolist(), "cyclone": storm.tolist(), "area": float(w.sum())}
-        for k, v in (("heatwave", heat), ("cyclone", storm)):
+        reach = dict(zip(both_ways, ((hot[:, c] @ w) / (w.sum() * length), 8.0 * B.LAGS * area / (w.sum() * length), (cold[:, c] @ w) / (w.sum() * length))))
+        out[name] = {k: v.tolist() for k, v in reach.items()} | {"area": float(w.sum())}
+        for k, v in reach.items():
             m, _, lo, hi = theilslopes(v, years)
             out[name][f"{k}_per_decade"] = {"estimate": 10 * m, "lo": 10 * lo, "hi": 10 * hi}
     total = sum(out[n]["area"] for n in world.BASINS)
-    both = {k: sum(np.array(out[n][k]) * out[n]["area"] for n in world.BASINS) / total for k in ("heatwave", "cyclone")}
+    both = {k: sum(np.array(out[n][k]) * out[n]["area"] for n in world.BASINS) / total for k in both_ways}
     out["all"] = {k: v.tolist() for k, v in both.items()}
     for k, v in both.items():
         m, _, lo, hi = theilslopes(v, years)

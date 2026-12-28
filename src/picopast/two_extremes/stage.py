@@ -155,7 +155,8 @@ def build(cfg: Config) -> dict:
         with np.load(f) as z:
             for k in colour:
                 colour[k][i] = z[k][s["column"]]
-    heat, days, info = {k: np.load(world.OUT / f"{k}.npy", mmap_mode="r") for k in ("hot", "hot_flat", "warm")}, lengths()[:, None], {}
+    shares = ("hot", "strong", "cold", "hot_flat")
+    heat, days, info = {k: np.load(world.OUT / f"{k}.npy", mmap_mode="r") for k in (*shares, "warm")}, lengths()[:, None], {}
     for i, name in enumerate(world.BASINS):
         idx, out = np.flatnonzero(s["ocean"] == i), folder(name)
         idx = idx[np.argsort(np.abs(s["lat"][idx]) > MAX_LAT, kind="stable")]
@@ -165,7 +166,7 @@ def build(cfg: Config) -> dict:
             normal = normal_of(x)
             np.save(out / f"{k}_normal.npy", normal)
             np.save(out / f"{k}.npy", anomaly(x, normal))
-        for k in ("hot", "hot_flat"):
+        for k in shares:
             np.save(out / f"{k}.npy", (heat[k][:, idx] / days).astype(np.float32))
         np.save(out / "warm.npy", heat["warm"][:, idx] / np.float32(100))
         near, wind = nearest(p, s["cell"][idx])

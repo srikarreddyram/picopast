@@ -42,13 +42,16 @@ def inside_period(X: np.ndarray, y: np.ndarray, w: np.ndarray, means: bool = Tru
 
 
 def heat_sums(a: np.ndarray, h: np.ndarray, ring: np.ndarray, w: np.ndarray, block: np.ndarray, lags: int = LAGS,
-              group: np.ndarray | None = None, rings: int = len(RINGS), means: bool = True, after: int = 1) -> tuple[np.ndarray, np.ndarray]:
+              group: np.ndarray | None = None, rings: int = len(RINGS), means: bool = True, after: int = 1,
+              also: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray]:
     """Anomaly on the share of heatwave days, with one term per ring and lag for the storms before. (blocks, p, p) and (blocks, p).
 
     ``group`` splits the ocean further (bands of latitude); every group then has its own mean in every period. The first periods are
     left out, because the storms before them are not in the calendar. ``after`` > 1 adds the heatwave days of the periods before, so that
-    what a heatwave leaves behind is counted too: the first ``after`` terms are then those of h at lags 0, 1, 2, ..."""
-    p, B = after + rings * lags + int(not means), int(block.max()) + 1
+    what a heatwave leaves behind is counted too: the first ``after`` terms are then those of h at lags 0, 1, 2, ... ``also`` is a second
+    share of days (strong heatwaves, cold spells) with a slope of its own, the next term after those of h."""
+    extra = after + int(also is not None)
+    p, B = extra + rings * lags + int(not means), int(block.max()) + 1
     A, b = np.zeros((B, p, p)), np.zeros((B, p))
     for t in range(lags - 1, a.shape[0]):
         ok = np.flatnonzero(np.isfinite(a[t]) & np.isfinite(h[t]))
@@ -58,13 +61,55 @@ def heat_sums(a: np.ndarray, h: np.ndarray, ring: np.ndarray, w: np.ndarray, blo
             X = np.zeros((idx.size, p))
             for lag in range(after):
                 X[:, lag] = np.nan_to_num(h[t - lag, idx])
-            for lag in range(lags):
-                r = ring[t - lag, idx]
-                hit = np.flatnonzero(r >= 0)
-                X[hit, after + rings * lag + r[hit]] = 1.0
+            if also is not None:
+                X[:, after] = also[t, idx]
+            _storms(X, ring, t, idx, extra, lags, rings)
             c, d = inside_period(X, a[t, idx].astype(float), w[idx], means)
             A[block[t]] += c
             b[block[t]] += d
+    return A, b
+
+
+def _storms(X: np.ndarray, ring: np.ndarray, t: int, idx: np.ndarray, first: int, lags: int, rings: int) -> None:
+    """One column per ring and lag, from ``first`` on: 1 where a storm passed in that ring so many periods before."""
+    for lag in range(lags):
+        r = ring[t - lag, idx]
+        hit = np.flatnonzero(r >= 0)
+        X[hit, first + rings * lag + r[hit]] = 1.0
+
+
+def heat_sums_within(a: np.ndarray, h: np.ndarray, ring: np.ndarray, w: np.ndarray, block: np.ndarray, lags: int = LAGS,
+                     rings: int = len(RINGS)) -> tuple[np.ndarray, np.ndarray]:
+    """The regression of ``heat_sums`` with the mean of every cell in every year taken out as well as the mean of every period.
+
+    Both are taken out exactly, year by year: cells by their means, periods as terms of their own that are then eliminated. The two half
+    years at the ends of a southern record are years of their own here."""
+    q, B, T, n = 1 + rings * lags, int(block.max()) + 1, *a.shape
+    A, b = np.zeros((B, q, q)), np.zeros((B, q))
+    cut = np.flatnonzero(np.diff(block)) + 1
+    for start, stop in zip(np.r_[0, cut], np.r_[cut, T]):
+        ts = range(max(start, lags - 1), stop)
+        size = q + 1 + len(ts)
+        C, S, count = np.zeros((size, size)), np.zeros((n, size)), np.zeros(n)
+        for j, t in enumerate(ts, q + 1):
+            idx = np.flatnonzero(np.isfinite(a[t]) & np.isfinite(h[t]))
+            if idx.size < MIN_CELLS:
+                continue
+            Z = np.zeros((idx.size, q + 1))                                      # h, storms, and the anomaly in the last column
+            Z[:, 0], Z[:, q] = h[t, idx], a[t, idx]
+            _storms(Z, ring, t, idx, 1, lags, rings)
+            Zw = Z * w[idx, None]
+            C[:q + 1, :q + 1] += Zw.T @ Z
+            C[:q + 1, j] = C[j, :q + 1] = Zw.sum(axis=0)
+            C[j, j] = w[idx].sum()
+            S[idx, :q + 1] += Z
+            S[idx, j] = 1.0
+            count[idx] += 1
+        C -= (S * (w / np.maximum(count, 1))[:, None]).T @ S
+        E = C[:q + 1, q + 1:]
+        R = C[:q + 1, :q + 1] - E @ np.linalg.pinv(C[q + 1:, q + 1:], hermitian=True) @ E.T
+        A[block[start]] += R[:q, :q]
+        b[block[start]] += R[:q, q]
     return A, b
 
 

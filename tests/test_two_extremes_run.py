@@ -15,8 +15,9 @@ def test_the_quick_normals_are_those_of_the_definition():
     season = 200 * np.sin(2 * np.pi * time.day_of_year.to_numpy() / 365.25)
     sst = np.round(2700 + season[:, None] + rng.normal(0, 80, (len(time), 6)).cumsum(axis=0) * 0.02 + rng.normal(0, 60, (len(time), 6))).astype(np.float32)
     seas, high = mhw.climatology(sst, time)
-    a, b = heat.normals(sst, time)
+    a, b, c = heat.normals(sst, time)
     assert np.allclose(a, seas, atol=2e-3) and np.allclose(b, high, atol=2e-3)
+    assert np.allclose(c, -mhw.climatology(-sst, time)[1], atol=2e-3)                            # the 10th percentile is the 90th of the sign turned round
 
 
 def test_days_become_periods_and_southern_years_start_in_july():
@@ -74,18 +75,23 @@ def made_up(tmp_path, monkeypatch):
         t, c = rng.integers(3, T), rng.uniform(-300, 800)
         near[t] = np.minimum(near[t], np.abs(y - c))
     near[near > 500] = np.inf
-    a = -0.05 * h + rng.normal(0, 0.04, (T, n)) + rng.normal(0, 0.1, T)[:, None]
+    strong, cold = h * (rng.random((T, n)) < 0.3), np.zeros((T, n), np.float32)
+    for _ in range(200):
+        t, a, b = rng.integers(0, T), rng.uniform(0, 500), rng.uniform(0, 500)
+        cold[t:t + rng.integers(1, 5), np.hypot(x - a, y - b) < 120] = 1.0
+    cold[h > 0] = 0
+    a = -0.05 * h - 0.02 * strong + 0.03 * cold + rng.normal(0, 0.04, (T, n)) + rng.normal(0, 0.1, T)[:, None]
     for lag, up in enumerate((0.2, 0.1, 0.05)):
         a[lag:] += up * (near[:T - lag] <= 300)
     d = stage.folder("South Indian")
     d.mkdir(parents=True)
     a = np.where(rng.random((T, n)) < 0.2, np.nan, a).astype(np.float32)
     for name, v in {"chl": a, "bbp": 0.5 * a, "chl_normal": np.full((46, n), -1.0, np.float32), "bbp_normal": np.full((46, n), -2.8, np.float32), "hot": h, "hot_flat": h,
-                    "warm": 1.5 * h, "near": near, "wind": np.where(near <= 500, 90, 0).astype(np.uint8)}.items():
+                    "strong": strong.astype(np.float32), "cold": cold, "warm": 1.5 * h, "near": near, "wind": np.where(near <= 500, 90, 0).astype(np.uint8)}.items():
         np.save(d / f"{name}.npy", v)
     np.savez(d / "cells.npz", index=np.arange(n), inner=330, cell=np.arange(n), lat=lat, lon=np.full(n, 60.0), area=np.full(n, 700.0))
     (tmp_path / "results").mkdir()
-    yield {"h": h, "near": near}
+    yield {"h": h, "near": near, "strong": strong, "cold": cold}
     for f in (run._ocean, run._values, run._far):
         f.cache_clear()
 
@@ -95,15 +101,23 @@ def test_a_made_up_ocean_goes_through_every_version(made_up, monkeypatch):
     plan = run.plan_of("South Indian", "chl")
     res = run.compose("South Indian", "chl", {k: [run.sums(j) for j in jobs] for k, jobs in plan.items()})
     H, S, waters = run.exposures("South Indian")
-    truth = 0.35 * (S.sum(axis=0)[:, 0].sum()) / (0.05 * H.sum())
+    step = 0.05 + 0.02 * made_up["strong"].sum() / made_up["h"].sum()                           # strong days take 0.07, the others 0.05
+    truth = 0.35 * (S.sum(axis=0)[:, 0].sum()) / (step * H.sum())
     main = res["main"]
     assert waters == pytest.approx(330 * 700.0) and main["readable"]
-    assert abs(res["beta"]["estimate"] + 0.05) < 0.004 and abs(res["theta"][0][0]["estimate"] - 0.2) < 0.02 and abs(res["theta"][2][8]["estimate"]) < 0.02
+    assert abs(res["beta"]["estimate"] + step) < 0.004 and abs(res["theta"][0][0]["estimate"] - 0.2) < 0.02 and abs(res["theta"][2][8]["estimate"]) < 0.02
     assert main["share"]["estimate"] == pytest.approx(truth, rel=0.12)
     assert set(res["variations"]) >= {"40 days", "100 km", "200 km", "hurricanes", "no period means", "bands of latitude", "to 40 degrees", "own trend removed",
                                       "heatwaves without the warming trend", "1998-2011", "2012-2025", "weighted by normal chlorophyll",
-                                      "72 days for heatwaves too", "boxes of 10 by 30 degrees"}
-    assert abs(res["after_heatwaves"][0]["estimate"] + 0.05) < 0.005 and max(abs(x["estimate"]) for x in res["after_heatwaves"][1:]) < 0.005
+                                      "72 days for heatwaves too", "boxes of 10 by 30 degrees", "same place, same year", "strong heatwaves only", "against neither"}
+    by, cold = res["by_strength"], res["cold_spells"]
+    assert abs(by["moderate"]["estimate"] + 0.05) < 0.004 and abs(by["strong"]["estimate"] + 0.07) < 0.004 and by["difference"]["hi"] < 0
+    assert res["variations"]["strong heatwaves only"]["share"]["estimate"] == pytest.approx(truth * step * made_up["h"].sum() / (0.07 * made_up["strong"].sum()), rel=0.15)
+    given = 0.03 * made_up["cold"][:, :330].sum() / (step * made_up["h"][:, :330].sum())                 # what cold spells give over what heatwaves take
+    assert abs(cold["all"]["strength"]["cyclone"]["estimate"] - 0.03) < 0.004 and cold["all"]["share"]["estimate"] == pytest.approx(given, rel=0.12)
+    assert {"all", "1998-2011", "2012-2025", "change"} == set(cold) and cold["change"]["share"]["lo"] < 0 < cold["change"]["share"]["hi"]
+    assert res["variations"]["same place, same year"]["strength"]["heatwave"]["estimate"] == pytest.approx(-step, abs=0.004)
+    assert abs(res["after_heatwaves"][0]["estimate"] + step) < 0.005 and max(abs(x["estimate"]) for x in res["after_heatwaves"][1:]) < 0.005
     for k in ("72 days for heatwaves too", "no period means", "bands of latitude", "boxes of 10 by 30 degrees", "own trend removed", "1998-2011", "weighted by normal chlorophyll", "hurricanes"):
         assert res["variations"][k]["share"]["estimate"] == pytest.approx(truth, rel=0.3), k
     assert res["variations"]["100 km"]["gain"]["estimate"] < main["gain"]["estimate"] and abs(res["heat_before"]["estimate"]) < 0.03
@@ -111,8 +125,39 @@ def test_a_made_up_ocean_goes_through_every_version(made_up, monkeypatch):
     c, early, late = res["change"], *(res["variations"][k] for k, _, _ in run.HALVES)
     assert c["loss"]["estimate"] == pytest.approx(late["loss"]["estimate"] - early["loss"]["estimate"]) and c["loss"]["lo"] < c["loss"]["estimate"] < c["loss"]["hi"]
     assert c["share"]["estimate"] == pytest.approx(late["share"]["estimate"] - early["share"]["estimate"]) and c["share"]["lo"] < 0 < c["share"]["hi"]
-    both = run.together({"South Indian": res})["chl"]                                        # one ocean "together" is that ocean itself
+    both = run.together({"South Indian": res})                                               # one ocean "together" is that ocean itself
+    assert both["chl, cold spells"]["share"]["estimate"] == pytest.approx(cold["all"]["share"]["estimate"]) and both["chl, cold spells"]["change"] == cold["change"]
+    both = both["chl"]
     assert both["share"]["estimate"] == pytest.approx(main["share"]["estimate"]) and both["change"] == c and both["1998-2011"]["share"]["estimate"] == early["share"]["estimate"]
+
+
+def test_each_place_against_itself_in_the_same_year():
+    """Years that are poor at a place and full of heatwaves there fool the main step, not this one; and the sums are those of a plain
+    regression with one term for every cell and year and one for every period."""
+    rng, T, n, years = np.random.default_rng(6), 46 * 6, 220, 6
+    block, state = np.repeat(np.arange(years), 46), rng.normal(0, 0.1, (years, n))
+    h = (rng.random((T, n)) < np.clip(0.25 - 1.5 * state[block], 0, 1)).astype(np.float32)
+    ring = np.where(rng.random((T, n)) < 0.01, rng.integers(0, 3, (T, n)), -1).astype(np.int8)
+    a = -0.05 * h + state[block] + rng.normal(0, 0.05, T)[:, None] + rng.normal(0, 0.03, (T, n))
+    a = np.where(rng.random((T, n)) < 0.3, np.nan, a).astype(np.float32)
+    w = rng.uniform(0.5, 1.0, n)
+    fooled, ours = (B.solve(*f(a, h, ring, w, block, lags=2), np.ones((1, years)))[0] for f in (B.heat_sums, B.heat_sums_within))
+    assert fooled[0] < -0.08 and ours[0] == pytest.approx(-0.05, abs=0.002)
+    t, c = np.nonzero(np.isfinite(a))
+    t, c = t[t >= 1], c[t >= 1]
+    X = np.zeros((t.size, 7 + T + years * n), np.float32)
+    X[:, 0] = h[t, c]
+    for lag in range(2):
+        r = ring[t - lag, c]
+        X[np.flatnonzero(r >= 0), 1 + 3 * lag + r[r >= 0]] = 1
+    X[np.arange(t.size), 7 + t] = 1
+    X[np.arange(t.size), 7 + T + block[t] * n + c] = 1
+    v = np.sqrt(w[c])
+    from scipy.sparse import csr_matrix
+    from scipy.sparse.linalg import lsqr
+
+    plain = lsqr(csr_matrix(X * v[:, None]), a[t, c].astype(float) * v, atol=1e-13, btol=1e-13, iter_lim=5000)[0]
+    assert np.allclose(ours, plain[:7], atol=1e-5)
 
 
 def test_boxes_take_out_a_seesaw_inside_one_ocean():
@@ -174,7 +219,7 @@ def test_holm_and_the_verdicts():
     assert v["oceans"][names[1]]["H2"]["word"] == "cannot tell" and v["oceans"][names[1]]["H3"]["word"] == "cannot tell" and not v["claim_stands"]
 
 
-def test_the_second_calculation_agrees_on_made_up_series(made_up):
+def test_the_second_calculation_agrees_on_made_up_series(made_up, monkeypatch, tmp_path):
     """The plain code of ``check.py`` against the main code: heatwave days of one cell, and one regression with one lift."""
     from picopast.two_extremes import check
 
@@ -182,11 +227,15 @@ def test_the_second_calculation_agrees_on_made_up_series(made_up):
     rng = np.random.default_rng(4)
     noise = np.convolve(rng.normal(0, 1, len(time) + 40), np.ones(40) / 6, "valid")[: len(time)]
     sst = np.round(100 * (28 + 1.5 * np.sin(2 * np.pi * time.day_of_year.to_numpy() / 365.25) + 0.4 * noise)).astype(np.float32)[:, None]
-    _, high = heat.normals(sst, time)
-    hot = mhw.event_days(sst > high[mhw.day_of_year_366(time) - 1])
-    ours = heat.per_period(hot.astype(np.uint8), stage.period_of(time), 1288)[:, 0] / stage.lengths()
-    plain = check.heatwave_share(pd.Series(sst[:, 0], index=time))
-    assert ours.max() == 1 and np.abs(plain.sort_index().to_numpy() - ours).max() < 1e-6
+    monkeypatch.setattr(heat, "SST", tmp_path / "sst.npy")
+    np.save(heat.SST, sst.astype(np.int16))
+    start, ours = heat.block((0, 1, time.values))
+    plain, cold = (check.heatwave_share(pd.Series(sign * sst[:, 0], index=time)).sort_index() for sign in (1, -1))
+    for k, p in (("hot", plain["hot"]), ("strong", plain["strong"]), ("cold", cold["hot"])):
+        share = ours[k][:, 0] / stage.lengths()
+        assert share.max() == 1 and np.abs(p.to_numpy() - share).max() < 1e-6, k
+    assert (ours["strong"] <= ours["hot"]).all() and not ((ours["hot"] == 8) & (ours["cold"] > 0)).any()
+    assert ours["hot_year"].shape == (35, 1) and ours["hot_year"][7:].sum() == ours["hot"].sum() and ours["cold_year"][7:].sum() == ours["cold"].sum()
     r = check.regression("South Indian", every=1, lag=1)
     assert np.allclose(*r["heatwave_step"], atol=1e-6) and np.allclose(*r["lift"], atol=1e-6) and r["passages"] > 1000
 

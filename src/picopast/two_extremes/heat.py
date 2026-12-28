@@ -4,7 +4,9 @@
     python -m picopast.two_extremes.heat noaa             # NOAA's own maps, after stage.py
 
 The definition is the one of ``picopast.mhw`` (Hobday et al. 2016): at least five days above the 90th percentile of 1991-2020 for the
-day of the year. It is worked out twice: as it is, and after each cell's own warming trend is taken out.
+day of the year. It is worked out twice: as it is, and after each cell's own warming trend is taken out. Beside them stand the days of
+a heatwave that are strong (at least twice as far above normal as the threshold, category 2 and above) and the days in a marine cold
+spell (the same rule below the 10th percentile).
 """
 
 from __future__ import annotations
@@ -25,15 +27,17 @@ BASE = ("1991-01-01", "2020-12-31")
 TREND = ("1991-01-01", "2025-12-31")
 BLOCK = 4000                                        # cells per piece of work: about 0.8 GB each
 SST = world.OUT / "sst.npy"
-OUT = {k: world.OUT / f"{k}.npy" for k in ("hot", "hot_flat", "warm", "hot_year")}
+KIND = {"hot": np.uint8, "strong": np.uint8, "cold": np.uint8, "hot_flat": np.uint8, "warm": np.int16, "hot_year": np.uint16, "cold_year": np.uint16}
+OUT = {k: world.OUT / f"{k}.npy" for k in KIND}
+STRONG = 2.0                                        # category 2: twice the distance from the normal to the threshold
 NO_VALUE = -32768
 
 
-def normals(sst: np.ndarray, time: pd.DatetimeIndex) -> tuple[np.ndarray, np.ndarray]:
-    """Seasonal mean and 90th percentile, (366, cells), as ``mhw.climatology`` gives them, but quick: whole numbers without gaps."""
+def normals(sst: np.ndarray, time: pd.DatetimeIndex) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Seasonal mean, 90th and 10th percentile, (366, cells), as ``mhw.climatology`` gives them, but quick: whole numbers without gaps."""
     base = np.asarray((time >= BASE[0]) & (time <= BASE[1]))
     x, doy = sst[base], mhw.day_of_year_366(time[base])
-    seas, high = np.full((366, x.shape[1]), np.nan), np.full((366, x.shape[1]), np.nan)
+    seas, high, low = (np.full((366, x.shape[1]), np.nan) for _ in range(3))
     where = [np.flatnonzero(doy == d) for d in range(1, 367)]
     for d in range(366):
         if d == 59:                                 # 29 February comes from its neighbours
@@ -41,13 +45,14 @@ def normals(sst: np.ndarray, time: pd.DatetimeIndex) -> tuple[np.ndarray, np.nda
         rows = np.concatenate([where[(d + o) % 366] for o in range(-5, 6)])
         s = np.ascontiguousarray(x[rows].T)
         seas[d] = s.mean(axis=1)
-        at = 0.9 * (s.shape[1] - 1)
-        k = int(at)
-        s.partition((k, k + 1), axis=1)
-        high[d] = s[:, k] + (at - k) * (s[:, k + 1] - s[:, k])
-    for a in (seas, high):
+        at = {q: q * (s.shape[1] - 1) for q in (0.9, 0.1)}
+        s.partition([int(v) + o for v in at.values() for o in (0, 1)], axis=1)
+        for a, q in ((high, 0.9), (low, 0.1)):
+            k = int(at[q])
+            a[d] = s[:, k] + (at[q] - k) * (s[:, k + 1] - s[:, k])
+    for a in (seas, high, low):
         a[59] = 0.5 * (a[58] + a[60])
-    return mhw._circular_running_mean(seas, 31), mhw._circular_running_mean(high, 31)
+    return tuple(mhw._circular_running_mean(a, 31) for a in (seas, high, low))
 
 
 def per_period(day_flags: np.ndarray, period: np.ndarray, n: int) -> np.ndarray:
@@ -61,7 +66,7 @@ def per_period(day_flags: np.ndarray, period: np.ndarray, n: int) -> np.ndarray:
 
 
 def block(job) -> tuple[int, dict]:
-    """One piece of cells: hot days per period as they are and without the trend, mean warmth per period, hot days per year."""
+    """One piece of cells: hot, strong and cold days per period, hot days without the trend, mean warmth per period, hot and cold days per year."""
     start, stop, days = job
     time = pd.DatetimeIndex(days)
     x = np.load(SST, mmap_mode="r")[:, start:stop].astype(np.float32)
@@ -69,11 +74,13 @@ def block(job) -> tuple[int, dict]:
         raise ValueError("a study cell has a day without sea temperature")
     doy, period = mhw.day_of_year_366(time), stage.period_of(time)
     n, years = len(stage.calendar()), time.year.to_numpy()
-    seas, high = normals(x, time)
+    seas, high, low = normals(x, time)
     warm = x - seas[doy - 1]
-    hot = mhw.event_days(x > high[doy - 1])
-    out = {"hot": per_period(hot.astype(np.uint8), period, n)}
-    out["hot_year"] = np.stack([hot[years == y].sum(axis=0) for y in np.unique(years)]).astype(np.uint16)
+    hot, cold = mhw.event_days(x > high[doy - 1]), mhw.event_days(x < low[doy - 1])
+    strong = hot & (warm >= STRONG * (high - seas)[doy - 1])
+    out = {k: per_period(v.astype(np.uint8), period, n) for k, v in (("hot", hot), ("strong", strong), ("cold", cold))}
+    for k, v in (("hot_year", hot), ("cold_year", cold)):
+        out[k] = np.stack([v[years == y].sum(axis=0) for y in np.unique(years)]).astype(np.uint16)
     size = np.bincount(period[period >= 0], minlength=n)
     out["warm"] = np.round(per_period(warm, period, n) / size[:, None]).astype(np.int16)
     # the same without each cell's own linear trend
@@ -82,7 +89,7 @@ def block(job) -> tuple[int, dict]:
     t = t - t[inside].mean()
     slope = (t[inside] @ warm[inside]) / (t[inside] @ t[inside])
     x = x - (t[:, None] * slope).astype(np.float32)
-    _, high = normals(x, time)
+    high = normals(x, time)[1]
     out["hot_flat"] = per_period(mhw.event_days(x > high[doy - 1]).astype(np.uint8), period, n)
     out["slope"] = slope / 100 * 10                  # degrees per decade
     return start, out
@@ -113,9 +120,7 @@ def run(cfg: Config, workers: int = 5) -> dict:
     if not (np.diff(days.values).astype("timedelta64[D]").astype(int) == 1).all():
         raise ValueError("the sea temperature has missing or double days")
     n, T = stage.study(cfg)["cell"].size, len(stage.calendar())
-    kind = {"hot": np.uint8, "hot_flat": np.uint8, "warm": np.int16, "hot_year": np.uint16}
-    shape = {"hot_year": (stage.LAST - first + 1, n)}
-    res = {k: np.lib.format.open_memmap(f, "w+", kind[k], shape.get(k, (T, n))) for k, f in OUT.items()}
+    res = {k: np.lib.format.open_memmap(f, "w+", KIND[k], (stage.LAST - first + 1 if k.endswith("year") else T, n)) for k, f in OUT.items()}
     slope = np.zeros(n, np.float32)
     jobs = [(a, min(a + BLOCK, n), days.values) for a in range(0, n, BLOCK)]
     with ProcessPoolExecutor(workers, mp_context=get_context("spawn")) as pool:

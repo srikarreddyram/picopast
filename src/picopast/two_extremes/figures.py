@@ -327,15 +327,16 @@ def since(h: dict) -> Path:
     fig, axes = plt.subplots(2, 3, figsize=(7.2, 4.2), sharex=True, sharey=True)
     fig.subplots_adjust(left=0.09, right=0.985, top=0.93, bottom=0.17, hspace=0.3, wspace=0.12)
     for ax, n in zip(axes.flat, names):
-        for key, colour, text in (("heatwave", TAKE, "in a heatwave"), ("cyclone", GIVE, "within 72 days of a cyclone passing within 300 km")):
-            ax.plot(x, 100 * np.array(h[n][key]), color=colour, lw=1.8, label=text)
+        for key, colour, text in (("cold", "#a3a29b", "in a cold spell"), ("heatwave", TAKE, "in a heatwave"), ("cyclone", GIVE, "within 72 days of a cyclone within 300 km")):
+            ax.plot(x, 100 * np.array(h[n][key]), color=colour, lw=1.2 if key == "cold" else 1.8, label=text)
         ax.set_title(n, fontsize=11, loc="left", pad=4)
         ax.set_xticks((1985, 2005, 2025))
         ax.yaxis.set_major_formatter(lambda v, _: f"{v:.0f}%")
         _bare(ax, "y")
     axes.flat[0].set_ylim(0, 105 * max(max(h[n][k]) for n in names for k in ("heatwave", "cyclone")))
     a, t = axes.flat[0].get_legend_handles_labels()
-    fig.legend(a, t, frameon=False, loc="lower center", bbox_to_anchor=(0.53, -0.01), ncol=2, handlelength=1.4, columnspacing=1.6, fontsize=10)
+    fig.legend([a[k] for k in (1, 2, 0)], [t[k] for k in (1, 2, 0)], frameon=False, loc="lower center", bbox_to_anchor=(0.53, -0.01), ncol=3, handlelength=1.4,
+               columnspacing=1.4, fontsize=10)
     return _save(fig, "fig5_since_1982")
 
 
@@ -421,7 +422,8 @@ def wrong_years(res: dict) -> Path:
 
 VERSIONS = (("main", "Main analysis"), ("72 days for heatwaves too", "72 days for heatwaves too"), ("40 days", "40 days after a passage"),
             ("200 km", "Within 200 km"), ("100 km", "Within 100 km"), ("hurricanes", "Storms of at least 64 kt"),
-            ("heatwaves without the warming trend", "Heatwaves without the warming trend"), ("noaa", "NOAA's heatwave maps"),
+            ("strong heatwaves only", "Strong heatwaves only"), ("heatwaves without the warming trend", "Heatwaves without the warming trend"),
+            ("noaa", "NOAA's heatwave maps"), ("same place, same year", "Same place, same year"), ("against neither", "Against neither hot nor cold spells"),
             ("own trend removed", "Trend in chlorophyll removed"), ("bands of latitude", "Compared inside 10° of latitude"),
             ("boxes of 10 by 30 degrees", "Compared inside boxes of 10° × 30°"),
             ("no period means", "Not compared with other water"), ("to 40 degrees", "Study waters to 40°"),
@@ -467,6 +469,7 @@ def versions(res: dict, noaa: dict | None = None) -> Path:
         ax.tick_params(axis="y", length=0)
     first = np.atleast_1d(axes)[0]
     first.set_xlim(0, max(125, 1.05 * top))
+    first.set_xticks((0, 100) if top > 150 else (0, 50, 100))                                     # room for the labels of the next panel
     first.set_yticks(range(len(rows)), [t for _, t in rows])
     first.set_ylim(len(rows) - 0.4, -0.6)
     return _save(fig, "figS2_versions")

@@ -174,7 +174,7 @@ def page(f: Facts) -> str:
     out += _oceans(f) + _balance(f)
     if done:
         out += _tests(f)
-    out += _wrong(f) + _versions(f) + _more(f)
+    out += _wrong(f) + _versions(f) + _strength(f) + _more(f)
     if done:
         out += _halves(f)
     if f.places:
@@ -266,6 +266,36 @@ def _versions(f: Facts) -> list[str]:
             "![Versions](figures/figS2_versions.png)", ""]
 
 
+def _strength(f: Facts) -> list[str]:
+    rows, spells, first, second = [], [], *(k for k, _, _ in run.HALVES)
+    share = lambda b: part(b["share"]) if readable(b) else "cannot be read"                                # noqa: E731
+    for n in f.oceans:
+        r = f.res[n]["chl"]
+        s, within = r["by_strength"], r["variations"]["same place, same year"]["strength"]["heatwave"]
+        only = r["variations"]["strong heatwaves only"]
+        rows.append([n, change(s["moderate"]), change(s["strong"]), f"{100 * only['reach']['heatwave']['estimate'] / r['main']['reach']['heatwave']['estimate']:.0f}%", share(only),
+                     change(within)])
+    for n in (*f.oceans, "all"):
+        if n == "all" and f.all is None:
+            continue
+        c = f.all["together"]["chl, cold spells"] if n == "all" else f.res[n]["chl"]["cold_spells"]
+        whole = c if n == "all" else c["all"]
+        two = ["", ""] if n == "all" else [change(whole["strength"]["cyclone"]), part(whole["reach"]["cyclone"], 1)]
+        spells.append(["**All six**" if n == "all" else n, *two, share(whole), share(c[first]), share(c[second]), points(c["change"]["share"]) + " points" if "share" in c["change"] else "cannot be told"])
+    bigger = [n for n in f.oceans if clear(f.res[n]["chl"]["by_strength"]["difference"]) < 0]
+    still = [n for n in f.oceans if clear(f.res[n]["chl"]["variations"]["same place, same year"]["strength"]["heatwave"]) < 0]
+    cold = {n: f.res[n]["chl"]["cold_spells"] for n in f.oceans}
+    raise_, more = [n for n, c in cold.items() if clear(c["all"]["gain"]) > 0], [n for n, c in cold.items() if c["all"]["share"]["estimate"] > f.main(n)["share"]["estimate"]]
+    lower = [n for n, c in cold.items() if "share" in c["change"] and clear(c["change"]["share"]) < 0]
+    return ["## 5b. Strong heatwaves, the same place in the same year, and cold spells", "",
+            table(["Ocean", "Heatwave days that are not strong", "Strong days (category 2 and above)", "Strong days among heatwave days", "Share given back against strong days alone",
+                   "Heatwave step, same place and year"], rows), "",
+            f"Written down before: the step is larger on strong days (clearly so in {words(bigger)}); it stays below 0 when each place is compared with itself in the same year (in {words(still)}).", "",
+            table(["Ocean", "In a cold spell", "Days in a cold spell", "Share of the loss that cold spells give back", first.replace("-", "–"), second.replace("-", "–"), "Change"], spells), "",
+            f"Written down before: cold spells raise chlorophyll in every ocean (clearly so in {words(raise_)}), give back more than cyclones (in {words(more)}), and give back less in the "
+            f"second half (clearly so in {words(lower)}). Heatwaves and cold spells are compared here with water in neither.", ""]
+
+
 def _more(f: Facts) -> list[str]:
     rows = []
     for n in f.oceans:
@@ -329,11 +359,11 @@ def _history(f: Facts) -> list[str]:
     y = np.array(h["years"])
     parts = ((y[0], 1996), (1997, 2011), (2012, y[-1]))
     for n in (*f.oceans, "all"):
-        a = [np.array(h[n][k]) for k in ("heatwave", "cyclone")]
-        rows.append(["All six" if n == "all" else n, *(f"{100 * a[0][(y >= p) & (y <= q)].mean():.1f}% / {100 * a[1][(y >= p) & (y <= q)].mean():.1f}%" for p, q in parts),
-                     *(f"{plain({k: 100 * h[n][f'{e}_per_decade'][k] for k in ('estimate', 'lo', 'hi')}, 1)}" for e in ("heatwave", "cyclone"))])
-    return [f"## 10. Reach since {y[0]}", "", "Share of waters and days in a heatwave / within 72 days of a passage.", "",
-            table(["Ocean", *(f"{p}–{q}" for p, q in parts), "Heatwaves, points per decade", "Cyclones, points per decade"], rows), "",
+        a = [np.array(h[n][k]) for k in ("heatwave", "cyclone", "cold")]
+        rows.append(["All six" if n == "all" else n, *(" / ".join(f"{100 * v[(y >= p) & (y <= q)].mean():.1f}%" for v in a) for p, q in parts),
+                     *(f"{plain({k: 100 * h[n][f'{e}_per_decade'][k] for k in ('estimate', 'lo', 'hi')}, 1)}" for e in ("heatwave", "cyclone", "cold"))])
+    return [f"## 10. Reach since {y[0]}", "", "Share of waters and days in a heatwave / within 72 days of a passage / in a cold spell.", "",
+            table(["Ocean", *(f"{p}–{q}" for p, q in parts), "Heatwaves, points per decade", "Cyclones, points per decade", "Cold spells, points per decade"], rows), "",
             "Trends are Theil–Sen slopes with 95% intervals.", "", "![Since 1982](figures/fig5_since_1982.png)", ""]
 
 

@@ -90,6 +90,11 @@ def heatwave_days(
     doy = day_of_year_366(time)
     with np.errstate(invalid="ignore"):
         exceed = np.asarray(sst) > thresh[doy - 1]
+    return event_days(exceed, min_days, max_gap_days)
+
+
+def event_days(exceed: np.ndarray, min_days: int = 5, max_gap_days: int = 2) -> np.ndarray:
+    """Days that belong to a run of at least `min_days` hot days, with gaps of up to `max_gap_days` between runs bridged."""
     event = exceed & (_run_length(exceed) >= min_days)
     gap = ~event
     interior = ~np.logical_and.accumulate(gap, axis=0)

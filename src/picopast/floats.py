@@ -283,6 +283,8 @@ def passes(d: pd.DataFrame, pts: pd.DataFrame, km: float = storms.R_KM) -> pd.Da
 
 def change_around(d: pd.DataFrame, wmo: str, d0, value: np.ndarray, groups: dict) -> tuple[float, int, int]:
     """Mean of the days after minus mean of the days before, for one float and one moment."""
+    if wmo not in groups:                                        # a float without a profile in this selection
+        return np.nan, 0, 0
     k = groups[wmo]
     dt = (d["time"].to_numpy("datetime64[ns]")[k] - np.datetime64(d0)) / np.timedelta64(1, "D")
     v = value[k]

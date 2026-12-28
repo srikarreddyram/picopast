@@ -197,10 +197,71 @@ than simple rules?
 **Copernicus forecast archive.** Past forecasts are not kept by the service. From late December 2026 each day's 10-day
 forecast is saved, so a later test can use real forecasts. That test needs its own dated entry here before it runs.
 
+## Part C. A forecast for days that have not happened yet
+
+Added on 28 December 2026 and committed before any number in this part was computed and before any of the files the
+index is built from (VIIRS colour and sunlight of our waters) was downloaded for a day after 29 September 2026. Parts A
+and B do not change.
+
+**Why.** Part B was scored on past dates. A forecast that is written down and published before its days begin cannot be
+adjusted afterwards. It also answers a practical question: Suomi NPP, the satellite behind the record, was switched off
+for good on 2 November 2026 (notices by NASA Earthdata and NOAA). Any forecast from now on has to run on its sister,
+NOAA-20.
+
+**What we already know.** NOAA-20's record *with* sea temperature has been compared with Suomi NPP's (`sensor_comparison.md`,
+`confusion_matrices.md`). Its record *without* sea temperature, the version the zone is built from, has never been made.
+
+### C1. Input
+
+- NOAA-20 VIIRS 8-day files, the same five colours and sunlight as before. NASA's standard files where they exist,
+  its near-real-time files after that.
+- The index from NOAA-20: the model of the record without sea temperature, same settings, trained on NOAA-20's own
+  training pixels of the PACE era (up to 10,000 per period, 118 periods up to 29 September 2026). Its estimate (log10
+  cells/mL) is turned into SD units with Suomi NPP's mean and SD, so that both satellites speak the same scale.
+- Same 0.25 degree cells, same waters. Thresholds and normal state stay those of Suomi NPP in 2012–2019.
+- Pixels outside the range seen in training are left out, as in the record.
+
+### C2. Model
+
+The published history models of Part B for one and two periods ahead, unchanged (`zone_history_model_h1.txt`, `_h2.txt`;
+trained on 2012–2019). F2 failed, so the forecast is offered as recent state plus season, and the history model needs
+nothing but the index. Nothing is trained again.
+
+### C3. Two checks before a forecast is issued
+
+1. **Can NOAA-20 stand in?** All target periods from 1 January 2020 to 22 September 2026. The recent state comes from
+   NOAA-20, the truth from Suomi NPP. A lead passes if the forecast beats the season **and** persistence on both scores of
+   Part B, all four intervals excluding 0 (same blocks and draws). Also reported: the share right next to the same model
+   fed with Suomi NPP, on the same cells. **A lead that fails gets no forecast.**
+2. **Are the quick files good enough?** For the periods that have both kinds of file, the share of cells that get the same
+   call (hospitable or not). Below 95%, the page says so at the top and the forecast is called experimental.
+
+### C4. The months after the study
+
+Every period from 30 September to 26 December 2026 (11 periods) is forecast from the periods before it and compared with
+what NOAA-20 then saw. Reported: share right and Brier score beside the season and persistence. **No verdict:** eleven
+periods are too few, and the truth here comes from the same satellite as the input.
+
+### C5. The forecasts
+
+- **First issue,** as soon as C3 is done: made from the periods up to 19–26 December 2026, for 27–31 December (already
+  running when it is made) and for **1–8 January 2027**.
+- **Second issue,** when NOAA-20's files for 27–31 December are out: for 1–8 January and **9–16 January 2027**, the week of
+  Review I.
+- Each issue is stored with the time it was made, the last day of data and the names of the files it used, and is committed.
+  It is never edited afterwards. When the satellite has seen the days, it is scored in the same way as C4 and shown
+  **whatever the score is**.
+
+### C6. What it says and what it does not
+
+The chance that a cell will be hospitable, that is, that the picoeukaryote index will be above its sea's 2012–2019
+median. No cell count, no statement about fish, no warning service.
+
 ## Outputs
 
 - `picopast habitat-compare` → `docs/reports/habitat_comparison.md`, `data/interim/habitat/comparison.json`
 - `picopast habitat-forecast` → `docs/reports/habitat_forecast.md`, `data/interim/habitat/forecast.json`
+- `picopast forecast-now` → `docs/reports/forecast_now.md`, `results/forecasts/` (one file per issue)
 
 ## Change log
 
@@ -213,3 +274,4 @@ forecast is saved, so a later test can use real forecasts. That test needs its o
 | 2026-12-27 | Added after the results were seen, while building the app. (1) The cyclone's gain counted cell by cell over the crossed water, as the loss is, because a mean over storm points gives slow storms more weight than the area they cover: +16.2 points in the first two periods instead of +18 to +19, and 13% [4–27%] given back instead of 15%. (2) The same as a level after the cyclone, without allowing for where the water started: 8% [2–16%]. (3) Q1–Q3 in 2012–2019 and in 2020–2026: the gain is there in both. No verdict changes. The story no longer calls cyclones and heatwaves "about equally strong" | post-hoc |
 | 2026-12-27 | Added after the results were seen, while writing the article: the record without sea temperature had never been scored on its own; only its sibling with sea temperature had. Scored on the same folds (`picopast record-check`): error 38% below the seasonal average on six held-back months and on held-back places; 88% of the held-back months' pixels on the right side of the median, against 80% for the season alone. Nothing in the comparison changes | post-hoc |
 | 2026-12-27 | Added after the results were seen, while comparing the documents with the plan of Review 0: the zone built from chlorophyll in each sea on its own. Reason: 165 of the 181 ship stations behind the picoeukaryote index are in the Arabian Sea, while the balance can be read only in the Bay of Bengal | post-hoc; no verdict changes |
+| 2026-12-28 | Part C added: a forecast for days that have not happened yet, from NOAA-20, because Suomi NPP was switched off on 2 November 2026. Written before any NOAA-20 record without sea temperature existed and before any VIIRS colour or sunlight file of our waters for a day after 29 September 2026 was downloaded | pre-registered |

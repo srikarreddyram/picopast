@@ -34,6 +34,12 @@ At today's reach, cyclones cannot make up for heatwaves. What a cyclone leaves b
 The evidence for each step, what failed and the limits: **[docs/storyline.md](docs/storyline.md)**. Every headline
 number: [results/headline_table.md](results/headline_table.md).
 
+## The paper
+
+The story above is one sea and 14 years. The paper asks the same question of six oceans and 28 years: **added up over many years, do cyclones give back the phytoplankton
+that heatwaves take away?** Definitions, tests and predictions were fixed before any result:
+**[docs/paper/](docs/paper/README.md)**.
+
 ## Where each step was worked out
 
 | Step | Report | Rules, committed before the run |

@@ -53,6 +53,20 @@ def p_of(p: float) -> str:
     return "< 0.001" if p < 0.001 else f"{p:.3f}" if p < 0.1 else f"{p:.2f}"
 
 
+def points(s: dict, digits: int = 0) -> str:
+    """The change of a share, in points."""
+    return plain({k: 100 * s[k] for k in ("estimate", "lo", "hi")}, digits)
+
+
+def clear(s: dict) -> int:
+    """1 or -1 if the interval lies wholly above or below 0, else 0."""
+    return int(s["lo"] > 0) - int(s["hi"] < 0)
+
+
+def readable(b: dict) -> bool:
+    return b["loss"]["lo"] > 0 and b["gain"]["lo"] > 0
+
+
 def words(names: list[str]) -> str:
     return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}" if names else "none"
 
@@ -91,6 +105,10 @@ class Facts:
         return self._read("check_north_indian")
 
     @cached_property
+    def places(self) -> dict | None:
+        return self._read("places")
+
+    @cached_property
     def floats(self) -> dict | None:
         f = W.OUT / "water.json"
         return json.loads(f.read_text()) if f.exists() else None
@@ -103,9 +121,23 @@ class Facts:
 
     def averaged(self, ocean: str, what: str, y: str = "chl") -> dict:
         """Loss (negative) or gain, averaged over all study waters and all days of the year, in log10 units."""
-        s, w, sign = self.main(ocean, y)[what], self.res[ocean][y]["waters_km2"] * DAYS, -1 if what == "loss" else 1
-        lo, hi = sorted((sign * s["lo"] / w, sign * s["hi"] / w))
-        return {"estimate": sign * s["estimate"] / w, "lo": lo, "hi": hi}
+        return self.over_all(self.main(ocean, y)[what], self.waters_km2(ocean), -1 if what == "loss" else 1)
+
+    @staticmethod
+    def over_all(s: dict, waters: float, sign: int = 1) -> dict:
+        lo, hi = sorted((sign * s["lo"] / (waters * DAYS), sign * s["hi"] / (waters * DAYS)))
+        return {"estimate": sign * s["estimate"] / (waters * DAYS), "lo": lo, "hi": hi}
+
+    def waters_km2(self, ocean: str = "all") -> float:
+        return sum(self.res[n]["chl"]["waters_km2"] for n in (self.oceans if ocean == "all" else (ocean,)))
+
+    def half(self, ocean: str, k: int, y: str = "chl") -> dict:
+        """The balance in the first (0) or second (1) half of the record; ``all``: the six oceans together."""
+        return (self.all["together"][y] if ocean == "all" else self.res[ocean][y]["variations"])[run.HALVES[k][0]]
+
+    def changed(self, ocean: str, y: str = "chl") -> dict:
+        """Second half minus first: loss, gain and, where both can be read, the share."""
+        return self.all["together"][y]["change"] if ocean == "all" else self.res[ocean][y]["change"]
 
     def peak(self, ocean: str, y: str = "chl") -> tuple[int, int, dict]:
         """Ring, lag and size of the largest lift after a passage."""
@@ -143,6 +175,10 @@ def page(f: Facts) -> str:
     if done:
         out += _tests(f)
     out += _wrong(f) + _versions(f) + _more(f)
+    if done:
+        out += _halves(f)
+    if f.places:
+        out += _where(f)
     if f.floats:
         out += _floats(f)
     if f.history:
@@ -243,6 +279,33 @@ def _more(f: Facts) -> list[str]:
             "The last column is the extra lift after storms that follow a full heatwave, against storms that follow none.", ""]
 
 
+def _halves(f: Facts) -> list[str]:
+    first, second = (k.replace("-", "–") for k, _, _ in run.HALVES)
+    rows, moves = [], []
+    for n in (*f.oceans, "all"):
+        w, c, halves = f.waters_km2(n), f.changed(n), [f.half(n, k) for k in (0, 1)]
+        cells = []
+        for what, sign in (("loss", -1), ("gain", 1)):
+            cells += [change(f.over_all(h[what], w, sign), 2) for h in halves] + [change(f.over_all(c[what], w, sign), 2)]
+        shares = [part(h["share"]) if readable(h) else "cannot be read" for h in halves]
+        rows.append(["**All six**" if n == "all" else n, *cells])
+        moves.append(["**All six**" if n == "all" else n, *shares, points(c["share"]) + " points" if "share" in c else "cannot be told"])
+    grown = [n for n in f.oceans if clear(f.changed(n)["loss"]) > 0]
+    moved = [n for n in f.oceans if clear(f.changed(n)["gain"])]
+    lower = [n for n in f.oceans if "share" in f.changed(n) and clear(f.changed(n)["share"]) < 0]
+    return ["## 7. Has the balance tipped?", "", f"The same balance in the two halves of the record, years drawn separately in each. Changes are {second} minus {first}.", "",
+            table(["Ocean", f"Heatwaves, {first}", second, "Change", f"Cyclones, {first}", second, "Change"], rows), "",
+            table(["Ocean", f"Share given back, {first}", second, "Change"], moves), "",
+            f"Written down before: the loss has grown in every ocean (clearly so in {words(grown)}); the gain has not changed clearly (it has in {words(moved)}); "
+            f"the share is lower in the second half (clearly so in {words(lower)}).", "", "![The two halves](figures/fig6_halves.png)", ""]
+
+
+def _where(f: Facts) -> list[str]:
+    rows = [["**All six**" if n == "all" else n, part(f.places[n], 1)] for n in (*f.oceans, "all")]
+    return ["## 8. Where in each ocean?", "", "Share of the study waters in which cyclones give more than heatwaves take: each cell's own heatwave days and passages times the effects "
+            "of its ocean.", "", table(["Ocean", "Cyclones give more"], rows), "", "Written down before: only a minority of the waters.", "", "![Where](figures/fig7_places.png)", ""]
+
+
 def _floats(f: Facts) -> list[str]:
     rows = []
     label = {"sat_chl": "Satellite chlorophyll at the floats", "chl20": "Chlorophyll 0–20 m", "chl200": "Chlorophyll 0–200 m", "sat_bbp": "Satellite scatter at the floats",
@@ -250,7 +313,7 @@ def _floats(f: Facts) -> list[str]:
     for k, name in label.items():
         q = f.floats["six oceans"][k]
         rows.append([name, change(q["beta"]), change(q["cyclone_first_24_days"]), change(q["cyclone"]), part(q["share"]) if q["readable"] else "cannot be read", f"{q['floats']:,}", f"{q['values']:,}"])
-    out = ["## 7. In the water", "", f"BGC-Argo floats: {words([f'{v} in the {n}' for n, v in f.floats['floats_per_ocean'].items()])}.", "",
+    out = ["## 9. In the water", "", f"BGC-Argo floats: {words([f'{v} in the {n}' for n, v in f.floats['floats_per_ocean'].items()])}.", "",
            table(["Six oceans together", "In a heatwave", "First 24 days after a passage", "Mean of 72 days", "Share given back", "Floats", "Values"], rows), "",
            "![Floats](figures/fig4_water.png)", ""]
     rows = []
@@ -269,14 +332,14 @@ def _history(f: Facts) -> list[str]:
         a = [np.array(h[n][k]) for k in ("heatwave", "cyclone")]
         rows.append(["All six" if n == "all" else n, *(f"{100 * a[0][(y >= p) & (y <= q)].mean():.1f}% / {100 * a[1][(y >= p) & (y <= q)].mean():.1f}%" for p, q in parts),
                      *(f"{plain({k: 100 * h[n][f'{e}_per_decade'][k] for k in ('estimate', 'lo', 'hi')}, 1)}" for e in ("heatwave", "cyclone"))])
-    return [f"## 8. Reach since {y[0]}", "", "Share of waters and days in a heatwave / within 72 days of a passage.", "",
+    return [f"## 10. Reach since {y[0]}", "", "Share of waters and days in a heatwave / within 72 days of a passage.", "",
             table(["Ocean", *(f"{p}–{q}" for p, q in parts), "Heatwaves, points per decade", "Cyclones, points per decade"], rows), "",
             "Trends are Theil–Sen slopes with 95% intervals.", "", "![Since 1982](figures/fig5_since_1982.png)", ""]
 
 
 def _check(f: Facts) -> list[str]:
     c = f.check
-    return ["## 9. The second calculation", "", "Heatwaves, storm distances, normals and one regression were worked out again from the raw files with separate, plain code "
+    return ["## 11. The second calculation", "", "Heatwaves, storm distances, normals and one regression were worked out again from the raw files with separate, plain code "
             "(`src/picopast/two_extremes/check.py`).", "", "```", json.dumps(c, indent=1, default=float)[:3000], "```", ""]
 
 

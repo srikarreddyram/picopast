@@ -310,6 +310,53 @@ def since(h: dict) -> Path:
     return _save(fig, "fig5_since_1982")
 
 
+# ---------------------------------------------------------------- 6: has the balance tipped
+
+def halves(res: dict, together: dict | None = None) -> Path:
+    """Loss, gain and share given back in the two halves of the record, ocean by ocean and for all of them."""
+    plt = _plt()
+    names = [n for n in ORDER if n in res]
+    rows = [(n, {k: res[n]["chl"]["variations"][k] for k, _, _ in run.HALVES}, res[n]["chl"]["waters_km2"]) for n in names]
+    if together:
+        rows.append(("All six", {k: together["chl"][k] for k, _, _ in run.HALVES}, sum(res[n]["chl"]["waters_km2"] for n in names)))
+    fig, axes = plt.subplots(1, 3, figsize=(7.2, 0.5 * len(rows) + 1.2), sharey=True)
+    fig.subplots_adjust(left=0.19, right=0.985, top=0.9, bottom=0.2, wspace=0.12)
+    for i, (_, r, w) in enumerate(rows):
+        for (k, _, _), filled, off in zip(run.HALVES, (False, True), (-0.17, 0.17)):
+            for ax, what, sign, colour in ((axes[0], "loss", -1, TAKE), (axes[1], "gain", 1, GIVE)):
+                s = whole_year(r[k][what], w)
+                lo, hi = sorted((sign * s["lo"], sign * s["hi"]))
+                _dot(ax, {"estimate": sign * s["estimate"], "lo": lo, "hi": hi}, i + off, colour, filled)
+            clear = r[k]["loss"]["lo"] > 0 and r[k]["gain"]["lo"] > 0
+            if clear:
+                _dot(axes[2], r[k]["share"], i + off, "black", filled, f=lambda x: 100 * np.minimum(x, 9.99))
+            else:
+                axes[2].text(4, i + off, "cannot be read", fontsize=9, va="center", color=NOTE)
+    for ax, letter, title in zip(axes, "abc", ("Heatwaves take", "Cyclones give", "Share given back")):
+        ax.set_ylim(len(rows) - 0.45, -0.55)
+        _bare(ax, "x")
+        ax.spines["left"].set_visible(False)
+        ax.tick_params(axis="y", length=0)
+        ax.xaxis.set_major_locator(plt.MaxNLocator(4, steps=[1, 2, 5, 10]))
+        _letter(ax, letter, title)
+    if together:
+        for ax in axes:
+            ax.axhline(len(rows) - 1.5, color="#b9b8b1", lw=0.8)
+    for ax in axes[:2]:
+        ax.axvline(0, color="black", lw=0.8)
+        ax.xaxis.set_major_formatter(lambda x, _: minus(f"{x:+.3g}%") if abs(x) > 1e-9 else "0")
+    axes[2].axvline(100, color="black", lw=1.0, ls=(0, (4, 3)))
+    axes[2].set_xlim(0, min(400, max(130, 1.04 * axes[2].get_xlim()[1])))
+    axes[2].xaxis.set_major_formatter(lambda x, _: f"{x:.0f}%")
+    axes[0].set_yticks(range(len(rows)), [r[0] for r in rows])
+    from matplotlib.lines import Line2D
+
+    fig.legend(handles=[Line2D([], [], color=NOTE, lw=1.4, marker="o", ms=7.5, mfc="white", mec=NOTE, mew=1.6, label="1998–2011"),
+                        Line2D([], [], color=NOTE, lw=2.2, marker="o", ms=7.5, mfc=NOTE, mec="white", label="2012–2025")],
+               frameon=False, loc="lower center", bbox_to_anchor=(0.58, -0.01), ncol=2, handlelength=2.2, fontsize=10)
+    return _save(fig, "fig6_halves")
+
+
 # ---------------------------------------------------------------- supplement
 
 def wrong_years(res: dict) -> Path:
@@ -409,7 +456,7 @@ def main() -> list[Path]:
     cfg, res, noaa, history = load_config(None), run.saved(), read("noaa"), read("history")
     out = [effects(res), balance(res), wrong_years(res), versions(res, noaa)]
     if len(res) == len(world.BASINS):
-        out.append(maps(cfg))
+        out += [maps(cfg), halves(res, (read("all") or {}).get("together"))]
     if (W.OUT / "water.json").exists():
         out.append(water(json.loads((W.OUT / "water.json").read_text())))
     if history:

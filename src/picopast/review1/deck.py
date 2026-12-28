@@ -522,7 +522,7 @@ def backup(D: Deck, N: dict, F: dict):
              "heatwaves, below the size fixed as meaningful.",
              f"**Counting is a choice.** Every crossed cell once gives {N['cells_back']} given back; the level afterwards, not the change, "
              f"gives {N['level_back']}.",
-             f"**Before 2012 the balance is less sure.** {story.look_back(N)}"]
+             story.look_back_in_short(N)]
     for k, part in enumerate((left, right)):
         s.card(MARGIN + k * (half + GAP), TOP, half, 14.4, part, "plain", 18, gap=13)
 

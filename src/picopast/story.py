@@ -721,6 +721,14 @@ def look_back(N: dict) -> str:
             + (f" and {e['back_now']} in 2012–2026" if e["back_now"] else "") + ". Before 1997 we know the reach, not the balance.")
 
 
+def look_back_in_short(N: dict) -> str:
+    """The same as one line on a slide."""
+    e = N["witnesses"]["early"]
+    if not e or not e["fit"] or not e["back"]:
+        return "**No phytoplankton before 2012.** We know the reach in the 1980s, not the balance."
+    return f"**Before 2012 it is less sure.** Another record gives {e['back']} given back in 1997–2011."
+
+
 def limits(N: dict) -> list[str]:
     newer = [N["ship_new_holds"], N["pacific_holds"], N["south_holds"]]
     return ["**Associations, not causes.** Weak winds or El Niño can bring both a heatwave and poorer water.",

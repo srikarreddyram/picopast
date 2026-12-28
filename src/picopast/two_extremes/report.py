@@ -340,7 +340,7 @@ def _before(f: Facts) -> list[str]:
 def _versions(f: Facts) -> list[str]:
     names = [*f.oceans, *([figures.SIX] if f.all else [])]
     rows = [[name, *(share(got[n]) if n in got else "" for n in names)] for name, got in f.versions()]
-    return ["## 5. Other choices", "", "Share given back in every version of the analysis that the plan names.", "", table(["Version", *names], rows), "",
+    return ["## 5. Other choices", "", "Share given back in every version of the analysis. A star marks what was added after the planned results were known.", "", table(["Version", *names], rows), "",
             "![Versions](figures/figS2_versions.png)", ""]
 
 

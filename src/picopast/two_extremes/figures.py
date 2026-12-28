@@ -436,10 +436,11 @@ def wrong_years(res: dict, planned: dict | None = None) -> Path:
 
 SIX = "All six"
 BEYOND = 2.0                                                 # shares above 200% are written, not drawn
-VERSIONS = (("main", "Main analysis"), ("planned", "As planned, before the correction"), ("all storms at once", "All storms in one regression"),
+#: every version of the analysis; a star: added after the planned results were known
+VERSIONS = (("main", "Main analysis"), ("planned", "As planned, before the correction"), ("all storms at once", "All storms in one regression*"),
             ("72 days for heatwaves too", "72 days for heatwaves too"), ("wakes counted once", "Overlapping wakes counted once"),
-            ("40 days", "40 days after a passage"), ("500 km", "Within 500 km"), ("200 km", "Within 200 km"), ("100 km", "Within 100 km"), ("hurricanes", "Storms of at least 64 kt"),
-            ("less the difference 32 days before", "Less the difference 32 days before"), ("strong heatwaves only", "Strong heatwaves only"), ("heatwaves without the warming trend", "Heatwaves without the warming trend"),
+            ("40 days", "40 days after a passage"), ("500 km", "Within 500 km*"), ("200 km", "Within 200 km"), ("100 km", "Within 100 km"), ("hurricanes", "Storms of at least 64 kt"),
+            ("less the difference 32 days before", "Less the difference 32 days before*"), ("strong heatwaves only", "Strong heatwaves only"), ("heatwaves without the warming trend", "Heatwaves without the warming trend"),
             ("noaa", "NOAA's heatwave maps"), ("same place, same year", "Same place, same year"), ("against neither", "Against neither hot nor cold spells"),
             ("own trend removed", "Trend in chlorophyll removed"), ("bands of latitude", "Compared inside 10° of latitude"),
             ("boxes of 10 by 30 degrees", "Compared inside boxes of 10° × 30°"),

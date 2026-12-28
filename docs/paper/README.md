@@ -5,7 +5,7 @@
 | File | What it is |
 | --- | --- |
 | [analysis_plan.md](analysis_plan.md) | Questions, definitions, tests and predictions, written before any result; every later change is dated |
-| `results.md` | Every number of the paper, written by the code |
+| `results.md` | Every number of the paper, written by the code: the analysis as planned, and after the correction of a fault that one of its own tests showed |
 | `figures/` | The figures of the paper, drawn by the code |
 | [references.json](references.json) | The literature |
 
@@ -23,12 +23,13 @@ Run from the main folder, in this order. Every download can be stopped and start
 | Ocean colour | `picopast.two_extremes.fetch colour` | 7 GB to read, 1 GB on disk |
 | Heatwaves and cold spells | `picopast.two_extremes.heat` | minutes |
 | One folder for each ocean | `picopast.two_extremes.stage` | minutes |
+| All six oceans exactly as planned | `picopast.two_extremes.run planned` | under an hour |
+| The corrected analysis, the North Indian Ocean first | `picopast.two_extremes.run "North Indian"`, then `run others` | about an hour |
+| Does the method return a lift that was put in? | `picopast.two_extremes.run known` | minutes |
 | Second calculation with separate code | `picopast.two_extremes.check "North Indian"` | minutes |
-| The North Indian Ocean, which goes first | `picopast.two_extremes.run "North Indian"` | minutes |
-| The five oceans of the test | `picopast.two_extremes.run others` | under an hour |
 | Size of the oceans, map, reach since 1982 | `picopast.two_extremes.run waters`, then `places`, then `history` | minutes |
 | NOAA's own heatwave maps | `picopast.two_extremes.fetch noaa 1998 2025`, then `heat noaa`, then `run noaa` | 8 GB to read |
-| Floats | `picopast.two_extremes.water fetch`, then `picopast.two_extremes.water` | 2 to 3 GB |
+| Floats, after the six oceans | `picopast.two_extremes.water fetch`, then `picopast.two_extremes.water` | 2 to 3 GB |
 | All tables and figures | `picopast.two_extremes.report` | 1 minute |
 
 The depths (ETOPO1, 8 MB) are fetched when they are first needed.

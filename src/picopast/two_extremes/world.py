@@ -17,6 +17,8 @@ LON = np.arange(0.125, 360, 0.25)
 SHAPE = (LAT.size, LON.size)
 IBTRACS = ("https://www.ncei.noaa.gov/data/international-best-track-archive-for-climate-stewardship-ibtracs/v04r01/access/csv/"
            "ibtracs.since1980.list.v04r01.csv")
+#: ETOPO1, every fifth minute of arc: nine points in each cell of 0.25 degrees
+DEPTHS = "https://upwell.pfeg.noaa.gov/erddap/griddap/etopo360.nc?altitude[(-39.958333):5:(39.958333)][(0.041667):5:(359.958333)]"
 OUT = Path("data/interim/two_extremes")
 MIN_WIND_KT = 34.0
 NEAR_KM = 300.0                                 # the waters that storms reach: this close to a track
@@ -29,6 +31,17 @@ BASINS = {"North Indian": (5, 30, 40, 100), "Western Pacific": (5, 40, 100, 180)
 
 def folder(cfg: Config) -> Path:
     return cfg.path("raw") / "world"
+
+
+def depth_file(cfg: Config) -> Path:
+    from picopast.ingest.open_data import _download_resumable
+
+    f = folder(cfg) / "etopo1_3x3.nc"
+    if not f.exists():
+        f.parent.mkdir(parents=True, exist_ok=True)
+        _download_resumable(DEPTHS, f.with_suffix(".part"))
+        f.with_suffix(".part").rename(f)
+    return f
 
 
 # ---------------------------------------------------------------- storms

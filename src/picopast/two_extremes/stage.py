@@ -52,7 +52,7 @@ def blocks(south: bool) -> np.ndarray:
 
 def depth(cfg: Config) -> np.ndarray:
     """Height of the ground on the grid (m, negative below the sea): the median of nine points of ETOPO1 in each cell."""
-    with xr.open_dataset(world.folder(cfg) / "etopo1_3x3.nc") as ds:
+    with xr.open_dataset(world.depth_file(cfg)) as ds:
         z = ds["altitude"].load()
     y, x = np.floor((z["latitude"].values + 40) / 0.25).astype(int), np.floor(z["longitude"].values / 0.25).astype(int)
     full = np.full((3 * world.LAT.size, 3 * world.LON.size), np.nan)

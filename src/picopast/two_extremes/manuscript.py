@@ -213,7 +213,9 @@ class Paper:
         self._caption("Figure", caption, 14)
 
     def table(self, header: list[str], rows: list[list], caption: str, widths_cm: list[float] | None = None, size: float = 9.5) -> None:
+        """An interval in square brackets goes on a line of its own, so that it is never broken in the middle."""
         self._caption("Table", caption, 4).paragraph_format.keep_with_next = True
+        rows = [[str(c).replace(" [", "\n[") for c in r] for r in rows]
         t = W.table(self.doc, header, rows, widths_cm, size)
         for k, row in enumerate(t.rows):
             for cell in row.cells:

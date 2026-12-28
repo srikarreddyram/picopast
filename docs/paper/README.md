@@ -1,0 +1,34 @@
+# The paper: how to repeat it
+
+**Question:** added up over many years, do tropical cyclones give back the phytoplankton that marine heatwaves take away?
+
+| File | What it is |
+| --- | --- |
+| [analysis_plan.md](analysis_plan.md) | Questions, definitions, tests and predictions, written before any result; every later change is dated |
+| `results.md` | Every number of the paper, written by the code |
+| `figures/` | The figures of the paper, drawn by the code |
+| [references.json](references.json) | The literature |
+
+The code is in `src/picopast/two_extremes/`, its tests in `tests/test_two_extremes*.py`. All data are open and need no login.
+
+## Steps
+
+Run from the main folder, in this order. Every download can be stopped and started again.
+
+| Step | Command (after `python -m`) | Size or time |
+| --- | --- | --- |
+| Storm tracks and the waters they reach | `picopast.two_extremes.world` | 150 MB |
+| Which water each storm passed | `picopast.two_extremes.passages` | 1 minute |
+| Sea temperature | `picopast.two_extremes.fetch sst 1982 2025` | 11 GB to read, 4 GB on disk |
+| Ocean colour | `picopast.two_extremes.fetch colour` | 7 GB to read, 1 GB on disk |
+| Heatwaves and cold spells | `picopast.two_extremes.heat` | minutes |
+| One folder for each ocean | `picopast.two_extremes.stage` | minutes |
+| Second calculation with separate code | `picopast.two_extremes.check "North Indian"` | minutes |
+| The North Indian Ocean, which goes first | `picopast.two_extremes.run "North Indian"` | minutes |
+| The five oceans of the test | `picopast.two_extremes.run others` | under an hour |
+| Size of the oceans, map, reach since 1982 | `picopast.two_extremes.run waters`, then `places`, then `history` | minutes |
+| NOAA's own heatwave maps | `picopast.two_extremes.fetch noaa 1998 2025`, then `heat noaa`, then `run noaa` | 8 GB to read |
+| Floats | `picopast.two_extremes.water fetch`, then `picopast.two_extremes.water` | 2 to 3 GB |
+| All tables and figures | `picopast.two_extremes.report` | 1 minute |
+
+The depths (ETOPO1, 8 MB) are fetched when they are first needed.

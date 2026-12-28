@@ -1,6 +1,6 @@
 # Review I documents
 
-Generated 2026-12-27 by `picopast review-docs` from the result files. Title: How Marine Heatwaves and Cyclones Reshape Ecosystem Energy Stress and Phytoplankton in the North Indian Ocean (working title, pending guide approval).
+Generated 2026-12-28 by `picopast review-docs` from the result files. Title: How Marine Heatwaves and Cyclones Reshape Ecosystem Energy Stress and Phytoplankton in the North Indian Ocean (working title, pending guide approval).
 
 Do not edit the files here and then run the command again: it writes them anew. What only the team can fill in (Planner board, Scrum records, owners, retrospective) is listed at the top of [open_items.md](../open_items.md).
 

@@ -49,6 +49,13 @@ def out_path(cfg: Config, start: pd.Timestamp, kind: str = "rrs") -> Path:
     return cfg.path("raw") / folder / f"{name}_{start:%Y%m%d}.nc"
 
 
+def file_of(cfg: Config, start: pd.Timestamp, kind: str = "rrs") -> Path | None:
+    """The file of the 8-day period that starts on ``start``. Six labels of 1997 to 1999 name the first day with data
+    instead of the first day of the period, so every day of the period is tried."""
+    last = min(start + pd.Timedelta(days=7), pd.Timestamp(start.year, 12, 31))
+    return next((p for t in pd.date_range(start, last) if (p := out_path(cfg, t, kind)).exists()), None)
+
+
 def fetch_period(cfg: Config, index: int, start: pd.Timestamp, kind: str = "rrs") -> Path:
     out = out_path(cfg, start, kind)
     if out.exists():

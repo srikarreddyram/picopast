@@ -19,6 +19,7 @@ import xarray as xr
 
 from picopast import reconstruct as R
 from picopast.config import Config
+from picopast.ingest import occci
 
 OUT = Path("data/interim/accuracy/new_inputs")
 SEED, N_PARTS, RUN = 0, 5, 4
@@ -78,8 +79,8 @@ def files_of(cfg: Config, source: str, start: pd.Timestamp) -> list[Path] | None
     """The files that hold a source's bands for the period that starts on `start`; None unless all are on disk."""
     raw, stamp = cfg.path("raw"), f"{start:%Y%m%d}"
     if source == "occci":
-        one = raw / "occci_rrs" / f"occci_v6.0_8D_{stamp}.nc"
-        return [one] if one.exists() else None
+        one = occci.file_of(cfg, start)
+        return [one] if one else None
     folder, prefix = {"aqua": ("modis_aqua_rrs", "AQUA_MODIS"), "noaa20": ("viirs_noaa20_rrs", "JPSS1_VIIRS"),
                       "neighbours": ("viirs_snpp_rrs", "SNPP_VIIRS")}[source]
     bands = R.SENSOR_BANDS["snpp"] if source == "neighbours" else SATELLITES[source][0]

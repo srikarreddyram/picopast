@@ -237,7 +237,8 @@ def _btree_chunk_addresses(fs, url: str, root: int, key_rank: int, wanted: list[
     return found
 
 
-def read_box_chunked(fs, url: str, variables: list[str], region: Box, max_gap: int = 2**16) -> xr.Dataset:
+def read_box_chunked(fs, url: str, variables: list[str], region: Box, max_gap: int = 2**16,
+                     header_block: int = 2**20) -> xr.Dataset:
     """Read only the HDF5 chunks of ``variables`` that touch ``region``, many at once.
 
     A PACE L3M AOP file stores Rrs in (16 lat, 1024 lon, 8 band) gzip chunks,
@@ -251,7 +252,7 @@ def read_box_chunked(fs, url: str, variables: list[str], region: Box, max_gap: i
     import h5py
 
     plans, coords, gattrs = {}, {}, {}
-    with fs.open(url, block_size=2**20) as f, h5py.File(f, "r") as h:
+    with fs.open(url, block_size=header_block) as f, h5py.File(f, "r") as h:
         lat = h["lat"][:]
         lon = h["lon"][:]
         iy = np.flatnonzero((lat >= region.lat_min) & (lat <= region.lat_max))
@@ -383,7 +384,8 @@ def fetch(
         if not box:
             fs.get(g.url, str(part))
         elif chunked and variables:
-            _write_netcdf(read_box_chunked(fs, g.url, variables, region), part)
+            small = g.size_mb < REMOTE_READ_ABOVE_MB  # one-variable files keep their whole header in the first 128 kB
+            _write_netcdf(read_box_chunked(fs, g.url, variables, region, header_block=2**17 if small else 2**20), part)
         elif g.size_mb > REMOTE_READ_ABOVE_MB:
             with fs.open(g.url, block_size=4 * 2**20) as f, xr.open_dataset(
                 f, engine="h5netcdf"

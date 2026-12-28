@@ -32,6 +32,7 @@ MIN_PERIODS = 10                                      # values a float needs
 MAX_HOLE = 3                                          # periods without a profile over which the float's place is drawn as a line
 MEASURES = {"chl20": "chl", "chl200": "chl", "bbp20": "bbp", "bbp200": "bbp", "sat_chl": "chl", "sat_bbp": "bbp"}     # and whose normal goes with it
 MOVES = tuple(range(1, stage.YEARS))
+AS_PLANNED = "six oceans, normal as planned"          # the check with the mean of all years; the others take the normal without the two extremes
 OUT = world.OUT / "water"
 
 
@@ -182,11 +183,12 @@ def paths(d: pd.DataFrame) -> dict[str, np.ndarray]:
 
 
 def surroundings(z: dict) -> dict[str, np.ndarray]:
-    """At each float's place and period: the ocean, the cell's column there, h, the satellite's normal and value."""
+    """At each float's place and period: the ocean, the cell's column there, h, the satellite's value and its normal, once without the two
+    extremes (``run.clean``) and once as planned."""
     where = np.full(world.LAT.size * world.LON.size, -1)
     T = z["lat"].shape[1]
     cell = np.where(np.isfinite(z["lat"]), cell_of(np.nan_to_num(z["lat"], nan=99.0), np.nan_to_num(z["lon"])), -1)
-    out = {k: np.full(cell.shape, np.nan) for k in ("h", "chl_normal", "bbp_normal", "sat_chl", "sat_bbp")}
+    out = {k: np.full(cell.shape, np.nan) for k in ("h", "chl_normal", "bbp_normal", "chl_planned", "bbp_planned", "sat_chl", "sat_bbp")}
     out |= {"ocean": np.full(cell.shape, -1), "col": np.full(cell.shape, -1)}
     t, slot = np.arange(T), np.arange(T) % stage.SLOTS
     for i, name in enumerate(world.BASINS):
@@ -198,7 +200,9 @@ def surroundings(z: dict) -> dict[str, np.ndarray]:
         out["ocean"][f, k], out["col"][f, k] = i, j
         out["h"][f, k] = d["hot"][k, j]
         for y in ("chl", "bbp"):
-            out[f"{y}_normal"][f, k] = d[f"{y}_normal"][slot[k], j]
+            own = np.load(stage.folder(name) / "normal" / f"{y}_free.npz")["own"]
+            out[f"{y}_planned"][f, k] = d[f"{y}_normal"][slot[k], j]
+            out[f"{y}_normal"][f, k] = out[f"{y}_planned"][f, k] - own[slot[k], j]
             out[f"sat_{y}"][f, k] = d[y][k, j] + d[f"{y}_normal"][slot[k], j]
     out["month"] = np.broadcast_to(stage.calendar().month.to_numpy() - 1, cell.shape).copy()
     out["year"] = np.broadcast_to(t // stage.SLOTS, cell.shape).copy()
@@ -328,7 +332,10 @@ def _start(shared: dict) -> None:
 
 def _one(job) -> tuple[str, str, dict]:
     measure, which = job
-    return measure, which, effects(_mine["z"], _mine["x"], _mine["near"], _mine["hot"], measure, _mine["parts"][which])
+    x = _mine["x"]
+    if which == AS_PLANNED:
+        x = x | {f"{y}_normal": x[f"{y}_planned"] for y in ("chl", "bbp")}
+    return measure, which, effects(_mine["z"], x, _mine["near"], _mine["hot"], measure, _mine["parts"][which])
 
 
 def run(cfg: Config, workers: int = 6) -> dict:
@@ -338,11 +345,11 @@ def run(cfg: Config, workers: int = 6) -> dict:
     near["rings"] = [B.ring_of(np.nan_to_num(at_places(x, "near", -lag), nan=np.inf)) for lag in range(B.LAGS)]
     hot = {k: at_places(x, "hot", moved=k) for k in (0, *MOVES)}
     inside, home = x["ocean"] >= 0, list(world.BASINS).index("North Indian")
-    parts = {"six oceans": inside, "without the North Indian": inside & (x["ocean"] != home), "North Indian": inside & (x["ocean"] == home)}
+    parts = {"six oceans": inside, "without the North Indian": inside & (x["ocean"] != home), "North Indian": inside & (x["ocean"] == home), AS_PLANNED: inside}
     from picopast.two_extremes.run import exposures
 
     e = {n: exposures(n) for n in world.BASINS}
-    names = {"six oceans": list(e), "without the North Indian": [n for n in e if n != "North Indian"], "North Indian": ["North Indian"]}
+    names = {"six oceans": list(e), "without the North Indian": [n for n in e if n != "North Indian"], "North Indian": ["North Indian"], AS_PLANNED: list(e)}
     res: dict = {w: {} for w in parts}
     shared = {"z": z, "x": x, "near": near, "hot": hot, "parts": parts}
     with ProcessPoolExecutor(workers, get_context("spawn"), _start, (shared,)) as pool:

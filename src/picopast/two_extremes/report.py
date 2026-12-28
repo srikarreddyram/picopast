@@ -424,7 +424,7 @@ def _floats(f: Facts) -> list[str]:
            table(["Six oceans together", "In a heatwave", "First 24 days after a passage", "Mean of 72 days", "Share given back", "Floats", "Values"], rows), "",
            "![Floats](figures/fig4_water.png)", ""]
     rows = []
-    for w in ("without the North Indian", "North Indian"):
+    for w in ("without the North Indian", "North Indian", W.AS_PLANNED):
         for k in ("chl20", "chl200", "bbp20", "bbp200"):
             q = f.floats[w][k]
             rows.append([w, label[k], change(q["beta"]), change(q["cyclone"]), part(q["share"]) if q["readable"] else "cannot be read", f"{q['floats']:,}"])

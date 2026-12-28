@@ -25,7 +25,6 @@ from picopast.reconstruct import (
     reconstruct,
     regional_series,
     training_table,
-    viirs_periods,
 )
 
 NAMES = {"pro": "Prochlorococcus", "syn": "Synechococcus", "peuk": "picoeukaryotes"}
@@ -179,7 +178,6 @@ def _shift_text(box_series: pd.DataFrame, finals: dict) -> str:
 
 
 def write_report(cfg, table, scores, finals, routes, series, sensor, mapping, tiers) -> Path:
-    periods = viirs_periods(cfg, sensor)
     first, last = table["time"].min(), table["time"].max()
     L = ["# Back-extension to 2012", "",
          f"Generated {date.today().isoformat()} by `picopast reconstruct`. Models learn MOANA ({mapping} mapping) "
@@ -222,7 +220,7 @@ def write_report(cfg, table, scores, finals, routes, series, sensor, mapping, ti
         yrs = series["time"].dt.year
         box = series[series["region"] == "study_box"].assign(season=lambda d: d["time"].dt.month.map(
             lambda m: _season(cfg, m)))
-        L += [f"- {len(periods)} VIIRS 8-day periods on disk, {yrs.min()}–{yrs.max()}; maps in "
+        L += [f"- {series['time'].nunique()} VIIRS 8-day maps, {yrs.min()}–{yrs.max()}, in "
               f"`data/products/reconstruction/{sensor}/8D/` (median, 5% and 95% per group, plus an out-of-range count).",
               "- Share of study-box pixels with a value, by season: " + ", ".join(
                   f"{s} {v:.0%}" for s, v in box.groupby("season")["valid_share"].mean().items()) + "."]

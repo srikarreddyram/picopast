@@ -1,16 +1,16 @@
-# Back-extension to 2012: first attempt
+# Back-extension to 2012
 
-Generated 2026-11-17 by `picopast reconstruct`. Models learn MOANA (operational mapping) from VIIRS SNPP 8-day inputs in the PACE era and are applied to every VIIRS 8-day period on disk. They reproduce MOANA, so they can be no more right than MOANA is.
+Generated 2026-12-28 by `picopast reconstruct`. Models learn MOANA (operational mapping) from VIIRS SNPP 8-day inputs in the PACE era and are applied to every VIIRS 8-day period on disk. They reproduce MOANA, so they can be no more right than MOANA is.
 
 ## What each group's record is
 
 | group | tier | route used | beats climatology on held-out blocks |
 | --- | --- | --- | --- |
-| Prochlorococcus | exploratory: did not pass the trust gate (check A not supported; check C inconclusive) | A | yes |
-| Synechococcus | exploratory: did not pass the trust gate (check C inconclusive) | A | yes |
+| Prochlorococcus | exploratory: did not pass the trust gate (check A not supported; check C inconclusive); use the Route D record | A | yes |
+| Synechococcus | exploratory: did not pass the trust gate (check C inconclusive); use the Route D record | A | yes |
 | picoeukaryotes | relative index: passed the trust gate (check C pattern consistent) | A | yes |
 
-Only a group that passed the trust gate is used for headline results. The exploratory records are an attempt, shown with their bottlenecks below; they are not validated estimates.
+Only a group that passed the trust gate is used for headline results. The exploratory records are shown with their bottlenecks below; they are not validated estimates. The story uses the picoeukaryote record trained without sea temperature (`climate.md`, `habitat_comparison.md`).
 
 ## Training data
 
@@ -40,7 +40,7 @@ Inputs that matter most (share of Route A gain, or Route C if used):
 
 ## The reconstruction
 
-- 674 VIIRS 8-day periods on disk, 2012–2026; maps in `data/products/reconstruction/snpp/8D/` (median, 5% and 95% per group, plus an out-of-range count).
+- 674 VIIRS 8-day maps, 2012–2026, in `data/products/reconstruction/snpp/8D/` (median, 5% and 95% per group, plus an out-of-range count).
 - Share of study-box pixels with a value, by season: fall_intermonsoon 52%, ne_monsoon 59%, spring_intermonsoon 51%, sw_monsoon 29%.
 
 ![Regional relative index, 2012–2026](figures/reconstruction_series.png)
@@ -73,10 +73,10 @@ About 9% is the floor even inside the training years: with 12 inputs each allowe
 
 All groups:
 
-- **The labels are MOANA estimates, not cell counts.** The models learn MOANA, errors included. No PACE-era cell counts exist in the box (trust gate, `docs/reports/trust_gate_fallback.md`).
+- **The labels are MOANA estimates, not cell counts.** The models learn MOANA, errors included. The only cruise that counted cells in this box in the PACE years was too cloudy to test it (`ship_checks_new.md`).
 - **Short training record.** 115 periods over about 2.6 years. Extending to 2012 assumes the VIIRS-to-MOANA relation holds in other years; the out-of-range table tracks input shift, not a change in the relation.
 - **Monsoon cloud.** The per-period sample gives June–September 37% of training pixels, but only from the cloud-free parts of each scene; in the reconstruction 29% of study-box pixels have a value in the SW monsoon against 54% in other seasons. SW monsoon results are reported separately (PRD section 2.1).
-- **Missing inputs.** No mixed-layer depth yet (needs a Copernicus Marine account). Route B and the virtual-VIIRS step wait for the VIIRS response tables.
+- **Inputs.** Mixed-layer depth is left out on purpose, because storms and heatwaves act through it. Rebuilding a PACE spectrum first (Route B) did worse than learning directly (`route_b.md`).
 - **Sensor drift.** Study-box index, 2023–2025 mean minus 2012–2014 mean (SD units): Prochlorococcus +0.17, Synechococcus +0.12, picoeukaryotes -0.14. Whether such a shift is in the ocean or in one sensor is judged against the other VIIRS record in `docs/reports/sensor_comparison.md` (RQ4); nothing is called a trend before the RQ5 trend tests.
 
 Prochlorococcus (exploratory):
@@ -88,9 +88,10 @@ Prochlorococcus (exploratory):
 Synechococcus (exploratory):
 
 - Check C *inconclusive*; check B found no relation with flow-through phycoerythrin.
-- How much Synechococcus information survives in the broad VIIRS bands (RQ2) is untested until virtual VIIRS is built.
+- How much Synechococcus information survives in the broad VIIRS bands (RQ2) is in `rq2_information.md`.
 
 Picoeukaryotes (relative index):
 
-- Passed check C against 1993–2005 counts, a pattern check only: the record is a relative index, never cells/mL. MOANA picoeukaryotes follow chlorophyll; a chlorophyll-only comparison is still due.
+- Passed check C against 1993–2005 counts, a pattern check only: the record is a relative index, never cells/mL. MOANA picoeukaryotes follow chlorophyll closely (`chlorophyll_comparison.md`).
+- Against counts of 2015–2019 in the east of the box, the record did not rank the stations (`ship_checks_new.md`).
 

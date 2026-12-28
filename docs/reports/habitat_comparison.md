@@ -2,7 +2,7 @@
 
 *How Marine Heatwaves and Cyclones Reshape Ecosystem Energy Stress and Phytoplankton in the North Indian Ocean*
 
-Generated 2026-12-27 by `picopast habitat-compare`. Rules: `docs/habitat_preregistration.md` (committed 27 December 2026, before any value here was computed).
+Generated 2026-12-28 by `picopast habitat-compare`. Rules: `docs/habitat_preregistration.md` (committed 27 December 2026, before any value here was computed).
 
 **Hospitable water** is water where the picoeukaryote relative index is above its sea's 2012–2019 median. Changes are in percentage points of area against the same place and season. The index is a satellite estimate of one phytoplankton group, not a cell count.
 
@@ -101,7 +101,7 @@ Added after the result was seen (post-hoc, no verdict changes):
 - The index itself, without a threshold (SD units): −0.27 [−0.31, −0.22], +0.45 [+0.35, +0.55], +0.41 [+0.23, +0.57]; share given back 0.17 [0.09, 0.30].
 - NOAA-20 starts in 2018, so its normal state comes from 2018–2026. The SNPP row for the same years is the fair comparison: both give the same picture for Q1–Q3, and both have too few storms to read the balance.
 - **The picoeukaryote zone is close to a chlorophyll zone:** the two agree on 90% of cell-periods. The result is as much about greener water as about one group.
-- **The Bay of Bengal on its own (post-hoc).** The check of the index against ship counts rests mostly on the Arabian Sea (`trust_gate_fallback.md`). In the Bay a zone built from chlorophyll, which does not need that check, gives Q1 −16.1 [−19.9, −12.4], Q2 +21.6 [+12.8, +32.6] and a share given back of 0.30 [0.10, 0.65], next to 0.31 [0.09, 0.70] for the picoeukaryote zone. The two zones agree there on 86% of cell-periods.
+- **The Bay of Bengal on its own (post-hoc).** The check of the index against ship counts rests mostly on the Arabian Sea (`trust_gate_fallback.md`), and newer counts from the east do not add support (`ship_checks_new.md`). In the Bay a zone built from chlorophyll, which does not need that check, gives Q1 −16.1 [−19.9, −12.4], Q2 +21.6 [+12.8, +32.6] and a share given back of 0.30 [0.10, 0.65], next to 0.31 [0.09, 0.70] for the picoeukaryote zone. The two zones agree there on 86% of cell-periods.
 
 ### Other groups — EXPLORATORY
 

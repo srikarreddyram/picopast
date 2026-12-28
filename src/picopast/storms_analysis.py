@@ -481,7 +481,7 @@ def report(cfg: Config, refresh: bool = False, with_replication: bool = False) -
 
     table = storms.build(cfg, refresh=refresh)
     res = run(cfg, table)
-    if with_replication:
+    if with_replication or (cfg.path("interim") / "storms" / "storm_table_2002.parquet").exists():    # once built, it stays in the report
         res["replication"] = replication(table, storms.build_replication(cfg, refresh=refresh), res["rq2"]["effect"])
     work = cfg.path("interim") / "storms"
     (work / "results.json").write_text(json.dumps(res, indent=1, default=str))

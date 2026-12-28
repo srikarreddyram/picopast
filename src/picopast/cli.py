@@ -531,7 +531,7 @@ def main(argv=None):
     c.set_defaults(func=_route_d_reconstruct)
     c = sub.add_parser("cyclone-heatwave", help="when cyclones hit heatwaves: storm table, tests and report")
     c.add_argument("--refresh", action="store_true", help="rebuild the storm table instead of using the cached one")
-    c.add_argument("--replication", action="store_true", help="add the 2002-2011 MODIS-Aqua replication")
+    c.add_argument("--replication", action="store_true", help="build the 2002-2011 MODIS-Aqua replication; once built, it stays in the report")
     c.set_defaults(func=_cyclone_heatwave)
     c = sub.add_parser("final-test", help="final confirmatory test over the whole Indian Ocean (pre-registered)")
     c.add_argument("--build", action="store_true", help="build the South Indian Ocean table and the T4 controls first")

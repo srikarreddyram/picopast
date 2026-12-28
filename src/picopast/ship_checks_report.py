@@ -19,9 +19,11 @@ from picopast.insitu import new_counts as N
 from picopast.ship_checks import BAY, GROUPS
 
 REPORT = Path("docs/reports/ship_checks_new.md")
-FIGURE = "ship_checks_new.png"
+FIGURE, TARA_FIGURE = "ship_checks_new.png", "tara_pacific.png"
 VERDICTS = {"insufficient_matchups": "too few matchups", "usable_label": "usable label",
             "relative_index_only": "relative index only", "excluded": "excluded"}
+WIDE = 3                         # a factor between poor and rich stations that counts as clearly different water
+MIN_RUNS = 5                     # runs of stations below which no interval is shown
 PLAIN = {"peuk": "Picoeukaryotes", "syn": "*Synechococcus* (exploratory)", "pro": "*Prochlorococcus* (exploratory)"}
 
 
@@ -43,6 +45,13 @@ def _n(x: float) -> str:
     return f"{x:,.0f}"
 
 
+def _gap(message: str) -> str:
+    """'TN440 20250102: no PACE file in the archive' as '2 January 2025 (TN440, PACE)'."""
+    cruise, day, _, what = message.split()[:4]
+    d = pd.Timestamp(day.rstrip(":"))
+    return f"{d.day} {d:%B %Y} ({cruise}, {what})"
+
+
 # ---------------------------------------------------------------- the figure
 
 def forest_rows(cfg: Config, res: dict) -> list[tuple[str, str, dict, bool]]:
@@ -55,9 +64,11 @@ def forest_rows(cfg: Config, res: dict) -> list[tuple[str, str, dict, bool]]:
     rows = [("1993–2005, all (check C)", every, True), *((f"   {s}", old[s], False) for s in old)]
     r = next(x for x in res["record"]["rows"] if x["estimate"] == "index")
     rows += [("2015–2019, east (record)", r, True)]
+    if res.get("tara"):
+        rows.append(("2016–2018, Pacific (colour rule)", res["tara"]["groups"]["peuk"]["all"]["index"], True))
     if res.get("five"):
         p = res["five"]["groups"]["peuk"]
-        rows.append(("2025–2026, five SeaFlow cruises", {**p["stats"]["spearman"], "n": p["stats"]["n"]["value"]}, True))
+        rows.append(("2025–2026, SeaFlow (PACE itself)", {**p["stats"]["spearman"], "n": p["stats"]["n"]["value"]}, True))
     return rows
 
 
@@ -92,7 +103,7 @@ def plot(cfg: Config, res: dict) -> Path:
     rows = forest_rows(cfg, res)
     for y, (label, s, main) in enumerate(rows):
         v = s["rho"] if "rho" in s else s["value"]
-        colour = GIVE if s["lo"] > 0 else TAKE if s["hi"] < 0.30 else "#8b8a83"
+        colour = GIVE if round(s["lo"], 2) > 0 else TAKE if s["hi"] < 0.30 else "#8b8a83"      # 0.0004 is not "above 0"
         bx.plot([s["lo"], s["hi"]], [y, y], color=colour, linewidth=2.4 if main else 1.5, solid_capstyle="butt")
         bx.plot(v, y, "o", markersize=10 if main else 7, color=colour, markeredgecolor="white", markeredgewidth=1.4)
         bx.text(0.0, y - 0.24, label.strip(), va="bottom", ha="left", fontsize=12, transform=bx.get_yaxis_transform(),
@@ -102,7 +113,7 @@ def plot(cfg: Config, res: dict) -> Path:
     for x, word in ((1.17, "ρ"), (1.43, "stations")):
         bx.text(x, -0.62, word, va="bottom", ha="right", fontsize=12, transform=bx.get_yaxis_transform())
     bx.axvline(0, color="black", linewidth=0.8)
-    bx.set(yticks=[], ylim=(len(rows) - 0.55, -0.75), xlim=(-0.6, 0.8), xticks=(-0.5, 0, 0.5))
+    bx.set(yticks=[], ylim=(len(rows) - 0.55, -0.75), xlim=(-0.6, 1.0), xticks=(-0.5, 0, 0.5, 1))
     bx.set_xlabel("rank agreement with the counts, 95% interval", fontsize=12)
     bx.xaxis.set_major_formatter(lambda v, _: minus(f"{v:.1f}") if v else "0")
     _bare(bx, "x")
@@ -114,7 +125,75 @@ def plot(cfg: Config, res: dict) -> Path:
     return FIG / FIGURE
 
 
+def plot_tara(cfg: Config) -> Path:
+    """The voyage twice, coloured by what the ship counted and by what the satellite saw, and the two beside each other."""
+    from picopast.habitat_report import FIG, _ramp
+    from picopast.tara_check import water
+
+    plt = _plt()
+    m = pd.read_csv(OUT / "matchups_tara_pacific.csv")
+    ship, sky = m[N.CELLS["peuk"]].to_numpy(), m["peuk"].to_numpy()
+    lon = m["lon"].to_numpy() % 360
+    right = (ship > np.median(ship)) == (sky > np.median(sky))
+    fig = plt.figure(figsize=(12.6, 5.55))
+    w = water(cfg).isel(lat=slice(None, None, 2), lon=slice(None, None, 2))
+    w = w.assign_coords(lon=w["lon"].values % 360).sortby("lon").sel(lat=slice(-40, 47), lon=slice(125, 359))
+    ramp = _ramp("count", ["#eaf2fd", "#bcd7f7", "#6aa6ec", GIVE, "#0e3d7e"])
+    for k, (title, v) in enumerate((("Counted on the ship", ship), ("Seen from space", sky))):
+        ax = fig.add_axes((0.042, 0.535 - 0.475 * k, 0.485, 0.405))
+        ax.pcolormesh(w["lon"], w["lat"], np.where(w.values, np.nan, 1.0), cmap=_ramp("land", ["#dcdad3", "#dcdad3"]), rasterized=True)
+        rank = pd.Series(v).rank(pct=True).to_numpy()
+        dots = ax.scatter(lon, m["lat"], c=rank, cmap=ramp, vmin=0, vmax=1, s=44, edgecolor="#33322e", linewidth=0.7, zorder=3)
+        ax.set(xlim=(125, 359), ylim=(-40, 47), aspect="equal", yticks=(-30, 0, 30), xticks=(150, 180, 210, 240, 270, 300, 330))
+        ax.xaxis.set_major_formatter(lambda x, _: f"{x:.0f}°E" if x < 180 else "180°" if x == 180 else f"{360 - x:.0f}°W")
+        ax.yaxis.set_major_formatter(lambda y, _: "0°" if not y else f"{abs(y):.0f}°{'N' if y > 0 else 'S'}")
+        ax.tick_params(labelsize=11, length=3, labelbottom=bool(k))
+        ax.set_title(title, loc="left", fontweight="bold", fontsize=13, pad=5)
+    bar = fig.add_axes((0.30, 0.957, 0.085, 0.02))
+    fig.colorbar(dots, cax=bar, orientation="horizontal", ticks=[])
+    bar.text(-0.04, 0.5, "fewer", transform=bar.transAxes, ha="right", va="center", fontsize=12)
+    bar.text(1.04, 0.5, "more picoeukaryotes", transform=bar.transAxes, ha="left", va="center", fontsize=12)
+    bx = fig.add_axes((0.592, 0.105, 0.40, 0.835))
+    home = pd.read_parquet(OUT / "home_pixels.parquet", columns=["peuk"])["peuk"]
+    z = (sky - home.mean()) / home.std()
+    bx.axvline(np.median(ship), color="#8b8a83", linewidth=1, linestyle=(0, (4, 3)))
+    bx.axhline(np.median(z), color="#8b8a83", linewidth=1, linestyle=(0, (4, 3)))
+    bx.scatter(ship[right], z[right], s=44, color=GIVE, edgecolor="white", linewidth=0.8, zorder=3)
+    bx.scatter(ship[~right], z[~right], s=46, color=TAKE, marker="s", edgecolor="white", linewidth=0.8, zorder=3)
+    bx.set_xscale("log")
+    bx.xaxis.set_major_formatter(lambda v, _: f"{v:,.0f}")
+    bx.set_yticks(range(int(np.ceil(z.min())), int(np.floor(z.max())) + 1))
+    bx.yaxis.set_major_formatter(lambda v, _: minus(f"{v:+.0f}") if v else "0")
+    bx.tick_params(labelsize=12)
+    _bare(bx, "both")
+    bx.set_xlabel("counted on the ship (cells/mL)", fontsize=12)
+    bx.set_ylabel("satellite index (SD against our own seas)", fontsize=12)
+    bx.text(0.99, 0.02, f"dashed: the middle station\nblue: same side for both, {right.sum()}\norange: not, {(~right).sum()}", transform=bx.transAxes,
+            ha="right", va="bottom", fontsize=12, bbox={"facecolor": "white", "edgecolor": "none", "pad": 2})
+    bx.set_title(f"{right.sum()} of {right.size} stations on the right side", loc="left", fontweight="bold", fontsize=13)
+    FIG.mkdir(parents=True, exist_ok=True)
+    fig.savefig(FIG / TARA_FIGURE, dpi=220, facecolor="white")
+    plt.close(fig)
+    return FIG / TARA_FIGURE
+
+
 # ---------------------------------------------------------------- the report
+
+def five_lines(five: dict) -> list[str]:
+    """What carries the pooled number of the five SeaFlow cruises, and where it does not hold."""
+    each = {c: e for c, e in five["groups"]["peuk"]["each"].items() if e["stats"]["n"]["value"]}
+    n = {c: e["stats"]["n"]["value"] for c, e in each.items()}
+    big = max(n, key=n.get)
+    L = [f"- **One cruise carries it.** {big} holds {_n(n[big])} of the {_n(sum(n.values()))} station-days (ρ = {rho(each[big]['stats']['spearman'])}). When whole "
+         "cruises are redrawn, some draws miss it. That is why the interval is wide."]
+    against = [c for c, e in each.items() if e["stats"]["spearman"]["value"] < 0]
+    if against:
+        most = max(each[c]["ship"]["ratio"] for c in against)
+        L.append("- **Not everywhere.** ρ is below 0 on " + " and ".join(f"{c} ({n[c]} station-days)" for c in against) + ". Picoeukaryote counts there differ by a "
+                 f"factor of {most:.1f} at most between the 10th and the 90th percentile, so there was little to rank. On {big} the factor is "
+                 f"{each[big]['ship']['ratio']:.0f}.")
+    return L
+
 
 def gate_table(b: dict) -> list[str]:
     L = ["| Group | Station-days with a match | Dates | ρ | Error (log10) | Bias (log10) | Within a factor of 2 | Verdict |",
@@ -146,8 +225,15 @@ def summary(cfg: Config, res: dict) -> list[str]:
          f"- **Bay of Bengal, May–June 2025: {VERDICTS[b['verdict']]}** (provisional, one cruise)."]
     if res.get("five"):
         p = res["five"]["groups"]["peuk"]["stats"]
-        L.append(f"- **Five SeaFlow cruises of 2025–2026, four of them in the Pacific (no verdict for our sea):** ρ = {rho(p['spearman'])} for "
-                 f"picoeukaryotes over {_n(p['n']['value'])} station-days.")
+        L.append(f"- **PACE itself, same day, 2025–2026 (five SeaFlow cruises, four of them in the Pacific; no verdict for our sea):** ρ = "
+                 f"{rho(p['spearman'])} for picoeukaryotes over {_n(p['n']['value'])} station-days. One cruise carries most of it.")
+    if res.get("tara"):
+        t = res["tara"]["groups"]["peuk"]
+        L.append(f"- **The colour rule in another ocean, 2016–2018 (Tara Pacific): {t['verdict']}.** Learned in our two seas only, it ranks real counts along a "
+                 f"voyage through the Pacific: ρ = {rho(t['all']['index'])}, {t['all']['index']['n']} stations. "
+                 + ("Plain chlorophyll does as well there" if t["all"]["difference"]["diff_lo"] <= 0 <= t["all"]["difference"]["diff_hi"] else
+                    "Plain chlorophyll does better there" if t["all"]["difference"]["diff_hi"] < 0 else "Plain chlorophyll does worse there")
+                 + f" ({rho(t['all']['chl'])}).")
     L.append(f"- **What still stands:** check C, ρ = {rho(old)} against {old['n']} stations of 1993–2005, nearly all in the Arabian Sea. "
              "The support for the index from ship counts comes from there. In the Bay of Bengal and near the equator the index is not "
              "supported by ship counts.")
@@ -158,20 +244,122 @@ def summary(cfg: Config, res: dict) -> list[str]:
     return L
 
 
-def record_table(res: dict) -> list[str]:
-    L = ["| Counted on the ship | Estimate beside it | ρ inside cruises [95%] | Stations | 2015 | 2016 | 2019 | I09N 2016 |",
-         "| --- | --- | --- | --- | --- | --- | --- | --- |"]
-    order = [*N.SPRING, N.I09N]
-    for x in res["record"]["rows"]:
+def record_table(rows: list[dict], cruises: dict[str, str]) -> list[str]:
+    """One line per group and estimate; ``cruises``: name -> the heading of its column."""
+    L = ["| Counted on the ship | Estimate beside it | ρ inside cruises [95%] | Stations | " + " | ".join(cruises.values()) + " |",
+         "| --- | --- | --- | --- |" + " --- |" * len(cruises)]
+    order = list(cruises)
+    for x in rows:
         each = [minus(f"{x['each'][c]['rho']:+.2f}") + f" ({x['each'][c]['n']})" if c in x["each"] else "–" for c in order]
         name = f"**{PLAIN[x['group']]}**" if "verdict" in x else PLAIN[x["group"]]
         L.append(f"| {name} | {x['words']} | {rho(x)} | {x['n']} | " + " | ".join(each) + " |")
     return L
 
 
+def indian_section(res: dict) -> list[str]:
+    """A4: three cruises that are too small for a verdict, and what they say about the exploratory groups."""
+    r, old = res["indian"], next(x for x in res["record"]["rows"] if x["estimate"] == "index")
+    main = next(x for x in r["rows"] if x["estimate"] == "index")
+    zero, of = r["zeros_and_counts"][N.SK373]["peuk"]
+    syn = {x["estimate"]: x for x in r["rows"] if x["group"] == "syn"}
+    chl, day = r["chlorophyll"], [pd.Timestamp(t) for t in r["days"][N.SK364]]
+    L = ["## §. Three Indian cruises, 2019 to 2021", "",
+         f"Counts of the Physical Research Laboratory, Ahmedabad: {N.SK364.split()[0]} (Arabian Sea, {day[0]:%B %Y} to {day[1]:%B %Y}, without "
+         f"picoeukaryotes), {N.SK373.split()[0]} (Bay of Bengal and Andaman Sea, autumn 2021) and {N.SK374.split()[0]} (Arabian Sea, November 2021). They were "
+         "found after section 1 was computed. How to use them was written down first.", "",
+         f"- **Picoeukaryotes: no verdict.** Cloud left a satellite value at {main['n']} of {N.SK374.split()[0]}'s {r['zeros_and_counts'][N.SK374]['peuk'][1]} stations "
+         f"(ρ = {rho(main)}), which says nothing. {N.SK373.split()[0]} cannot rank its stations: {zero} of its {of} counts are 0.",
+         f"- **With {N.SK374.split()[0]} as a fifth cruise** the result of section 1 stays the same: ρ = {rho(main['with_2015_2019'])} at "
+         f"{main['with_2015_2019']['n']} stations, against {rho(old)} without it."]
+    if turned(res):
+        better = "and so does plain satellite chlorophyll" if chl["syn"]["lo"] > 0 else "and plain satellite chlorophyll does not"
+        L.append(f"- ***Synechococcus* (exploratory):** Route D ranks these stations as the counts do, ρ = {rho(syn['syn_d'])}, {better} "
+                 f"(ρ = {rho(chl['syn'])}, looked at afterwards). The version learned from PACE does not: ρ = {rho(syn['syn'])}.")
+    L += ["", *record_table([x for x in r["rows"] if x["group"] != "peuk"], {c: c for c in (N.SK364, N.SK373, N.SK374)}), ""]
+    return L
+
+
+def turned(res: dict) -> bool:
+    """Do the Indian cruises back Route D's *Synechococcus* and not the version learned from PACE?"""
+    syn = {x["estimate"]: x for x in res["indian"]["rows"] if x["group"] == "syn"}
+    return syn["syn_d"]["lo"] > 0 >= syn["syn"]["lo"]
+
+
+def tara_section(res: dict) -> list[str]:
+    """A5: the colour rule along a voyage through the Pacific, against counts and against chlorophyll."""
+    r, c = res["tara"], res["record"]["control"]
+    x, d = r["groups"]["peuk"], r["groups"]["peuk"]["all"]["difference"]
+    m = next(m for m in r["matrices"] if WORDS["peuk"] in m["name"])
+    first, last = (pd.Timestamp(r[k]) for k in ("first", "last"))
+    reading = {"consistent": "The rule learned in our two seas also ranks water in another ocean, by real counts.",
+               "not consistent": "The rule learned in our two seas does not rank water in this ocean.",
+               "inconclusive": "The stations cannot settle it."}[x["verdict"]]
+    versus = ("It says more than chlorophyll does" if d["diff_lo"] > 0 else "Chlorophyll alone does better" if d["diff_hi"] < 0 else
+              "It says no more than chlorophyll alone")
+    ok = x["marked_ok"]["index"]
+    L = ["## §. The colour rule in another ocean: Tara Pacific, 2016 to 2018", "",
+         "Our record knows place and season, so it cannot leave our box. Here a model that sees only Suomi NPP's five colours and sunlight learned "
+         f"from PACE in the Arabian Sea and the Bay of Bengal ({_n(r['training_pixels'])} pixels). Then it ranked the stations of a voyage in another ocean, "
+         f"{first:%B %Y} to {last:%B %Y}. One laboratory counted the cells of all of them. {r['matched'] - r['atlantic']} stations lie in the Pacific and "
+         f"{r['atlantic']} in the Atlantic, on the way out and back.", "",
+         f"- **Verdict: {x['verdict']}.** {reading} ρ = {rho(x['all']['index'])} at {x['all']['index']['n']} stations, redrawn in "
+         f"{x['all']['index']['n_clusters']} runs of ten.",
+         f"- **{versus}.** Chlorophyll from the same pixels: ρ = {rho(x['all']['chl'])}. Difference: "
+         + minus(f"{d['diff']:+.2f} [{d['diff_lo']:+.2f}, {d['diff_hi']:+.2f}]") + ".",
+         f"- High or low side of the middle station: right for {ci(m['score']['right'])} of the stations; chlorophyll alone is right for "
+         f"{100 * m['rivals']['chlorophyll alone']['right']:.0f}%.", "",
+         f"![Tara Pacific](figures/{TARA_FIGURE})", "",
+         f"- At {r['outside']} of {r['matched']} stations the colours lie outside what the model saw in our seas. Without them: ρ = {rho(x['inside']['index'])} "
+         f"({x['inside']['index']['n']} stations).",
+         f"- Without the Atlantic stations: ρ = {rho(x['pacific']['index'])} ({x['pacific']['index']['n']} stations, looked at afterwards).",
+         "- With the samples the authors mark \"OK\" only: " + (
+             f"ρ = {rho(ok)} ({ok['n']} stations)." if ok["n_clusters"] >= MIN_RUNS else
+             minus(f"ρ = {ok['rho']:+.2f} at {ok['n']} stations, too few for an interval.")),
+         f"- {r['matched']} of {r['stations']} open-ocean stations have a satellite value. Their counts run from {_n(x['ship']['p10'])} to {_n(x['ship']['p90'])} "
+         f"cells/mL (10th to 90th percentile), a factor of {x['ship']['ratio']:.0f}. In check C it is {c['ship_spread_check_c']['ratio']:.0f}. A wide range is "
+         "easier to rank.",
+         "- This is a verdict on the colour rule in another ocean. It does not say that the index is right in the Bay of Bengal.", "",
+         "| Group | Colour rule, ρ [95%] | Chlorophyll, ρ [95%] | Difference [95%] | Stations |", "| --- | --- | --- | --- | --- |"]
+    for g in GROUPS:
+        a = r["groups"][g]["all"]
+        e = a["difference"]
+        L.append(f"| {PLAIN[g]} | {rho(a['index'])} | {rho(a['chl'])} | " + minus(f"{e['diff']:+.2f} [{e['diff_lo']:+.2f}, {e['diff_hi']:+.2f}]")
+                 + f" | {a['index']['n']} |")
+    return L + [""]
+
+
+def contrast_section(res: dict) -> list[str]:
+    """Post hoc: the checks sorted by how different the water was."""
+    rows = res["contrast"]
+    wide, narrow = [r for r in rows if r["satellite"] >= WIDE], [r for r in rows if r["satellite"] < WIDE]
+    low, high = min(r["rho"] for r in wide), max(r["rho"] for r in wide)
+    L = ["## What the checks have in common (seen afterwards)", "",
+         "How different was the water that each check had to sort? The middle columns give the factor between poor and rich stations (10th to 90th percentile).", "",
+         "| Check | Satellite sees a factor of | Ship counts a factor of | ρ | Stations |", "| --- | --- | --- | --- | --- |"]
+    L += [f"| {r['name']} | {r['satellite']:.1f} | " + ("–" if r["ship"] is None else f"{r['ship']:.1f}") + f" | {minus(format(r['rho'], '+.2f'))} | {_n(r['n'])} |"
+          for r in rows]
+    if low > max(np.median([r["rho"] for r in narrow]), 0):
+        L += ["", f"- Where the satellite sees clearly different waters (a factor of {WIDE} or more), the ships confirm the order: ρ is {minus(f'{low:+.2f}')} to "
+              f"{minus(f'{high:+.2f}')} in {len(wide)} checks out of {len(wide)}.",
+              f"- Where it sees nearly the same water everywhere, the order inside that water means little: ρ runs from "
+              f"{minus(format(min(r['rho'] for r in narrow), '+.2f'))} to {minus(format(max(r['rho'] for r in narrow), '+.2f'))} in the other {len(narrow)}."
+              + (" All cruises of section 1 are of this kind." if all(r in narrow for r in rows if r["name"].endswith("(record)")) else "")]
+        blind = [r for r in narrow if r["ship"] is not None and r["ship"] >= 10]
+        if blind:
+            L.append(f"- **The other possible reading:** on {len(blind)} of these cruises the ships did count very different water, a factor of "
+                     + " and ".join(f"{r['ship']:.0f}" for r in blind) + " between poor and rich stations, where the satellite saw "
+                     + " and ".join(f"{r['satellite']:.1f}" for r in blind) + " (" + ", ".join(r["name"].removesuffix(" (record)") for r in blind)
+                     + "). Either single bottles vary far more than the water over weeks, or the index misses real differences there. These data cannot say which.")
+        L += ["- This fits an index that tells rich from poor water but cannot rank waters that look alike. The zones ask the first question.",
+              "- All of this was seen after the checks were done. It is a reading of them, not a test."]
+    return L + [""]
+
+
 def report(cfg: Config, res: dict | None = None) -> Path:
     res = res or load()
     plot(cfg, res)
+    if res.get("tara"):
+        plot_tara(cfg)
     main = next(x for x in res["record"]["rows"] if x["estimate"] == "index")
     b, a, c, about = res["bay"], res["bay_atbd"], res["record"]["control"], res["record"]["about"]
     matrices = {m["name"]: m for m in json.loads((OUT / "ships_new.json").read_text())["matrices"]}
@@ -183,16 +371,17 @@ def report(cfg: Config, res: dict | None = None) -> Path:
          "Left: every ship station used so far. Blue circles are the old counts of check C, orange squares the new ones of 2015–2019, black "
          "dots the 2025 cruise. Right: ρ is the rank agreement; 0 is none and 1 is perfect. Blue: the interval lies above 0. "
          "Orange: it ends below 0.30. Grey: undecided.", "",
-         "## 1. The record in its own years, 2015 to 2019", "",
+         "## §. The record in its own years, 2015 to 2019", "",
          "Three spring cruises of the Chinese Eastern Indian Ocean programme (2015, 2016, 2019) and I09N (2016). Stations and estimates are "
          "ranked inside each cruise, because each cruise has its own instrument. The first row decides; the others are for comparison.", "",
-         *record_table(res), "",
+         *record_table(res["record"]["rows"], dict(zip([*N.SPRING, N.I09N], ("2015", "2016", "2019", N.I09N)))), "",
          f"- **Verdict for the picoeukaryote index: {main['verdict']}** (the interval ends {'below' if main['hi'] < 0.3 else 'above'} 0.30).",
          f"- Without I09N, whose bottles come from about 20 m: {rho(main['without_i09n'])} ({main['without_i09n']['n']} stations).",
          f"- Without the stations on the equator, the edge of our map: {rho(main['without_edge'])} ({main['without_edge']['n']} stations).",
          f"- High or low side of the middle station: right for {ci(side['score']['right'])} of the stations; 50% is guessing.",
          "- The two exploratory groups turn round compared with check C: here the versions learned from PACE agree weakly with the counts and "
-         "Route D does not. With one check each way, neither version can be called checked.", "",
+         "Route D does not. " + ("Section 2 turns it round again for *Synechococcus*. " if turned(res) else "") +
+         "With checks that contradict each other, neither version can be called checked.", "",
          "| Cruise | Stations in the box | Offshore | 8-day periods used | Picoeukaryotes, cells/mL (10th, middle, 90th percentile) |",
          "| --- | --- | --- | --- | --- |"]
     for cruise in [*N.SPRING, N.I09N]:
@@ -213,7 +402,7 @@ def report(cfg: Config, res: dict | None = None) -> Path:
           f"- The ship's own chlorophyll says little about picoeukaryotes here: ρ = {rho(c['ship_chl_vs_peuk'])}.",
           f"- North of 5°N, where the story's study waters begin: ρ = {rho(c['index_north_of_5N'])} ({c['index_north_of_5N']['n']} stations).",
           "- The three spring cruises have no usable date per station, so a two-month mean stands beside a single bottle.", "",
-          "## 2. The Bay of Bengal in 2025, under the trust gate", "",
+          *indian_section(res), "## §. The Bay of Bengal in 2025, under the trust gate", "",
           f"SeaFlow cruise {BAY}, {b['first']} to {b['last']}: {_n(b['samples'])} three-minute samples, {b['station_days']} station-days (one date in one "
           "4.6 km pixel). Matched with our daily PACE maps: same day, then the day before, then the day after.", "",
           *gate_table(b), "",
@@ -234,7 +423,7 @@ def report(cfg: Config, res: dict | None = None) -> Path:
         L.append(f"| {w.replace(' x ', ' × ')} | " + " | ".join(str(b["groups"][g]["windows"][w]["n"]) for g in GROUPS) + " |")
     L.append("")
     if res.get("five"):
-        L += ["## 3. All five SeaFlow cruises of 2025–2026", "",
+        L += ["## §. All five SeaFlow cruises of 2025–2026", "",
               "MOANA was fitted in the Atlantic. Four of these cruises sailed in the Pacific, one in the Bay of Bengal. They say something about "
               "MOANA in warm seas it was not fitted to; they give no verdict for ours.", "",
               "| Group | Cruises | Station-days | ρ, whole cruises redrawn | Error (log10) | Bias (log10) | Within a factor of 2 |",
@@ -244,7 +433,7 @@ def report(cfg: Config, res: dict | None = None) -> Path:
             s = r["stats"]
             L.append(f"| {PLAIN[g]} | {r['n_blocks']} | {_n(s['n']['value'])} | {rho(s['spearman'])} | {s['log_rmse']['value']:.2f} | "
                      f"{minus('{:+.2f}'.format(s['log_bias']['value']))} | {100 * s['within_factor_2']['value']:.0f}% |")
-        L += ["", "Each cruise alone (ρ, dates redrawn; matched station-days in brackets):", "",
+        L += ["", *five_lines(res["five"]), "", "Each cruise alone (ρ, dates redrawn; matched station-days in brackets):", "",
               "| Cruise | " + " | ".join(PLAIN[g] for g in GROUPS) + " |", "| --- | --- | --- | --- |"]
         for cruise in N.PACE_CRUISES:
             cells = []
@@ -253,10 +442,18 @@ def report(cfg: Config, res: dict | None = None) -> Path:
                 n = e["stats"]["n"]["value"] if e else 0
                 cells.append(f"{rho(e['stats']['spearman'])} ({n})" if n else "no match")
             L.append(f"| {cruise} | " + " | ".join(cells) + " |")
+        if res["five"]["no_file"]:
+            L += ["", "The archive has no file for " + "; ".join(_gap(m) for m in res["five"]["no_file"]) + "."]
         L.append("")
-    L += ["## What this changes", "",
+    if res.get("tara"):
+        L += tara_section(res)
+    L += [*contrast_section(res), "## What this changes", "",
           "- Wherever we say the index was checked against ship counts, we also say where: in the Arabian Sea, with counts of 1993–2005. The "
           "check of 2015–2019 in the east did not support it.",
+          *(["- The colour rule behind the index ranks real counts in another ocean, from the satellite years. Chlorophyll does as well there, so the "
+             "ship counts do not show that the index knows more than chlorophyll."]
+            if res.get("tara") and res["tara"]["groups"]["peuk"]["verdict"] == "consistent"
+            and res["tara"]["groups"]["peuk"]["all"]["difference"]["diff_lo"] <= 0 else []),
           "- *Synechococcus* and *Prochlorococcus* stay exploratory.",
           "- The hospitable zones of the Bay of Bengal rest on PACE's estimate alone. New counts from hospitable water in the Bay (November to "
           "February) would test them.", "",
@@ -264,7 +461,10 @@ def report(cfg: Config, res: dict | None = None) -> Path:
           "SeaFlow v2.0 (Zenodo 25534888, CC BY 4.0). I09N 2016: BCO-DMO dataset 723191, station dates from CCHDO (33RR20160321). Spring "
           "cruises 2015, 2016 and 2019: tables in the authors' public repositories (github.com/Picophytoplankton), read from there and not "
           "copied into ours because they carry no licence. The 2015 table carries one dilution factor for all samples, so ranks inside the "
-          "cruise do not depend on it. SeaFlow's \"picoeukaryotes\" are small eukaryotes up to about 5 to 10 µm, a slightly wider group than "
+          "cruise do not depend on it. SK364, SK373 and SK374: figshare 18599195, 18599192 and 28630697, read from there for the same reason. "
+          "Tara Pacific: Marie and Romac (2022), PANGAEA 944490, CC BY 4.0. SeaFlow's \"picoeukaryotes\" are small eukaryotes up to "
+          "about 5 to 10 µm, a slightly wider group than "
           "MOANA's.", ""]
-    REPORT.write_text("\n".join(L))
+    number = iter(range(1, 10))                                      # a section that is not there yet leaves no gap in the numbers
+    REPORT.write_text("\n".join(line.replace("§", str(next(number)), 1) if line.startswith("## §") else line for line in L))
     return REPORT

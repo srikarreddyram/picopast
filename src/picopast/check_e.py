@@ -48,6 +48,11 @@ def period_start(t: pd.Timestamp) -> pd.Timestamp:
     return pd.Timestamp(t.year, 1, 1) + pd.Timedelta(days=8 * ((t.dayofyear - 1) // 8))
 
 
+def beside(own: pd.Timestamp) -> tuple[pd.Timestamp, pd.Timestamp, pd.Timestamp]:
+    """An 8-day period, the one before it and the one after it. The calendar restarts every 1 January."""
+    return own, period_start(own - pd.Timedelta(days=1)), period_start(own + pd.Timedelta(days=8))
+
+
 def verdict(stats: dict, rule: dict) -> str:
     if stats["n"] < rule["min_stations"] or stats["n_clusters"] < rule["min_cruises"]:
         return "not enough data"

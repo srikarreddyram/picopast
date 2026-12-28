@@ -21,6 +21,7 @@ from picopast.grid import coast_mask, global_axes, nearest_to_grid
 
 PAD = 0.2                        # degrees around the day's stations: more than the 3 x 3 pixels need
 SHORE = 0.6                      # degrees around that, so that land just outside the window is seen
+GAP = "file in the archive"      # the end of the message for a day the archive does not have
 
 
 def windows(stations: pd.DataFrame) -> list[tuple[str, pd.Timestamp, int, Box]]:
@@ -107,7 +108,7 @@ def run(cfg: Config, stations: pd.DataFrame, offset: int = 0, mapping: str = "op
         if key in rrs and key in sst:
             todo.append((cfg, path(cfg, c, d, k, offset), b, rrs[key], sst[key], mapping))
         else:
-            missing.append(f"{c} {key}: no {'PACE' if key not in rrs else 'temperature'} file in the archive")
+            missing.append(f"{c} {key}: no {'PACE' if key not in rrs else 'temperature'} {GAP}")
     with ProcessPoolExecutor(workers) as pool:
         return missing + [e for e in pool.map(_one, todo) if e]
 

@@ -1,0 +1,80 @@
+"""The second record: which candidates get one, what steady means, and the choice."""
+
+from __future__ import annotations
+
+import json
+
+import numpy as np
+import pandas as pd
+import pytest
+import xarray as xr
+
+from picopast import new_inputs as N
+from picopast import second_record as S
+from picopast.habitat import calendar
+
+
+def _record(step=0.0, year=2020, season=0.0, months=(1, 12), last_month=9):
+    """Sum and count of new minus present on the calendar: a constant 0.05, a step in one year, a bump in some months."""
+    starts, _ = calendar("2012-01-01", f"2026-{last_month:02d}-22")
+    d = np.full(len(starts), 0.05) + np.where(starts.year == year, step, 0.0)
+    d += np.where((starts.month >= months[0]) & (starts.month <= months[1]), season, 0.0)
+    count = np.where(starts.month.isin((6, 7, 8)), 200.0, 1000.0)                    # fewer pixels in the monsoon
+    return d * count, count, starts
+
+
+def test_a_constant_difference_is_steady_and_a_step_is_not():
+    r = S.steadiness(*_record())
+    assert r["steady"] and r["largest"] == pytest.approx(0, abs=1e-12) and r["mean"] == pytest.approx(0.05)
+    r = S.steadiness(*_record(step=0.15))
+    assert not r["steady"] and r["worst"] == 2020 and r["distance"][2020] == pytest.approx(0.15 * 13 / 14)
+    assert S.steadiness(*_record(step=0.10))["steady"]
+
+
+def test_the_unfinished_year_is_compared_with_the_same_months():
+    r = S.steadiness(*_record(season=1.0, months=(10, 12)))       # a difference that only exists in autumn is no step in 2026
+    assert r["steady"] and r["distance"][2026] == pytest.approx(0, abs=1e-12)
+    r = S.steadiness(*_record(step=-0.2, year=2026, season=1.0, months=(10, 12)))
+    assert r["worst"] == 2026 and r["distance"][2026] == pytest.approx(-0.2) and not r["steady"]
+
+
+def _scores(tmp_path, monkeypatch, errors):
+    monkeypatch.setattr(N, "OUT", tmp_path)
+    c = {k: {"passes": True, "places": {"rmse": e}, "times": {"rmse": e}} for k, e in errors.items()}
+    (tmp_path / "results_peuk.json").write_text(json.dumps({"candidates": c}))
+
+
+def test_the_choice_needs_accuracy_and_steadiness(tmp_path, monkeypatch):
+    _scores(tmp_path, monkeypatch, {"occci": 0.128, "all": 0.126, "noaa20": 0.120})
+    assert S.candidates() == ["occci", "all"]                     # NOAA-20 starts in 2018 and is information only
+    flat, step = _record(), _record(step=0.3)
+
+    def record(which):
+        pair = {"occci": step if "occci" in which else flat, "all": step if "all" in which else flat}
+        d = np.stack([np.stack([pair[n][0]] * 2, axis=1) for n in ("occci", "all")])
+        return xr.Dataset({"difference": (("candidate", "time", "sea"), d), "pixels": (("time", "sea"), np.stack([flat[1]] * 2, axis=1)),
+                           "has_aqua": (("time",), np.arange(len(flat[2])) > 2)},
+                          coords={"time": flat[2], "candidate": ["occci", "all"], "sea": list(S.SEAS)})
+
+    r = S.judge(record(()))
+    assert r["steady"] == ["occci", "all"] and r["chosen"] == "all" and r["missing_inputs"] == {"aqua": 3}
+    assert S.judge(record(("all",)))["chosen"] == "occci"         # the more accurate one is not steady
+    assert S.judge(record(("all", "occci")))["chosen"] is None
+    _scores(tmp_path, monkeypatch, {"occci": 0.1265, "all": 0.126})
+    assert S.judge(record(()))["chosen"] == "occci"               # within 1% of the best, and simpler
+
+
+def test_the_mean_of_a_year_counts_pixels_not_periods():
+    starts = pd.DatetimeIndex(["2012-01-01", "2012-01-09", "2013-01-01"])
+    r = S.steadiness(np.array([10.0, 0.0, 5.0]), np.array([10.0, 90.0, 10.0]), starts)
+    assert r["years"][2012] == pytest.approx(0.1) and r["distance"][2013] == pytest.approx(0.4)
+
+
+def test_cells_must_lie_where_the_story_expects_them():
+    starts, _ = calendar("2024-01-01", "2024-02-01")
+    lat, lon = np.arange(0.125, 1, 0.25), np.arange(50.125, 51, 0.25)
+    v = np.arange(len(starts) * 16, dtype=np.float32).reshape(len(starts), 4, 4)
+    ds = xr.Dataset({"cells_all": (("time", "lat", "lon"), v)}, coords={"time": starts, "lat": lat, "lon": lon})
+    assert (S.cells_of(ds, "all", starts, lat, lon) == v).all()
+    with pytest.raises(ValueError, match="share their cells"):
+        S.cells_of(ds, "all", starts, lat[::-1], lon)             # north to south would mirror the sea

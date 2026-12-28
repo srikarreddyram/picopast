@@ -16,6 +16,7 @@ import pandas as pd
 from picopast import model_settings as S
 from picopast import new_inputs as N
 from picopast import other_seas as C
+from picopast import second_record as B
 from picopast.config import Config
 from picopast.confusion import OUT
 from picopast.confusion_report import ci, pct
@@ -61,7 +62,7 @@ def plot_new_inputs(res: dict) -> Path:
     plt = _plt()
     names = [c for c in N.CANDIDATES if c in res["candidates"]]
     fig, ax = plt.subplots(figsize=(9.6, 1.6 + 0.62 * len(names)))
-    fig.subplots_adjust(0.235, 1.0 / (1.6 + 0.62 * len(names)), 0.985, 1 - 0.42 / (1.6 + 0.62 * len(names)))
+    fig.subplots_adjust(0.235, 0.62 / (1.6 + 0.62 * len(names)), 0.985, 1 - 0.42 / (1.6 + 0.62 * len(names)))
     ends = [100 * res["candidates"][c][t]["error_cut"][k] for c in names for t in TESTS for k in ("lo", "hi")]
     lo, hi = min(-1.0, min(ends) - 0.6), max(6.0, max(ends) + 1.0)
     ax.axvspan(100 * N.PASS, hi, color="#eef4fc", zorder=0)
@@ -74,12 +75,12 @@ def plot_new_inputs(res: dict) -> Path:
             x = {k: 100 * v for k, v in r[t]["error_cut"].items()}
             ax.plot([x["lo"], x["hi"]], [y + dy] * 2, color=colour, lw=2.2, solid_capstyle="butt")
             ax.plot(x["estimate"], y + dy, "o" if t == "places" else "s", ms=8.5, color=fill, mec=colour, mew=1.8)
-    ax.set(xlim=(lo, hi), ylim=(len(names) - 0.45, -0.55), yticks=range(len(names)))
+    ax.set(xlim=(lo, hi), ylim=(len(names) - 0.45, -0.72), yticks=range(len(names)))
     ax.set_yticklabels([N.NAMES[c] + ("\n(information only)" if c in N.INFORMATION_ONLY else "") for c in names], fontsize=12)
     ax.xaxis.set_major_formatter(lambda v, _: minus(f"{v:g}%"))
     ax.tick_params(axis="x", labelsize=12)
     ax.set_xlabel("how much lower the error is than the present model's, 95% interval", fontsize=12)
-    ax.text(100 * N.PASS + 0.06, -0.5, "both must lie here to pass", fontsize=11, va="center")
+    ax.text(100 * N.PASS + 0.08, -0.52, "both must lie here to pass", fontsize=11, va="center")
     _bare(ax, "x")
     ax.spines["left"].set_visible(False)
     fig.legend(handles=[Line2D([], [], ls="none", marker="o", ms=8, color="black", label="places it never saw"),
@@ -104,21 +105,24 @@ def candidate_rows(res: dict) -> list[str]:
 
 def why_failed(r: dict) -> str:
     """Which part of the rule a candidate misses."""
-    short = [f"{100 * r[t]['error_cut']['estimate']:.1f}% on {t}" for t in TESTS if r[t]["error_cut"]["estimate"] < N.PASS]
-    unclear = [t for t in TESTS if r[t]["error_cut"]["lo"] <= 0]
-    parts = ([f"below 3%: {_list(short)}"] if short else []) + ([f"the interval touches 0 on {_list(unclear)}"] if unclear else [])
-    return "; ".join(parts)
+    cut = {t: r[t]["error_cut"] for t in TESTS}
+    worse = [f"{less(c)} on {t}" for t, c in cut.items() if c["estimate"] < 0]
+    short = [f"{100 * c['estimate']:.1f}% on {t}" for t, c in cut.items() if 0 <= c["estimate"] < N.PASS]
+    unclear = [t for t, c in cut.items() if c["estimate"] >= 0 and c["lo"] <= 0]
+    return "; ".join(([f"its error is {_list(worse)}"] if worse else []) + ([f"less than 3% lower: {_list(short)}"] if short else [])
+                     + ([f"the interval reaches 0 on {_list(unclear)}"] if unclear else []))
 
 
 def new_inputs_lines(res: dict) -> list[str]:
     """The summary: what passed, what did not, and what it would mean for the index."""
     can = {c: r for c, r in res["candidates"].items() if c in N.CANDIDATES and c not in N.INFORMATION_ONLY}
     base = res["candidates"]["present"]
-    L = []
-    if res["chosen"]:
-        r = can[res["chosen"]]
-        L.append(f"- **{N.NAMES[res['chosen']].lstrip('+ ')} passes:** its error is {less(r['places']['error_cut'])} on places and "
-                 f"{less(r['times']['error_cut'])} on times the model never saw.")
+    L, ok = [], [c for c in can if can[c]["passes"]]
+    if ok:
+        named = {"occci": "OC-CCI, ESA's record of all colour satellites together", "all": "all three additions at once"}
+        L.append(f"- **{'Yes' if len(ok) == 1 else 'Yes, with ' + str(len(ok)) + ' of the ' + str(len(can)) + ' candidates'}.** " + " ".join(
+            f"With {named.get(c, N.NAMES[c].lstrip('+ '))}, the error is {less(can[c]['places']['error_cut'])} on places and "
+            f"{less(can[c]['times']['error_cut'])} on times the model never saw." for c in ok))
     elif can:
         best = max(can, key=lambda c: min(can[c][t]["error_cut"]["estimate"] for t in TESTS))
         r = can[best]
@@ -140,6 +144,90 @@ def new_inputs_lines(res: dict) -> list[str]:
     return L
 
 
+# ---------------------------------------------------------------- Part B: the second record
+
+QUESTIONS = {"Q1": "Heatwave water against normal water", "Q2": "After a cyclone, over normal water", "Q3": "After a cyclone, over heatwave water"}
+
+
+def short_name(c: str) -> str:
+    return "Suomi NPP " + N.NAMES[c].replace("+ all three", "+ OC-CCI + MODIS-Aqua + neighbouring pixels")
+
+
+def plot_second_record(res: dict) -> Path:
+    """The yearly mean of new minus present in each sea. A step outside the band could pass for a climate signal."""
+    from matplotlib.lines import Line2D
+
+    plt = _plt()
+    fig, axes = plt.subplots(1, 2, figsize=(11.2, 3.9), sharey=True)
+    fig.subplots_adjust(0.075, 0.11, 0.99, 0.80, wspace=0.06)
+    look = dict(zip(res["candidates"], ((TAKE, "s"), (GIVE, "o"))))
+    top = max(0.15, 1.25 * max(r[s]["largest"] for r in res["candidates"].values() for s in B.SEAS))
+    for ax, sea in zip(axes, B.SEAS):
+        ax.axhspan(-B.LIMIT, B.LIMIT, color="#eef4fc", zorder=0)
+        ax.axhline(0, color="black", lw=0.9)
+        for c, r in res["candidates"].items():
+            y = sorted((int(k), v) for k, v in r[sea]["distance"].items())
+            ax.plot(*zip(*y), color=look[c][0], lw=2.0, marker=look[c][1], ms=7, mec="white", mew=1.2)
+        ax.set(xlim=(2011.5, 2026.5), ylim=(-top, top), xticks=range(2012, 2027, 2))
+        ax.yaxis.set_major_formatter(lambda v, _: minus(f"{v:+.2f}") if abs(v) > 1e-9 else "0")
+        ax.tick_params(labelsize=12)
+        _bare(ax, "y")
+        ax.set_title(sea, loc="left", fontsize=13, fontweight="bold")
+    axes[0].set_ylabel("step against the mean\nof all years (SD)", fontsize=12)
+    axes[0].text(2011.7, -B.LIMIT + 0.004, "steady means inside the band", fontsize=11, va="bottom")
+    fig.legend(handles=[Line2D([], [], color=look[c][0], lw=2, marker=look[c][1], ms=7, mec="white", label=short_name(c)) for c in res["candidates"]],
+               loc="upper left", bbox_to_anchor=(0.065, 1.0), ncol=2, frameon=False, fontsize=12)
+    return _save(fig, "second_record.png")
+
+
+def points(x: dict) -> str:
+    """A change in the share of hospitable water, in points of area."""
+    return signed(x, 0, 100, "")
+
+
+def second_record_section(res: dict) -> list[str]:
+    """What the second record is, whether it is steady, and whether the story survives on it."""
+    L = ["## A second record: does the story hold on it?", "",
+         f"Each addition that passes got a full record for 2012 to 2026 ({res['periods']} periods): same settings, same training pixels, same scale, a value "
+         "wherever the present record has one. The present record stays the one of the story, the app and the forecasts. The second is a check on it.", "",
+         "### Is it steady?", "",
+         "Satellites age and come and go. If the new record drifted against the present one, that could pass for a climate signal. So no yearly mean "
+         f"of the difference may lie more than {B.LIMIT:.2f} SD from the mean of all years. (Heatwaves shift the index by 0.19 to 0.25 SD.)", "",
+         "| Record | Sea | Largest yearly step (SD) | Year | Steady |", "| --- | --- | --- | --- | --- |"]
+    for c, r in res["candidates"].items():
+        for s in B.SEAS:
+            step = minus(f"{r[s]['distance'][str(r[s]['worst'])]:+.3f}")
+            L.append(f"| {short_name(c)} | {s} | {step} | {r[s]['worst']} | {'yes' if r[s]['steady'] else '**no**'} |")
+    L += ["", "![Yearly steps of the second record](figures/second_record.png)", ""]
+    gone = {k: v for k, v in res["missing_inputs"].items() if v}
+    if gone:
+        L += ["Periods without a file of the added satellite, left to the model: " + ", ".join(
+            f"{N.NAMES[k].lstrip('+ ')} {v} of {res['periods']}" for k, v in gone.items()) + ".", ""]
+    if not res["chosen"]:
+        return L + ["**None is steady, so the present record stays alone.**", ""]
+    t, c = res["tests"], res["chosen"]
+    a, b = t["present"], t["second"]
+    same = all(a["verdicts"][q]["reading"] == b["verdicts"][q]["reading"] for q in ("Q1", "Q2", "Q3", "Q4"))
+    L += [f"**Chosen by the rule: {short_name(c)}.**", "", "### The story's four tests on it", "",
+          ("**The story holds.** All four tests give the same answer on the second record." if same else
+           "**The second record changes an answer:** " + "; ".join(
+               f"{q}: \"{a['verdicts'][q]['reading']}\" becomes \"{b['verdicts'][q]['reading']}\"" for q in ("Q1", "Q2", "Q3", "Q4")
+               if a["verdicts"][q]["reading"] != b["verdicts"][q]["reading"]) + "."), "",
+          "Same waters, storms, circles, normal years and resampling. Changes are in points of area that is hospitable.", "",
+          "| Question | Present record | Second record |", "| --- | --- | --- |"]
+    L += [f"| {w} | {points(a[q])} | {points(b[q])} |" for q, w in QUESTIONS.items()]
+    L += [f"| Share of the heatwave loss that cyclones give back | {ci(a['Q4'])} | {ci(b['Q4'])} |",
+          f"| The same, cell by cell | {ci(a['cell_by_cell']['change']['ratio'])} | {ci(b['cell_by_cell']['change']['ratio'])} |", "",
+          "- The two records agree on hospitable or not in " + " and ".join(
+              f"{100 * v['share']:.0f}% of the {s}" for s, v in t["agreement"].items()) + "."]
+    f = res.get("forecast")
+    if f:
+        L.append("- The forecast, trained and tested again on the second record (information): right "
+                 + " and ".join(f"{pct(f[h]['levels']['full model']['right'])} {d} days ahead" for h, d in (("h1", 8), ("h2", 16)))
+                 + f"; the season alone {pct(f['h1']['levels']['climatology']['right'])}.")
+    return L + [""]
+
+
 def report_new_inputs(cfg: Config) -> Path:
     res = json.loads((N.OUT / "results_peuk.json").read_text())
     plot_new_inputs(res)
@@ -155,7 +243,13 @@ def report_new_inputs(cfg: Config) -> Path:
           "test into the index."]
     fails = {c: r for c, r in res["candidates"].items() if c in N.CANDIDATES and c not in N.INFORMATION_ONLY and not r["passes"]}
     if fails:
-        L += ["", "Why they fail:", ""] + [f"- {N.NAMES[c].lstrip('+ ')}: {why_failed(r)}." for c, r in fails.items()]
+        L += ["", "Why the others fail:" if len(fails) < len(res["candidates"]) - 2 else "Why they fail:", ""]
+        L += [f"- {N.NAMES[c].lstrip('+ ')}: {why_failed(r)}." for c, r in fails.items()]
+    second = B.OUT / "second_record.json"
+    if second.exists():
+        again = json.loads(second.read_text())
+        plot_second_record(again)
+        L += ["", *second_record_section(again)[:-1]]
     L += ["", "## What each addition can see", "", "| Added input | Periods on disk | Pixels with a value |", "| --- | --- | --- |"]
     single = {s: r for c, r in res["candidates"].items() for s, v in r["seen"].items() if c != "all" for r in [v]}
     for s, seen in single.items():

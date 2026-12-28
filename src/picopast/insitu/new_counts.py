@@ -6,6 +6,9 @@
 * **Eastern Indian Ocean, spring 2015, 2016 and 2019**: tables the authors put in their public repositories. Those carry no
   licence, so the tables are read from there and are never copied into git. Their date column is a spreadsheet
   fill-down, so these stations have a place but no day.
+* **Three Indian cruises, 2019 to 2021** (SK364, SK373, SK374): figshare files of the Physical Research Laboratory,
+  Ahmedabad, read from there for the same reason.
+* **Tara Pacific, 2016 to 2018** (PANGAEA 944490, CC BY 4.0): one flow cytometer for a voyage through the whole Pacific.
 
 Every file is checked against the SHA-256 it had when the rules were written. Counts are cells/mL throughout.
 """
@@ -13,6 +16,8 @@ Every file is checked against the SHA-256 it had when the rules were written. Co
 from __future__ import annotations
 
 import hashlib
+import io
+import re
 from pathlib import Path
 
 import pandas as pd
@@ -39,6 +44,14 @@ FILES = {
                     "1529f03a5ff46285d6664ebee6b54808cf80d038c371806a6bc3d696bfc82785"),
     "spring_2019": ("spring_2019/All_Data.xls", f"{SEAS}/All%20Data.xls",
                     "b09877025e9f52f72e3d9666ff3de1042c58660814d1ff85fed91b1000b728bc"),
+    "sk373_374": ("sk373_374/SK_373_374.xlsx", "https://ndownloader.figshare.com/files/56604647",
+                  "88795ad04d3a9c611089013f04d04caa011245595117bfa4044004c18d595bb1"),
+    "sk364": ("sk364/pico_winter.xlsx", "https://ndownloader.figshare.com/files/47347642",
+              "0758fa77b09893f5e2843ac429d942605f6943f41d7a8282d8be57483b6b1c90"),
+    "sk364_dates": ("sk364_dates/cnp_winter.xlsx", "https://ndownloader.figshare.com/files/33381047",
+                    "2accdfa198f26bdb10850a8a48061a76410196c8280ac3186385aafdba3afde7"),
+    "tara_pacific": ("tara_pacific/PANGAEA_944490.tab", "https://doi.pangaea.de/10.1594/PANGAEA.944490?format=textfile",
+                     "7cedf26eeea42fd442e8e3935292992fbd88e4446f735cbea385534ff34eed51"),
 }
 #: the SeaFlow cruises that sailed after PACE began to deliver data (5 March 2024)
 PACE_CRUISES = ("TN440", "TN444", "TARA26", "TN448", "TN450")
@@ -52,6 +65,11 @@ SPRING = {
                                   ("2019-03-20", "2019-06-06")),
 }
 I09N = "I09N 2016"
+SK364, SK373, SK374 = "SK364 2019–20", "SK373 2021", "SK374 2021"
+#: cruises without a day per station: first and last day of the mean of the record that stands beside them
+WINDOWS = {**{cruise: days for cruise, (_, _, _, days) in SPRING.items()},
+           SK373: ("2021-09-01", "2021-10-23"), SK374: ("2021-10-24", "2021-11-18")}
+TARA = "Tara Pacific"
 #: two I09N stations 370 km apart carry identical counts: a copying slip in the archive, and no way to tell whose they are
 I09N_TWINS = (153, 158)
 CELLS = {g: f"{g}_cells_ml" for g in ("pro", "syn", "peuk")}
@@ -152,6 +170,55 @@ def record_years(cfg: Config) -> pd.DataFrame:
         d = d[d["depth_m"] <= deepest].sort_values("depth_m")
         out.append(d.groupby("station", as_index=False).first())
     return pd.concat(out, ignore_index=True)[schema.COLUMNS]
+
+
+def indian(cfg: Config) -> pd.DataFrame:
+    """The three Indian cruises, one row per station: its shallowest bottle with counts, at 10 m or less.
+
+    SK373 and SK374 share a file without dates. In its SK373 sheet the picoeukaryote column is headed "Synechococcus" a
+    second time; its place and its carbon per cell (0.0015, as in the SK374 sheet) say what it is. SK364 counted the two
+    cyanobacteria only, per litre; its dates come from the nutrient table of the same cruise."""
+    p = fetch(cfg, ["sk373_374", "sk364", "sk364_dates"])
+    out = []
+    for cruise in (SK373, SK374):
+        d = pd.read_excel(p["sk373_374"], sheet_name=cruise.split()[0], engine="calamine")
+        d = d.iloc[:, [0, 1, 2, 3, 12, 13, 14]].set_axis(["station", "lat", "lon", "depth_m", "pro", "syn", "peuk"], axis=1)
+        out.append(d.assign(cruise=cruise, time_utc=pd.NaT, dataset_id="10.6084/m9.figshare.28630697"))
+    d = pd.read_excel(p["sk364"], sheet_name="Sheet1", engine="calamine")
+    d = d.iloc[:, [0, 1, 2, 4, 5, 6]].set_axis(["station", "lat", "lon", "depth_m", "pro", "syn"], axis=1)
+    days = pd.read_excel(p["sk364_dates"], sheet_name="Sheet1", engine="calamine").iloc[:, :4]
+    days = days.set_axis(["number", "la", "lo", "day"], axis=1).groupby("number").first()
+    d = d.join(days, on=d["station"].str.removeprefix("SK").astype(int))
+    if not ((d["lat"] - d["la"]).abs().max() < 0.05 and (d["lon"] - d["lo"]).abs().max() < 0.05):
+        raise ValueError("station numbers of the two SK364 files do not point to the same places")
+    out.append(d.assign(cruise=SK364, time_utc=pd.to_datetime(d["day"], format="%d.%m.%Y"), peuk=float("nan"),
+                        pro=d["pro"] / 1000, syn=d["syn"] / 1000, dataset_id="10.6084/m9.figshare.18599195"))
+    d = pd.concat([schema.standardise(z.rename(columns=CELLS).assign(source="figshare", method="flow cytometry",
+                                                                     url="https://doi.org/" + z["dataset_id"])) for z in out])
+    d = d[d["depth_m"] <= 10].sort_values("depth_m")
+    return d.groupby(["cruise", "station"], as_index=False).first()[schema.COLUMNS]
+
+
+_EVENT = re.compile(r"(?:Event\(s\):)?\s*(\S+) .*?LATITUDE(?: START)?: (-?[\d.]+) \* LONGITUDE(?: START)?: (-?[\d.]+).*?"
+                    r"DATE/TIME(?: START)?: (\S+)")
+
+
+def tara_pacific(cfg: Config, quality: int = 3, limit: float = 40.0) -> pd.DataFrame:
+    """Tara Pacific's surface samples of the open ocean, one row per event: the median of its samples.
+
+    ``quality``: the lowest mark that is used; the authors mark 1 and 2 "discard", 4 and 5 "OK"."""
+    head, body = fetch(cfg, ["tara_pacific"])["tara_pacific"].read_text(encoding="utf-8").split("*/\n", 1)
+    where = {m[1]: (float(m[2]), float(m[3]), m[4]) for m in map(_EVENT.match, head.splitlines()) if m}
+    d = pd.read_csv(io.StringIO(body), sep="\t", low_memory=False)
+    d = d[d["Env feature"].astype(str).str.startswith("[O-SRF]") & d["PEuk [#/ml]"].notna()]
+    d = d[pd.to_numeric(d["Quality"].astype(str).str.extract(r"\[(\d)\]")[0]) >= quality]
+    d = d.assign(**{c: pd.to_numeric(d[k]) for c, k in ((CELLS["pro"], "Prochlorococcus [#/ml]"), (CELLS["syn"], "Synechococcus [#/ml]"),
+                                                       (CELLS["peuk"], "PEuk [#/ml]"))})
+    d = d.groupby("Event", as_index=False)[list(CELLS.values())].median()
+    d[["lat", "lon", "time_utc"]] = [where[e] for e in d["Event"]]
+    d = d.assign(source="pangaea", dataset_id="944490", cruise=TARA, station=d["Event"], depth_m=0.0, method="flow cytometry",
+                 time_utc=pd.to_datetime(d["time_utc"]), url="https://doi.org/10.1594/PANGAEA.944490")
+    return schema.standardise(d[d["lat"].abs() <= limit])
 
 
 def ship_chlorophyll(cfg: Config) -> pd.DataFrame:

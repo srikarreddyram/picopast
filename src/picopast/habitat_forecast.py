@@ -8,6 +8,7 @@ period k. For a training row every climatology leaves out that row's own year.
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -302,9 +303,11 @@ def shap_groups(model, X: np.ndarray, names: list[str], n: int = 8000) -> dict:
 
 # ---------------------------------------------------------------- the run
 
-def run_lead(cfg: Config, lead: int, jobs: int = 6, d: dict | None = None) -> dict:
-    """Train on 2012-2019, score once on 2020 onwards, judge the gates; writes the forecast maps of this lead."""
-    d = d or load(cfg)
+def run_lead(cfg: Config, lead: int, jobs: int = 6, d: dict | None = None, out: Path | None = None) -> dict:
+    """Train on 2012-2019, score once on 2020 onwards, judge the gates; writes the forecast maps of this lead.
+
+    ``out``: another folder, so that a test on another record leaves the published models alone."""
+    d, folder = d or load(cfg), out or H.OUT
     tr, te = training(d, lead), testing(d, lead)
     names, y, yt = tr["names"], tr["y"], te["y"]
     hist = [names.index(c) for c in columns(HISTORY)]
@@ -341,23 +344,23 @@ def run_lead(cfg: Config, lead: int, jobs: int = 6, d: dict | None = None) -> di
         q = {k: period_scores(p[k][m], yt[m], t[m], first, n) for k in ("full model", "climatology", "persistence")}
         by_sea[name] = {"level": level(q["full model"], W),
                         "versus": {k: compare(q["full model"], q[k], W) for k in ("climatology", "persistence")}}
-    out = {"lead": lead, "days_ahead": 8 * lead, "train_rows": int(len(y)), "test_rows": int(len(yt)),
+    res = {"lead": lead, "days_ahead": 8 * lead, "train_rows": int(len(y)), "test_rows": int(len(yt)),
            "test_periods": int(np.unique(t).size), "levels": {m: level(s[m], W) for m in p}, "versus": versus,
            "perfect_over_full": compare(s["perfect ocean forecast"], s["full model"], W),
            "gates": gates(versus), "conditions": cond, "by_sea": by_sea,
            "reliability": reliability(p["full model"], yt), "shap": shap,
            "hospitable_share": float(yt.mean())}
-    H.OUT.mkdir(parents=True, exist_ok=True)
-    full.booster_.save_model(str(H.OUT / f"zone_model_h{lead}.txt"))
-    history.booster_.save_model(str(H.OUT / f"zone_history_model_h{lead}.txt"))
-    (H.OUT / f"forecast_h{lead}.json").write_text(json.dumps(out, indent=1, default=float))
+    folder.mkdir(parents=True, exist_ok=True)
+    full.booster_.save_model(str(folder / f"zone_model_h{lead}.txt"))
+    history.booster_.save_model(str(folder / f"zone_history_model_h{lead}.txt"))
+    (folder / f"forecast_h{lead}.json").write_text(json.dumps(res, indent=1, default=float))
     del te
     every = rows(d, lead, np.flatnonzero(d["starts"] >= TEST_FROM), None, need_truth=False)
-    write_maps(d, lead, full.predict_proba(every["X"])[:, 1], every, first, n)
-    return out
+    write_maps(d, lead, full.predict_proba(every["X"])[:, 1], every, first, n, folder)
+    return res
 
 
-def write_maps(d: dict, lead: int, prob: np.ndarray, te: dict, first: int, n: int) -> None:
+def write_maps(d: dict, lead: int, prob: np.ndarray, te: dict, first: int, n: int, folder: Path) -> None:
     """Forecast probability (every study cell) and observed state (NaN under cloud) per test period."""
     import xarray as xr
 
@@ -369,7 +372,7 @@ def write_maps(d: dict, lead: int, prob: np.ndarray, te: dict, first: int, n: in
         g[te["target"] - first, iy[te["cell"]], ix[te["cell"]]] = v
         out[name] = (("time", "lat", "lon"), g)
     xr.Dataset(out, coords={"time": d["starts"][first:], "lat": d["grid_lat"], "lon": d["grid_lon"]}).to_netcdf(
-        H.OUT / f"forecast_maps_h{lead}.nc", encoding={k: {"zlib": True, "complevel": 4} for k in out})
+        folder / f"forecast_maps_h{lead}.nc", encoding={k: {"zlib": True, "complevel": 4} for k in out})
 
 
 def collect() -> dict:

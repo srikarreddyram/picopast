@@ -437,6 +437,15 @@ def _new_inputs(args):
     print(accuracy_report.report_new_inputs(cfg))
 
 
+def _second_record(args):
+    from picopast import accuracy_report, second_record
+
+    cfg = load_config(args.config)
+    if not args.report_only:
+        second_record.run(cfg, args.workers)
+    print(accuracy_report.report_new_inputs(cfg))
+
+
 def _other_seas(args):
     from picopast import accuracy_report, other_seas
 
@@ -588,8 +597,8 @@ def main(argv=None):
     c = sub.add_parser("zone-maps", help="high-definition maps of the hospitable zone (events picked by rule)")
     c.add_argument("--report-only", action="store_true", help="rewrite the report from the saved numbers")
     c.set_defaults(func=_zone_maps)
-    c = sub.add_parser("ship-checks", help="the ship counts of 2015-2026 against the record and the daily PACE maps")
-    c.add_argument("--fetch", action="store_true", help="download the counts and the satellite windows along the Pacific cruises first")
+    c = sub.add_parser("ship-checks", help="the ship counts of 2015-2026 against the record, the daily PACE maps and, in the Pacific, the colour rule")
+    c.add_argument("--fetch", action="store_true", help="first download the counts and the satellite windows along the cruises outside our box")
     c.add_argument("--workers", type=int, default=2, help="downloads at the same time")
     c.add_argument("--report-only", action="store_true", help="rewrite the report from the saved results")
     c.set_defaults(func=_ship_checks)
@@ -600,6 +609,11 @@ def main(argv=None):
     c.add_argument("--groups", nargs="+", default=["peuk"], choices=["peuk", "syn", "pro"], help="the other two groups are information only")
     c.add_argument("--report-only", action="store_true", help="rewrite the report from the saved scores")
     c.set_defaults(func=_new_inputs)
+    c = sub.add_parser("second-record", help="a full second record with more satellites: is it steady, and do the story's tests hold on it? "
+                       "(pre-registered; about two minutes per year, goes on where it stopped)")
+    c.add_argument("--workers", type=int, default=2, help="years at the same time")
+    c.add_argument("--report-only", action="store_true", help="rewrite the page of new-inputs from the saved results")
+    c.set_defaults(func=_second_record)
     c = sub.add_parser("other-seas", help="does the index work in the South China Sea, and does one sea teach another? (pre-registered)")
     c.add_argument("--workers", type=int, default=2, help="parallel processes for the MOANA maps")
     c.add_argument("--report-only", action="store_true", help="rewrite the report from the saved scores")

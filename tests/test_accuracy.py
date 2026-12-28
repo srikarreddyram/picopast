@@ -187,7 +187,7 @@ def result(cut: float, lo: float) -> dict:
 
 def test_the_summary_follows_the_result(tmp_path, monkeypatch):
     base = {"group": "peuk", "pixels": 100, "periods": 115, "coverage": {"neighbours": 115}, "exists": {"neighbours": 115}, "missing": []}
-    for cut, chosen, word in ((0.05, "neighbours", "passes:"), (0.02, None, "None of the 1 candidates")):
+    for cut, chosen, word in ((0.05, "neighbours", "**Yes.** With neighbouring pixels"), (0.02, None, "None of the 1 candidates")):
         res = base | {"chosen": chosen, "candidates": {"present": result(0, 0) | {"seen": {}}, "neighbours": result(cut, cut - 0.01) | {"passes": bool(chosen)}}}
         assert word in "\n".join(A.new_inputs_lines(res))
     monkeypatch.setattr(N, "OUT", tmp_path)
@@ -195,7 +195,7 @@ def test_the_summary_follows_the_result(tmp_path, monkeypatch):
     monkeypatch.setattr("picopast.habitat_report.FIG", tmp_path)
     (tmp_path / "results_peuk.json").write_text(json.dumps(res))
     text = A.report_new_inputs(None).read_text()
-    assert "below 3%: 2.0% on places and 2.0% on times" in text and (tmp_path / "new_inputs.png").exists()
+    assert "less than 3% lower: 2.0% on places and 2.0% on times" in text and (tmp_path / "new_inputs.png").exists()
 
 
 def test_the_other_seas_sentence_follows_the_verdict():

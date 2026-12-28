@@ -6,6 +6,8 @@ satellite value).
 * A1: the Bay of Bengal in 2025 (SeaFlow cruise TN444) against our daily PACE maps, under the trust gate of 16 November.
 * A2: all five PACE-era SeaFlow cruises, four of them in the Pacific. No verdict for our sea.
 * A3: the record itself against four cruises of 2015-2019, ranks inside each cruise.
+* A4: the same for three Indian cruises of 2019-2021. Too few stations for a verdict.
+* A5: the colour rule against the Tara Pacific voyage (``tara_check``).
 
 ``picopast ship-checks`` writes ``data/interim/accuracy/ship_checks_new.json`` and ``ships_new.json`` (the matrices).
 """
@@ -13,6 +15,7 @@ satellite value).
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -51,7 +54,7 @@ def spread(cells) -> dict:
     v = np.asarray(cells, float)
     v = v[np.isfinite(v)]
     lo, mid, hi = np.percentile(v, [10, 50, 90])
-    return {"p10": float(lo), "median": float(mid), "p90": float(hi), "ratio": float(hi / lo)}
+    return {"p10": float(lo), "median": float(mid), "p90": float(hi), "ratio": float(hi / lo) if lo > 0 else None}
 
 
 # ---------------------------------------------------------------- A1: the trust gate in the Bay of Bengal, 2025
@@ -162,13 +165,13 @@ class Fields:
         return xr.DataArray(d, dims=("time", "lat", "lon"), coords={"time": pd.DatetimeIndex(times), "lat": lat, "lon": lon})
 
 
-def record_matchups(cfg: Config, kinds=tuple(Fields.KINDS)) -> tuple[pd.DataFrame, dict]:
-    """A3: every station of 2015-2019 in the box and offshore, with each estimate beside its counts."""
-    from picopast.check_e import period_start
+def record_matchups(cfg: Config, kinds=tuple(Fields.KINDS), stations: pd.DataFrame | None = None) -> tuple[pd.DataFrame, dict]:
+    """A3 and A4: every station in the box and offshore, with each estimate beside its counts. A3's stations if none are given."""
+    from picopast.check_e import beside, period_start
     from picopast.reconstruct import _grid_and_offshore
 
     f, b, m_cfg = Fields(cfg), cfg.box, cfg["matchup"]
-    s = N.record_years(cfg)
+    s = N.record_years(cfg) if stations is None else stations
     all_stations = s.groupby("cruise").size().to_dict()
     s = s[s["lat"].between(b.lat_min, b.lat_max) & s["lon"].between(b.lon_min, b.lon_max)].reset_index(drop=True)
     in_box = s.groupby("cruise").size().to_dict()
@@ -179,27 +182,32 @@ def record_matchups(cfg: Config, kinds=tuple(Fields.KINDS)) -> tuple[pd.DataFram
     iy = np.abs(lat[None, :] - s["lat"].to_numpy()[:, None]).argmin(1)
     ix = np.abs(lon[None, :] - s["lon"].to_numpy()[:, None]).argmin(1)
     s = s[offshore[iy, ix]].reset_index(drop=True)
-    step, used = pd.Timedelta(days=8), {}
+    used = {}
     for kind in kinds:
         s[kind] = np.nan
         for cruise, rows in s.groupby("cruise").groups.items():
             here = s.loc[rows]
-            if cruise == N.I09N:                                      # its own period, then the one before, then the one after
+            if cruise not in N.WINDOWS:                               # its own period, then the one before, then the one after
                 own = here["time_utc"].map(period_start)
-                want = sorted(set(own) | set(own - step) | set(own + step))
-                maps = {p: f.load(kind, p) for p in want}
-                field = f.frame([v for v in maps.values() if v is not None], [p for p, v in maps.items() if v is not None])
-                got = match(here.assign(time_utc=own), field, m_cfg["window_px"], m_cfg["min_valid_px"], (0, -8, 8))
+                near = own.map(beside)
+                for k in range(3):
+                    left = rows[s.loc[rows, kind].isna()]
+                    when = pd.to_datetime(near[left].str[k])
+                    maps = {p: v for p in sorted(set(when)) if (v := f.load(kind, p)) is not None}
+                    if maps:
+                        got = match(here.loc[left].assign(time_utc=when), f.frame(list(maps.values()), list(maps)), m_cfg["window_px"],
+                                    m_cfg["min_valid_px"], (0,))
+                        s.loc[left, kind] = got["sat_value"].to_numpy()
                 used[cruise] = [f"{p:%Y-%m-%d}" for p in sorted(set(own))]
             else:                                                     # no day per station: the mean over the cruise
-                want = periods_of(f.starts, *N.SPRING[cruise][3])
+                want = periods_of(f.starts, *N.WINDOWS[cruise])
                 stack = np.stack([v for v in (f.load(kind, p) for p in want) if v is not None])
                 n = np.isfinite(stack).sum(axis=0)
                 mean = np.where(n >= 2, np.nansum(stack, axis=0) / np.maximum(n, 1), np.nan)
                 field = f.frame([mean], [want[0]])
                 got = match(here.assign(time_utc=want[0]), field, m_cfg["window_px"], m_cfg["min_valid_px"], (0,))
+                s.loc[rows, kind] = got["sat_value"].to_numpy()
                 used[cruise] = [f"{p:%Y-%m-%d}" for p in want]
-            s.loc[rows, kind] = got["sat_value"].to_numpy()
     return s, {"stations": all_stations, "in_box": in_box, "offshore": s.groupby("cruise").size().to_dict(), "periods": used}
 
 
@@ -246,6 +254,30 @@ def record_2015_2019(cfg: Config) -> tuple[dict, pd.DataFrame]:
             "spread": {c: {g: spread(z[N.CELLS[g]]) for g in GROUPS} for c, z in s.groupby("cruise")}}, s
 
 
+def indian(cfg: Config, before: pd.DataFrame) -> tuple[dict, pd.DataFrame]:
+    """A4: SK364, SK373 and SK374 beside the record. ``before``: the stations of A3, which SK374 joins as a fifth cruise.
+
+    A cruise with no cells at more than half of its counted stations cannot rank them and is left out for that group."""
+    every = N.indian(cfg)
+    s, about = record_matchups(cfg, stations=every)
+    rows = []
+    for g, kind, main in RECORD_ROWS:
+        c = N.CELLS[g]
+        empty = every.groupby("cruise")[c].agg(lambda v: (v.dropna() == 0).mean())
+        use = s[s["cruise"].map(empty) <= 0.5]
+        r = {"group": g, "estimate": kind, "words": Fields.KINDS[kind], "left_out": empty.index[empty > 0.5].tolist(),
+             **within_cruises(use[kind], use[c], use["cruise"])}
+        if main:
+            both = pd.concat([before, use], ignore_index=True)
+            r["with_2015_2019"] = within_cruises(both[kind], both[c], both["cruise"])
+        rows.append(r)
+    counted = {c: {g: [int((z[N.CELLS[g]] == 0).sum()), int(z[N.CELLS[g]].count())] for g in GROUPS} for c, z in every.groupby("cruise")}
+    days = every.dropna(subset=["time_utc"]).groupby("cruise")["time_utc"].agg(["min", "max"])
+    return {"rows": rows, "about": about, "zeros_and_counts": counted, "days": {c: [f"{t:%Y-%m-%d}" for t in r] for c, r in days.iterrows()},
+            # looked at afterwards: does plain chlorophyll rank these stations as well as the maps of the two exploratory groups?
+            "chlorophyll": {g: within_cruises(s["chl"], s[N.CELLS[g]], s["cruise"]) for g in ("syn", "pro")}}, s
+
+
 def control(cfg: Config, s: pd.DataFrame) -> dict:
     """Post hoc, looked at after the verdict: could these stations have shown an agreement at all?
 
@@ -272,9 +304,16 @@ def pacific_days(cfg: Config) -> pd.DataFrame:
     return sd[sd["cruise"] != BAY].reset_index(drop=True)
 
 
+def _fetched(cfg: Config) -> Path:
+    """Written once every window the archive can give is on disk. It names the days for which the archive has no file."""
+    return cfg.path("interim") / "moana" / "tracks" / "fetched.json"
+
+
 def fetch(cfg: Config, workers: int = 2) -> list[str]:
     """The count files, and satellite windows along the four Pacific cruises: the same day for every station, the day
-    before and the day after only for the dates where a station is still without a match. Returns what is missing."""
+    before and the day after only for the dates where a station is still without a match. Then the voyage of Tara Pacific
+    in the same way. Returns what is missing."""
+    from picopast import tara_check
     from picopast.moana import track_run as T
 
     N.fetch(cfg)
@@ -283,16 +322,19 @@ def fetch(cfg: Config, workers: int = 2) -> list[str]:
         left = T.match_tracks(cfg, sd, "peuk", m_cfg["window_px"], m_cfg["min_valid_px"], tuple(m_cfg["day_offsets"]))
         todo = left.loc[left["sat_value"].isna(), ["cruise", "date"]].drop_duplicates()
         missing += T.run(cfg, sd.merge(todo, on=["cruise", "date"]), offset, workers=workers)
-    return missing
+    missing = sorted(set(missing))
+    if all(m.endswith(T.GAP) for m in missing):
+        _fetched(cfg).write_text(json.dumps({"no_file": missing}, indent=1))
+    return missing + tara_check.fetch(cfg, workers)
 
 
 def seaflow_all(cfg: Config, bay: dict[str, pd.DataFrame]) -> tuple[dict, dict[str, pd.DataFrame]] | None:
-    """A2: whole cruises resampled, and every cruise alone (dates resampled). None until the Pacific windows are there."""
+    """A2: whole cruises resampled, and every cruise alone (dates resampled). None until ``fetch`` has finished."""
     from picopast.moana import track_run as T
 
-    sd = pacific_days(cfg)
-    if not all(T.path(cfg, c, d, k, 0).exists() for c, d, k, _ in T.windows(sd)):
+    if not _fetched(cfg).exists():
         return None
+    sd = pacific_days(cfg)
     m_cfg, res, found = cfg["matchup"], {}, {}
     for g in GROUPS:
         far = T.match_tracks(cfg, sd[sd[N.CELLS[g]].notna()].reset_index(drop=True), g, m_cfg["window_px"], m_cfg["min_valid_px"],
@@ -302,7 +344,34 @@ def seaflow_all(cfg: Config, bay: dict[str, pd.DataFrame]) -> tuple[dict, dict[s
         r = gate(cfg, m, g, "cruise")
         r["each"] = {c: gate(cfg, z, g, "date") | {"station_days": len(z)} for c, z in m.groupby("cruise")}
         res[g] = r
-    return {"groups": res}, found
+    return {"groups": res, **json.loads(_fetched(cfg).read_text())}, found
+
+
+def contrast(cfg: Config, record: pd.DataFrame, control: dict, five: dict | None, tara: pd.DataFrame | None) -> list[dict]:
+    """Looked at after all checks: how different was the water? For each check the ratio between the 90th and the 10th
+    percentile of the satellite estimate and of the counts, beside its rank agreement. Widest first."""
+    old = json.loads((cfg.path("interim") / "check_c_by_sea_operational.json").read_text())["peuk"]
+    m = pd.read_csv(cfg.path("interim") / "matchups_check_c_peuk_operational.csv").dropna(subset=["sat_value", N.CELLS["peuk"]])
+    sd = pd.read_parquet(cfg.path("interim") / "reconstruct" / "training_snpp_operational.parquet", columns=["peuk"])["peuk"].std()
+    rows = [{"name": "Arabian Sea and southern Bay, 1993–2005 (check C)", "satellite": control["satellite_spread_check_c"]["ratio"],
+             "ship": control["ship_spread_check_c"]["ratio"], "rho": rank_agreement(m["sat_value"], m[N.CELLS["peuk"]]), "n": sum(x["n"] for x in old.values())}]
+    q = record.dropna(subset=["index", N.CELLS["peuk"]])
+    for cruise, z in q.groupby("cruise"):
+        rows.append({"name": f"{cruise} (record)", "satellite": float(10 ** (sd * np.subtract(*np.percentile(z["index"], [90, 10])))),
+                     "ship": spread(z[N.CELLS["peuk"]])["ratio"], "rho": rank_agreement(z["index"], z[N.CELLS["peuk"]]), "n": len(z)})
+    if five:
+        for cruise, e in five["groups"]["peuk"]["each"].items():
+            if e["stats"]["n"]["value"]:
+                rows.append({"name": f"SeaFlow {cruise} (PACE itself)", "satellite": e["satellite"]["ratio"], "ship": e["ship"]["ratio"],
+                             "rho": e["stats"]["spearman"]["value"], "n": e["stats"]["n"]["value"]})
+    if tara is not None:
+        rows.append({"name": "Tara Pacific, 2016–2018 (colour rule)", "satellite": float(10 ** np.subtract(*np.percentile(tara["peuk"], [90, 10]))),
+                     "ship": spread(tara[N.CELLS["peuk"]])["ratio"], "rho": rank_agreement(tara["peuk"], tara[N.CELLS["peuk"]]), "n": len(tara)})
+    return sorted(rows, key=lambda r: -r["satellite"])
+
+
+def rank_agreement(x, y) -> float:
+    return float(np.corrcoef(rankdata(x), rankdata(y))[0, 1])
 
 
 # ---------------------------------------------------------------- the matrices (Part D)
@@ -341,10 +410,13 @@ def matrices(bay: dict[str, pd.DataFrame], record: pd.DataFrame, pacific: dict[s
 
 
 def run(cfg: Config) -> dict:
+    from picopast import tara_check
+
     main, found = bay_2025(cfg)
     other, _ = bay_2025(cfg, "atbd")
     record, stations = record_2015_2019(cfg)
     record["control"] = control(cfg, stations)
+    three, sk = indian(cfg, stations)
     five = seaflow_all(cfg, found)
     OUT.mkdir(parents=True, exist_ok=True)
     for g, m in found.items():
@@ -352,8 +424,12 @@ def run(cfg: Config) -> dict:
         if five:
             five[1][g].to_csv(OUT / f"matchups_seaflow_{g}.csv", index=False)
     stations.to_csv(OUT / "matchups_2015_2019.csv", index=False)
-    res = {"bay": main, "bay_atbd": other, "record": record, "five": five[0] if five else None}
+    sk.to_csv(OUT / "matchups_indian_cruises.csv", index=False)
+    tara = tara_check.run(cfg)
+    voyage = pd.read_csv(OUT / "matchups_tara_pacific.csv") if tara else None
+    res = {"bay": main, "bay_atbd": other, "record": record, "indian": three, "five": five[0] if five else None, "tara": tara,
+           "contrast": contrast(cfg, stations, record["control"], five[0] if five else None, voyage)}
     (OUT / "ship_checks_new.json").write_text(json.dumps(res, indent=1, default=float))
-    (OUT / "ships_new.json").write_text(json.dumps({"matrices": matrices(found, stations, five[1] if five else None)},
-                                                   indent=1, default=float))
+    every = matrices(found, stations, five[1] if five else None) + (tara["matrices"] if tara else [])
+    (OUT / "ships_new.json").write_text(json.dumps({"matrices": every}, indent=1, default=float))
     return res

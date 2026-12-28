@@ -1,4 +1,4 @@
-"""New ship counts: the file check, station-days, ranks inside cruises, periods and the windows along a track."""
+"""New ship counts: the file check, the readers, station-days, ranks inside cruises, periods and the windows along a track."""
 
 from __future__ import annotations
 
@@ -9,6 +9,8 @@ import xarray as xr
 from scipy.stats import spearmanr
 
 from picopast import ship_checks as S
+from picopast import tara_check
+from picopast.check_e import beside
 from picopast.insitu import new_counts as N
 from picopast.matchup import match
 from picopast.moana import track_run as T
@@ -124,3 +126,71 @@ def test_the_same_day_comes_before_the_day_before(tmp_path):
                    coords={"lat": lat, "lon": lon}).to_netcdf(f)
     m = T.match_tracks(cfg, s, "peuk")
     assert m["sat_value"].tolist() == [5.0, 7.0] and m["sat_day_offset"].tolist() == [0, -1] and m["offshore"].all()
+
+
+def test_the_pacific_cruises_wait_for_a_finished_download(tmp_path, monkeypatch):
+    """A day the archive does not have must not block the check for ever; a dropped connection must."""
+    from picopast.ship_checks_report import _gap
+
+    cfg = _Cfg(tmp_path) | {"matchup": {"day_offsets": [0, -1], "window_px": 3, "min_valid_px": 5}}
+    cfg = type("C", (dict,), {"path": lambda self, name: tmp_path / name})(cfg)
+    days = pd.DataFrame({"cruise": ["TN440"], "date": [pd.Timestamp("2025-01-02")]})
+    gap = f"TN440 20250102: no PACE {T.GAP}"
+    answers = {"now": [gap, "TN440_20250103_0_+0.nc: TimeoutError: "]}
+    monkeypatch.setattr(N, "fetch", lambda cfg: None)
+    monkeypatch.setattr(S, "pacific_days", lambda cfg: days)
+    monkeypatch.setattr(T, "match_tracks", lambda cfg, sd, *a, **k: sd.assign(sat_value=np.nan))
+    monkeypatch.setattr(T, "run", lambda *a, **k: answers["now"])
+    monkeypatch.setattr(tara_check, "fetch", lambda cfg, workers: [])
+    S._fetched(cfg).parent.mkdir(parents=True)
+    assert len(S.fetch(cfg)) == 2 and S.seaflow_all(cfg, {}) is None
+    answers["now"] = [gap]
+    assert S.fetch(cfg) == [gap] and S._fetched(cfg).exists()
+    assert _gap(gap) == "2 January 2025 (TN440, PACE)"
+
+
+def test_the_indian_cruises_are_read_by_place_not_by_heading(tmp_path, monkeypatch):
+    """One heading of the SK373 sheet is wrong, SK364 counts per litre, and only the shallowest bottle of a station is used."""
+    head = ["Station", "Lat", "Lon", "Depth (m)", *[f"x{i}" for i in range(8)], "Pro", "Syn"]
+    rows = [["B1", 13.0, 85.0, 25, *[0] * 8, 1, 2, 3, 0, 0, 0], ["B1", 13.0, 85.0, 10, *[0] * 8, 10, 20, 30, 0, 0, 0],
+            ["B2", 14.0, 92.0, 40, *[0] * 8, 7, 8, 9, 0, 0, 0]]
+    both, pico, dates = tmp_path / "both.xlsx", tmp_path / "pico.xlsx", tmp_path / "dates.xlsx"
+    with pd.ExcelWriter(both) as w:
+        for sheet, third in (("SK374", "Picoeukaryotes"), ("SK373", "Synechococcus again")):
+            pd.DataFrame(rows, columns=[*head, third, "c1", "c2", "c3"]).to_excel(w, sheet_name=sheet, index=False)
+    pd.DataFrame([["SK1", 15.95, 73.15, 1.1, 5, 1_000_000, 2_000_000]], columns=list("abcdefg")).to_excel(pico, index=False)
+    pd.DataFrame([[1, 15.947, 73.154, "17.12.2019", 5]], columns=list("abcde")).to_excel(dates, index=False)
+    monkeypatch.setattr(N, "fetch", lambda cfg, names=None: {"sk373_374": both, "sk364": pico, "sk364_dates": dates})
+    d = N.indian(None).set_index(["cruise", "station"])
+    assert len(d) == 3                                            # B2 has no bottle at 10 m or less
+    for cruise in (N.SK373, N.SK374):
+        assert d.loc[(cruise, "B1"), list(N.CELLS.values())].tolist() == [10, 20, 30] and pd.isna(d.loc[(cruise, "B1"), "time_utc"])
+    one = d.loc[(N.SK364, "SK1")]
+    assert one["pro_cells_ml"] == 1000 and one["syn_cells_ml"] == 2000 and np.isnan(one["peuk_cells_ml"])
+    assert one["time_utc"] == pd.Timestamp("2019-12-17")
+    pd.DataFrame([[1, 5.0, 73.154, "17.12.2019", 5]], columns=list("abcde")).to_excel(dates, index=False)
+    with pytest.raises(ValueError, match="same places"):
+        N.indian(None)
+
+
+def test_the_calendar_of_8_day_periods_restarts_at_new_year():
+    day = pd.Timestamp
+    assert beside(day("2020-01-01")) == (day("2020-01-01"), day("2019-12-27"), day("2020-01-09"))
+    assert beside(day("2019-12-27")) == (day("2019-12-27"), day("2019-12-19"), day("2020-01-01"))
+    assert beside(day("2016-04-06")) == (day("2016-04-06"), day("2016-03-29"), day("2016-04-14"))
+
+
+def test_the_checks_are_sorted_by_how_much_the_water_differs():
+    from picopast.ship_checks_report import contrast_section
+
+    def row(name, satellite, ship, rho):
+        return {"name": name, "satellite": satellite, "ship": ship, "rho": rho, "n": 1200}
+
+    rows = [row("far apart", 9.0, 12.0, 0.7), row("Spring 2015 (record)", 1.6, 28.0, 0.1), row("alike", 1.2, None, -0.3)]
+    page = "\n".join(contrast_section({"contrast": rows}))
+    assert "1 checks out of 1" in page and "1,200" in page and "–" in page
+    assert "a factor of 28 between poor and rich stations" in page and "All cruises of section 1" in page
+    assert "It is a reading of them, not a test" in page
+    # with no such pattern the page shows the table and claims nothing
+    plain = "\n".join(contrast_section({"contrast": [row("far apart", 9.0, 12.0, -0.2), *rows[1:]]}))
+    assert "far apart" in plain and "confirm the order" not in plain

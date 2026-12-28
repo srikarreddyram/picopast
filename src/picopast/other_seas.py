@@ -146,28 +146,47 @@ def _sample(cfg: Config, path: Path, seas: dict[str, np.ndarray], lat, lon, rng)
     return out
 
 
+def _pixels(cfg: Config, files: list[Path], seas) -> list[pd.DataFrame]:
+    """The samples of one box. ``seas(lat, lon)`` gives the mask of every sea in it."""
+    rng = np.random.default_rng(SEED)
+    with xr.open_dataset(files[0]) as ds:
+        lat, lon = ds["lat"].values, ds["lon"].values
+    masks = seas(lat, lon)
+    return [part for f in files for part in _sample(cfg, f, masks, lat, lon, rng)]
+
+
+def _maps(cfg: Config) -> list[Path]:
+    return sorted((cfg.path("interim") / "moana" / "operational" / "8D").glob("moana_*.nc"))
+
+
+def _home(cfg: Config):
+    def seas(lat, lon):
+        offshore = R._grid_and_offshore(cfg)[2]
+        west = np.broadcast_to(lon < SPLIT_LON, offshore.shape)
+        return {HOME[0]: offshore & west, HOME[1]: offshore & ~west}
+    return seas
+
+
+def home_pixels(cfg: Config) -> pd.DataFrame:
+    """The samples of the two Indian seas alone, every period of the PACE years (cached until there are more maps)."""
+    files, out = _maps(cfg), OUT / "home_pixels.parquet"
+    if out.exists() and (t := pd.read_parquet(out)).attrs.get("maps") == len(files):
+        return t
+    t = pd.concat(_pixels(cfg, files, _home(cfg)), ignore_index=True)
+    t.attrs["maps"] = len(files)
+    OUT.mkdir(parents=True, exist_ok=True)
+    t.to_parquet(out, index=False)
+    return t
+
+
 def table(cfg: Config, refresh: bool = False) -> pd.DataFrame:
     """The pixels of all three seas, one sample per sea and period (cached until the South China Sea has more maps)."""
     out, info = OUT / "other_seas_pixels.parquet", OUT / "other_seas_pixels.json"
     scs = load_config(SCS_CONFIG)
-    folder = {c["study_box"]["lon_min"]: sorted((c.path("interim") / "moana" / "operational" / "8D").glob("moana_*.nc")) for c in (cfg, scs)}
-    key = [len(v) for v in folder.values()]
+    key = [len(_maps(c)) for c in (cfg, scs)]
     if out.exists() and info.exists() and not refresh and json.loads(info.read_text()) == key:
         return pd.read_parquet(out)
-    parts = []
-    for c in (cfg, scs):
-        files = folder[c["study_box"]["lon_min"]]
-        rng = np.random.default_rng(SEED)
-        with xr.open_dataset(files[0]) as ds:
-            lat, lon = ds["lat"].values, ds["lon"].values
-        if c is cfg:
-            _, _, offshore = R._grid_and_offshore(cfg)
-            west = np.broadcast_to(lon < SPLIT_LON, offshore.shape)
-            seas = {HOME[0]: offshore & west, HOME[1]: offshore & ~west}
-        else:
-            seas = {AWAY: scs_offshore(scs, lat, lon)}
-        for f in files:
-            parts += _sample(c, f, seas, lat, lon, rng)
+    parts = _pixels(cfg, _maps(cfg), _home(cfg)) + _pixels(scs, _maps(scs), lambda lat, lon: {AWAY: scs_offshore(scs, lat, lon)})
     t = pd.concat(parts, ignore_index=True)
     common = set.intersection(*(set(t.loc[t["sea"] == s, "time"]) for s in SEAS))      # periods seen in all three seas
     t = t[t["time"].isin(common)].reset_index(drop=True)

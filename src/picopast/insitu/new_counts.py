@@ -152,3 +152,18 @@ def record_years(cfg: Config) -> pd.DataFrame:
         d = d[d["depth_m"] <= deepest].sort_values("depth_m")
         out.append(d.groupby("station", as_index=False).first())
     return pd.concat(out, ignore_index=True)[schema.COLUMNS]
+
+
+def ship_chlorophyll(cfg: Config) -> pd.DataFrame:
+    """Chlorophyll from the same tables and bottles as ``record_years`` (cruise, station, chl_ship)."""
+    d = pd.read_csv(fetch(cfg, ["i09n"])["i09n"], na_values=["nd"])
+    out = [pd.DataFrame({"cruise": I09N, "station": d["station"].astype(str), "depth_m": d["depth"], "chl_ship": d["chlorophyll_a"]})
+           [lambda z: z["depth_m"] <= 25]]
+    for cruise, (name, sheet, _, _) in SPRING.items():
+        d = pd.read_excel(fetch(cfg, [name])[name], sheet_name=sheet, engine="calamine")
+        depth, chl = (next(c for c in d.columns if c.lower().startswith(k)) for k in ("depth", ("chl", "total chl")))
+        z = pd.DataFrame({"cruise": cruise, "station": d["station"].astype(str).str.strip(),
+                          "depth_m": pd.to_numeric(d[depth], errors="coerce"), "chl_ship": pd.to_numeric(d[chl], errors="coerce")})
+        out.append(z[z["depth_m"] <= 10])
+    z = pd.concat(out).dropna().sort_values("depth_m")
+    return z.groupby(["cruise", "station"], as_index=False).first()[["cruise", "station", "chl_ship"]]

@@ -147,8 +147,13 @@ The only truth here that is a measurement of the cells themselves.
 | Ship counts of 1993–2005, picoeukaryotes | 181 | 71% [62–77%] | 71% [60–76%] | 50% | 71% | 71% | 71% | 0.71 | 0.43 |
 | Ship counts of 1993–2005, Synechococcus (exploratory) | 197 | 55% [40–67%] | 55% [39–67%] | 50% | 55% | 56% | 55% | 0.55 | 0.11 |
 | Ship counts of 1993–2005, Prochlorococcus (exploratory) | 179 | 53% [35–63%] | 53% [36–63%] | 50% | 52% | 53% | 52% | 0.52 | 0.05 |
+| Record in 2015–2019, picoeukaryotes | 76 | 47% [37–58%] | 47% [37–58%] | 55% | 44% | 50% | 42% | 0.43 | -0.06 |
+| Record in 2015–2019, Synechococcus (exploratory) | 76 | 61% [50–71%] | 60% [50–71%] | 53% | 58% | 62% | 58% | 0.58 | 0.21 |
+| Record in 2015–2019, Prochlorococcus (exploratory) | 76 | 66% [55–76%] | 66% [55–76%] | 53% | 64% | 68% | 64% | 0.64 | 0.31 |
 
 *Two decades apart: this tests places and seasons, not days.*
+
+*2015–2019: four cruises, high or low against the middle station of the same cruise.*
 
 ## Two satellites, and the index against chlorophyll
 

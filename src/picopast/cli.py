@@ -397,6 +397,18 @@ def _zone_maps(args):
     print(zone_maps.report(res))
 
 
+def _ship_checks(args):
+    from picopast import ship_checks, ship_checks_report
+
+    cfg = load_config(args.config)
+    if args.fetch:
+        for problem in ship_checks.fetch(cfg, args.workers):
+            print("missing:", problem)
+    if not args.report_only:
+        ship_checks.run(cfg)
+    print(ship_checks_report.report(cfg))
+
+
 def _confusion(args):
     from picopast import confusion, confusion_report
 
@@ -532,6 +544,11 @@ def main(argv=None):
     c = sub.add_parser("zone-maps", help="high-definition maps of the hospitable zone (events picked by rule)")
     c.add_argument("--report-only", action="store_true", help="rewrite the report from the saved numbers")
     c.set_defaults(func=_zone_maps)
+    c = sub.add_parser("ship-checks", help="the ship counts of 2015-2026 against the record and the daily PACE maps")
+    c.add_argument("--fetch", action="store_true", help="download the counts and the satellite windows along the Pacific cruises first")
+    c.add_argument("--workers", type=int, default=2, help="downloads at the same time")
+    c.add_argument("--report-only", action="store_true", help="rewrite the report from the saved results")
+    c.set_defaults(func=_ship_checks)
     c = sub.add_parser("confusion", help="confusion matrices for every yes-or-no result in the project")
     c.add_argument("--report-only", action="store_true", help="redraw from the saved counts")
     c.set_defaults(func=_confusion)

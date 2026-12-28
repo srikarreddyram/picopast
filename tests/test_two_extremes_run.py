@@ -128,6 +128,30 @@ def test_boxes_take_out_a_seesaw_inside_one_ocean():
     assert step[0] < -0.08 and step[1] == pytest.approx(-0.05, abs=0.002)
 
 
+def test_the_balance_on_the_map_adds_up_to_the_balance_of_the_ocean(made_up, monkeypatch):
+    monkeypatch.setattr(run, "smooth", lambda v, cell, w: v)
+    d, n = stage.load("South Indian"), 330
+    res = {"chl": {"widen": {"heatwave": 1.0, "cyclone": 1.0}}}
+    monkeypatch.setattr(run, "saved", lambda: {"South Indian": res})
+    rng = np.random.default_rng(2)
+    beta, theta = -0.05 + 0.002 * rng.normal(size=41), np.tile(np.r_[0.2, 0.1, 0.05, np.zeros(6)], (41, 3, 1)) + 0.002 * rng.normal(size=(41, 3, 9))
+    np.savez(run.RESULTS / "south_indian_chl.npz", beta=beta, theta=theta)
+    got = run.places(n_draws=40)
+    z = np.load(run.RESULTS / "places.npz")
+    H, S, waters = run.exposures("South Indian")
+    whole = stage.lengths().sum()
+    assert z["south_indian_loss"] @ d["area"][:n] == pytest.approx(-beta[0] * H.sum() / whole, rel=1e-5)
+    assert z["south_indian_gain"] @ d["area"][:n] == pytest.approx((theta[0] * S.sum(axis=0)).sum() / whole, rel=1e-5)
+    more = z["south_indian_gain"] > z["south_indian_loss"]
+    assert got["South Indian"]["estimate"] == pytest.approx(more.mean()) and got["all"] == got["South Indian"] and got["all"]["lo"] <= got["all"]["hi"]
+
+
+def test_smoothing_keeps_to_the_study_cells():
+    cell = np.array([5, 6, 7, 40, 1440 + 6])                                       # three neighbours, one far away, one a row above
+    v, w = np.array([1.0, 2.0, 3.0, 10.0, 6.0]), np.array([1.0, 1.0, 1.0, 1.0, 3.0])
+    assert run.smooth(v, cell, w, 3) == pytest.approx([(1 + 2 + 18) / 5, (1 + 2 + 3 + 18) / 6, (2 + 3 + 18) / 5, 10.0, (1 + 2 + 3 + 18) / 6])
+
+
 def test_storms_that_end_heatwaves_and_the_mirror(made_up):
     got = {"warm": [run.sums(run.Job("South Indian", "heat", "warm")), *[run.sums(run.Job("South Indian", "lift", "warm", lag=k)) for k in range(B.LAGS)]],
            "ended": [run.sums(run.Job("South Indian", "lift", "hot", lag=k)) for k in range(B.LAGS)]}

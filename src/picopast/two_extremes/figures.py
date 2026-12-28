@@ -101,6 +101,35 @@ def maps(cfg: Config) -> Path:
     return _save(fig, "fig1_where")
 
 
+def place() -> Path:
+    """Both extremes together: the change in mean chlorophyll in every part of the study waters."""
+    import matplotlib.colors as mc
+
+    plt = _plt()
+    z, v = np.load(run.RESULTS / "places.npz"), np.full(world.LAT.size * world.LON.size, np.nan)
+    for name in world.BASINS:
+        k = stage.folder(name).name
+        v[z[f"{k}_cell"]] = percent(z[f"{k}_gain"] - z[f"{k}_loss"])
+    land, roll = stage.depth(load_config(None)) >= 0, -int(WEST / 0.25)
+    top = max(1.0, float(np.ceil(np.nanpercentile(np.abs(v), 99))))
+    fig, ax = plt.subplots(figsize=(7.2, 2.7), layout="constrained")
+    ax.imshow(np.where(np.roll(land, roll, axis=1), 1.0, np.nan), origin="lower", extent=(WEST, WEST + 360, -40, 40), cmap=mc.ListedColormap([LAND]), aspect="equal", interpolation="nearest")
+    ramp = mc.LinearSegmentedColormap.from_list("net", ["#a63c10", TAKE, "#f7b898", "#f1f0ec", "#9cc3f0", GIVE, "#174f97"])
+    net = np.roll(v.reshape(world.SHAPE), roll, axis=1)
+    im = ax.imshow(net, origin="lower", extent=(WEST, WEST + 360, -40, 40), vmin=-top, vmax=top, cmap=ramp, aspect="equal", interpolation="nearest")
+    edge = np.arange(WEST, WEST + 361, 60)
+    ax.set(xticks=edge, yticks=(-30, 0, 30), xlim=(WEST, WEST + 360), ylim=(-37, 37))
+    ax.set_xticklabels([_east(x) for x in edge])
+    ax.set_yticklabels(["30°S", "0°", "30°N"])
+    ax.tick_params(length=2.5, labelsize=9)
+    cb = fig.colorbar(im, ax=ax, orientation="horizontal", shrink=0.6, aspect=32, pad=0.03, extend="both")
+    cb.ax.xaxis.set_major_formatter(lambda x, _: minus(f"{x:+.3g}%") if abs(x) > 1e-9 else "0")
+    cb.set_label("change in mean chlorophyll, both extremes together", fontsize=10)
+    cb.ax.tick_params(length=2, labelsize=9)
+    cb.outline.set_visible(False)
+    return _save(fig, "fig7_places")
+
+
 def _east(x: float) -> str:
     x = (x + 180) % 360 - 180
     return "180°" if abs(x) == 180 else f"{abs(x):.0f}°{'E' if x > 0 else 'W' if x < 0 else ''}"
@@ -457,6 +486,8 @@ def main() -> list[Path]:
     out = [effects(res), balance(res), wrong_years(res), versions(res, noaa)]
     if len(res) == len(world.BASINS):
         out += [maps(cfg), halves(res, (read("all") or {}).get("together"))]
+    if (run.RESULTS / "places.npz").exists():
+        out.append(place())
     if (W.OUT / "water.json").exists():
         out.append(water(json.loads((W.OUT / "water.json").read_text())))
     if history:

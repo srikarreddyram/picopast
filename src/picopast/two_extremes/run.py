@@ -5,6 +5,7 @@
     python -m picopast.two_extremes.run noaa                 # one more variation: NOAA's own heatwave maps
     python -m picopast.two_extremes.run history              # reach of both since 1982
     python -m picopast.two_extremes.run waters               # size, storms and coverage of each ocean
+    python -m picopast.two_extremes.run places               # the balance on the map, after all oceans
 """
 
 from __future__ import annotations
@@ -387,6 +388,48 @@ def waters() -> dict:
     return out
 
 
+def smooth(v: np.ndarray, cell: np.ndarray, w: np.ndarray, size: int = 9) -> np.ndarray:
+    """Area-weighted mean over the study cells of the same ocean in a square of ``size`` cells (2.25 degrees) around each cell."""
+    from scipy.ndimage import uniform_filter
+
+    top, bottom = np.zeros(world.SHAPE), np.zeros(world.SHAPE)
+    top.flat[cell], bottom.flat[cell] = v * w, w
+    a, b = (uniform_filter(x, size, mode=("constant", "wrap")) for x in (top, bottom))
+    return a.flat[cell] / b.flat[cell]
+
+
+def places(n_draws: int = 500) -> dict:
+    """The balance of every cell: its own days in heatwaves and after passages times the effects of its ocean; and the share of each
+    ocean's waters in which the gain is larger than the loss. The interval comes from the draws of the effects, widened as everywhere."""
+    days, res, out, keep = stage.lengths().astype(float), saved(), {}, {}
+    total, over = 0.0, np.zeros(n_draws + 1)
+    long = np.append(days, np.full(B.LAGS, 8.0))
+    for name, r in res.items():
+        d, z = stage.load(name), np.load(RESULTS / f"{stage.folder(name).name}_chl.npz")
+        n, widen = int(d["inner"]), r["chl"]["widen"]
+        cell, w = d["cell"][:n], d["area"][:n]
+        ring = B.ring_of(np.asarray(d["near"][:, :n]))
+        hot = days @ np.nan_to_num(d["hot"][:, :n]) / days.sum()
+        after = np.stack([np.stack([long[k:k + days.size] @ (ring == q) for k in range(B.LAGS)]) for q in range(len(B.RINGS))]) / days.sum()
+        hot = smooth(hot, cell, w)
+        after = np.stack([smooth(x, cell, w) for x in after.reshape(-1, n)])                              # (rings x lags, cells)
+        beta, theta = z["beta"][:n_draws + 1], z["theta"][:n_draws + 1].reshape(-1, after.shape[0])
+        beta, theta = beta[0] + (beta - beta[0]) * widen["heatwave"], theta[0] + (theta - theta[0]) * widen["cyclone"]
+        more = np.array([w @ (t @ after > -b * hot) for b, t in zip(beta, theta)])                       # area where the gain is larger, per draw
+        keep |= {f"{stage.folder(name).name}_{k}": v for k, v in (("cell", cell), ("loss", -beta[0] * hot), ("gain", theta[0] @ after))}
+        out[name] = _part(more / w.sum())
+        total, over = total + w.sum(), over + more
+    out["all"] = _part(over / total)
+    np.savez_compressed(RESULTS / "places.npz", **keep)
+    (RESULTS / "places.json").write_text(json.dumps(out, indent=1))
+    return out
+
+
+def _part(x: np.ndarray) -> dict:
+    lo, hi = np.percentile(x[1:], [2.5, 97.5])
+    return {"estimate": float(x[0]), "lo": float(lo), "hi": float(hi)}
+
+
 def saved() -> dict[str, dict]:
     return {n: json.loads(f.read_text()) for n in world.BASINS if (f := RESULTS / f"{stage.folder(n).name}.json").exists()}
 
@@ -395,8 +438,8 @@ def main(argv: list[str]) -> int:
     if argv[0] == "history":
         print(json.dumps({k: v for k, v in history()["all"].items() if k.endswith("decade")}, indent=1))
         return 0
-    if argv[0] == "waters":
-        print(json.dumps(waters(), indent=1))
+    if argv[0] in ("waters", "places"):
+        print(json.dumps({"waters": waters, "places": places}[argv[0]](), indent=1))
         return 0
     if argv[0] == "noaa":
         with ProcessPoolExecutor(WORKERS, mp_context=get_context("spawn")) as pool:

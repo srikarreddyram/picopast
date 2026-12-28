@@ -32,14 +32,16 @@ def path_of(cfg: Config, day: pd.Timestamp) -> Path:
 
 
 def cut(cfg: Config, h: h5py.File) -> np.ndarray:
-    """The box of one global file, south to north, as int8: 0 no heatwave, 1 to 5 its category, -1 land or ice."""
+    """The box of one global file, south to north, as int8: 0 no heatwave, 1 to 5 its category, -1 land or ice.
+
+    Land and ice are negative in the files up to June 2024 and 251 in the later ones, so everything outside 0 to 5 is taken as such."""
     lat, lon, v, b = h["lat"][:], h["lon"][:], h["heatwave_category"], cfg.box
-    if any(k in v.attrs for k in ("scale_factor", "add_offset")):
+    if float(np.ravel(v.attrs.get("scale_factor", 1))[0]) != 1 or float(np.ravel(v.attrs.get("add_offset", 0))[0]) != 0:
         raise ValueError("the categories are packed: check the file before using it")
     iy = np.flatnonzero((lat >= b.lat_min) & (lat <= b.lat_max))
     ix = np.flatnonzero((lon >= b.lon_min) & (lon <= b.lon_max))
-    a = np.asarray(v[0, iy[0]:iy[-1] + 1, ix[0]:ix[-1] + 1])
-    a = np.where(a >= 0, a, -1).astype(np.int8)
+    a = np.asarray(v[0, iy[0]:iy[-1] + 1, ix[0]:ix[-1] + 1]).astype(np.int16)
+    a = np.where((a >= 0) & (a <= 5), a, -1).astype(np.int8)
     return a if lat[iy[0]] < lat[iy[-1]] else a[::-1]
 
 

@@ -1,0 +1,148 @@
+# Analysis plan for the paper: do tropical cyclones make up for marine heatwaves?
+
+Written 28 December 2026 and committed **before any chlorophyll value outside the North Indian Ocean was put beside a heatwave
+or a storm for this question**. Until then we looked only at storm tracks and at how much storm-free water each ocean has. Later
+changes go in the change log at the end, dated, with the reason.
+
+## 1. The question
+
+Heatwaves and cyclones are two opposite extremes of the same thing: how easily nutrients reach the sunlit top of the sea.
+
+- A **marine heatwave** puts a warm, light lid on the water. Less nutrient comes up, and there is less phytoplankton.
+- A **tropical cyclone** breaks the lid. Deeper water is stirred up, and phytoplankton grows for some weeks.
+
+Both strike the same waters. **Added up over many years, do cyclones give back what heatwaves take?**
+
+## 2. What we already know, so this is not blind
+
+- **North Indian Ocean, 2012–2026** (`docs/storyline.md`): heatwaves take, cyclones give, and about 15% [5–32%] comes back, mostly
+  because heatwaves reach about five times as much water. This is where the idea comes from. It is a result to be tested, not a test.
+- **Whole Indian Ocean, 1998–2026:** the size of the bloom after 448 storms has been seen, and a heatwave before the storm made no
+  meaningful difference to it. That verdict is closed and not reopened. What heatwaves take in the South Indian Ocean has not been seen.
+- **From other teams:** heatwaves lower chlorophyll in the tropics and subtropics (Noh et al. 2022; Bian et al. 2026); cyclones raise it
+  and add about 1% to the ocean's yearly production (Menkes et al. 2016). In the papers we found, nobody adds the two up.
+- **Not seen by us:** any of this in the Western Pacific, Eastern Pacific, North Atlantic or South Pacific.
+
+## 3. Data
+
+| What | Source | Used for |
+| --- | --- | --- |
+| Chlorophyll and backscatter at 443 nm (bbp), 8-day, 1997–2026 | ESA OC-CCI v6.0 | the phytoplankton |
+| Sea temperature, daily, 0.25°, 1982–2026 | NOAA OISST v2.1 | heatwaves |
+| Storm tracks since 1980 | IBTrACS v4r1, wind of the US agencies | passages |
+| Depth | ETOPO1 | leaving out shelves |
+
+- **Main measure: chlorophyll.** Millions of matched samples stand behind it and no model of ours is in it. bbp stands for the
+  amount of particles, close to phytoplankton carbon. A cell in bright, warm water carries less chlorophyll without being
+  smaller, so chlorophyll alone can mislead. Both are always shown.
+- OC-CCI is read at every third pixel in both directions: four of the 36 pixels of a 0.25° cell, averaged as log10.
+- Period: 1 January 1998 to 31 December 2025, 28 whole years, 1,288 periods of 8 days.
+
+## 4. Definitions
+
+- **Oceans**, by place: North Indian, Western Pacific, Eastern Pacific, North Atlantic, South Indian, South Pacific.
+- **Study waters:** cells of 0.25°, 5° to 35° from the equator, deeper than 200 m, within 300 km of a storm of 1998–2025.
+- **Storm:** wind of at least 34 kt, tropical or subtropical stage.
+- **Passage:** the day of a storm's nearest approach to a cell, in one of three rings: 0–100, 100–200 or 200–300 km. All three count,
+  so that the whole wake is credited to the cyclone. If two storms pass in one period, the nearer one gives the ring.
+- **Heatwave:** the usual definition (Hobday et al. 2016): at least five days above the 90th percentile of 1991–2020 for the day of the
+  year. *h* is the share of a period's days in a heatwave, 0 to 1.
+- **Anomaly:** log10 of chlorophyll (or bbp) minus the cell's own normal for that time of year. Normal is the mean of 1998–2025 in the
+  same 8-day slot and the slots before and after, from at least 15 values.
+
+## 5. How the two effects are measured
+
+Every comparison is made **inside one ocean and one 8-day period**, so that El Niño, slow trends and changes of satellite, which move
+a whole ocean at once, cannot pass for an effect. Cells count by their area.
+
+**Heatwaves.** One regression per ocean:
+
+> anomaly = β × h + storm history + mean of that ocean in that period
+
+Storm history is one term for each ring and each of the last nine periods (0 to 8). β is the difference between water in a heatwave and
+other water of the same ocean in the same week.
+
+**Cyclones.** One regression per ocean and lag ℓ = 0 to 8 periods (72 days) after the passage:
+
+> anomaly at t + ℓ = θ(ring, ℓ) + a × anomaly before + b × h before + mean of that ocean in that period
+
+- *Before*: the mean of the valid values of the two periods before the passage; h of the period before.
+- *Passages used:* no other storm within 300 km in the two periods before, nor between the passage and t + ℓ.
+- *Compared with:* cells without any storm within 500 km from t − 2 to t + ℓ.
+- So θ is how much more phytoplankton there is than in water of the same ocean and week that started from the same state.
+
+## 6. The balance
+
+- **Loss** = −β × (area × days in heatwaves per year), over all study waters.
+- **Gain** = sum over rings and lags of θ × (area passed × days) per year. Every passage counts in full, also where wakes overlap. This
+  favours the cyclones.
+- **Share given back, R = gain ÷ loss.** It can be read only if loss and gain are both above 0 with intervals that exclude 0.
+- *Strength* is the effect where it happens. *Reach* is the share of the study waters in a heatwave, or within 300 km and 72 days of a
+  passage, on an average day.
+- R in log units treats every km² alike. The same balance in milligrams of chlorophyll is shown beside it.
+
+**Intervals.** 95%, from 2,000 draws of whole years (July to June in the south). We learned with the floats that such intervals can be too
+narrow. So both effects are also worked out with heatwaves and storms moved to 27 wrong years, where the true answer is 0. If their
+spread is wider than the interval, the wider one is used in the paper, for R too.
+
+## 7. The tests
+
+In each of the five oceans other than the North Indian, with Holm's correction across the five oceans inside each line:
+
+| | Claim | It holds if | It is contradicted if |
+| --- | --- | --- | --- |
+| **H1** | Heatwaves take | β below 0 | β above 0 |
+| **H2** | Cyclones give | gain above 0 | gain below 0 |
+| **H3** | Cyclones give back only part | R below 1 | R above 1 |
+
+"Below" and "above" need the 95% interval clear of the value and a corrected p below 0.05. Anything else is reported as *cannot tell*.
+
+**Written down as predictions:** all three hold in all five oceans; R is largest in the Western Pacific, where storms are most frequent.
+**The paper's claim falls** if R is above 1, or cannot be told from 1, in more than one of the five.
+
+**Secondary, no verdict:**
+- *Pigment or plants?* The same balance in bbp.
+- *One number:* total gain ÷ total loss over all six oceans.
+- *Over time:* reach of both since 1982; R in 1998–2011 and in 2012–2025.
+- *Two ways of giving back:* how much of the gain comes from the heatwave days that a storm ends (θ worked out for h, times β).
+- *Does heat before the storm change the lift?* One extra term, h before × passage.
+- *The physical mirror:* sea temperature through the same two regressions.
+
+## 8. Other choices, all shown
+
+Passage within 100, 200 and 300 km; 40 days instead of 72; storms of at least 64 kt; heatwaves after removing each cell's warming trend;
+no period means (each cell only against its own normal); period means inside 10° bands of latitude; study waters to 40°; each cell's own
+linear trend in chlorophyll removed; NOAA's own heatwave maps; phytoplankton carbon (13,000 × (bbp − 0.00035)).
+
+## 9. In the water: floats
+
+Satellites see the top metres. A storm can also lift chlorophyll from below without any growth (Chai et al. 2021; Xie et al. 2026).
+BGC-Argo floats of all six oceans measure the whole sunlit column. Their part of the plan is written as an addendum here **before
+their values are read**: the same two effects for 0–20 m and 0–200 m, in chlorophyll and in bbp.
+
+## 10. Checks before any result is read
+
+1. Made-up data with a known loss, gain and drift: both regressions must return the known values.
+2. A sample of cells is worked out a second time with separate code.
+3. The North Indian Ocean is run first. It must show both steps, as the earlier work did; if it does not, the method is examined before
+   the other oceans are opened, and this is reported.
+
+## 11. What we will not do
+
+- Choose the version of a result that looks best, or leave out an ocean because of its answer.
+- Say *caused by*. Everything here is an association with safeguards.
+- Say *first*. We say what we found in the literature we reviewed.
+
+## References
+
+- Bian et al. 2026, Nature Communications, https://doi.org/10.1038/s41467-026-71238-w
+- Chai et al. 2021, Biogeosciences, https://doi.org/10.5194/bg-18-849-2021
+- Hobday et al. 2016, Progress in Oceanography, https://doi.org/10.1016/j.pocean.2015.12.014
+- Menkes et al. 2016, Global Biogeochemical Cycles, https://doi.org/10.1002/2015GB005214
+- Noh et al. 2022, Environmental Research Letters, https://doi.org/10.1088/1748-9326/ac70ec
+- Xie et al. 2026, Environmental Research Letters, https://doi.org/10.1088/1748-9326/aea874
+
+## Change log
+
+| Date | Change | Reason |
+| --- | --- | --- |

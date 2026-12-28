@@ -77,3 +77,29 @@ def test_noaa_box_runs_south_to_north_with_land_marked(tmp_path):
     y = lat[(lat >= cfg.box.lat_min) & (lat <= cfg.box.lat_max)][::-1]
     x = lon[(lon >= cfg.box.lon_min) & (lon <= cfg.box.lon_max)]
     assert a[y == 20, x == 60] == 3 and a[y == 5, x == 90] == -1 and (a != 0).sum() == 2
+
+
+def test_noaa_land_is_land_in_both_file_formats(tmp_path):
+    """Up to June 2024 land is -127, afterwards 251 in unsigned bytes: read as a category it would be the hottest heatwave of all."""
+    from picopast.config import load_config
+
+    cfg = load_config(None)
+    lat, lon = np.arange(-89.5, 90, 1.0), np.arange(-179.5, 180, 1.0)
+    truth = np.zeros((lat.size, lon.size), int)
+    truth[(lat > 10) & (lat < 12)] = 2
+    truth[:, (lon > 70) & (lon < 73)] = -1
+    got = []
+    for kind, land, attrs in ((np.int8, -127, {}), (np.uint8, 251, {"scale_factor": [1]})):
+        f = tmp_path / f"{np.dtype(kind).name}.nc"
+        with h5py.File(f, "w") as h:
+            h["lat"], h["lon"] = lat, lon
+            v = h.create_dataset("heatwave_category", data=np.where(truth < 0, land, truth).astype(kind)[None])
+            v.attrs.update(attrs)
+        with h5py.File(f) as h:
+            got.append(W.cut(cfg, h))
+    assert (got[0] == got[1]).all() and set(np.unique(got[1])) == {-1, 0, 2}
+    with h5py.File(tmp_path / "packed.nc", "w") as h:
+        h["lat"], h["lon"] = lat, lon
+        h.create_dataset("heatwave_category", data=truth.astype(np.int8)[None]).attrs["scale_factor"] = 0.1
+    with h5py.File(tmp_path / "packed.nc") as h, pytest.raises(ValueError):
+        W.cut(cfg, h)

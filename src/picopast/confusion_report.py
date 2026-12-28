@@ -12,7 +12,10 @@ from picopast.confusion import GROUPS, NAMES, OUT, SCORES
 from picopast.habitat_report import FIG, _plt, _ramp
 
 REPORT = Path("docs/reports/confusion_matrices.md")
-EXTRA = ("ships_new.json", "other_seas.json")        # written by the later parts, in the same form
+#: matrices of the later parts, in the same form: file -> the keys that lead to them
+EXTRA = (("ships_new.json", ("matrices",)), ("other_seas.json", ("matrices",)), ("early_years/early_years.json", ("old_counts", "matrices")),
+         ("floats/floats.json", ("ranks", "values", "matrix")), ("floats/floats.json", ("ranks", "departures", "matrix")),
+         ("other_products/other_products.json", ("heatwaves", "matrices")))
 BLUES = ("#f4f8fd", "#bcd7f7", "#6aa6ec", "#2a78d6", "#0e3d7e")
 #: the eight panels of the main figure: matrix name -> panel title
 MAIN = {"Forecast, 8 days ahead": "Forecast, 8 days ahead", "Forecast, 16 days ahead": "Forecast, 16 days ahead",
@@ -32,9 +35,12 @@ SIDES = {"hospitable": ("hospitable", "not"), "above the middle value": ("high",
 
 def load() -> dict:
     res = json.loads((OUT / "confusion.json").read_text())
-    for f in EXTRA:
+    for f, keys in EXTRA:
         if (OUT / f).exists():
-            res["matrices"] += json.loads((OUT / f).read_text())["matrices"]
+            x = json.loads((OUT / f).read_text())
+            for k in keys:
+                x = x[k]
+            res["matrices"] += x if isinstance(x, list) else [x]
     return res
 
 
@@ -209,7 +215,11 @@ def report(res: dict) -> Path:
                  "Truth: our PACE estimate, which is a model and not a count. \"Yes\" is above the middle of the training data. "
                  "*Synechococcus* and *Prochlorococcus* are exploratory."),
                 ("ships", None, "Against cells counted on ships", "The only truth here that is a measurement of the cells themselves."),
+                ("floats", None, "The index against floats in the water",
+                 "Truth: chlorophyll measured by drifting floats, 0–20 m deep. It checks the direction, not the group. See `floats.md`."),
                 ("two measures", None, "Two satellites, and the index against chlorophyll", ""),
+                ("heatwaves", None, "Our heatwave flags against NOAA's",
+                 "Taken as the truth: the heatwave maps of NOAA's Coral Reef Watch. They are another team's answer, not a measurement. See `other_products.md`."),
                 ("seas", "seas detail", "Other seas", "Truth: our PACE estimate in that sea. See `other_seas.md`."),
                 ("monthly", None, "Forecast one to three months ahead", ""),
                 ("stress", None, "Energy-stress model", ""))

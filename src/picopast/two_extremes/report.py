@@ -18,6 +18,7 @@ from picopast.habitat_report import minus
 from picopast.two_extremes import balance as B
 from picopast.two_extremes import figures, run, stage, world
 from picopast.two_extremes import water as W
+from picopast.two_extremes.figures import readable
 
 PAGE = Path("docs/paper/results.md")
 FIG = Path("docs/paper/figures")
@@ -61,10 +62,6 @@ def points(s: dict, digits: int = 0) -> str:
 def clear(s: dict) -> int:
     """1 or -1 if the interval lies wholly above or below 0, else 0."""
     return int(s["lo"] > 0) - int(s["hi"] < 0)
-
-
-def readable(b: dict) -> bool:
-    return b["loss"]["lo"] > 0 and b["gain"]["lo"] > 0
 
 
 def share(b: dict) -> str:
@@ -165,9 +162,21 @@ class Facts:
         return abs(m["cyclone"]["estimate"] / m["heatwave"]["estimate"])
 
     def shares(self, key: str) -> dict[str, dict]:
-        """The balance of every ocean in one version of the analysis."""
-        planned = self.planned.res if self.planned else None
-        return {n: v for n in self.oceans if (v := figures.version(self.res, n, key, self.noaa, planned)) is not None}
+        """The balance of every ocean, and of all six together, in one version of the analysis. Empty if it has not been worked out."""
+        if key == "planned":
+            return self.planned.shares("main") if self.planned else {}
+        if key == "noaa":
+            return {figures.SIX if n == "all" else n: v["chl"] for n, v in (self.noaa or {}).items()}
+        y = "bbp" if key in ("bbp", "carbon") else "chl"
+        got = {n: self.res[n][y]["main"] if key in ("main", "bbp") else self.res[n][y]["variations"].get(key) for n in self.oceans}
+        if self.all:
+            six = self.all["together"][y]
+            got[figures.SIX] = six if key in ("main", "bbp") else six.get("versions", {}).get(key)
+        return {n: v for n, v in got.items() if v}
+
+    def versions(self) -> list[tuple[str, dict[str, dict]]]:
+        """Every version of the analysis with its balances, the main one first."""
+        return [(name, got) for k, name in figures.VERSIONS if (got := self.shares(k))]
 
     def wrong_gain(self, ocean: str, y: str = "chl") -> np.ndarray:
         """The gain in each of the 27 wrong years, averaged over all study waters and days, in log10 units."""
@@ -329,12 +338,9 @@ def _before(f: Facts) -> list[str]:
 
 
 def _versions(f: Facts) -> list[str]:
-    rows = []
-    for k, name in figures.VERSIONS:
-        got = f.shares(k)
-        if got:
-            rows.append([name, *(share(got[n]) if n in got else "" for n in f.oceans)])
-    return ["## 5. Other choices", "", "Share given back in every version of the analysis that the plan names.", "", table(["Version", *f.oceans], rows), "",
+    names = [*f.oceans, *([figures.SIX] if f.all else [])]
+    rows = [[name, *(share(got[n]) if n in got else "" for n in names)] for name, got in f.versions()]
+    return ["## 5. Other choices", "", "Share given back in every version of the analysis that the plan names.", "", table(["Version", *names], rows), "",
             "![Versions](figures/figS2_versions.png)", ""]
 
 
@@ -446,7 +452,7 @@ def _check(f: Facts) -> list[str]:
 
 def main() -> Path:
     f = Facts()
-    figures.main()
+    figures.main(f.versions())
     PAGE.write_text(page(f))
     return PAGE
 

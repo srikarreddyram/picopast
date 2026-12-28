@@ -434,11 +434,12 @@ def wrong_years(res: dict, planned: dict | None = None) -> Path:
     return _save(fig, "figS1_wrong_years")
 
 
+SIX = "All six"
 BEYOND = 2.0                                                 # shares above 200% are written, not drawn
 VERSIONS = (("main", "Main analysis"), ("planned", "As planned, before the correction"), ("all storms at once", "All storms in one regression"),
             ("72 days for heatwaves too", "72 days for heatwaves too"), ("wakes counted once", "Overlapping wakes counted once"),
             ("40 days", "40 days after a passage"), ("500 km", "Within 500 km"), ("200 km", "Within 200 km"), ("100 km", "Within 100 km"), ("hurricanes", "Storms of at least 64 kt"),
-            ("strong heatwaves only", "Strong heatwaves only"), ("heatwaves without the warming trend", "Heatwaves without the warming trend"),
+            ("less the difference 32 days before", "Less the difference 32 days before"), ("strong heatwaves only", "Strong heatwaves only"), ("heatwaves without the warming trend", "Heatwaves without the warming trend"),
             ("noaa", "NOAA's heatwave maps"), ("same place, same year", "Same place, same year"), ("against neither", "Against neither hot nor cold spells"),
             ("own trend removed", "Trend in chlorophyll removed"), ("bands of latitude", "Compared inside 10° of latitude"),
             ("boxes of 10 by 30 degrees", "Compared inside boxes of 10° × 30°"),
@@ -447,52 +448,42 @@ VERSIONS = (("main", "Main analysis"), ("planned", "As planned, before the corre
             ("bbp", "Light scatter by particles"), ("carbon", "Phytoplankton carbon"))
 
 
-def version(res: dict, ocean: str, key: str, noaa: dict | None = None, planned: dict | None = None) -> dict | None:
-    """The balance of one ocean in one of the versions of the analysis."""
-    r = res[ocean]
-    if key == "main":
-        return r["chl"]["main"]
-    if key == "planned":
-        return planned[ocean]["chl"]["main"] if planned and ocean in planned else None
-    if key == "noaa":
-        return (noaa or {}).get(ocean, {}).get("chl")
-    if key == "bbp":
-        return r["bbp"]["main"]
-    return r["bbp"]["variations"].get("carbon") if key == "carbon" else r["chl"]["variations"].get(key)
+def readable(b: dict) -> bool:
+    """A share means something only where both sides of it are clearly above 0."""
+    return b["loss"]["lo"] > 0 and b["gain"]["lo"] > 0
 
 
-def versions(res: dict, noaa: dict | None = None, planned: dict | None = None) -> Path:
-    """The share given back in every version of the analysis, ocean by ocean."""
+def versions(rows: list[tuple[str, dict[str, dict]]]) -> Path:
+    """The share given back in every version of the analysis (``Facts.versions``), ocean by ocean and for all six together."""
     plt = _plt()
-    names = [n for n in ORDER if n in res]
-    rows = [(k, t) for k, t in VERSIONS if {"noaa": noaa, "planned": planned}.get(k, True)]
+    names = [n for n in (*ORDER, SIX) if n in rows[0][1]]
     fig, axes = plt.subplots(1, len(names), figsize=(9.6, 0.27 * len(rows) + 1.1), sharey=True, sharex=True)
     fig.subplots_adjust(left=0.25, right=0.99, top=0.93, bottom=0.1, wspace=0.1)
     top = 0.0
     for ax, n in zip(np.atleast_1d(axes), names):
-        for i, (k, _) in enumerate(rows):
-            v = version(res, n, k, noaa, planned)
-            if v is None:
+        for i, (_, got) in enumerate(rows):
+            if n not in got:
                 continue
-            if v["readable"] and v["share"]["estimate"] > BEYOND:
+            v = got[n]
+            if readable(v) and v["share"]["estimate"] > BEYOND:
                 ax.text(0.98, i, f"{100 * v['share']['estimate']:.0f}% →", fontsize=9, va="center", ha="right", transform=ax.get_yaxis_transform(),
                         bbox={"fc": "white", "ec": "none", "pad": 0.6}, zorder=5)
-            elif v["readable"]:
-                _dot(ax, v["share"], i, "black", k == "main", 7.5 if k == "main" else 6, f=lambda x: 100 * np.minimum(x, 9.99))
+            elif readable(v):
+                _dot(ax, v["share"], i, "black", not i, 6 if i else 7.5, f=lambda x: 100 * np.minimum(x, 9.99))
                 top = max(top, 100 * min(v["share"]["hi"], BEYOND))
             else:
                 ax.text(0.04, i, "cannot be read", fontsize=8, va="center", color=NOTE, transform=ax.get_yaxis_transform(),
                         bbox={"fc": "white", "ec": "none", "pad": 0.6}, zorder=5)
         ax.axvline(100, color="black", lw=1.0, ls=(0, (4, 3)))
-        ax.set_title(n, fontsize=10.5, loc="left", pad=5)
+        ax.set_title(n, fontsize=10, loc="left", pad=5, fontweight="bold" if n == SIX else None)
         ax.xaxis.set_major_formatter(lambda x, _: f"{x:.0f}%")
         _bare(ax, "x")
         ax.spines["left"].set_visible(False)
         ax.tick_params(axis="y", length=0)
     first = np.atleast_1d(axes)[0]
     first.set_xlim(0, max(125, 1.05 * top))
-    first.set_xticks((0, 100) if top > 150 else (0, 50, 100))                                     # room for the labels of the next panel
-    first.set_yticks(range(len(rows)), [t for _, t in rows])
+    first.set_xticks((0, 100))                                                                    # room for the labels of the next panel
+    first.set_yticks(range(len(rows)), [t for t, _ in rows])
     first.set_ylim(len(rows) - 0.4, -0.6)
     return _save(fig, "figS2_versions")
 
@@ -504,11 +495,15 @@ def read(name: str, where: Path | None = None) -> dict | None:
     return json.loads(f.read_text()) if f.exists() else None
 
 
-def main() -> list[Path]:
+def main(rows: list | None = None) -> list[Path]:
     from picopast.two_extremes import water as W
 
-    cfg, res, planned, noaa, history = load_config(None), run.saved(), run.saved(run.AS_PLANNED), read("noaa"), read("history")
-    out = [effects(res), balance(res), wrong_years(res, planned), versions(res, noaa, planned)]
+    if rows is None:
+        from picopast.two_extremes.report import Facts  # it imports this module
+
+        rows = Facts().versions()
+    cfg, res, planned, history = load_config(None), run.saved(), run.saved(run.AS_PLANNED), read("history")
+    out = [effects(res), balance(res), wrong_years(res, planned), versions(rows)]
     if len(res) == len(world.BASINS):
         out += [maps(cfg), halves(res, (read("all") or {}).get("together"))]
     if (run.RESULTS / "places.npz").exists():

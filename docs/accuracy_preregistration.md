@@ -275,10 +275,163 @@ maps. To avoid picking pretty examples, the events are chosen by rule:
 
 ---
 
+## What the search for more data added (Parts G to K)
+
+Written on 28 December 2026, after the results of Parts A to F were known, and committed **before any value of the data sets
+below was put beside our index, a heatwave or a storm**. They come from a sweep of the public archives
+(`docs/reports/data_sweep.md`).
+
+**What we looked at first:** which files exist, their dates, places, depths, quality marks and overall spread; and, without any
+ocean colour, how many storms and how much heatwave water each period holds.
+
+**What cannot change here.** The story, its app and its forecasts stay on the VIIRS record of 2012–2026. These parts test it.
+A test that goes against the story is reported next to it, with the same weight as one that agrees.
+
+---
+
+## Part G. Do the story's four tests hold in years the index has never seen, 1997 to 2011?
+
+**Data.** ESA's merged record OC-CCI v6.0, 8-day, 4 km, from 4 September 1997 to 31 December 2011. Six of its labels from 1997 to
+1999 name the first day with data; each file is put in the 8-day period that holds its date.
+
+**What we already know.**
+- Storms: 77 in the box in these years; 72 in the cyclone seasons at 5°N or higher. Only 11 of them crossed heatwave water.
+- Reach: heatwaves covered 4.8% of the sea on an average day in 1997–2011 and cyclones 2.6%, so 1.8 times as much, against 5 times
+  in 2012–2026 (`docs/reports/habitat_comparison.md`).
+- The check of 22 November used 50 storms of July 2002 to 2011 with MODIS-Aqua *chlorophyll*, so a rise after storms is expected.
+- No picoeukaryote value of any year before 2012 has been computed, except for the weeks of the South China Sea cruises (Part A6).
+
+**G1. The early record.** The model sees OC-CCI's six bands and the five ratios of Part B, place and season. It has no sunlight input,
+because OC-CCI has none. It learns PACE's estimate on the same 1.15 million training pixels with the same settings, and is shown in
+the present record's scale. A pixel counts if all six bands have a value and it is at least 25 km from land; a 0.25° cell needs 9 of
+its 36 pixels, as in the record. It is made for 1997–2026 in one go.
+
+**G2. How good is it?** The two tests of Part B (new places, new times), beside the present model. Shown; no limit.
+
+**G3. A control first.** The story's four tests are run on the early record for 2012–2026, with the story's own waters, storms and normal
+state. The early record is *fit to test the story* if Q1 is below 0 and Q2 above 0 there, both intervals clear of 0. If not, the
+results for 1997–2011 are shown without a reading.
+
+**G4. The tests.** The rules of Part A of `habitat_preregistration.md` as they are, with these years in place of 2012–2026:
+- waters: at 5°N or higher, within 300 km of a primary storm point of September 1997 to December 2011;
+- normal state and the "hospitable" level: all periods of 1997–2011, because the test asks about departures from what was normal then;
+- intervals: whole calendar years (15, the first one incomplete), 2,000 draws, seed 0; Holm across the tests that are read.
+
+| Test | Reading |
+| --- | --- |
+| Q1 (heatwaves take) and Q2 (cyclones give, normal water) | *holds*: interval on the expected side of 0 and Holm p below 0.05. *Contradicts the story*: interval on the other side of 0. Otherwise *cannot tell*, and the page says whether the story's own value lies inside the interval |
+| Q3 (cyclones give, heatwave water) | *not enough data*, whatever it shows: 11 storms, and the rule asks for 15 |
+| Q4 (the balance) | read only if the loss is below 0 and the gain above 0, both clear of 0 |
+
+**A prediction that can fail.** The story says that the imbalance comes from reach, not from strength. If that is right, cyclones gave back
+a larger share when heatwaves were rarer: with the story's strengths (−13 and +10 points) and the reach above, about 40% instead of 15%.
+It is borne out if the balance can be read and its middle value is at least twice the story's 15%.
+
+**G5. Beside it, without a verdict:** Q1 inside the same year only (it guards against steps when satellites join or leave); July 2002 to
+2011 only, when several satellites were up at once; the story's own waters; the story's normal state (2012–2019) taken from the early
+record; each sea; the index itself in place of the zone; the difference between the two eras with its interval.
+
+---
+
+## Part H. The older ship counts, in their own week
+
+Check C compared the counts of 1993–2005 with an average map of their season, because our record had no satellite for those years. The
+early record does. The counts of 2000, 2001, 2002 and 2005 (101 surface samples in the box, BCO-DMO 793451) are now compared with their
+own week.
+
+- **These are not new counts.** They were part of check C, whose result is known. New is the right week.
+- Samples at 10 m or shallower, at least 25 km from land. Samples of one month, 8-day period and pixel count as one station (their
+  median). The data set names no cruises; as in check C, a calendar month stands for one.
+- Satellite value: the 8-day period of the date, then the one before, then the one after; 3 × 3 median with at least 5 valid pixels.
+- Statistic, reading and rival as in Part A6: ρ inside cruises, runs of ten stations redrawn, *consistent* only with at least 30
+  stations from at least 3 cruises; chlorophyll of OC-CCI as the rival, with the interval of the difference.
+- Whatever it shows is told wherever check C is told.
+
+---
+
+## Part I. Do instruments in the water see the same two steps?
+
+The satellites see the surface from above. **BGC-Argo floats** drift in our seas and measure chlorophyll (by its glow) and the light
+scattered by particles from the surface to 1,000 m or deeper, every 1 to 10 days. 104 floats made 12,896 such profiles in the box
+between 2011 and 2026. They do not count picoeukaryotes. So this checks the *direction and size of the change in phytoplankton*, not the group.
+
+**What we looked at first:** at 5°N or higher and with no storm within 500 km in the 24 days before, 1,923 profiles (72 floats) lie in
+heatwave water and 5,814 in normal water. 33 storms passed within 150 km of a float that has profiles before and after (104
+storm–float pairs); 52 storms within 300 km. No measured value has been split by heatwave or storm.
+
+**I1. The values.** From the merged files (Sprof) of the Argo data centre, adjusted values with quality mark 1, 2, 5 or 8.
+- *Chlorophyll near the surface:* mean of 0–20 m (at least 2 values). Values below 0.01 mg m⁻³ are set to 0.01, the sensor's limit.
+- *Chlorophyll of the upper 100 m:* mean of 0–100 m on a 5 m grid (at least 5 values, no gap above 25 m).
+- *Particles near the surface:* median light scatter at 700 nm in 0–20 m.
+- *Mixed layer:* first depth where the density is 0.03 kg m⁻³ above that at 10 m, from the float's own temperature and salt.
+- Strong sun dims the glow of chlorophyll. In every profile taken with the sun above the horizon, values above the depth of the largest
+  chlorophyll inside the mixed layer are therefore set to that largest value (Xing et al., 2012). Light scatter has no such problem.
+- Everything in log10, except the mixed layer (m).
+
+**I2. Heatwaves.** One regression per measure: value = the float's own level + sea × month + the satellite's usual chlorophyll at that
+place and time of year (one slope per sea) + **heatwave effect**. So each float is compared with itself. Heatwave: at least 50% of the
+150 km disc on that day; normal: below 10%; storm-free as above. Intervals: whole calendar years redrawn (2,000 draws, seed 0).
+
+**I3. Cyclones.** For each storm and float: D0 is the time of the storm's primary point closest to the float (its position at the
+nearest profile), at most 150 km away. Change = mean of days 1 to 17 after D0 minus mean of the 16 days before, each as the difference
+from the satellite's usual value for the place and time of year (chlorophyll only). From it the mean change of storm-free profiles of the
+same sea and season is taken away, measured the same way around every profile with no storm within 500 km from 16 days before to 17 days
+after. Pairs are averaged inside each storm, then over storms. Intervals: whole storms redrawn.
+
+**Reading.** Two tests, chlorophyll near the surface in I2 (expected below 0) and in I3 (expected above 0), Holm across the two.
+*The floats agree*: interval on the expected side of 0 and Holm p below 0.05. *The floats disagree*: interval on the other side.
+Otherwise *cannot tell*.
+
+**I4. Beside it, without a verdict.**
+- The upper 100 m: is the loss or gain only at the surface? If a storm only stirs up chlorophyll from below, the surface rises and the
+  0–100 m mean does not. The page says which of the two the floats show.
+- Light scatter, mixed layer; night profiles only; floats compared only with themselves inside one year; 300 km; each sea.
+- *The satellite at the same profiles:* the same two effects from the index and from satellite chlorophyll, at the same places and
+  dates.
+- *Does the index rank the water as the floats do?* ρ inside floats with at least 10 matched profiles, once for the values and once for
+  the departures from normal (each minus the usual value of the place and time of year). Whole floats redrawn. Satellite chlorophyll as
+  the rival. A confusion matrix for both: above or below the float's own middle value.
+
+---
+
+## Part J. Is our index better than the plankton maps that already exist?
+
+The Copernicus Marine Service offers daily maps of plankton groups for all seas (product `OCEANCOLOUR_GLO_BGC_L3_MY_009_103`, 4 km, from
+1997), made by another team with another method. **Why not simply use them?** The ship counts can answer that.
+
+- Their method uses sea temperature as an input (Xi et al., 2021), so the maps cannot be used to test what heatwaves do: part of any effect
+  would be built in. They are compared at the ship stations only.
+- **Stations:** those of Parts A3 (four cruises, 2015–2019), A4 (SK374, 2021), A5 (Tara Pacific), A6 (South China Sea) and H, wherever both
+  teams' maps have a value.
+- **Their value:** GREEN (chlorophyll in green algae, the closest to picoeukaryotes) and PICO (chlorophyll in all cells below 2 µm), each the
+  mean of the daily maps over the same 8-day period, or cruise mean, that our value uses; 3 × 3 median with at least 5 valid pixels.
+- **Our value:** the one already used in each check.
+- **Statistic:** that of each check, on the shared stations, and the difference between our ρ and theirs with its interval. *Better* if the
+  interval of the difference lies above 0 against **both** GREEN and PICO; *worse* if it lies below 0 against either; otherwise *no clear
+  difference*. One line per check; no overall verdict.
+
+---
+
+## Part K. Does the heatwave side hold with NOAA's own heatwave maps?
+
+Our heatwave flags come from our own code, NOAA's OISST temperatures and the normal of 1991–2020. NOAA's Coral Reef Watch publishes daily
+heatwave maps made by another team from another temperature product (CoralTemp v3.1, 5 km) with the normal of 1985–2012, version 1.0.1.
+
+- A 0.25° cell is in a heatwave on NOAA's map if at least half of its water pixels are in category 1 or higher. If single days show that
+  the files leave out the rule of five days in a row, the same rule is applied to them as to ours.
+- **K1. Confusion matrix:** every sea cell of the box at 5°N or higher and every day of 2012–2026 on which both exist. NOAA's map is the
+  truth, ours the guess. Numbers as in Part D, whole years redrawn; each sea and each year beside it.
+- **K2. The four tests** of the story with NOAA's flags in place of ours, nothing else changed: same record, waters, storms, normal state
+  and draws. *The heatwave side holds* if Q1 is below 0 and the balance is readable and below 1, both intervals clear.
+- **K3. Reach:** the share of the study waters in a heatwave on an average day, by NOAA's maps and by ours. Their older normal should give
+  more heatwave days than ours; that is expected and not a failure.
+
+---
+
 ## Outputs
 
 `docs/reports/zone_maps.md`, `confusion_matrices.md`, `ship_checks_new.md`, `new_inputs.md`, `other_seas.md`,
-`model_settings.md`, each written by a `picopast` command.
+`model_settings.md`; for Parts G to K `early_years.md`, `floats.md` and `other_products.md`; each written by a `picopast` command.
 
 ## Change log
 
@@ -298,3 +451,4 @@ maps. To avoid picking pretty examples, the events are chosen by rule:
 | 2026-12-28 | Looked at **after** the results of A2 to A5, and labelled so on the page: chlorophyll beside the two exploratory groups on the Indian cruises; Tara Pacific without its Atlantic stations; and all checks sorted by how much the water differs. None of them changes a verdict | post hoc |
 | 2026-12-28 | Part A6 added: ship counts of the South China Sea, 2006 to 2012, found after A1 to A5 were computed. Written before any of these counts was put beside a satellite value and before the scores of Part C were read. Part C had said that no open counts from the *satellite years* were found there; these are older than PACE and, but for the last cruise, older than Suomi NPP | added later, before its results |
 | 2026-12-28 | Part A6, settled while writing the code and **before any count was put beside a satellite value**. (1) A pixel is used if all six OC-CCI bands have a value; the model learns from the training pixels where that is so (98%). (2) Runs of ten are formed from the matched stations of a cruise in order of time; the last run of a cruise may be shorter. (3) A station counts as outside the training range as in A5. (4) **A prediction, so that a reading made after A1 to A5 can fail:** where the satellite estimate differs by a factor of 3 or more within a cruise (10th to 90th percentile), the ships confirm the order. It is borne out if the middle ρ of those cruises is at least 0.50 and higher than that of the other cruises; cruises with fewer than 10 stations are left out | clarification |
+| 2026-12-28 | Parts G to K added after a sweep of the public archives: the years 1997 to 2011, the older ship counts in their own week, the BGC-Argo floats, the Copernicus plankton groups and NOAA's heatwave maps. Written after the results of Parts A to F were known and before any value of these data was put beside the index, a heatwave or a storm | added later, before its results |

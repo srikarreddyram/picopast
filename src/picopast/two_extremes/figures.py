@@ -61,7 +61,7 @@ def _letter(ax, letter: str, title: str, dx: float = 0.0, dy: float = 1.02) -> N
 # ---------------------------------------------------------------- 1: where the two extremes strike
 
 def maps(cfg: Config) -> Path:
-    """Share of all days in a heatwave, and share of days credited to cyclones (72 days for every passage within 300 km), on one scale."""
+    """Share of all days in a heatwave, and share of days credited to cyclones (72 days for every passage within 300 km). The scales differ."""
     import matplotlib.colors as mc
 
     plt = _plt()
@@ -80,11 +80,11 @@ def maps(cfg: Config) -> Path:
     fig, axes = plt.subplots(2, 1, figsize=(7.2, 4.7), layout="constrained")
     ramps = {"heat": ["#fdeee6", "#f7b898", TAKE, "#a63c10", "#5c1d03"], "storm": ["#e8f1fc", "#9cc3f0", GIVE, "#174f97", "#08264f"]}
     edge = np.arange(WEST, WEST + 361, 60)
-    for ax, v, ramp, letter, title in ((axes[0], hot, "heat", "a", "Marine heatwaves: share of all days"),
-                                       (axes[1], storm, "storm", "b", "Cyclones: share of days within 72 days of a passage")):
+    for ax, v, ramp, top, letter, title in ((axes[0], hot, "heat", 20, "a", "Marine heatwaves: share of all days"),
+                                            (axes[1], storm, "storm", 80, "b", "Cyclones: share of days within 72 days of a passage")):
         ax.imshow(np.where(np.roll(land, roll, axis=1), 1.0, np.nan), origin="lower", extent=(WEST, WEST + 360, -40, 40), cmap=mc.ListedColormap([LAND]), aspect="equal",
                   interpolation="nearest")
-        im = ax.imshow(100 * np.roll(v.reshape(world.SHAPE), roll, axis=1), origin="lower", extent=(WEST, WEST + 360, -40, 40), vmin=0, vmax=40, aspect="equal",
+        im = ax.imshow(100 * np.roll(v.reshape(world.SHAPE), roll, axis=1), origin="lower", extent=(WEST, WEST + 360, -40, 40), vmin=0, vmax=top, aspect="equal",
                        cmap=mc.LinearSegmentedColormap.from_list(ramp, ramps[ramp]), interpolation="nearest")
         ax.set(xticks=edge, yticks=(-30, 0, 30), xlim=(WEST, WEST + 360), ylim=(-37, 37))
         ax.set_xticklabels([_east(x) for x in edge])
@@ -92,7 +92,8 @@ def maps(cfg: Config) -> Path:
         ax.tick_params(length=2.5, labelsize=9)
         _letter(ax, letter, title)
         cb = fig.colorbar(im, ax=ax, shrink=0.8, aspect=14, pad=0.015, extend="max")
-        cb.set_ticks([0, 10, 20, 30, 40], labels=["0", "10", "20", "30", "40%"])
+        steps = [top // 4 * k for k in range(5)]
+        cb.set_ticks(steps, labels=[*map(str, steps[:-1]), f"{top}%"])
         cb.ax.tick_params(length=2, labelsize=9)
         cb.outline.set_visible(False)
     for name, (x, y) in {"North Indian": (75, 2), "South Indian": (80, -3.5), "Western Pacific": (155, 1.5), "South Pacific": (200, -3.5), "Eastern Pacific": (235, 1.5),
@@ -159,7 +160,8 @@ def effects(res: dict) -> Path:
         top.plot([], [], "o", ms=7, color=TAKE if filled else "white", mec="white" if filled else TAKE, mew=1.1 if filled else 1.6, label=text)
     top.legend(frameon=False, loc="lower left", bbox_to_anchor=(-0.02, -0.4), ncol=2, handletextpad=0.2, columnspacing=1.2, fontsize=10)
     days = 8 * np.arange(B.LAGS) + 4
-    span = [percent([x[k] for r in res[n]["chl"]["theta"] for x in r]) for n in names for k in ("lo", "hi")]
+    early = 8 * np.arange(-run.EARLY, 0) + 4
+    span = [percent([x[k] for r in (*res[n]["chl"]["theta"], res[n]["chl"]["weeks_before"]["storm"]) for x in r]) for n in names for k in ("lo", "hi")]
     low, high = min(map(np.min, span)), max(map(np.max, span))
     for i, n in enumerate(names):
         ax = fig.add_axes((0.09 + 0.305 * (i % 3), 0.36 - 0.295 * (i // 3), 0.27, 0.225))
@@ -168,19 +170,24 @@ def effects(res: dict) -> Path:
             lo, mid, hi = (percent([x[k] for x in t]) for k in ("lo", "estimate", "hi"))
             ax.fill_between(days, lo, hi, color=RING_COLOURS[r], alpha=0.18, lw=0)
             ax.plot(days, mid, color=RING_COLOURS[r], lw=2, label=RING_NAMES[r])
+        lo, mid, hi = (percent([x[k] for x in res[n]["chl"]["weeks_before"]["storm"]]) for k in ("lo", "estimate", "hi"))
+        ax.fill_between(early, lo, hi, color=NOTE, alpha=0.2, lw=0)
+        ax.plot(early, mid, color=NOTE, lw=2, label="weeks before")
         ax.axhline(0, color="black", lw=0.8)
-        ax.set(xlim=(0, 72), ylim=(low - 0.04 * (high - low), high + 0.06 * (high - low)), xticks=(0, 24, 48, 72))
+        ax.axvline(0, color="black", lw=0.8, ls=(0, (2, 2)))
+        ax.set(xlim=(-32, 72), ylim=(low - 0.04 * (high - low), high + 0.06 * (high - low)), xticks=(-24, 0, 24, 48, 72))
+        ax.xaxis.set_major_formatter(lambda x, _: minus(f"{x:.0f}"))
         ax.yaxis.set_major_formatter(lambda x, _: minus(f"{x:+.0f}%") if x else "0")
         if i % 3:
             ax.set_yticklabels([])
         if i // 3 == (len(names) - 1) // 3:
-            ax.set_xlabel("days after the passage", fontsize=10)
+            ax.set_xlabel("days from the passage", fontsize=10)
         ax.set_title(n, fontsize=11, loc="left", pad=4)
         _bare(ax, "y")
         if i == 0:
-            _letter(ax, "b", "After a cyclone, by the distance of its track:", -0.24, 1.2)
+            _letter(ax, "b", "Around a cyclone:", -0.24, 1.2)
             h, t = ax.get_legend_handles_labels()
-            fig.legend(h[::-1], t[::-1], frameon=False, loc="lower right", bbox_to_anchor=(0.985, 0.6185), ncol=3, fontsize=10, handlelength=1.3, columnspacing=1.0, handletextpad=0.5)
+            fig.legend([h[3], *h[2::-1]], [t[3], *t[2::-1]], frameon=False, loc="lower right", bbox_to_anchor=(0.985, 0.6185), ncol=4, fontsize=10, handlelength=1.3, columnspacing=1.0, handletextpad=0.5)
     return _save(fig, "fig2_effects")
 
 

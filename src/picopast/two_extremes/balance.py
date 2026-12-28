@@ -43,17 +43,18 @@ def inside_period(X: np.ndarray, y: np.ndarray, w: np.ndarray, means: bool = Tru
 
 def heat_sums(a: np.ndarray, h: np.ndarray, ring: np.ndarray, w: np.ndarray, block: np.ndarray, lags: int = LAGS,
               group: np.ndarray | None = None, rings: int = len(RINGS), means: bool = True, after: int = 1,
-              also: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray]:
+              also: np.ndarray | None = None, ahead: int = 0) -> tuple[np.ndarray, np.ndarray]:
     """Anomaly on the share of heatwave days, with one term per ring and lag for the storms before. (blocks, p, p) and (blocks, p).
 
     ``group`` splits the ocean further (bands of latitude); every group then has its own mean in every period. The first periods are
     left out, because the storms before them are not in the calendar. ``after`` > 1 adds the heatwave days of the periods before, so that
     what a heatwave leaves behind is counted too: the first ``after`` terms are then those of h at lags 0, 1, 2, ... ``also`` is a second
-    share of days (strong heatwaves, cold spells) with a slope of its own, the next term after those of h."""
-    extra = after + int(also is not None)
+    share of days (strong heatwaves, cold spells) with a slope of its own, the next term after those of h. ``ahead`` > 0 adds the heatwave
+    days of the periods to come, 1, 2, ... ahead, as the terms after that: they show water that is not in the heatwave yet."""
+    extra = after + int(also is not None) + ahead
     p, B = extra + rings * lags + int(not means), int(block.max()) + 1
     A, b = np.zeros((B, p, p)), np.zeros((B, p))
-    for t in range(lags - 1, a.shape[0]):
+    for t in range(lags - 1, a.shape[0] - ahead):
         ok = np.flatnonzero(np.isfinite(a[t]) & np.isfinite(h[t]))
         for idx in _groups(ok, group):
             if idx.size < MIN_CELLS:
@@ -63,6 +64,8 @@ def heat_sums(a: np.ndarray, h: np.ndarray, ring: np.ndarray, w: np.ndarray, blo
                 X[:, lag] = np.nan_to_num(h[t - lag, idx])
             if also is not None:
                 X[:, after] = also[t, idx]
+            for k in range(ahead):
+                X[:, extra - ahead + k] = np.nan_to_num(h[t + k + 1, idx])
             _storms(X, ring, t, idx, extra, lags, rings)
             c, d = inside_period(X, a[t, idx].astype(float), w[idx], means)
             A[block[t]] += c

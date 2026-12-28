@@ -124,6 +124,7 @@ def test_a_made_up_ocean_goes_through_every_version(made_up, monkeypatch):
         assert res["variations"][k]["share"]["estimate"] == pytest.approx(truth, rel=0.3), k
     assert res["variations"]["100 km"]["gain"]["estimate"] < main["gain"]["estimate"] and abs(res["heat_before"]["estimate"]) < 0.03
     assert max(map(abs, res["moved"]["heatwave"])) < 0.02 and min(res["widen"].values()) >= 1.0
+    assert all(abs(x["estimate"]) < 0.02 for x in res["weeks_before"]["storm"]) and all(abs(x["estimate"]) < 0.005 for x in res["weeks_before"]["heatwave"])
     c, early, late = res["change"], *(res["variations"][k] for k, _, _ in run.HALVES)
     assert c["loss"]["estimate"] == pytest.approx(late["loss"]["estimate"] - early["loss"]["estimate"]) and c["loss"]["lo"] < c["loss"]["estimate"] < c["loss"]["hi"]
     assert c["share"]["estimate"] == pytest.approx(late["share"]["estimate"] - early["share"]["estimate"]) and c["share"]["lo"] < 0 < c["share"]["hi"]
@@ -131,6 +132,26 @@ def test_a_made_up_ocean_goes_through_every_version(made_up, monkeypatch):
     assert both["chl, cold spells"]["share"]["estimate"] == pytest.approx(cold["all"]["share"]["estimate"]) and both["chl, cold spells"]["change"] == cold["change"]
     both = both["chl"]
     assert both["share"]["estimate"] == pytest.approx(main["share"]["estimate"]) and both["change"] == c and both["1998-2011"]["share"]["estimate"] == early["share"]["estimate"]
+
+
+def test_water_that_differs_before_the_event_is_seen(made_up):
+    """A dip of 0.05 in the 8 days before every storm turns up there and only there; so does one of 0.04 in the 8 days before heatwave days."""
+    f, one, plan = stage.folder("South Indian") / "chl.npy", np.ones((1, stage.YEARS)), run.plan_of("South Indian", "chl")
+    a, h, near = np.load(f), made_up["h"], made_up["near"]
+
+    def steps(jobs: str, first: int, last: int, dip: np.ndarray) -> np.ndarray:
+        got = []
+        for d in (0 * dip, dip):
+            np.save(f, np.concatenate([a[:-1] - d, a[-1:]]).astype(np.float32))
+            run._ocean.cache_clear()
+            run._values.cache_clear()
+            got.append(np.array([B.solve(g["A"], g["b"], one)[0, first:last] for g in map(run.sums, plan[jobs])]))
+        return got[1] - got[0]
+
+    storm = steps("weeks before a storm", 0, 3, 0.05 * (near[1:] <= 300))                        # 4, 3, 2 and 1 periods before
+    assert np.allclose(storm[3], -0.05, atol=0.005) and np.allclose(storm[:3], 0, atol=0.005)
+    heat = steps("weeks before a heatwave", 0, 1 + run.EARLY, 0.04 * h[1:])[0]                   # in the heatwave, then 1, 2, 3, 4 periods before
+    assert np.allclose(heat, [0, -0.04, 0, 0, 0], atol=0.002)
 
 
 def test_each_place_against_itself_in_the_same_year():

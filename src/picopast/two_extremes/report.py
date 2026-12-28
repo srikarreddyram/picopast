@@ -174,7 +174,7 @@ def page(f: Facts) -> str:
     out += _oceans(f) + _balance(f)
     if done:
         out += _tests(f)
-    out += _wrong(f) + _versions(f) + _strength(f) + _more(f)
+    out += _wrong(f) + _before(f) + _versions(f) + _strength(f) + _more(f)
     if done:
         out += _halves(f)
     if f.places:
@@ -254,6 +254,20 @@ def _wrong(f: Facts) -> list[str]:
             "found. Where these spread more than the draws of years, every interval of this page is that much wider.", "",
             table(["Ocean", "Heatwave effect, 27 wrong years", "Real", "Interval", "Cyclone gain, 27 wrong years", "Real", "Interval"], rows), "",
             "![Wrong years](figures/figS1_wrong_years.png)", ""]
+
+
+def _before(f: Facts) -> list[str]:
+    days = [f"{8 * k} days before" for k in range(run.EARLY, 0, -1)]
+    w, main = {n: f.res[n]["chl"]["weeks_before"] for n in f.oceans}, {n: f.main(n)["strength"] for n in f.oceans}
+    storm = [[n, *(change(x) for x in w[n]["storm"]), change(w[n]["storm_mean"]), change(main[n]["cyclone"])] for n in f.oceans]
+    heat = [[n, *(change(x) for x in w[n]["heatwave"]), change(main[n]["heatwave"])] for n in f.oceans]
+    off = lambda k, i: words([n for n in f.oceans if clear(w[n][k][i])])                                  # noqa: E731
+    return ["## 4b. The weeks before", "", "Was the water already different? A difference that is there long before the event cannot be its effect.", "",
+            "**Before a storm** (the storm is said to have come 32 days early; mean of 300 km):", "",
+            table(["Ocean", *days, "Mean of the four", "After the passage, mean of 72 days"], storm), "",
+            "**Before a heatwave** (water that is in a heatwave so many days later, beside the heatwave step):", "", table(["Ocean", *days, "In the heatwave"], heat), "",
+            f"Written down before: before a storm close to 0, if anything slightly below (the mean of the four is clearly not 0 in {words([n for n in f.oceans if clear(w[n]['storm_mean'])])}); "
+            f"before a heatwave below 0 in the last 8 days (clearly in {off('heatwave', -1)}) and close to 0 at 32 days (clearly not 0 in {off('heatwave', 0)}).", ""]
 
 
 def _versions(f: Facts) -> list[str]:

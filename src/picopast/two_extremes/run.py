@@ -29,6 +29,7 @@ MOVES = tuple(range(1, stage.YEARS))                    # wrong years: moved by 
 STRONG_KT = 64.0
 CARBON = (13_000.0, 0.00035)                            # mg C per m3 from backscatter at 443 nm
 SHORT_LAGS = 5                                          # 40 days
+EARLY = 4                                               # the check of the weeks before an event: 32 days
 HALVES = (("1998-2011", 0, 14), ("2012-2025", 14, 28))
 RESULTS = world.OUT / "results"
 WORKERS = 8
@@ -55,6 +56,8 @@ class Job:
     after: int = 1                                      # periods over which a heatwave may act, 1: only while it lasts
     also: str = ""                                      # a second share of days with its own slope: strong (heatwaves) or cold (spells)
     within: bool = False                                # the mean of every cell in every year taken out too
+    early: int = 0                                      # periods by which every storm is said to have come before it did
+    ahead: int = 0                                      # periods to come whose heatwave days get slopes of their own
 
 
 # ---------------------------------------------------------------- one regression, in a worker
@@ -110,11 +113,13 @@ def sums(job: Job) -> dict[str, np.ndarray]:
         also = np.asarray(d[job.also][:, :n]) if job.also else None
         if job.also == "strong":
             h = h - also                                                            # the other days of a heatwave
-        A, b = B.heat_sums(y, h, B.ring_of(near), w, d["block"], group=group, means=job.means, after=job.after, also=also)
+        A, b = B.heat_sums(y, h, B.ring_of(near), w, d["block"], group=group, means=job.means, after=job.after, also=also, ahead=job.ahead)
         return {"A": A, "b": b}
     barred = None
-    if job.moved:
-        near, barred = np.roll(near, stage.SLOTS * job.moved, axis=0), _far(job.ocean)[:, :n]
+    if job.moved or job.early:
+        near, barred = np.roll(near, stage.SLOTS * job.moved - job.early, axis=0), _far(job.ocean)[:, :n]
+        if job.early:
+            near[-job.early:] = np.inf                                                # the storms of the record's start do not belong at its end
     strong = d["wind"][:, :n] >= STRONG_KT if job.strong else None
     return B.lift_sums(y, h, near, w, d["block"], job.lag, job.rings, barred, group, job.by_heat, strong, job.means)
 
@@ -175,7 +180,8 @@ def plan_of(ocean: str, y: str) -> dict[str, list[Job]]:
            "to 40 degrees": [replace(heat, max_lat=40.0), *lags(replace(lift, max_lat=40.0))],
            "own trend removed": [replace(heat, flat=True), *lags(replace(lift, flat=True))],
            "72 days for heatwaves too": [replace(heat, after=B.LAGS)], "heat before the storm": lags(replace(lift, by_heat=True)),
-           "strong": [replace(heat, also="strong")], "cold": [replace(heat, also="cold")], "same place, same year": [replace(heat, within=True)]}
+           "strong": [replace(heat, also="strong")], "cold": [replace(heat, also="cold")], "same place, same year": [replace(heat, within=True)],
+           "weeks before a storm": [replace(lift, early=EARLY, lag=k) for k in range(EARLY)], "weeks before a heatwave": [replace(heat, ahead=EARLY)]}
     if y == "bbp":
         out["carbon"] = [replace(heat, y="carbon"), *lags(replace(lift, y="carbon"))]
     for k in MOVES:
@@ -248,6 +254,11 @@ def compose(ocean: str, y: str, got: dict[str, list[dict]]) -> dict:
     extra = np.stack([B.solve(g["A"], g["b"], W)[:, m + 2] for g in got["heat before the storm"]], axis=1)
     by_lag = passed.sum(axis=0) / passed.sum()
     out["heat_before"] = B.summary(extra @ by_lag, widen[1])
+    # was the water different in the four periods before the event? rings by the area passed; from the longest time before to the shortest
+    early = np.einsum("dkr,r->dk", np.stack([B.solve(g["A"], g["b"], W)[:, :m] for g in got["weeks before a storm"]], axis=1), passed.sum(axis=1) / passed.sum())
+    ahead = B.solve(got["weeks before a heatwave"][0]["A"], got["weeks before a heatwave"][0]["b"], W)[:, EARLY:0:-1]
+    out["weeks_before"] = {"storm": [B.summary(x, widen[1]) for x in early.T], "storm_mean": B.summary(early.mean(axis=1), widen[1]),
+                           "heatwave": [B.summary(x, widen[0]) for x in ahead.T]}
     np.savez(RESULTS / f"{stage.folder(ocean).name}_{y}.npz", beta=beta, theta=theta, loss=draws["loss"], gain=draws["gain"], heat_moved=heat_moved,
              lift_moved=lift_moved, H=H, S=S, **{f"{k}_{when}": d[k] for when, d in zip(("early", "late"), parts) for k in ("loss", "gain")},
              **{f"{k}_cold{when}": d[k] for when, d in zip(("", "_early", "_late"), (spells["all"]["draws"], *cold)) for k in ("loss", "gain")})

@@ -191,18 +191,22 @@ def solve(A: np.ndarray, b: np.ndarray, W: np.ndarray) -> np.ndarray:
 
 
 def exposure(h: np.ndarray, ring: np.ndarray, w: np.ndarray, days: np.ndarray, block: np.ndarray, lags: int = LAGS, rings: int = len(RINGS),
-             worth: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray]:
+             worth: np.ndarray | None = None, once: bool = False) -> tuple[np.ndarray, np.ndarray]:
     """Area x days per block: in heatwaves (blocks,), and after passages (blocks, rings, lags), every passage in full.
 
-    ``worth`` weighs each cell and slot of the year (its normal chlorophyll, for the balance in milligrams)."""
+    ``worth`` weighs each cell and slot of the year (its normal chlorophyll, for the balance in milligrams). With ``once`` a day of a cell
+    belongs to the latest passage only, so overlapping wakes are not added up."""
     B, T = int(block.max()) + 1, h.shape[0]
     H, S = np.zeros(B), np.zeros((B, rings, lags))
+    passed = running(ring >= 0) if once else None
     for t in range(T):
         v = w if worth is None else w * worth[t % worth.shape[0]]
         H[block[t]] += np.nansum(v * h[t]) * days[t]
         hit = np.flatnonzero(ring[t] >= 0)
         for lag in range(lags):
             k = t + lag
+            if once:                                                             # cells that no other storm has reached since
+                hit = hit[passed[min(k, T - 1) + 1, hit] == passed[t + 1, hit]]
             u = w if worth is None else w * worth[k % worth.shape[0]]
             S[block[t], :, lag] += np.bincount(ring[t, hit], u[hit], rings) * (days[k] if k < T else 8.0)
     return H, S

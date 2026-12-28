@@ -420,7 +420,8 @@ def wrong_years(res: dict) -> Path:
     return _save(fig, "figS1_wrong_years")
 
 
-VERSIONS = (("main", "Main analysis"), ("72 days for heatwaves too", "72 days for heatwaves too"), ("40 days", "40 days after a passage"),
+VERSIONS = (("main", "Main analysis"), ("72 days for heatwaves too", "72 days for heatwaves too"), ("wakes counted once", "Overlapping wakes counted once"),
+            ("40 days", "40 days after a passage"),
             ("200 km", "Within 200 km"), ("100 km", "Within 100 km"), ("hurricanes", "Storms of at least 64 kt"),
             ("strong heatwaves only", "Strong heatwaves only"), ("heatwaves without the warming trend", "Heatwaves without the warming trend"),
             ("noaa", "NOAA's heatwave maps"), ("same place, same year", "Same place, same year"), ("against neither", "Against neither hot nor cold spells"),

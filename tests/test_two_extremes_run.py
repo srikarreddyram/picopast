@@ -109,7 +109,9 @@ def test_a_made_up_ocean_goes_through_every_version(made_up, monkeypatch):
     assert main["share"]["estimate"] == pytest.approx(truth, rel=0.12)
     assert set(res["variations"]) >= {"40 days", "100 km", "200 km", "hurricanes", "no period means", "bands of latitude", "to 40 degrees", "own trend removed",
                                       "heatwaves without the warming trend", "1998-2011", "2012-2025", "weighted by normal chlorophyll",
-                                      "72 days for heatwaves too", "boxes of 10 by 30 degrees", "same place, same year", "strong heatwaves only", "against neither"}
+                                      "72 days for heatwaves too", "boxes of 10 by 30 degrees", "same place, same year", "strong heatwaves only", "against neither",
+                                      "wakes counted once"}
+    assert res["variations"]["wakes counted once"]["reach"]["cyclone"]["estimate"] < main["reach"]["cyclone"]["estimate"]
     by, cold = res["by_strength"], res["cold_spells"]
     assert abs(by["moderate"]["estimate"] + 0.05) < 0.004 and abs(by["strong"]["estimate"] + 0.07) < 0.004 and by["difference"]["hi"] < 0
     assert res["variations"]["strong heatwaves only"]["share"]["estimate"] == pytest.approx(truth * step * made_up["h"].sum() / (0.07 * made_up["strong"].sum()), rel=0.15)
@@ -158,6 +160,15 @@ def test_each_place_against_itself_in_the_same_year():
 
     plain = lsqr(csr_matrix(X * v[:, None]), a[t, c].astype(float) * v, atol=1e-13, btol=1e-13, iter_lim=5000)[0]
     assert np.allclose(ours, plain[:7], atol=1e-5)
+
+
+def test_overlapping_wakes_can_be_counted_once():
+    ring = np.full((8, 2), -1, np.int8)
+    ring[1, 0], ring[3, 0], ring[2, 1] = 0, 2, 1                                                   # two storms two periods apart, and one alone
+    w, days, block = np.array([10.0, 1.0]), np.full(8, 8.0), np.zeros(8, int)
+    full, one = (B.exposure(np.zeros((8, 2)), ring, w, days, block, lags=4, once=k)[1][0] for k in (False, True))
+    assert full[0].tolist() == [80.0] * 4 and one[0].tolist() == [80.0, 80.0, 0.0, 0.0]            # the first wake ends where the second begins
+    assert one[2].tolist() == full[2].tolist() == [80.0] * 4 and one[1].tolist() == full[1].tolist() == [8.0] * 4
 
 
 def test_boxes_take_out_a_seesaw_inside_one_ocean():

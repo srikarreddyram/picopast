@@ -112,7 +112,7 @@ def sums(job: Job) -> dict[str, np.ndarray]:
 
 
 def exposures(ocean: str, rings: tuple[float, ...] = B.RINGS, hot: str = "hot", strong: bool = False, max_lat: float = 35.0,
-              worth: str | None = None) -> tuple[np.ndarray, np.ndarray, float]:
+              worth: str | None = None, once: bool = False) -> tuple[np.ndarray, np.ndarray, float]:
     """Area x days in heatwaves and after passages, per year and per ring and lag, and the study waters (km2, or mg/m3 x km2)."""
     d = _ocean(ocean)
     n = d["cell"].size if max_lat > stage.MAX_LAT else int(d["inner"])
@@ -121,7 +121,7 @@ def exposures(ocean: str, rings: tuple[float, ...] = B.RINGS, hot: str = "hot", 
         near = np.where(d["wind"][:, :n] >= STRONG_KT, near, np.inf)
     if worth:
         v = np.nan_to_num(10.0 ** d[f"{worth}_normal"][:, :n])
-    H, S = B.exposure(d[hot][:, :n], B.ring_of(near, rings), w, stage.lengths().astype(float), d["block"], rings=len(rings), worth=v)
+    H, S = B.exposure(d[hot][:, :n], B.ring_of(near, rings), w, stage.lengths().astype(float), d["block"], rings=len(rings), worth=v, once=once)
     return H, S, float(w.sum() if v is None else (w * v).sum(axis=1).mean())
 
 
@@ -203,6 +203,7 @@ def compose(ocean: str, y: str, got: dict[str, list[dict]]) -> dict:
     more = {}
     v = exposures(ocean, worth="chl")
     more["weighted by normal chlorophyll"] = bal(beta, theta, *v)
+    more["wakes counted once"] = bal(beta, theta, H, exposures(ocean, once=True)[1], waters)
     more["40 days"] = bal(beta, theta[:, :, :SHORT_LAGS], H, S[:, :, :SHORT_LAGS], waters)
     for name, rings in (("100 km", (100.0,)), ("200 km", (100.0, 200.0))):
         more[name] = bal(beta, lifts(got[name], W, len(rings)), H, exposures(ocean, rings)[1], waters)

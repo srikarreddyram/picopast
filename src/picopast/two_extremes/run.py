@@ -7,6 +7,7 @@
     python -m picopast.two_extremes.run waters               # size, storms and coverage of each ocean
     python -m picopast.two_extremes.run places               # the balance on the map, after all oceans
     python -m picopast.two_extremes.run known                # does the method return a lift that was put in? every ocean
+    python -m picopast.two_extremes.run planned              # all six oceans exactly as planned, before the correction of 28 December 2026
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, replace
 from functools import lru_cache
 from multiprocessing import get_context
+from pathlib import Path
 
 import numpy as np
 
@@ -38,6 +40,7 @@ KNOWN = np.log10(1 + np.array([15, 15, 6, 4, 3, 2, 1, 1, 1]) / 100) * np.array([
 NOISE = (7, 17)                                         # years by which real chlorophyll is moved to serve as noise around it
 HALVES = (("1998-2011", 0, 14), ("2012-2025", 14, 28))
 RESULTS = world.OUT / "results"
+AS_PLANNED = world.OUT / "results_as_planned"           # the analysis as it was written before the first result; the verdicts are its own
 WORKERS = 8
 
 
@@ -220,9 +223,9 @@ def lifts(got: list[dict], W: np.ndarray, rings: int) -> np.ndarray:
     return np.stack([B.solve(g["A"], g["b"], W)[:, :rings] for g in got], axis=2)
 
 
-def plan_of(ocean: str, y: str) -> dict[str, list[Job]]:
+def plan_of(ocean: str, y: str, normal: str = FREE) -> dict[str, list[Job]]:
     """Every regression of one ocean and one measure, by the name of the version it belongs to: the heatwave step first, then the lags."""
-    heat, lift = Job(ocean, "heat", y), Job(ocean, "lift", y)
+    heat, lift = (Job(ocean, what, y, normal=normal) for what in ("heat", "lift"))
     lags = lambda j: [replace(j, lag=k) for k in range(B.LAGS)]                                        # noqa: E731
     panel = Job(ocean, "panel", y, rings=WIDE, normal=PLANNED)                                         # takes the means of the storms out itself
     out = {"main": [heat, *lags(lift)], "100 km": lags(replace(lift, rings=(100.0,))), "200 km": lags(replace(lift, rings=(100.0, 200.0))),
@@ -245,9 +248,10 @@ def plan_of(ocean: str, y: str) -> dict[str, list[Job]]:
     return out
 
 
-def compose(ocean: str, y: str, got: dict[str, list[dict]], scale: float | None = None) -> dict:
+def compose(ocean: str, y: str, got: dict[str, list[dict]], scale: float | None = None, into: Path | None = None) -> dict:
     """The balance of one ocean and one measure, and every variation of it. ``scale``: by how much the cleaned normal scales the gain up;
-    the interval grows with it. It belongs to the storms of an ocean and is taken from chlorophyll for both measures."""
+    the interval grows with it. It belongs to the storms of an ocean and is taken from chlorophyll for both measures. The draws are
+    saved to the folder ``into``."""
     W, m, T = years_drawn(), len(B.RINGS), float(stage.YEARS)
     H, S, waters = exposures(ocean)
     beta = B.solve(got["main"][0]["A"], got["main"][0]["b"], W)[:, 0]
@@ -315,7 +319,6 @@ def compose(ocean: str, y: str, got: dict[str, list[dict]], scale: float | None 
         more[name] = bal(B.solve(got["main"][0]["A"], got["main"][0]["b"], U)[:, 0], lifts(got["main"][1:], U, m), H, S, waters, U, T)
         parts.append(more[name]["draws"])
     out["change"] = changed(*parts)
-    out["variations"] = {k: {a: b for a, b in r.items() if a != "draws"} for k, r in more.items()}
     # does a heatwave before the storm change the lift? one extra slope per lag, averaged over the water passed at that lag
     extra = np.stack([B.solve(g["A"], g["b"], W)[:, m + 2] for g in got["heat before the storm"]], axis=1)
     by_lag = passed.sum(axis=0) / passed.sum()
@@ -323,10 +326,13 @@ def compose(ocean: str, y: str, got: dict[str, list[dict]], scale: float | None 
     # was the water different in the four periods before the event? rings by the area passed; from the longest time before to the shortest
     early = np.einsum("dkr,r->dk", np.stack([B.solve(g["A"], g["b"], W)[:, :m] for g in got["weeks before a storm"]], axis=1), passed.sum(axis=1) / passed.sum())
     ahead = B.solve(got["weeks before a heatwave"][0]["A"], got["weeks before a heatwave"][0]["b"], W)[:, EARLY:0:-1]
+    more["less the difference 32 days before"] = bal(beta - ahead[:, 0], theta, H, S, waters)
     out["weeks_before"] = {"storm": [B.summary(x, widen[1]) for x in early.T], "storm_mean": B.summary(early.mean(axis=1), widen[1]),
                            "heatwave": [B.summary(x, widen[0]) for x in ahead.T]}
-    np.savez(RESULTS / f"{stage.folder(ocean).name}_{y}.npz", beta=beta, theta=theta, loss=draws["loss"], gain=draws["gain"], heat_moved=heat_moved,
-             lift_moved=lift_moved, H=H, S=S, **{f"{k}_{when}": d[k] for when, d in zip(("early", "late"), parts) for k in ("loss", "gain")},
+    out["variations"] = {k: {a: b for a, b in r.items() if a != "draws"} for k, r in more.items()}
+    np.savez((into or RESULTS) / f"{stage.folder(ocean).name}_{y}.npz", beta=beta, theta=theta, loss=draws["loss"], gain=draws["gain"], heat_moved=heat_moved,
+             lift_moved=lift_moved, H=H, S=S, versions=list(more), **{f"versions_{k}": np.stack([r["draws"][k] for r in more.values()]) for k in ("loss", "gain")},
+             **{f"{k}_{when}": d[k] for when, d in zip(("early", "late"), parts) for k in ("loss", "gain")},
              **{f"{k}_cold{when}": d[k] for when, d in zip(("", "_early", "_late"), (spells["all"]["draws"], *cold)) for k in ("loss", "gain")})
     return out
 
@@ -345,7 +351,8 @@ def mirror(ocean: str, got: dict[str, list[dict]], beta_chl: np.ndarray, scale: 
     warm = lifts(got["warm"][1:], W, m)
     ended = lifts(got["ended"], W, m)
     days = (ended * passed).sum(axis=(1, 2))
-    return {"heatwave_warmth": B.summary(B.solve(got["warm"][0]["A"], got["warm"][0]["b"], W)[:, 0]),
+    warmth = {k: B.summary(B.solve(got[g][0]["A"], got[g][0]["b"], W)[:, 0]) for k, g in (("heatwave_warmth", "warm"), ("heatwave_warmth_in_boxes", "boxes")) if g in got}
+    return {**warmth,
             "cooling": [[B.summary(warm[:, r, k], scale) for k in range(B.LAGS)] for r in range(m)],
             "ended": [[B.summary(ended[:, r, k], scale) for k in range(B.LAGS)] for r in range(m)],
             "heatwave_km2_days_ended_per_year": B.summary(-days, scale), "worth": B.summary(days * beta_chl, scale)}
@@ -400,25 +407,25 @@ def known(pool) -> dict:
     return out
 
 
-def ocean(name: str, pool: ProcessPoolExecutor) -> dict:
+def ocean(name: str, pool: ProcessPoolExecutor, normal: str = FREE) -> dict:
     """All regressions of one ocean, side by side, then its numbers."""
-    passes = clean(name, pool)
-    plans = {y: plan_of(name, y) for y in MEASURES}
-    warm = Job(name, "lift", "warm")
-    plans["warm"] = {"warm": [Job(name, "heat", "warm"), *[replace(warm, lag=k) for k in range(B.LAGS)]],
-                     "ended": [Job(name, "lift", "hot", lag=k) for k in range(B.LAGS)]}
+    passes, into = (clean(name, pool), RESULTS) if normal == FREE else ({}, AS_PLANNED)
+    plans = {y: plan_of(name, y, normal) for y in MEASURES}
+    warm, ended = (Job(name, "lift", y, normal=normal) for y in ("warm", "hot"))
+    plans["warm"] = {"warm": [replace(warm, what="heat"), *[replace(warm, lag=k) for k in range(B.LAGS)]],
+                     "ended": [replace(ended, lag=k) for k in range(B.LAGS)], "boxes": [replace(warm, what="heat", boxes=True)]}
     jobs = list(dict.fromkeys(j for p in plans.values() for js in p.values() for j in js))
     jobs.sort(key=lambda j: (j.y, j.normal, j.flat, j.what))                    # the same arrays one after the other
     done = dict(zip(jobs, pool.map(one, jobs, chunksize=4)))
-    RESULTS.mkdir(parents=True, exist_ok=True)
+    into.mkdir(parents=True, exist_ok=True)
     res, scale = {}, None
     for y in MEASURES:
-        res[y] = compose(name, y, {k: [done[j] for j in js] for k, js in plans[y].items()}, scale)
+        res[y] = compose(name, y, {k: [done[j] for j in js] for k, js in plans[y].items()}, scale, into)
         scale = res["chl"]["widen"]["scale"]
-        res[y]["passes"] = passes[y]
-    beta = np.load(RESULTS / f"{stage.folder(name).name}_chl.npz")["beta"]
+        res[y]["passes"] = passes.get(y, [])
+    beta = np.load(into / f"{stage.folder(name).name}_chl.npz")["beta"]
     res["mirror"] = mirror(name, {k: [done[j] for j in js] for k, js in plans["warm"].items()}, beta, scale)
-    (RESULTS / f"{stage.folder(name).name}.json").write_text(json.dumps(res, indent=1))
+    (into / f"{stage.folder(name).name}.json").write_text(json.dumps(res, indent=1))
     return res
 
 
@@ -451,26 +458,30 @@ def verdicts(res: dict[str, dict]) -> dict:
             "largest_share": max(names, key=lambda n: main[n]["share"]["estimate"])}
 
 
-def together(res: dict[str, dict]) -> dict:
-    """Total gain over total loss in all six oceans, with the same years drawn everywhere."""
+def share_of(d: dict[str, np.ndarray]) -> dict:
+    """Loss, gain and share given back from draws of the first two."""
+    with np.errstate(divide="ignore", invalid="ignore"):
+        r = np.where(d["loss"] > 0, d["gain"] / d["loss"], np.inf)
+    lo, hi = np.percentile(r[1:], [2.5, 97.5], method="inverted_cdf")
+    return {"share": {"estimate": float(r[0]), "lo": float(lo), "hi": float(hi)}, "gain": B.summary(d["gain"]), "loss": B.summary(d["loss"])}
+
+
+def together(res: dict[str, dict], where: Path | None = None) -> dict:
+    """Total gain over total loss in all six oceans, with the same years drawn everywhere; the same in every version of the analysis."""
     out = {}
     for y in MEASURES:
-        z = {n: np.load(RESULTS / f"{stage.folder(n).name}_{y}.npz") for n in res}
-        def share(when: str = "", z=z) -> tuple[dict, dict]:
-            d = {k: sum(x[k + when] for x in z.values()) for k in ("gain", "loss")}
-            with np.errstate(divide="ignore", invalid="ignore"):
-                r = np.where(d["loss"] > 0, d["gain"] / d["loss"], np.inf)
-            lo, hi = np.percentile(r[1:], [2.5, 97.5], method="inverted_cdf")
-            return {"share": {"estimate": float(r[0]), "lo": float(lo), "hi": float(hi)}, "gain": B.summary(d["gain"]), "loss": B.summary(d["loss"])}, d
+        z = [dict(np.load((where or RESULTS) / f"{stage.folder(n).name}_{y}.npz")) for n in res]
+        draws = lambda when, z=z: {k: sum(x[k + when] for x in z) for k in ("gain", "loss")}                # noqa: E731
         for key, tag in ((y, ""), (f"{y}, cold spells", "_cold")):
-            (out[key], _), (early, a), (late, b) = share(tag), share(f"{tag}_early"), share(f"{tag}_late")
-            out[key] |= {HALVES[0][0]: early, HALVES[1][0]: late, "change": changed(a, b)}
+            early, late = draws(f"{tag}_early"), draws(f"{tag}_late")
+            out[key] = share_of(draws(tag)) | {HALVES[0][0]: share_of(early), HALVES[1][0]: share_of(late), "change": changed(early, late)}
+        out[y]["versions"] = {str(k): share_of({w: sum(x[f"versions_{w}"][i] for x in z) for w in ("gain", "loss")}) for i, k in enumerate(z[0]["versions"])}
     return out
 
 
 def noaa(pool: ProcessPoolExecutor) -> dict:
     """The main analysis with NOAA's heatwave maps in place of ours, widened as the main result is."""
-    out = {}
+    out, sums_of = {}, {y: {"loss": 0.0, "gain": 0.0} for y in MEASURES}
     for name, r in saved().items():
         out[name] = {}
         for y in MEASURES:
@@ -481,6 +492,8 @@ def noaa(pool: ProcessPoolExecutor) -> dict:
             H, S, waters = exposures(name, hot="hot_noaa")
             b = B.balance(beta, lifts(got[1:], W, len(B.RINGS)), H, S, W, float(stage.YEARS), waters, widen)
             out[name][y] = {k: v for k, v in b.items() if k != "draws"} | {"beta": B.summary(beta, widen[0])}
+            sums_of[y] = {k: v + b["draws"][k] for k, v in sums_of[y].items()}
+    out["all"] = {y: share_of(d) for y, d in sums_of.items()}
     (RESULTS / "noaa.json").write_text(json.dumps(out, indent=1))
     return out
 
@@ -594,8 +607,8 @@ def _part(x: np.ndarray) -> dict:
     return {"estimate": float(x[0]), "lo": float(lo), "hi": float(hi)}
 
 
-def saved() -> dict[str, dict]:
-    return {n: json.loads(f.read_text()) for n in world.BASINS if (f := RESULTS / f"{stage.folder(n).name}.json").exists()}
+def saved(where: Path | None = None) -> dict[str, dict]:
+    return {n: json.loads(f.read_text()) for n in world.BASINS if (f := (where or RESULTS) / f"{stage.folder(n).name}.json").exists()}
 
 
 def main(argv: list[str]) -> int:
@@ -614,18 +627,22 @@ def main(argv: list[str]) -> int:
         with ProcessPoolExecutor(WORKERS, mp_context=get_context("spawn")) as pool:
             known(pool)
         return 0
-    names = TESTED if argv[0] == "others" else (argv[0],)
-    if argv[0] != HOME and HOME not in saved():
+    planned = argv[0] == "planned"
+    names = (HOME, *TESTED) if planned else TESTED if argv[0] == "others" else (argv[0],)
+    normal, where = (PLANNED, AS_PLANNED) if planned else (FREE, RESULTS)
+    if planned and saved(AS_PLANNED):
+        raise SystemExit(f"{AS_PLANNED} holds the planned analysis already; it is never overwritten.")
+    if names[0] != HOME and HOME not in saved():
         raise SystemExit("The North Indian Ocean goes first (analysis plan, section 10).")
     with ProcessPoolExecutor(WORKERS, mp_context=get_context("spawn")) as pool:
         for n in names:
-            r = ocean(n, pool)["chl"]
+            r = ocean(n, pool, normal)["chl"]
             s = r["main"]["share"]
             print(f"{n}: heatwave step {r['beta']['estimate']:+.3f} [{r['beta']['lo']:+.3f}, {r['beta']['hi']:+.3f}], "
                   f"given back {s['estimate']:.2f} [{s['lo']:.2f}, {s['hi']:.2f}]", flush=True)
-    res = saved()
+    res = saved(where)
     if len(res) == len(world.BASINS):
-        (RESULTS / "all.json").write_text(json.dumps({"verdicts": verdicts(res), "together": together(res)}, indent=1))
+        (where / "all.json").write_text(json.dumps({"verdicts": verdicts(res), "together": together(res, where)}, indent=1))
     return 0
 
 

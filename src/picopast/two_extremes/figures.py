@@ -396,40 +396,48 @@ def halves(res: dict, together: dict | None = None) -> Path:
 
 # ---------------------------------------------------------------- supplement
 
-def wrong_years(res: dict) -> Path:
-    """Both effects with the events moved to 27 wrong years, where nothing should be found, and as they are."""
+def wrong_years(res: dict, planned: dict | None = None) -> Path:
+    """Both effects with the events moved to 27 wrong years, where nothing should be found, and as they are. With the planned analysis at
+    hand, the cyclones of both stand side by side: against a normal of all years the wrong years do not lie around 0."""
+    from matplotlib.lines import Line2D
+
     plt = _plt()
     names = [n for n in ORDER if n in res]
-    fig, axes = plt.subplots(1, 2, figsize=(7.2, 3.6), sharey=True)
-    fig.subplots_adjust(left=0.2, right=0.98, top=0.9, bottom=0.25, wspace=0.1)
-    for i, n in enumerate(names):
-        r = res[n]["chl"]
-        w = r["waters_km2"] * 365.25
-        for ax, moved, real, colour in ((axes[0], percent(r["moved"]["heatwave"]), percent(r["beta"]["estimate"]), TAKE),
-                                        (axes[1], percent(np.array(r["moved"]["cyclone"]) / w), percent(r["main"]["gain"]["estimate"] / w), GIVE)):
-            ax.plot(moved, np.full(len(moved), i), "|", ms=11, color=NOTE, mew=1.0, label="events moved to a wrong year (27)" if not i else None)
-            ax.plot(real, i, "o", ms=8, color=colour, mec="white", zorder=4, label="events when they happened" if not i else None)
-    for ax, letter, title in ((axes[0], "a", "Heatwaves: effect while they last"), (axes[1], "b", "Cyclones: averaged over waters and days")):
+    gains = [(res, "Cyclones, corrected")] if not planned else [(planned, "Cyclones, as planned"), (res, "Cyclones, corrected")]
+    panels = [("Heatwaves", TAKE, lambda n: (res[n]["chl"]["moved"]["heatwave"], res[n]["chl"]["beta"]["estimate"]))]
+    for got, title in gains:
+        panels.append((title, GIVE, lambda n, got=got: (np.array(got[n]["chl"]["moved"]["cyclone"]) / (got[n]["chl"]["waters_km2"] * 365.25),
+                                                        got[n]["chl"]["main"]["gain"]["estimate"] / (got[n]["chl"]["waters_km2"] * 365.25))))
+    fig, axes = plt.subplots(1, len(panels), figsize=(7.2, 3.6), sharey=True)
+    fig.subplots_adjust(left=0.17, right=0.985, top=0.9, bottom=0.25, wspace=0.12)
+    for ax, letter, (title, colour, get) in zip(axes, "abc", panels):
+        for i, n in enumerate(names):
+            moved, real = (percent(v) for v in get(n))
+            ax.plot(moved, np.full(len(moved), i), "|", ms=11, color=NOTE, mew=1.0)
+            ax.plot(real, i, "o", ms=8, color=colour, mec="white", zorder=4)
         ax.axvline(0, color="black", lw=0.8)
-        ax.xaxis.set_major_locator(plt.MaxNLocator(5, steps=[1, 2, 5, 10]))
+        ax.xaxis.set_major_locator(plt.MaxNLocator(4, steps=[1, 2, 5, 10]))
         ax.xaxis.set_major_formatter(lambda x, _: minus(f"{x:+.3g}%") if abs(x) > 1e-9 else "0")
         _bare(ax, "x")
         ax.spines["left"].set_visible(False)
         ax.tick_params(axis="y", length=0)
         _letter(ax, letter, title)
+    if planned:                                                                                  # one scale for the two panels that are compared
+        lim = [f(q) for f, q in zip((min, max), zip(*(ax.get_xlim() for ax in axes[1:])))]
+        for ax in axes[1:]:
+            ax.set_xlim(lim)
     axes[0].set_yticks(range(len(names)), names)
     axes[0].set_ylim(len(names) - 0.45, -0.55)
-    from matplotlib.lines import Line2D
-
     fig.legend(handles=[Line2D([], [], ls="", marker="|", ms=11, color=NOTE, label="events moved to a wrong year (27)"),
                         Line2D([], [], ls="", marker="o", ms=8, color="black", mec="white", label="events when they happened")],
                frameon=False, loc="lower center", bbox_to_anchor=(0.58, -0.01), ncol=2, handletextpad=0.3, fontsize=10)
     return _save(fig, "figS1_wrong_years")
 
 
-VERSIONS = (("main", "Main analysis"), ("72 days for heatwaves too", "72 days for heatwaves too"), ("wakes counted once", "Overlapping wakes counted once"),
-            ("40 days", "40 days after a passage"),
-            ("200 km", "Within 200 km"), ("100 km", "Within 100 km"), ("hurricanes", "Storms of at least 64 kt"),
+BEYOND = 2.0                                                 # shares above 200% are written, not drawn
+VERSIONS = (("main", "Main analysis"), ("planned", "As planned, before the correction"), ("all storms at once", "All storms in one regression"),
+            ("72 days for heatwaves too", "72 days for heatwaves too"), ("wakes counted once", "Overlapping wakes counted once"),
+            ("40 days", "40 days after a passage"), ("500 km", "Within 500 km"), ("200 km", "Within 200 km"), ("100 km", "Within 100 km"), ("hurricanes", "Storms of at least 64 kt"),
             ("strong heatwaves only", "Strong heatwaves only"), ("heatwaves without the warming trend", "Heatwaves without the warming trend"),
             ("noaa", "NOAA's heatwave maps"), ("same place, same year", "Same place, same year"), ("against neither", "Against neither hot nor cold spells"),
             ("own trend removed", "Trend in chlorophyll removed"), ("bands of latitude", "Compared inside 10° of latitude"),
@@ -439,11 +447,13 @@ VERSIONS = (("main", "Main analysis"), ("72 days for heatwaves too", "72 days fo
             ("bbp", "Light scatter by particles"), ("carbon", "Phytoplankton carbon"))
 
 
-def version(res: dict, ocean: str, key: str, noaa: dict | None = None) -> dict | None:
+def version(res: dict, ocean: str, key: str, noaa: dict | None = None, planned: dict | None = None) -> dict | None:
     """The balance of one ocean in one of the versions of the analysis."""
     r = res[ocean]
     if key == "main":
         return r["chl"]["main"]
+    if key == "planned":
+        return planned[ocean]["chl"]["main"] if planned and ocean in planned else None
     if key == "noaa":
         return (noaa or {}).get(ocean, {}).get("chl")
     if key == "bbp":
@@ -451,21 +461,25 @@ def version(res: dict, ocean: str, key: str, noaa: dict | None = None) -> dict |
     return r["bbp"]["variations"].get("carbon") if key == "carbon" else r["chl"]["variations"].get(key)
 
 
-def versions(res: dict, noaa: dict | None = None) -> Path:
+def versions(res: dict, noaa: dict | None = None, planned: dict | None = None) -> Path:
     """The share given back in every version of the analysis, ocean by ocean."""
     plt = _plt()
-    names, rows = [n for n in ORDER if n in res], [(k, t) for k, t in VERSIONS if k != "noaa" or noaa]
+    names = [n for n in ORDER if n in res]
+    rows = [(k, t) for k, t in VERSIONS if {"noaa": noaa, "planned": planned}.get(k, True)]
     fig, axes = plt.subplots(1, len(names), figsize=(9.6, 0.27 * len(rows) + 1.1), sharey=True, sharex=True)
     fig.subplots_adjust(left=0.25, right=0.99, top=0.93, bottom=0.1, wspace=0.1)
     top = 0.0
     for ax, n in zip(np.atleast_1d(axes), names):
         for i, (k, _) in enumerate(rows):
-            v = version(res, n, k, noaa)
+            v = version(res, n, k, noaa, planned)
             if v is None:
                 continue
-            if v["readable"]:
+            if v["readable"] and v["share"]["estimate"] > BEYOND:
+                ax.text(0.98, i, f"{100 * v['share']['estimate']:.0f}% →", fontsize=9, va="center", ha="right", transform=ax.get_yaxis_transform(),
+                        bbox={"fc": "white", "ec": "none", "pad": 0.6}, zorder=5)
+            elif v["readable"]:
                 _dot(ax, v["share"], i, "black", k == "main", 7.5 if k == "main" else 6, f=lambda x: 100 * np.minimum(x, 9.99))
-                top = max(top, 100 * min(v["share"]["hi"], 2.0))
+                top = max(top, 100 * min(v["share"]["hi"], BEYOND))
             else:
                 ax.text(0.04, i, "cannot be read", fontsize=8, va="center", color=NOTE, transform=ax.get_yaxis_transform(),
                         bbox={"fc": "white", "ec": "none", "pad": 0.6}, zorder=5)
@@ -485,16 +499,16 @@ def versions(res: dict, noaa: dict | None = None) -> Path:
 
 # ---------------------------------------------------------------- everything
 
-def read(name: str) -> dict | None:
-    f = run.RESULTS / f"{name}.json"
+def read(name: str, where: Path | None = None) -> dict | None:
+    f = (where or run.RESULTS) / f"{name}.json"
     return json.loads(f.read_text()) if f.exists() else None
 
 
 def main() -> list[Path]:
     from picopast.two_extremes import water as W
 
-    cfg, res, noaa, history = load_config(None), run.saved(), read("noaa"), read("history")
-    out = [effects(res), balance(res), wrong_years(res), versions(res, noaa)]
+    cfg, res, planned, noaa, history = load_config(None), run.saved(), run.saved(run.AS_PLANNED), read("noaa"), read("history")
+    out = [effects(res), balance(res), wrong_years(res, planned), versions(res, noaa, planned)]
     if len(res) == len(world.BASINS):
         out += [maps(cfg), halves(res, (read("all") or {}).get("together"))]
     if (run.RESULTS / "places.npz").exists():

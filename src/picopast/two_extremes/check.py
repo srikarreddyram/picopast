@@ -113,12 +113,16 @@ def approaches(cfg: Config, places: list[tuple[float, float]]) -> list[dict[str,
 
 # ---------------------------------------------------------------- the comparison
 
+def some_cells(d: dict) -> np.ndarray:
+    return np.sort(np.random.default_rng(SEED).choice(int(d["inner"]), CELLS, replace=False))
+
+
 def inputs(cfg: Config, ocean: str) -> dict:
     """Sixteen cells of one ocean: heatwave days, storm distances, normals and anomalies against the stored ones."""
     from picopast.two_extremes import stage
 
     d, s = stage.load(ocean), stage.study(cfg)
-    pick = np.sort(np.random.default_rng(SEED).choice(int(d["inner"]), CELLS, replace=False))
+    pick = some_cells(d)
     column, order = s["column"][d["index"][pick]], sorted({label(t) for t in pd.date_range(START, END)})
     years = range(1991, 2026)
     sst = pd.DataFrame(np.concatenate([np.load(world.folder(cfg) / "oisst" / f"{y}.npz")["sst"][:, column] for y in years]) / 100.0,
@@ -158,14 +162,52 @@ def inputs(cfg: Config, ocean: str) -> dict:
     return out
 
 
+def cleaned(ocean: str) -> dict:
+    """What heatwaves and storms add to the normal of the same sixteen cells, value by value: the effects the main code ended with, summed
+    over the storms of the last nine periods, and averaged over the years wherever there is colour."""
+    from picopast.two_extremes import stage
+
+    d, out = stage.load(ocean), {}
+    for y in ("chl", "bbp"):
+        f = stage.folder(ocean) / "normal" / f"{y}_free.npz"
+        if not f.exists():
+            continue
+        z, worst, compared = np.load(f), 0.0, 0
+        step, lift, ours = float(z["beta"]), z["theta"], z["own"]
+        for c in some_cells(d):
+            v, h, near = (np.asarray(d[k][:, c], float) for k in (y, "hot", "near"))
+            of_slot: dict[int, list[float]] = {k: [] for k in range(46)}
+            for t in range(v.size):
+                if math.isnan(v[t]):
+                    continue
+                e = step * h[t]
+                for lag in range(min(9, t + 1)):
+                    km_away = near[t - lag]
+                    if km_away < 500:
+                        e += lift[3 if km_away >= 300 else int(km_away // 100), lag]
+                for k in (t % 46 - 1, t % 46, t % 46 + 1):
+                    of_slot[k % 46].append(e)
+            for k, e in of_slot.items():
+                plain, stored = np.mean(e) if len(e) >= 15 else math.nan, float(ours[k, c])
+                if math.isnan(plain) != math.isnan(stored):
+                    worst = math.inf
+                elif not math.isnan(plain):
+                    worst, compared = max(worst, abs(plain - stored)), compared + 1
+        out |= {f"{y}_largest_difference": worst, f"{y}_normals_compared": compared, f"{y}_largest_correction": float(np.nanmax(np.abs(ours)))}
+    return out
+
+
 def regression(ocean: str, every: int = 9, lag: int = 2) -> dict:
     """Every ninth cell of the ocean as one long table: the heatwave step and the lift at one lag from ordinary least squares on
-    differences from the period's mean, against the main code on the same cells."""
+    differences from the period's mean, against the main code on the same cells. Values against the cleaned normal, where there is one."""
     from picopast.two_extremes import balance, stage
 
     d = stage.load(ocean)
     c = np.arange(0, int(d["inner"]), every)
     y, h, near = (np.asarray(d[k][:, c], float) for k in ("chl", "hot", "near"))
+    free = stage.folder(ocean) / "normal" / "chl_free.npz"
+    if free.exists():
+        y = y + np.tile(np.load(free)["own"][:, c], (y.shape[0] // 46, 1))
     w, T = d["area"][c].astype(float), y.shape[0]
     rows = pd.DataFrame({"t": np.repeat(np.arange(T), c.size), "c": np.tile(np.arange(c.size), T), "y": y.ravel(), "h": h.ravel()})
     terms = ["h"]
@@ -214,7 +256,7 @@ def _plain(q: pd.DataFrame, terms: list[str]) -> np.ndarray:
 
 
 def main(ocean: str) -> dict:
-    out = {"ocean": ocean, "inputs": inputs(load_config(None), ocean), "regression": regression(ocean)}
+    out = {"ocean": ocean, "inputs": inputs(load_config(None), ocean), "cleaned_normal": cleaned(ocean), "regression": regression(ocean)}
     f = world.OUT / "results" / f"check_{ocean.lower().replace(' ', '_')}.json"
     f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text(json.dumps(out, indent=1, default=float))

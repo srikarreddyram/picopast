@@ -148,6 +148,10 @@ def test_a_made_up_ocean_goes_through_every_version(made_up, monkeypatch):
     assert both["chl, cold spells"]["share"]["estimate"] == pytest.approx(cold["all"]["share"]["estimate"]) and both["chl, cold spells"]["change"] == cold["change"]
     both = both["chl"]
     assert both["share"]["estimate"] == pytest.approx(main["share"]["estimate"]) and both["change"] == c and both["1998-2011"]["share"]["estimate"] == early["share"]["estimate"]
+    assert set(both["versions"]) == set(res["variations"])
+    assert all(both["versions"][k][w][q] == pytest.approx(v[w][q]) for k, v in res["variations"].items() for w in ("share", "loss") for q in ("estimate", "lo"))
+    dip = main["loss"]["estimate"] * res["weeks_before"]["heatwave"][0]["estimate"] / res["beta"]["estimate"]
+    assert res["variations"]["less the difference 32 days before"]["loss"]["estimate"] == pytest.approx(main["loss"]["estimate"] - dip)
 
 
 def test_storms_hidden_in_the_normal_are_found(made_up, monkeypatch):
@@ -284,9 +288,10 @@ def test_smoothing_keeps_to_the_study_cells():
 def test_storms_that_end_heatwaves_and_the_mirror(made_up):
     run.clean("South Indian", InOrder(), ("warm", "hot"))
     got = {"warm": [run.sums(run.Job("South Indian", "heat", "warm")), *[run.sums(run.Job("South Indian", "lift", "warm", lag=k)) for k in range(B.LAGS)]],
-           "ended": [run.sums(run.Job("South Indian", "lift", "hot", lag=k)) for k in range(B.LAGS)]}
+           "ended": [run.sums(run.Job("South Indian", "lift", "hot", lag=k)) for k in range(B.LAGS)], "boxes": [run.sums(run.Job("South Indian", "heat", "warm", boxes=True))]}
     r = run.mirror("South Indian", got, np.full(B.N_BOOT + 1, -0.05))
     assert r["heatwave_warmth"]["estimate"] == pytest.approx(1.5, abs=0.01) and abs(r["ended"][0][0]["estimate"]) < 0.05
+    assert r["heatwave_warmth_in_boxes"]["estimate"] == pytest.approx(1.5, abs=0.01)
 
 
 def test_holm_and_the_verdicts():
@@ -323,6 +328,11 @@ def test_the_second_calculation_agrees_on_made_up_series(made_up, monkeypatch, t
     assert ours["hot_year"].shape == (35, 1) and ours["hot_year"][7:].sum() == ours["hot"].sum() and ours["cold_year"][7:].sum() == ours["cold"].sum()
     r = check.regression("South Indian", every=1, lag=1)
     assert np.allclose(*r["heatwave_step"], atol=1e-6) and np.allclose(*r["lift"], atol=1e-6) and r["passages"] > 1000
+    assert check.cleaned("South Indian") == {}
+    run.clean("South Indian", InOrder(), ("chl",))
+    c, q = check.cleaned("South Indian"), check.regression("South Indian", every=1, lag=1)
+    assert c["chl_largest_difference"] < 1e-6 < 0.005 < c["chl_largest_correction"] and c["chl_normals_compared"] == 46 * check.CELLS
+    assert np.allclose(*q["lift"], atol=1e-6) and max(np.subtract(q["lift"][0], r["lift"][0])) > 0.001
 
 
 def test_noaas_categories_become_cells_and_bits():

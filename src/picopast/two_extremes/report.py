@@ -67,6 +67,10 @@ def readable(b: dict) -> bool:
     return b["loss"]["lo"] > 0 and b["gain"]["lo"] > 0
 
 
+def share(b: dict) -> str:
+    return part(b["share"]) if readable(b) else "cannot be read"
+
+
 def words(names: list[str]) -> str:
     return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}" if names else "none"
 
@@ -76,13 +80,23 @@ def words(names: list[str]) -> str:
 class Facts:
     """The saved results, with the few numbers that are worked out from them."""
 
-    def __init__(self):
-        self.res = run.saved()
+    def __init__(self, where: Path | None = None):
+        self.where, self.res = where, run.saved(where)
         self.oceans = [n for n in figures.ORDER if n in self.res]
         self.tested = [n for n in self.oceans if n != run.HOME]
 
     def _read(self, name: str) -> dict | None:
-        return figures.read(name)
+        return figures.read(name, self.where)
+
+    @cached_property
+    def planned(self) -> Facts | None:
+        """The same analysis exactly as it was written before the first result, with the normal of all years."""
+        got = Facts(run.AS_PLANNED) if self.where is None else None
+        return got if got and got.all else None
+
+    @cached_property
+    def known(self) -> dict | None:
+        return self._read("known")
 
     @cached_property
     def all(self) -> dict | None:
@@ -152,7 +166,16 @@ class Facts:
 
     def shares(self, key: str) -> dict[str, dict]:
         """The balance of every ocean in one version of the analysis."""
-        return {n: v for n in self.oceans if (v := figures.version(self.res, n, key, self.noaa)) is not None}
+        planned = self.planned.res if self.planned else None
+        return {n: v for n in self.oceans if (v := figures.version(self.res, n, key, self.noaa, planned)) is not None}
+
+    def wrong_gain(self, ocean: str, y: str = "chl") -> np.ndarray:
+        """The gain in each of the 27 wrong years, averaged over all study waters and days, in log10 units."""
+        return np.array(self.res[ocean][y]["moved"]["cyclone"]) / (self.waters_km2(ocean) * DAYS)
+
+    def came_back(self, ocean: str, kind: str = run.FREE) -> float:
+        """The part of a known lift that the method returned, mean of the two records it was added to."""
+        return float(np.mean(self.known[ocean][kind]))
 
     def holding(self, test: str, word: str = "holds") -> list[str]:
         return [n for n, v in self.all["verdicts"]["oceans"].items() if v[test]["word"] == word]
@@ -171,6 +194,8 @@ def page(f: Facts) -> str:
     done = f.all is not None
     if done:
         out += _short(f)
+    if done and f.planned:
+        out += _fault(f)
     out += _oceans(f) + _balance(f)
     if done:
         out += _tests(f)
@@ -188,10 +213,10 @@ def page(f: Facts) -> str:
     return "\n".join(out).rstrip() + "\n"
 
 
-def _short(f: Facts) -> list[str]:
+def _said(f: Facts) -> list[str]:
+    """What the three tests and the claim came to."""
     v, t = f.all["verdicts"], f.all["together"]
-    say = {"H1": "Heatwaves take", "H2": "Cyclones give", "H3": "Cyclones give back only part"}
-    out = ["**In short**", ""]
+    say, out = {"H1": "Heatwaves take", "H2": "Cyclones give", "H3": "Cyclones give back only part"}, []
     for k, text in say.items():
         yes, no = f.holding(k), f.holding(k, "contradicted")
         rest = [n for n in f.tested if n not in yes + no]
@@ -199,9 +224,40 @@ def _short(f: Facts) -> list[str]:
                    + (f"; contradicted in {words(no)}" if no else "") + (f"; cannot be told in {words(rest)}" if rest else "") + ".")
     if t["chl"]["share"]["lo"] > 0:
         out.append(f"- **All six oceans together:** cyclones give back {part(t['chl']['share'])} of the chlorophyll that heatwaves take.")
-    out.append(f"- **The claim of the paper {'stands' if v['claim_stands'] else 'falls'}** by the rule written before "
-               f"(it falls if the share is not below 1 in more than one of the five oceans; here it is so in {len(v['not_below_one'])}).")
-    return [*out, ""]
+    return [*out, f"- **The claim of the paper {'stands' if v['claim_stands'] else 'falls'}** by the rule written before "
+                  f"(it falls if the share is not below 1 in more than one of the five oceans; here it is so in {len(v['not_below_one'])})."]
+
+
+def _short(f: Facts) -> list[str]:
+    if not f.planned:
+        return ["**In short**", "", *_said(f), ""]
+    return ["**In short: the analysis as planned.** The verdicts of the paper are these.", "", *_said(f.planned), "",
+            "**In short: after the correction of the normal** (section 0). The best estimates we have; every table below is from here unless it says *as planned*.", "", *_said(f), ""]
+
+
+def _fault(f: Facts) -> list[str]:
+    """The planned analysis beside the corrected one, and what showed that a correction was needed."""
+    p, rows, why = f.planned, [], []
+    pc = lambda x: signed(100 * (10.0 ** float(x) - 1), 2) + "%"                                           # noqa: E731
+    for n in (*f.oceans, "all"):
+        w, two = f.waters_km2(n), [q.all["together"]["chl"] if n == "all" else q.main(n) for q in (p, f)]
+        more = ["", ""] if n == "all" else [share(f.res[n]["chl"]["variations"][k]) for k in ("500 km", "all storms at once")]
+        rows.append(["**All six**" if n == "all" else n, *(change(f.over_all(b["loss"], w, -1), 2) for b in two), *(change(f.over_all(b["gain"], w), 2) for b in two),
+                     *(share(b) for b in two), *more])
+    for n in f.oceans:
+        a, b = p.wrong_gain(n), f.wrong_gain(n)
+        known = [f"{100 * f.came_back(n, k):.0f}%" for k in (run.PLANNED, run.FREE)] if f.known and n in f.known else ["", ""]
+        why.append([n, f"{pc(a.mean())} (below 0 in {(a < 0).sum()} of {a.size})", f"{pc(b.mean())} (below 0 in {(b < 0).sum()} of {b.size})", *known, f"×{f.res[n]['chl']['widen']['scale']:.2f}"])
+    return ["## 0. A fault in the planned method, and its correction", "",
+            "The normal of a cell was its mean over all years, so it already held the blooms of its own storms. Where storms are frequent, storm-free water then lies below its normal, and part of "
+            "what a storm gives is hidden. The wrong years showed it: they should scatter around 0. After the correction the normal is that of water without the two extremes "
+            "(change log of the [analysis plan](analysis_plan.md), 28 December 2026).", "",
+            table(["Ocean", "Heatwaves, all waters and days: as planned", "Corrected", "Cyclones, all waters and days: as planned", "Corrected", "Share given back: as planned", "Corrected",
+                   "Corrected, within 500 km", "All storms in one regression"], rows), "",
+            "What showed the fault, and what the correction does to it:", "",
+            table(["Ocean", "Gain in wrong years, mean: as planned", "Corrected", "Part of a known lift that came back: as planned", "Corrected", "Gain scaled by"], why), "",
+            "The known lift was added to real chlorophyll of a wrong year at the places and times of the real storms (`run known`). The regression with all storms at once does not use the "
+            "corrected normal; it takes the means of every cell and time of year out of both sides instead.", ""]
 
 
 def _oceans(f: Facts) -> list[str]:
@@ -229,17 +285,19 @@ def _balance(f: Facts) -> list[str]:
 
 
 def _tests(f: Facts) -> list[str]:
-    v = f.all["verdicts"]
-    rows = []
-    for n in f.tested:
-        o = v["oceans"][n]
-        rows.append([n, *(f"{o[k]['word']} (p {p_of(o[k]['p'])})" for k in ("H1", "H2", "H3"))])
-    t = f.all["together"]
-    return ["## 3. The tests", "", table(["Ocean", "H1: heatwaves take", "H2: cyclones give", "H3: only part comes back"], rows), "",
-            "p after Holm's correction over the five oceans inside each column. The North Indian Ocean is where the idea comes from and is not a test.", "",
-            f"Largest share among the five: {v['largest_share']} (predicted: Western Pacific).", "",
-            f"All six oceans together: {part(t['chl']['share'])} in chlorophyll" +
-            (f", {part(t['bbp']['share'])} in light scatter." if t["bbp"]["share"]["lo"] > 0 else "; in light scatter it cannot be read."), ""]
+    out = ["## 3. The tests", ""]
+    for q, name in ((f.planned, "**As planned: the verdicts**"), (f, "**After the correction**" if f.planned else "")):
+        if q is None:
+            continue
+        v, rows = q.all["verdicts"], []
+        for n in q.tested:
+            o = v["oceans"][n]
+            rows.append([n, *(f"{o[k]['word']} (p {p_of(o[k]['p'])})" for k in ("H1", "H2", "H3"))])
+        t = q.all["together"]
+        out += [name, "", table(["Ocean", "H1: heatwaves take", "H2: cyclones give", "H3: only part comes back"], rows), "",
+                f"Largest share among the five: {v['largest_share']} (predicted: Western Pacific). All six oceans together: {part(t['chl']['share'])} in chlorophyll" +
+                (f", {part(t['bbp']['share'])} in light scatter." if t["bbp"]["share"]["lo"] > 0 else "; in light scatter it cannot be read."), ""]
+    return [*out, "p after Holm's correction over the five oceans inside each column. The North Indian Ocean is where the idea comes from and is not a test.", ""]
 
 
 def _wrong(f: Facts) -> list[str]:
@@ -275,14 +333,13 @@ def _versions(f: Facts) -> list[str]:
     for k, name in figures.VERSIONS:
         got = f.shares(k)
         if got:
-            rows.append([name, *(part(got[n]["share"]) if n in got and got[n]["readable"] else "cannot be read" for n in f.oceans)])
+            rows.append([name, *(share(got[n]) if n in got else "" for n in f.oceans)])
     return ["## 5. Other choices", "", "Share given back in every version of the analysis that the plan names.", "", table(["Version", *f.oceans], rows), "",
             "![Versions](figures/figS2_versions.png)", ""]
 
 
 def _strength(f: Facts) -> list[str]:
     rows, spells, first, second = [], [], *(k for k, _, _ in run.HALVES)
-    share = lambda b: part(b["share"]) if readable(b) else "cannot be read"                                # noqa: E731
     for n in f.oceans:
         r = f.res[n]["chl"]
         s, within = r["by_strength"], r["variations"]["same place, same year"]["strength"]["heatwave"]
@@ -331,7 +388,7 @@ def _halves(f: Facts) -> list[str]:
         cells = []
         for what, sign in (("loss", -1), ("gain", 1)):
             cells += [change(f.over_all(h[what], w, sign), 2) for h in halves] + [change(f.over_all(c[what], w, sign), 2)]
-        shares = [part(h["share"]) if readable(h) else "cannot be read" for h in halves]
+        shares = [share(h) for h in halves]
         rows.append(["**All six**" if n == "all" else n, *cells])
         moves.append(["**All six**" if n == "all" else n, *shares, points(c["share"]) + " points" if "share" in c else "cannot be told"])
     grown = [n for n in f.oceans if clear(f.changed(n)["loss"]) > 0]

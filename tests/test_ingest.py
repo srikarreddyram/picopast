@@ -113,3 +113,36 @@ def test_rsr_parsing_both_release_formats():
         t = table_from_zip(buf.getvalue(), sensor)
         assert t.shape[1] == 5 and t.max().tolist() == [1.0] * 5  # peak-normalised
         assert centre_wavelength(t).iloc[0] == pytest.approx(445.0, abs=0.05)
+
+
+def test_oisst_days_are_scaled_and_written_by_year(tmp_path, monkeypatch):
+    import xarray as xr
+
+    from picopast.ingest import open_data
+
+    asked = []
+
+    def fake(url, expr, dtype, pause=0):
+        asked.append((url, expr))
+        v = np.full(8 * 12, 2950, dtype=np.int32)
+        v[0] = -999
+        return v
+
+    class Cfg(dict):
+        box = Box(1.0, 3.0, 105.0, 108.0)
+
+        def path(self, name):
+            return tmp_path
+
+    monkeypatch.setattr(open_data, "_dap_array", fake)
+    cfg = Cfg(open_sources={"oisst_days": "https://x/{day:%Y%m}/{day:%Y%m%d}.nc"})
+    paths = open_data.fetch_oisst_days(cfg, "2024-12-31", "2025-01-02", workers=1)
+    assert [p.name for p in paths] == ["oisst_v2.1_box_2024.nc", "oisst_v2.1_box_2025.nc"]
+    assert asked[0][0] == "https://x/202412/20241231.nc" and asked[0][1].endswith("[364:371][420:431]")
+    with xr.open_dataset(paths[1]) as ds:
+        assert ds.sizes == {"time": 2, "lat": 8, "lon": 12}
+        assert float(ds["lat"][0]) == 1.125 and float(ds["lon"][-1]) == 107.875
+        assert np.isnan(ds["sst"].values[0, 0, 0]) and ds["sst"].values[0, 0, 1] == pytest.approx(29.5)
+    with pytest.raises(FileExistsError):                                         # a fuller file is never cut down to a few days
+        open_data.fetch_oisst_days(cfg, "2025-01-01", "2025-01-01", workers=1)
+    assert open_data.fetch_oisst_days(cfg, "2025-01-01", "2025-01-03", workers=1) == [paths[1]]      # but it can grow

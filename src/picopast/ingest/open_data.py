@@ -28,7 +28,7 @@ _SEASON_CENTRE_MONTH = {
 }
 
 
-def _dap_array(url: str, expr: str, dtype: str) -> np.ndarray:
+def _dap_array(url: str, expr: str, dtype: str, pause: float = _PAUSE_S) -> np.ndarray:
     """Read one array through OPeNDAP's binary (DAP2 .dods) response.
 
     Plain HTTPS instead of the netCDF library's DAP client, which fails against
@@ -51,7 +51,7 @@ def _dap_array(url: str, expr: str, dtype: str) -> np.ndarray:
                 raise RuntimeError(f"unexpected OPeNDAP response for {expr}")
             n = struct.unpack(">i", data[:4])[0]
             values = np.frombuffer(data, dtype=dtype, count=n, offset=8)
-            time.sleep(_PAUSE_S)  # stay well under the server's request limit
+            time.sleep(pause)  # stay well under the server's request limit
             return values.astype(values.dtype.newbyteorder("="))
         except RateLimited:
             raise
@@ -138,6 +138,45 @@ def _oisst_file(cfg: Config, year: int) -> xr.DataArray:
                 "lon": sub["lon"].values.astype(np.float64)},
         attrs={"source_url": url},
     )
+
+
+def fetch_oisst_days(cfg: Config, start: str, end: str, workers: int = 4) -> list[Path]:
+    """OISST for some days only, from NOAA NCEI's daily files (box read through OPeNDAP), one file per year.
+
+    A second way in for when the PSL server does not answer. Same data set and layout as ``fetch_oisst_year``.
+    """
+    from concurrent.futures import ThreadPoolExecutor
+
+    box, days = cfg.box, pd.date_range(start, end)
+    lat, lon = -89.875 + 0.25 * np.arange(720), 0.125 + 0.25 * np.arange(1440)
+    iy = np.flatnonzero((lat >= box.lat_min) & (lat <= box.lat_max))
+    ix = np.flatnonzero((lon >= box.lon_min) & (lon <= box.lon_max))
+    expr = f"sst.sst[0:0][0:0][{iy[0]}:{iy[-1]}][{ix[0]}:{ix[-1]}]"
+
+    def one(day: pd.Timestamp) -> np.ndarray:
+        url = cfg["open_sources"]["oisst_days"].format(day=day)
+        x = _dap_array(url, expr, ">i4", pause=0.2).reshape(iy.size, ix.size)      # 16-bit integers travel as 32-bit
+        return np.where(x == -999, np.nan, 0.01 * x).astype(np.float32)
+
+    out = []
+    for year in days.year.unique():
+        path = cfg.path("raw") / "oisst" / f"oisst_v2.1_box_{year}.nc"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        mine = days[days.year == year]
+        if path.exists():
+            with xr.open_dataset(path) as old:
+                if not pd.DatetimeIndex(old["time"].values).isin(mine).all():
+                    raise FileExistsError(f"{path} holds days outside {mine[0]:%Y-%m-%d} to {mine[-1]:%Y-%m-%d}; it is not replaced")
+        with ThreadPoolExecutor(workers) as pool:
+            sst = np.stack(list(pool.map(one, mine)))
+        da = xr.DataArray(sst, dims=("time", "lat", "lon"), coords={"time": mine, "lat": lat[iy], "lon": lon[ix]}, name="sst",
+                          attrs={"units": "degC", "long_name": "Daily sea surface temperature", "source": "NOAA OISST v2.1 (NCEI daily files)",
+                                 "days": f"{mine[0]:%Y-%m-%d} to {mine[-1]:%Y-%m-%d}"})
+        part = path.with_suffix(".part")
+        da.to_dataset().to_netcdf(part, encoding={"sst": {"zlib": True, "complevel": 4}})
+        part.rename(path)
+        out.append(path)
+    return out
 
 
 def fetch_oisst_year(

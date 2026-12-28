@@ -389,8 +389,6 @@ def _zone_hd(args):
 
 
 def _zone_maps(args):
-    import json
-
     from picopast import zone_maps
 
     res = json.loads(zone_maps.FACTS.read_text()) if args.report_only else zone_maps.run(load_config(args.config))
@@ -415,6 +413,35 @@ def _confusion(args):
     if not args.report_only:
         confusion.run(load_config(args.config))
     print(confusion_report.report(confusion_report.load()))
+
+
+def _new_inputs(args):
+    from picopast import accuracy_report, new_inputs
+
+    cfg = load_config(args.config)
+    if not args.report_only:
+        for group in args.groups:
+            new_inputs.run(cfg, group)
+    print(accuracy_report.report_new_inputs(cfg))
+
+
+def _other_seas(args):
+    from picopast import accuracy_report, other_seas
+
+    cfg = load_config(args.config)
+    if not args.report_only:
+        other_seas.scs_maps(args.workers)
+        other_seas.run(cfg)
+    print(accuracy_report.report_other_seas(cfg))
+
+
+def _model_settings(args):
+    from picopast import accuracy_report, model_settings
+
+    cfg = load_config(args.config)
+    if not args.report_only:
+        model_settings.run(cfg)
+    print(accuracy_report.report_settings(cfg))
 
 
 def main(argv=None):
@@ -552,6 +579,17 @@ def main(argv=None):
     c = sub.add_parser("confusion", help="confusion matrices for every yes-or-no result in the project")
     c.add_argument("--report-only", action="store_true", help="redraw from the saved counts")
     c.set_defaults(func=_confusion)
+    c = sub.add_parser("new-inputs", help="would a second satellite or the pixels next door bring the index closer to PACE? (pre-registered)")
+    c.add_argument("--groups", nargs="+", default=["peuk"], choices=["peuk", "syn", "pro"], help="the other two groups are information only")
+    c.add_argument("--report-only", action="store_true", help="rewrite the report from the saved scores")
+    c.set_defaults(func=_new_inputs)
+    c = sub.add_parser("other-seas", help="does the index work in the South China Sea, and does one sea teach another? (pre-registered)")
+    c.add_argument("--workers", type=int, default=2, help="parallel processes for the MOANA maps")
+    c.add_argument("--report-only", action="store_true", help="rewrite the report from the saved scores")
+    c.set_defaults(func=_other_seas)
+    c = sub.add_parser("model-settings", help="compare the settings of the record's and the forecast's models (pre-registered; about an hour)")
+    c.add_argument("--report-only", action="store_true", help="rewrite the report from the saved scores")
+    c.set_defaults(func=_model_settings)
     c = sub.add_parser("fetch-copernicus", help="download the ARMOR3D water column (needs a Copernicus Marine login)")
     c.add_argument("items", nargs="*", default=["armor3d_mld", "armor3d_t100", "armor3d_sss"])
     c.add_argument("--dry-run", action="store_true", help="list the files only")

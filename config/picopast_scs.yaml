@@ -107,6 +107,7 @@ products:
 open_sources:
   oisst_opendap: "https://psl.noaa.gov/thredds/dodsC/Datasets/noaa.oisst.v2.highres/sst.day.mean.{year}.nc"
   oisst_file: "https://downloads.psl.noaa.gov/Datasets/noaa.oisst.v2.highres/sst.day.mean.{year}.nc"
+  oisst_days: "https://www.ncei.noaa.gov/thredds/dodsC/OisstBase/NetCDF/V2.1/AVHRR/{day:%Y%m}/oisst-avhrr-v02r01.{day:%Y%m%d}.nc"
   dmi: "https://psl.noaa.gov/gcos_wgsp/Timeseries/Data/dmi.had.long.data"
   oni: "https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt"
 

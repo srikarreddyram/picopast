@@ -60,23 +60,23 @@ def sst_for_period(cfg: Config, start: pd.Timestamp, end: pd.Timestamp,
     return xr.concat(fields, dim="day").mean("day") if len(fields) > 1 else fields[0]
 
 
-def run_file(cfg: Config, rrs_path: Path, pc_mapping: str = "operational",
-             refresh: bool = False, cmc: dict | None = None) -> Path | None:
-    """MOANA for one PACE box file. Returns the output path, or None if SST is missing."""
+def run_file(cfg: Config, rrs_path: Path, pc_mapping: str = "operational", refresh: bool = False, cmc: dict | None = None,
+             sst: xr.DataArray | None = None, sst_name: str = "GHRSST CMC 0.1 deg (same day; mean for 8D)") -> Path | None:
+    """MOANA for one PACE box file. Returns the output path, or None if SST is missing. `sst` (deg C) replaces the CMC files."""
     start, end, period = scene_period(rrs_path)
     out_dir = cfg.path("interim") / "moana" / pc_mapping / period
     out_dir.mkdir(parents=True, exist_ok=True)
     out = out_dir / f"moana_{start:%Y%m%d}.nc"
     if out.exists() and not refresh:
         return out
-    sst = sst_for_period(cfg, start, end, cmc)
+    sst = sst_for_period(cfg, start, end, cmc) if sst is None else sst
     if sst is None:
         return None
     with xr.open_dataset(rrs_path) as rrs_ds:
         ds = moana_on_grid(rrs_ds["Rrs"], sst, pc_mapping=pc_mapping)
     ds = ds.expand_dims(time=[np.datetime64(start, "ns")])
     ds.attrs.update(period=period, period_start=f"{start:%Y-%m-%d}", period_end=f"{end:%Y-%m-%d}",
-                    rrs_file=rrs_path.name, sst="GHRSST CMC 0.1 deg (same day; mean for 8D)")
+                    rrs_file=rrs_path.name, sst=sst_name)
     encoding = {v: {"zlib": True, "complevel": 4} for v in ds.data_vars}
     tmp = out.with_suffix(".part")
     ds.to_netcdf(tmp, encoding=encoding)

@@ -175,3 +175,27 @@ def test_the_atlantic_check_reads_saved_files_and_keeps_its_result(tmp_path, mon
     report = atlantic_check.run(cfg, "2025-01-15")
     kept = json.loads((tmp_path / "interim" / "moana" / "atlantic_check.json").read_text())
     assert report["peuk"]["median_abs_dlog10"] == 0.0 and kept["peuk"] == report["peuk"] and kept["_inputs"]["day"] == "2025-01-15"
+
+
+def test_another_sea_temperature_can_replace_the_cmc_files(tmp_path):
+    """The South China Sea runs on OISST: the given map must be the one used, and only one group depends on it."""
+    from picopast.config import Config
+    from picopast.moana.box_run import run_file
+
+    cfg = Config(paths={"raw": str(tmp_path / "raw"), "interim": str(tmp_path / "interim")})
+    wave, rrs, _ = test_spectra(12)
+    lat, lon = np.array([11.0, 10.0, 9.0]), np.array([110.0, 111.0, 112.0, 113.0])
+    grid = {"lat": lat, "lon": lon}
+    path = tmp_path / "PACE_OCI.20250610_20250617.L3m.8D.AOP.V3_2.Rrs.4km.box.nc"
+    cube = xr.DataArray(rrs.reshape(3, 4, -1), coords={**grid, "wavelength": wave}, dims=("lat", "lon", "wavelength"), name="Rrs")
+    cube.to_netcdf(path)
+    assert run_file(cfg, path) is None                                           # no CMC file on disk: nothing is made up
+    warm, cold = (xr.DataArray(np.full((3, 4), t), coords=grid, dims=("lat", "lon")) for t in (30.0, 20.0))
+    with xr.open_dataset(run_file(cfg, path, sst=warm, sst_name="NOAA OISST v2.1 (8-day mean)")) as ds:
+        a = ds.load()
+    with xr.open_dataset(run_file(cfg, path, sst=cold, refresh=True)) as ds:
+        b = ds.load()
+    assert a.attrs["sst"] == "NOAA OISST v2.1 (8-day mean)" and a.attrs["period_end"] == "2025-06-17"
+    np.testing.assert_allclose(a["pro"].isel(time=0), moana_on_grid(cube, warm)["pro"], rtol=1e-6)
+    np.testing.assert_allclose((a["pro"] - b["pro"]).values, PRO[1] * np.log10(30 / 20), rtol=1e-3)
+    np.testing.assert_array_equal(a["peuk"], b["peuk"])

@@ -200,15 +200,16 @@ def _serve(args):
     import sys
     from pathlib import Path
 
-    from picopast.explorer import data, storm_data, zone_data
+    from picopast.explorer import coming_data, data, storm_data, zone_data
 
-    path, storm_path, zone_path = Path(args.data), Path(args.storm_data), Path(args.zone_data)
+    path, storm_path, zone_path, coming_path = Path(args.data), Path(args.storm_data), Path(args.zone_data), Path("results/forecasts")
     if args.demo:
         path = data.synthetic(Path("data/products/explorer_demo"))
         storm_path = storm_data.synthetic(Path("data/products/storm_explorer_demo"))
         zone_path = zone_data.synthetic(Path("data/products/zone_explorer_demo"))
+        coming_path = coming_data.synthetic(zone_path / "forecasts", zone_path)
     env = dict(os.environ, PICOPAST_EXPLORER_DATA=str(path.resolve()), PICOPAST_STORM_DATA=str(storm_path.resolve()),
-               PICOPAST_ZONE_DATA=str(zone_path.resolve()))
+               PICOPAST_ZONE_DATA=str(zone_path.resolve()), PICOPAST_FORECASTS=str(coming_path.resolve()))
     app = Path(data.__file__).with_name("home.py")
     cmd = [sys.executable, "-m", "streamlit", "run", str(app), "--server.port", str(args.port),
            "--server.headless", "true", "--browser.gatherUsageStats", "false",

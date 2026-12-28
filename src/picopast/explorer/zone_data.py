@@ -26,6 +26,13 @@ WATERS = ("after a cyclone", "in a heatwave", "neither")
 MIN_CELLS = 50                                  # fewer cells seen than this: no reading for that water
 
 
+def days(start, end) -> str:
+    """'16 to 23 October 2025', '28 November to 5 December 2025', or '27 December 2026 to 3 January 2027'."""
+    a, b = pd.Timestamp(start), pd.Timestamp(end)
+    first = f"{a.day}" if (a.year, a.month) == (b.year, b.month) else f"{a.day} {a:%B}" if a.year == b.year else f"{a.day} {a:%B %Y}"
+    return f"{first} to {b.day} {b:%B %Y}"
+
+
 def pack(share: np.ndarray) -> np.ndarray:
     """0-1 shares as whole percentages in one byte; NaN becomes 255."""
     x = np.asarray(share, float)
@@ -200,9 +207,7 @@ class ZoneData:
                 "index": np.where(index == np.iinfo(np.int16).min, np.nan, index / 100)}
 
     def span(self, k: int) -> str:
-        """'16 to 23 October 2025', or '28 November to 5 December 2025'."""
-        a, b = self.starts[k], self.ends[k]
-        return f"{a.day}{'' if a.month == b.month else a.strftime(' %B')} to {b.day} {b:%B %Y}"
+        return days(self.starts[k], self.ends[k])
 
     def hot(self, k: int) -> np.ndarray:
         """Cells in a heatwave on at least half of the days of period `k`."""

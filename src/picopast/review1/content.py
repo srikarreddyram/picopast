@@ -8,8 +8,8 @@ team to assign.
 from __future__ import annotations
 
 #: Stories written on 27 and 28 December 2026, after the sprint's first commitment. US23 records Sprint 0 work that had no story.
-ADDED = {"US19", "US20", "US21", "US22", "US23", "US24", "US25", "US26", "US27", "US28", "US29", "US30"}
-ADDED_NOTE = ("US19 to US24 were added on 27 December 2026 and US25 to US30 on 28 December 2026, after the sprint's first commitment, so "
+ADDED = {"US19", "US20", "US21", "US22", "US23", "US24", "US25", "US26", "US27", "US28", "US29", "US30", "US31"}
+ADDED_NOTE = ("US19 to US24 were added on 27 December 2026 and US25 to US31 on 28 December 2026, after the sprint's first commitment, so "
               "that the backlog matches what was built. The Product Owner should confirm them in MS Planner.")
 
 # (id, epic, role, want, so_that, acceptance criteria [(ac_id, text, test node)], priority, points, sprint, status)
@@ -114,7 +114,7 @@ STORIES = [
      "or from a made-up demo set", "the live demo cannot fail for lack of data or network",
      [("S6", "The app runs headless on the demo set, shows DEMO MODE and survives storm and variable changes",
        "tests/test_storm_explorer.py::test_s6_app_runs_headless"),
-      ("S7", "One entry point switches between the three views",
+      ("S7", "One entry point switches between the four views",
        "tests/test_storm_explorer.py::test_s7_home_switches_views"),
       ("S8", "Map windows are padded, not cut, at the box edge", "tests/test_storm_explorer.py::test_crop_pads_at_edges")],
      "Must", 3, "Sprint 1", "Done"),
@@ -168,6 +168,17 @@ STORIES = [
       ("AC25.2", "How often a place is hospitable counts only the periods in which it was seen",
        "tests/test_zone_hd.py::test_frequency_counts_seen_periods_only")],
      "Should", 5, "Sprint 1", "Done"),
+    ("US31", "E8 Hospitable water", "panel reviewer", "a forecast that is written down before its days begin, and scored afterwards",
+     "I know that nobody fitted it to the answer",
+     [("AC31.1", "The forecast knows nothing after its last day of data",
+       "tests/test_forecast_now.py::test_the_forecast_knows_nothing_after_its_last_day"),
+      ("AC31.2", "It is written once, never changed, and scored when the satellite has seen the days",
+       "tests/test_forecast_now.py::test_an_issue_is_written_once_and_scored_when_the_days_were_seen"),
+      ("AC31.3", "Another satellite may stand in only if the forecast stays good with it",
+       "tests/test_forecast_now.py::test_a_twin_satellite_can_stand_in_and_a_broken_one_cannot"),
+      ("AC31.4", "The app shows the newest forecast, its date and its score beside what is normal",
+       "tests/test_coming.py::test_the_page_shows_the_forecast_beside_what_is_normal")],
+     "Must", 8, "Sprint 1", "Done"),
     ("US26", "E9 Checks of the record", "panel reviewer", "a confusion matrix for every yes-or-no result",
      "I can see which mistakes each model makes, not only how many",
      [("AC26.1", "Counts and scores agree with a calculation by hand", "tests/test_confusion.py::test_tally_and_scores_by_hand"),
@@ -244,7 +255,7 @@ SHORT = {  # one line per story, for tables that must be read at a distance
     "US22": "One story in every document", "US17": "Argo column model, version 2", "US18": "South Indian Ocean replication",
     "US24": "Forecast with real ocean forecasts", "US25": "Maps at 4.6 km", "US26": "Confusion matrices",
     "US27": "Checked against newer ship counts", "US28": "Would more satellites help?", "US29": "Tried in another sea",
-    "US30": "Model settings compared",
+    "US30": "Model settings compared", "US31": "Forecast written down in advance",
 }
 
 TASKS = {  # story -> tasks (Sprint 1 only)
@@ -269,6 +280,8 @@ TASKS = {  # story -> tasks (Sprint 1 only)
              "Save one Copernicus forecast a day"],
     "US21": ["Compact map files and a demo set", "Linked maps with heatwaves and cyclone tracks",
              "Before-and-after bars and the balance", "Headless tests and browser check"],
+    "US31": ["Pre-register the live forecast", "Index from NOAA-20, on Suomi NPP's scale", "Check that NOAA-20 can stand in",
+             "Score the periods after the record ended", "Store each forecast before its days", "View \"The coming days\"", "Report forecast_now.md"],
     "US25": ["Index and zone at 4.6 km, 2012-2026", "Coastline", "Maps of events picked by rule", "Report zone_maps.md"],
     "US26": ["Write the rules", "Counts and scores with block intervals", "Figures and report confusion_matrices.md"],
     "US27": ["Search open archives", "Pre-register the checks", "Matchups with the record and with daily PACE maps",
@@ -303,7 +316,7 @@ FRS = [  # (id, requirement, stories)
     ("FR12", "Show the held-out model prediction against observation, persistence and climatology, and SHAP at the "
      "peak point.", "US11"),
     ("FR13", "Show group changes with binding tier labels.", "US12"),
-    ("FR14", "Run from local files or a synthetic demo set; switch between three views.", "US13, US14, US21"),
+    ("FR14", "Run from local files or a synthetic demo set; switch between four views.", "US13, US14, US21, US31"),
     ("FR15", "Generate every report, the headline table and the Review I documents from result files.", "US15, US16"),
     ("FR16", "Estimate the smallest phytoplankton groups from PACE, check them against ship counts, and carry the group that "
      "passes back to 2012 with VIIRS as a relative index.", "US23"),
@@ -321,13 +334,15 @@ FRS = [  # (id, requirement, stories)
     ("FR24", "Check the record against ship counts of 2015-2019 and the PACE estimates against counts of 2025-2026.", "US27"),
     ("FR25", "Test the record's method with more satellites, in the South China Sea and with other settings, under rules fixed "
      "beforehand.", "US28, US29, US30"),
+    ("FR26", "Store a forecast of the next two 8-day periods with its date, never change it, and score it when the satellite has seen the "
+     "days.", "US31"),
 ]
 
 NFRS = [  # (id, category, requirement, measure, stories)
     ("NFR1", "Reproducibility", "Every number in a report or document comes from a script output.",
      "Reports and documents are generated; no hand-typed results", "US15"),
     ("NFR2", "Validity (no leakage)", "Climatologies, thresholds, scalers and models are fitted on training data only.",
-     "Unit tests AC3.1, AC7.1, AC7.2, AC20.1, AC20.2", "US3, US7, US20"),
+     "Unit tests AC3.1, AC7.1, AC7.2, AC20.1, AC20.2, AC31.1", "US3, US7, US20, US31"),
     ("NFR3", "Honesty", "Pre-registration before any run; nulls and failures reported; tier labels on every view.",
      "Dated pre-registration commits precede result commits", "US5, US7, US12, US19, US20"),
     ("NFR4", "Portability", "Runs on a laptop with Python 3.11 and pinned packages, offline.",

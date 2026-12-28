@@ -225,6 +225,11 @@ UI_MAP = {
         ("\"All of 2012 to 2026\": strength, reach and balance, with intervals, as bars and as numbers", "US19, US21", "meta.json"),
         ("Sidebar: jump to a cyclone or a date, step 8 days, choose the forecast's lead and what the second map shows", "US21",
          "zones.nc, tracks.parquet")],
+    "The coming days": [
+        ("The share of each sea expected to be hospitable, the date the forecast was written down, and its score once the days are over", "US31",
+         "results/forecasts"),
+        ("Two linked maps: the forecast, and what is normal for these days or how far the forecast is from it", "US31", "forecast_from_*.nc"),
+        ("How good the forecast has been, and a table of every forecast so far", "US31", "scores.json")],
     "Storm Explorer": [
         ("Sidebar: storm list (newest first), variable, Q10", "US8, US9", "points.parquet"),
         ("Numbers: peak wind, speed, points over a heatwave, change in squeeze, recovery time", "US8, US10", "points.parquet"),
@@ -242,8 +247,8 @@ UI_MAP = {
 def ui_design(shots: dict) -> Path:
     real = shots.get("real", False)
     doc = W.new("UI Design")
-    W.para(doc, "The interface is a local web application started with `picopast serve`. It has three views, from the whole sea to one "
-                "storm to the record itself. It only reads files written by the pipeline (see the Architecture Document); it never "
+    W.para(doc, "The interface is a local web application started with `picopast serve`. It has four views: the whole sea, the coming days, one "
+                "storm, and the record itself. It only reads files written by the pipeline (see the Architecture Document); it never "
                 "downloads data or refits a model.")
     W.heading(doc, "1. What is on the screen, and the user stories it serves")
     rows = [[view if k == 0 else "", *r] for view, parts in UI_MAP.items() for k, r in enumerate(parts)]
@@ -251,9 +256,10 @@ def ui_design(shots: dict) -> Path:
     note = "real Sprint 1 output" if real else "the made-up demo set (`picopast serve --demo`); its storms and values are not results"
     pictures = [("zone", "Hospitable water", "The opening view. It asks the project's question, gives the answer, and lets the user check "
                  "it on any 8 days since 2020."),
+                ("coming", "The coming days", "The newest forecast, written down before its days. Earlier ones stay in the list with their scores."),
                 ("storm", "Storm Explorer", "One cyclone, before and after: the sea around its track and the energy stress at each of its "
                  "points."),
-                ("records", "Picophytoplankton records", "The satellite record behind the other two views, for three groups.")]
+                ("records", "Picophytoplankton records", "The satellite record behind the other views, for three groups.")]
     for k, (key, name, what) in enumerate(pictures, 1):
         W.heading(doc, f"{k + 1}. {name}")
         W.para(doc, what).paragraph_format.keep_with_next = True
@@ -261,7 +267,7 @@ def ui_design(shots: dict) -> Path:
             W.figure(doc, Path(shots[key]), f"Figure {k}. {name}, captured from {note}.", width_cm=16)
         else:
             W.para(doc, "No screenshot was taken in this run.")
-    W.heading(doc, "5. Design rules")
+    W.heading(doc, f"{len(pictures) + 2}. Design rules")
     W.bullets(doc, [
         "**One colour, one meaning.** Orange is what heatwaves take, blue is what cyclones give. The app, the deck and the reports agree.",
         "**Never by colour alone.** Values are written on the bars, heatwave water has dots, cyclone water has an outline.",
@@ -293,13 +299,16 @@ def demo_script(N: dict, examples: list[dict]) -> Path:
          f"\"One cyclone is an example. Over all years heatwaves reach about {N['times']} times as much water, so cyclones give back about "
          f"{N['back']} of what heatwaves take.\"", "US19"],
         ["5", "Click \"8 days on\" two or three times.", "\"You can watch how long it lasts.\"", "US21"],
-        ["6", f"Switch to Storm Explorer and choose {name}. Change the variable from sea temperature to the squeeze.",
+        ["6", "Switch to The coming days and point at the date.", (f"\"This forecast is for {N['live']['days']}. We wrote it down on {N['live']['made']}, and "
+         "we never change it. The score appears here when the satellite has seen the days.\"" if N["live"]["days"] else
+         "\"Every forecast is stored with its date and scored later.\""), "US31"],
+        ["7", f"Switch to Storm Explorer and choose {name}. Change the variable from sea temperature to the squeeze.",
          "\"The same cyclone, close up. The water was warm before and is cooler after, and energy stress falls.\" Check on the screen "
          "that it does before you say it.", "US8, US9, US10"],
-        ["7", "Point at the model panel.", "\"This model failed its test on new storms. We show it, and we say so.\"", "US11"],
-        ["8", "Switch to Picophytoplankton records and change the group.", "\"Only the picoeukaryotes passed our check against ship counts, most of them from "
+        ["8", "Point at the model panel.", "\"This model failed its test on new storms. We show it, and we say so.\"", "US11"],
+        ["9", "Switch to Picophytoplankton records and change the group.", "\"Only the picoeukaryotes passed our check against ship counts, most of them from "
          "the Arabian Sea. The other two are marked EXPLORATORY.\"", "US12, US14"],
-        ["9", "Go back to Hospitable water.", "\"Name a cyclone or a date since 2020, and we will look at it together.\"", "US21"]]
+        ["10", "Go back to Hospitable water.", "\"Name a cyclone or a date since 2020, and we will look at it together.\"", "US21"]]
     W.table(doc, ["Step", "Do", "Say", "Story"], steps, [1.1, 5.2, 8.7, 2.0])
     if len(examples) > 1:
         W.para(doc, "Other cyclones that are well seen, if the panel wants one more: " + "; ".join(

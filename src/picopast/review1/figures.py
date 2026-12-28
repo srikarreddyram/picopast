@@ -250,6 +250,14 @@ def opening_zone() -> tuple:
     return m["observed"], z.lat, z.lon, z.land, z.span(k)
 
 
+def coming(path: Path, N: dict) -> Path | None:
+    """The forecast of the furthest days written down before they began, beside what is normal for them."""
+    from picopast import forecast_now, forecast_now_report
+
+    x = N["live"]
+    return _save(forecast_now_report.draw(forecast_now.ISSUES / x["file"], [x["lead"]]), path) if x["days"] else None
+
+
 # ---------------------------------------------------------------- does the answer depend on our choices?
 
 def choices(path: Path, N: dict) -> Path:
@@ -302,7 +310,8 @@ def hundred(path: Path, share: float) -> Path:
 def all_figures(out: Path, N: dict) -> dict[str, Path]:
     return {"cover": cover(out / "cover.png"), "sketch": sketch(out / "sketch.png"), "ruler": ruler(out / "ruler.png", N),
             "ruler_bare": ruler(out / "ruler_bare.png", N, titles=False), "choices": choices(out / "choices.png", N),
+            "coming": coming(out / "coming.png", N),
             "hundred": hundred(out / "hundred.png", N["raw"]["zone"]["main"]["Q4"]["ratio"]["estimate"])}
 
 
-__all__ = ["all_figures", "choices", "cover", "hundred", "opening_zone", "pace_mean", "ruler", "sketch", "track_lines", "GRID"]
+__all__ = ["all_figures", "choices", "coming", "cover", "hundred", "opening_zone", "pace_mean", "ruler", "sketch", "track_lines", "GRID"]

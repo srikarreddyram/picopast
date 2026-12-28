@@ -42,16 +42,18 @@ def stop(proc: subprocess.Popen) -> None:
 
 DEMO_CYCLONE = "Amphan"                       # one well-seen cyclone carries the whole demonstration
 VIEWS = {  # key -> (view, its heading, plots drawn, page height)
-    "zone": ("Hospitable water", "Hospitable water", 3, 1620), "storm": ("Storm Explorer", "Storm Explorer", 5, 1780),
+    "zone": ("Hospitable water", "Hospitable water", 3, 1620), "coming": ("The coming days", "The coming days", 1, 1300),
+    "storm": ("Storm Explorer", "Storm Explorer", 5, 1780),
     "records": ("Picophytoplankton records", "PicoPast Explorer", 2, 1480)}
-NAMES = {"zone": "ui_hospitable_water.png", "storm": "ui_storm_explorer.png", "records": "ui_picophytoplankton_records.png"}
+NAMES = {"zone": "ui_hospitable_water.png", "coming": "ui_coming_days.png", "storm": "ui_storm_explorer.png",
+         "records": "ui_picophytoplankton_records.png"}
 MAPS = {"x": 350, "y": 70, "width": 1130, "height": 760}                          # question, numbers and maps, for the deck
 
 
 def capture(out: Path, demo: bool = False, port: int = 8611) -> dict:
-    """Start ``picopast serve`` and photograph its three views, after one named cyclone where real data are shown.
+    """Start ``picopast serve`` and photograph its four views, after one named cyclone where real data are shown.
 
-    The views load side by side. Returns {"zone", "zone_maps", "storm", "records": path, "load_seconds": time to the first
+    The views load side by side. Returns {"zone", "zone_maps", "coming", "storm", "records": path, "load_seconds": time to the first
     maps of the opening view, alone}."""
     from playwright.sync_api import sync_playwright
 
@@ -72,9 +74,9 @@ def capture(out: Path, demo: bool = False, port: int = 8611) -> dict:
             pages["zone"].goto(url)
             pages["zone"].locator(".js-plotly-plot").nth(2).wait_for(timeout=60000)
             shots["load_seconds"] = round(time.monotonic() - t0, 1)
-            for k in ("storm", "records"):
+            for k in ("coming", "storm", "records"):
                 pages[k].goto(url)
-            for k in ("storm", "records"):
+            for k in ("coming", "storm", "records"):
                 pages[k].get_by_text(VIEWS[k][0], exact=True).first.click(timeout=60000)
             for k, (_, heading, plots, _) in VIEWS.items():
                 pages[k].get_by_role("heading", name=heading).first.wait_for(timeout=60000)

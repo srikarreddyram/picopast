@@ -179,6 +179,35 @@ def forecast(D: Deck, N: dict, F: dict):
         ("plain", "**It uses the recent state and the season.** Adding today's ocean state did not help, so we do not claim it does.")])
 
 
+def coming(D: Deck, N: dict, F: dict):
+    x = N["live"]
+    if not x["days"]:
+        return
+    a, b = x["expected"]
+    s = D.slide(f"Written down in advance: the forecast for {x['days']}", (
+        f"The test years are past, so a sceptic can always say we knew them. This one we did not know. We made this forecast on {x['made']}, "
+        f"from satellite data up to {x['until']}, and put the file in our public repository. It is never changed. When the satellite has seen "
+        f"the days, it is scored, and the score goes on the page whatever it is.\n\nWhat it says: {x['expected'][a]} of the {a} and "
+        f"{x['expected'][b]} of the {b} are expected to be hospitable. Normal for these days is {x['normal'][a]} and {x['normal'][b]}.\n\n"
+        f"If asked how good it will be: in the {x['after_n']} periods after our record ended, {x['after_days']}, the same forecast called "
+        f"{x['after1']} right for the next 8 days and {x['after2']} for days 9 to 16. The season alone got {x['after_season']}.\n\n"
+        "If asked about the satellite: Suomi NPP, which made our record, was switched off on 2 November 2026. We first checked that its sister "
+        "NOAA-20 can stand in.\n\nTeam: before the review run picopast forecast-now --fetch and then picopast review-docs, so that this slide "
+        "shows the newest forecast."),
+        f"Numbers: docs/reports/forecast_now.md. File: results/forecasts/{x['file']}")
+    _, y, _, h = s.picture(F["coming"], MARGIN, TOP, BODY_W, 9.1, f"Two maps: the forecast chance of hospitable water for {x['days']}, and what is "
+                           "normal for these days")
+    first = (f"**Scored so far:** {x['score_p']} right in {x['scored']} forecast{'s' if x['scored'] > 1 else ''} made ahead. The season alone: "
+             f"{x['score_season']}." if x["scored"] else
+             f"**Nobody could check it.** Made on {x['made']} from data up to {x['until']}. The file is public and never changed.")
+    _three(s, y + h + 0.5, 4.9, [
+        ("plain", first),
+        ("plain", f"**It held after our record ended:** {x['after1']} and {x['after2']} right in the {x['after_n']} periods since. The season "
+                  f"alone: {x['after_season']}."),
+        ("plain", f"**It runs on a new satellite.** Suomi NPP was switched off in November. With NOAA-20 the forecast is as good: {x['right1']} "
+                  f"and {x['right2']}.")])
+
+
 def failures(D: Deck, N: dict, F: dict):
     rows = [
         ["Use all three groups", "One passed the check against ship counts", "The other two are shown, marked EXPLORATORY"],
@@ -205,9 +234,10 @@ def demo(D: Deck, N: dict, F: dict, shots: dict, examples: list[dict]):
     s = D.slide("Live demo: pick a cyclone, watch the water change", (
         "Start the app before the review with: picopast serve. It needs no network. If anything fails: picopast serve --demo, which "
         "says DEMO MODE.\n\n1. Hospitable water: choose Amphan in \"Jump to the days after a cyclone\". Read the two maps, then the bar "
-        "\"After a cyclone\": the open circle is the same water before it.\n2. Click \"8 days on\" two or three times.\n3. Storm Explorer: "
-        "choose Amphan again. The water cools as the storm passes; then the energy-stress plot.\n4. Picophytoplankton records: change the "
-        "group and point at the EXPLORATORY label.\n\nThen invite the panel to name a cyclone or a date."))
+        "\"After a cyclone\": the open circle is the same water before it.\n2. Click \"8 days on\" two or three times.\n3. The coming days: "
+        "point at the date on which the forecast was written down.\n4. Storm Explorer: choose Amphan again. The water cools as the storm passes; "
+        "then the energy-stress plot.\n5. Picophytoplankton records: change the group and point at the EXPLORATORY label.\n\nThen invite the "
+        "panel to name a cyclone or a date."))
     if shots.get("zone_maps"):
         _, y, w, _ = s.picture(shots["zone_maps"], MARGIN, TOP, 20.6, 14.2, "The Hospitable water view after cyclone Amphan: forecast map, "
                                "satellite map and five numbers", "left")
@@ -218,10 +248,13 @@ def demo(D: Deck, N: dict, F: dict, shots: dict, examples: list[dict]):
     width = MARGIN + BODY_W - x
     story_ = (f"**1. {e['name']}, {e['span']}.** Water it crossed went from {e['before']} to {e['after']} points against normal." if e
               else "**1. Pick a cyclone.** Forecast beside satellite.")
-    s.card(x, y, width, 4.0, [story_], "storm", 17)
-    s.card(x, y + 4.4, width, 3.3, ["**2. Storm Explorer.** The same cyclone close up: the water cools, energy stress falls."], "plain", 17)
-    s.card(x, y + 8.1, width, 3.0, ["**3. Records.** Three groups since 2012, each with its label."], "plain", 17)
-    s.card(x, y + 11.5, width, 2.3, ["Runs offline on this laptop. Fallback: a made-up demo set."], "plain", 15)
+    for size, tint, text in ((17, "storm", story_), (16, "plain", "**2. The coming days.** A forecast with its date, and its score."),
+                             (16, "plain", "**3. Storm Explorer.** The same cyclone close up: the water cools, stress falls."),
+                             (16, "plain", "**4. Records.** Three groups since 2012, with labels."),
+                             (14, "plain", "Runs offline. Fallback: a made-up demo set.")):
+        h = {17: 3.9, 16: 2.45 if "Explorer" not in text else 3.0, 14: 1.6}[size]
+        s.card(x, y, width, h, [text], tint, size)
+        y += h + 0.25
 
 
 # ---------------------------------------------------------------- the project
@@ -285,15 +318,15 @@ def sprint(D: Deck, N: dict, F: dict):
     all_done = all(s[9] == "Done" for s in done)
     s = D.slide(f"Sprint 1: {len(done)} stories{', all done' if all_done else ''}", (
         "Sprint 1 in one table. In short: the energy-stress index and its tests, the hospitable-water comparison and forecast, the "
-        "app with three views, and the reporting that writes every document from the result files. Tasks for each story are in the "
+        "app with four views, and the reporting that writes every document from the result files. Tasks for each story are in the "
         "sprint backlog document. Owners are the team's to fill in on Planner."),
         "Sprint 1 Backlog with tasks: docs/review1/02_Sprint1_Backlog.docx")
     half = (len(done) + 1) // 2
     w = (BODY_W - 1.0) / 2
     for k, part in enumerate((done[:half], done[half:])):
         s.table(MARGIN + k * (w + 1.0), TOP + 0.1, [2.1, w - 6.9, 2.3, 2.5], ["ID", "Story", "Points", "Status"],
-                [[x[0], C.SHORT[x[0]], x[7], x[9]] for x in part], 15, pad=0.12)
-    s.text(MARGIN, 16.2, BODY_W, [f"{sum(x[7] for x in done)} story points. {sum(len(C.TASKS[x[0]]) for x in done)} tasks, listed per story in "
+                [[x[0], C.SHORT[x[0]], x[7], x[9]] for x in part], 14, pad=0.1)
+    s.text(MARGIN, 16.5, BODY_W, [f"{sum(x[7] for x in done)} story points. {sum(len(C.TASKS[x[0]]) for x in done)} tasks, listed per story in "
                                   "the Sprint 1 Backlog. Owners are assigned in MS Planner."], 17)
 
 
@@ -310,8 +343,7 @@ def scrum(D: Deck, N: dict, F: dict):
 def functional(D: Deck, N: dict, F: dict, shots: dict):
     s = D.slide(f"{len(C.FRS)} functional requirements, each traced to a story", (
         f"The functional document lists the users, {len(C.FRS)} functional and {len(C.NFRS)} non-functional requirements, and who may do "
-        "what. Every requirement names its user stories. On the right are two of the app's three views; the third is the one we just "
-        "showed."), "Functional Document: docs/review1/05_Functional_Document.docx; UI Design: 06_UI_Design.docx")
+        "what. Every requirement names its user stories. On the right are two of the app's four views; the demo showed the first."), "Functional Document: docs/review1/05_Functional_Document.docx; UI Design: 06_UI_Design.docx")
     w = 11.0
     s.card(MARGIN, TOP, w, 4.4, ["**Users.** The review panel and guide, ocean scientists, and the project team."], "plain", 18)
     s.card(MARGIN, TOP + 4.8, w, 4.6, [f"**{len(C.FRS)} functional.** From box-only downloads to the forecast, the app and the documents."],
@@ -510,7 +542,7 @@ def build(N: dict, F: dict, extra: dict, examples: list[dict], path: Path) -> Pa
     shots = extra.get("shots") or {}
     D = Deck()
     D.section("The story")
-    for part in (opening, question, answer, ruler, take_and_give, reach, forecast, failures):
+    for part in (opening, question, answer, ruler, take_and_give, reach, forecast, coming, failures):
         part(D, N, F)
     D.section("Live demo")
     demo(D, N, F, shots, examples)

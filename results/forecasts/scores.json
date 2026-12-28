@@ -1,0 +1,95 @@
+{
+ "source": "real",
+ "leads": {
+  "1": {
+   "tested": {
+    "periods": 310,
+    "right": {
+     "estimate": 0.8816488426193658,
+     "lo": 0.8707580548038111,
+     "hi": 0.8915724619040882
+    },
+    "season": {
+     "estimate": 0.8306973854751801,
+     "lo": 0.8131210274214392,
+     "hi": 0.8469189887789587
+    }
+   },
+   "after_study": {
+    "from": "2026-09-30",
+    "to": "2026-12-26",
+    "periods": 11,
+    "right": 0.8597568359611519,
+    "season": 0.813049480491172
+   }
+  },
+  "2": {
+   "tested": {
+    "periods": 310,
+    "right": {
+     "estimate": 0.8592059246823209,
+     "lo": 0.8450609522692376,
+     "hi": 0.8715887732211715
+    },
+    "season": {
+     "estimate": 0.8306973854751801,
+     "lo": 0.8131210274214392,
+     "hi": 0.8469189887789587
+    }
+   },
+   "after_study": {
+    "from": "2026-09-30",
+    "to": "2026-12-26",
+    "periods": 11,
+    "right": 0.834132577684129,
+    "season": 0.813049480491172
+   }
+  }
+ },
+ "issues": [
+  {
+   "file": "forecast_from_2026-12-26.nc",
+   "made_at_utc": "2026-12-28 04:52",
+   "data_until": "2026-12-26",
+   "lead": 1,
+   "start": "2026-12-27",
+   "end": "2026-12-31",
+   "before_it_began": false,
+   "expected": {
+    "Arabian Sea": 0.733142614364624,
+    "Bay of Bengal": 0.6522687077522278
+   },
+   "called": {
+    "Arabian Sea": 0.7349047510098291,
+    "Bay of Bengal": 0.666499886888018
+   },
+   "normal": {
+    "Arabian Sea": 0.7831012010574341,
+    "Bay of Bengal": 0.6917530298233032
+   },
+   "score": null
+  },
+  {
+   "file": "forecast_from_2026-12-26.nc",
+   "made_at_utc": "2026-12-28 04:52",
+   "data_until": "2026-12-26",
+   "lead": 2,
+   "start": "2027-01-01",
+   "end": "2027-01-08",
+   "before_it_began": true,
+   "expected": {
+    "Arabian Sea": 0.7645045518875122,
+    "Bay of Bengal": 0.7325011491775513
+   },
+   "called": {
+    "Arabian Sea": 0.7652235562015073,
+    "Bay of Bengal": 0.7375207628825194
+   },
+   "normal": {
+    "Arabian Sea": 0.7907084226608276,
+    "Bay of Bengal": 0.7329002618789673
+   },
+   "score": null
+  }
+ ]
+}

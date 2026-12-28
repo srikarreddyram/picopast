@@ -97,7 +97,7 @@ def hld(path: Path) -> Path:
     _arrow(ax, (10.31, 4.95), (10.73, 4.95))
     _box(ax, 9.42, 1.95, 1.76, 0.95, "App data\nsmall files in\ndata/products", "store")
     _arrow(ax, (9.42, 3.14), (9.42, 2.44))
-    _box(ax, 11.8, 2.55, 2.1, 1.15, "App\nthree views in the\nbrowser; local, offline\n(Streamlit)", "ui")
+    _box(ax, 11.8, 2.55, 2.1, 1.15, "App\nfour views in the\nbrowser; local, offline\n(Streamlit)", "ui")
     _arrow(ax, (10.31, 1.95), (10.73, 2.4))
     _arrow(ax, (10.31, 4.7), (11.1, 3.15))
     _box(ax, 11.8, 1.15, 2.1, 0.5, "User", "source")
@@ -116,9 +116,9 @@ LLD_ROWS = [  # (what the row makes, [(label, kind)] from left to right)
     ("Comparison", [("habitat\nload_record, zone", "process"), ("habitat_compare, _history\ntests, balance, blocks", "process"),
                     ("comparison.json\nreach_history.json", "store"), ("habitat_report\ntables and figures", "process"),
                     ("docs/reports/\nhabitat_comparison.md", "doc")]),
-    ("Forecast", [("habitat_ocean\nbuild (ARMOR3D)", "process"), ("ocean_8D.nc\nwater column, 8 days", "store"),
-                  ("habitat_forecast\nload, run_lead, gates", "process"), ("forecast.json\nforecast_maps_h1, h2.nc", "store"),
-                  ("docs/reports/\nhabitat_forecast.md", "doc")]),
+    ("Forecast", [("habitat_ocean\nbuild (ARMOR3D)", "process"), ("habitat_forecast\nload, run_lead, gates", "process"),
+                  ("forecast.json, two models\nforecast_maps_h1, h2.nc", "store"), ("forecast_now\nstand_in, issue, score", "process"),
+                  ("results/forecasts/\none file per forecast", "store")]),
     ("Energy stress", [("stress\nbuild_cube, squeeze", "process"), ("cube.nc\nfive variables, 0.25°", "store"),
                        ("stress_storms\nbuild, analyse", "process"), ("points.parquet\nstorms_results.json", "store"),
                        ("stress_model\ntemporal, gate, SHAP", "process")]),
@@ -126,7 +126,7 @@ LLD_ROWS = [  # (what the row makes, [(label, kind)] from left to right)
                ("review1.evidence\nfacts", "process"), ("deck, article, panel\nbuild, results_docs", "process"),
                ("docs/storyline.md, README\ndocs/review1/", "doc")]),
     ("App", [("zone_data, storm_data\nbuild", "process"), ("data/products\nzone, storm, records", "store"),
-             ("ZoneData, StormData\ncached loaders", "process"), ("zone_app, storm_app, app\nthe three views", "process"),
+             ("ZoneData, StormData\nForecasts; cached", "process"), ("zone, coming, storm_app\nand app: four views", "process"),
              ("home.py\nin the browser", "ui")])]
 
 
@@ -143,9 +143,9 @@ def lld(path: Path) -> Path:
             _arrow(ax, (a + w / 2 + 0.02, y), (b - w / 2 - 0.02, y))
     # the record feeds the comparison and the forecast, through the gaps between the rows
     gaps = [(ys[k] + ys[k + 1]) / 2 for k in (0, 1)]
-    ax.plot([xs[4], xs[4], left, left, xs[2]], [ys[0] - h / 2, gaps[0], gaps[0], gaps[1], gaps[1]], color="black", lw=1.2)
+    ax.plot([xs[4], xs[4], left, left, xs[1]], [ys[0] - h / 2, gaps[0], gaps[0], gaps[1], gaps[1]], color="black", lw=1.2)
     _arrow(ax, (left, ys[1]), (xs[0] - w / 2 - 0.01, ys[1]))
-    _arrow(ax, (xs[2], gaps[1]), (xs[2], ys[2] + h / 2))
+    _arrow(ax, (xs[1], gaps[1]), (xs[1], ys[2] + h / 2))
     _legend(ax, ["process", "store", "ui", "doc"], rules=False)
     return _save(fig, path)
 

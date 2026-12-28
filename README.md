@@ -42,7 +42,7 @@ number: [results/headline_table.md](results/headline_table.md).
 | 4. The bloom (final) | [final test](docs/reports/cyclone_heatwave_final.md), [cloud check](docs/reports/cloud_bias.md) | [cyclones and heatwaves](docs/cyclone_heatwave_preregistration.md) |
 | 5. Heatwave endings | [1982–2026](docs/appendix_cyclone_heatwave/heatwave_end.md) | same file |
 | 6. Reach since 1982 | [hospitable water](docs/reports/habitat_comparison.md#has-the-reach-always-been-so-uneven) | descriptive, added afterwards |
-| 7. The forecast | [forecast](docs/reports/habitat_forecast.md) | [hospitable water](docs/habitat_preregistration.md), Part B |
+| 7. The forecast | [forecast](docs/reports/habitat_forecast.md); [the coming days](docs/reports/forecast_now.md), written down before they begin | [hospitable water](docs/habitat_preregistration.md), Parts B and C |
 | What failed | [stress model](docs/reports/stress_model.md), [monthly forecast](docs/reports/forecast.md), [harmonisation](docs/reports/harmonisation.md) | one file each in [docs/](docs/) |
 
 ## The ruler: how the phytoplankton record was built and checked
@@ -65,7 +65,7 @@ This was the Review 0 work. The story stands on it.
 
 **RQ2: how much group information survives in VIIRS bands?**
 - The full PACE spectrum reproduces MOANA with skill 0.72–0.77. Five VIIRS bands simulated from it give 0.56–0.64.
-  Real VIIRS gives 0.11–0.41. The largest loss is the mismatch between simulated and real bands.
+  Real VIIRS gives 0.11–0.39. The largest loss is the mismatch between simulated and real bands.
 - A pre-registered harmonisation step (WP1) tried to recover that loss and **failed its gate for every group**: no
   harmoniser beats a model trained directly on real VIIRS.
 - [RQ2](docs/reports/rq2_information.md), [harmonisation](docs/reports/harmonisation.md).
@@ -121,15 +121,17 @@ two longer studies, "storms end heatwaves, 1982–2026" and "Argo warm-layer dep
 .venv/bin/picopast serve                 # real data, http://localhost:8501
 ```
 
-One app, three views:
+One app, four views:
 - **Hospitable water:** the story on a map. Pick any 8 days from 2020 on and see the forecast, what the satellite then
   saw, where the heatwaves were and which cyclones passed, next to the balance of what is taken and given back.
+- **The coming days:** the newest forecast with the date it was written down, beside what is normal. Its score appears when the
+  satellite has seen the days. The files are in [results/forecasts/](results/forecasts/) and are never changed.
 - **Storm Explorer:** one storm at a time. Its track, the sea before and after, energy stress, and the prediction of a
   model that never saw it (labelled with its failed gate).
 - **Picophytoplankton records:** monthly maps of each group, 2012–2026, with intervals and tier labels.
 
 Build the data once with `picopast zone-explorer-build`, `storm-explorer-build` and `explorer-build`. To run the app on
-another laptop, copy `data/products/zone_explorer/`, `storm_explorer/` and `explorer/` there.
+another laptop, copy `data/products/zone_explorer/`, `storm_explorer/` and `explorer/` there. The forecasts come with this repository.
 
 ## Setup
 
@@ -153,6 +155,10 @@ The Copernicus water column needs its own free login and environment; `picopast 
 | `picopast story`, `headline` | The story (`docs/storyline.md` and the block above) and `results/headline_table.md`, from the result files |
 | `picopast habitat-compare`, `habitat-history` | What heatwaves take and cyclones give back; reach since 1982 |
 | `picopast habitat-forecast` | The gated forecast of hospitable water |
+| `picopast forecast-now --fetch` | Downloads NOAA-20's newest files, scores the earlier forecasts, and writes a new one when a new 8-day period is complete |
+| `picopast zone-hd`, `zone-maps` | Hospitable water at the satellite's own 4.6 km, 2012–2026, and maps of events picked by rule |
+| `picopast confusion` | A confusion matrix for every yes-or-no result |
+| `picopast ship-checks`, `new-inputs`, `other-seas`, `model-settings` | Checks of the record: newer ship counts, more satellites, another sea, other settings |
 | `picopast stress-audit`, `stress-index`, `stress-storms`, `stress-model` | Energy stress: data audit, index, storm tests, model gate |
 | `picopast cyclone-heatwave`, `final-test`, `cloud-bias`, `virtual` | The storm table, the final bloom test, its cloud check, the column model |
 | `picopast heatwave-end`, `heatwave-depth` | Storms ending heatwaves since 1982; Argo warm-layer depth |
@@ -174,7 +180,9 @@ forecast, so the zone forecast can later be tested with real forecasts.
 config/picopast.yaml        the one study config
 src/picopast/
   story.py, headline.py     the story and the headline table, from the result files
-  habitat*.py               hospitable water: comparison, reach since 1982, forecast, reports
+  habitat*.py, zone_*.py    hospitable water: comparison, reach since 1982, forecast, maps at 4.6 km
+  forecast_now*.py          the forecast for days that have not happened yet, from NOAA-20
+  confusion*.py, ship_checks*.py, new_inputs.py, other_seas.py, model_settings.py    checks of the record
   stress*.py                energy stress: index, storm tests, model
   storms*.py, final_test.py, heatwave_*.py    storm table, final bloom test, heatwave endings and depth
   moana/, reconstruct.py    our PACE estimates and the 2012–2026 record
@@ -189,6 +197,7 @@ docs/
   appendix_cyclone_heatwave/  the two longer heatwave studies
   open_items.md             decisions and blockers
 results/headline_table.md   built by `picopast headline`
+results/forecasts/          forecasts written down before their days, and their scores
 data/                       not in git; rebuilt from the config
 ```
 

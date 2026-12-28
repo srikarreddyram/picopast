@@ -244,15 +244,31 @@ def score_issues(n20: dict) -> list[dict]:
                        "start": str(start.date()), "end": str(end.date()), "before_it_began": ds.attrs["made_at_utc"][:10] < str(start.date())}
                 f = {n: ds[v].values[j][n20["cells"]] for n, v in (("p", "chance"), ("season", "season"), ("stays", "stays"))}
                 for s in H.SEAS:                    # the mean chance is the share of water expected to be hospitable, like the normal share
-                    m = (H.sea_of(n20["lon"]) == s) & np.isfinite(f["p"])
+                    m = (H.sea_of(n20["lon"]) == s) & np.isfinite(f["p"]) & np.isfinite(f["season"])
                     for name, v in (("expected", f["p"]), ("called", f["p"] >= 0.5), ("normal", f["season"])):
-                        row.setdefault(name, {})[s] = float(np.nanmean(v[m]))
+                        row.setdefault(name, {})[s] = float(np.average(v[m], weights=np.cos(np.radians(n20["lat"][m]))))      # by area
                 k = where.get(start)
                 y = n20["state"][k] if k is not None else np.full(f["p"].shape, np.nan)
                 y = np.where(np.isfinite(f["p"]), y, np.nan)
                 row["score"] = tally(f, y) if np.isfinite(y).any() else None
                 rows.append(row)
     return rows
+
+
+def publish(res: dict) -> Path:
+    """The scores beside the forecasts, small enough for git: what the app shows, and all that a reader without our data needs."""
+    def right(x):
+        return {k: x[k] for k in ("estimate", "lo", "hi")}
+    leads = {}
+    for h in F.LEADS:
+        S, A = res["stand_in"][f"h{h}"], res["after"][f"h{h}"]
+        leads[str(h)] = {"tested": {"periods": S["periods"], "right": right(S["level"]["NOAA-20"]["right"]), "season": right(S["level"]["season"]["right"])},
+                         "after_study": {"from": A["by_period"][0]["start"], "to": A["by_period"][-1]["end"], "periods": A["periods"],
+                                         "right": A["all"]["p"]["right"], "season": A["all"]["season"]["right"]}}
+    out = ISSUES / "scores.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps({"source": "real", "leads": leads, "issues": res["issues"]}, indent=1))
+    return out
 
 
 # ---------------------------------------------------------------- the run
@@ -279,4 +295,5 @@ def run(cfg: Config) -> dict:
     res["issues"] = score_issues(n20)
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "forecast_now.json").write_text(json.dumps(res, indent=1))
+    publish(res)
     return res

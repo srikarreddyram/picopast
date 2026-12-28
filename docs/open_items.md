@@ -1,15 +1,15 @@
 # Open items
 
-## Before Review I: what only the team can do (27 December 2026)
+## Before Review I: what only the team can do (28 December 2026)
 
 The documents in `docs/review1/` are written from the results by `picopast review-docs`. These points cannot be:
 
-1. **Backlog.** US19 to US24 were added on 27 December and US25 to US30 on 28 December, after the work. The Product Owner
-   confirms them, their priorities and their points in MS Planner. Then paste the board on slide 13 (Product backlog).
-2. **Scrum records.** Slide 15 (Daily scrum) is empty on purpose. Put in the Scrum roles and two or three real stand-up entries.
+1. **Backlog.** US19 to US24 were added on 27 December and US25 to US31 on 28 December, after the work. The Product Owner
+   confirms them, their priorities and their points in MS Planner. Then paste the board on the slide "Product backlog".
+2. **Scrum records.** The slide "Daily scrum" is empty on purpose. Put in the Scrum roles and two or three real stand-up entries.
    Do not present it empty.
 3. **Owners** for the Sprint 1 and Sprint 2 tasks, in MS Planner (D4, D12).
-4. **Retrospective.** Hold it, then change the draft sheet and slide 18 (D13).
+4. **Retrospective.** Hold it, then change the draft sheet and the slide "Retrospective" (D13).
 5. **Carbon tool.** Confirm that CodeCarbon is the one chosen at Review 0 (D2, D11).
 6. **Order of the slides.** The story comes first, then the demo, then the project items. If the review sheet fixes an order, move
    the sections in PowerPoint.
@@ -23,6 +23,13 @@ The documents in `docs/review1/` are written from the results by `picopast revie
     `src/picopast/meta.py` and run `picopast review-docs`.
 11. **Title slide.** The Review 0 deck also showed the registration numbers and the department. Add them if the Review I template
     asks for them.
+12. **The second forecast, between 1 and 4 January 2027.** Once NOAA-20's files for 27 to 31 December are out,
+    `picopast forecast-now --fetch` scores the first forecast for those days and writes the next one, for 1 to 8 and 9 to 16
+    January, the week of Review I. Commit and push `results/forecasts/` with `docs/reports/forecast_now.md` and its figure
+    **before 9 January**: the date on GitHub is the proof that it was written in advance. Never edit a file that is already
+    there. Then `picopast story` and `picopast review-docs`, so that the slides show the newest one.
+13. **Suomi NPP is gone.** Its data ended for good on 2 November 2026. The record of 2012–2026 is complete and stays as it is;
+    from now on NOAA-20 does the work. The check that it can is in `docs/reports/forecast_now.md`. Say so if the panel asks.
 
 ## Team decisions for Review I (added 22 December 2026; nothing below has been decided by the team yet)
 

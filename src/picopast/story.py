@@ -17,6 +17,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from picopast.explorer.zone_data import days
 from picopast.habitat_report import MINUS, lasting, minus, num, pts, share, span
 from picopast.meta import PROJECT_TITLE, TITLE_STATUS
 
@@ -34,6 +35,7 @@ FILES = {                       # name -> (file under data/interim, the command 
     "ends": ("heatwave_end/results.json", "heatwave-end"),
     "gate": ("route_d/results.json", "route-d"),
     "ships": ("accuracy/ship_checks_new.json", "ship-checks"),
+    "live": ("habitat/now/forecast_now.json", "forecast-now"),
 }
 RULER = {                       # how good is the ruler: the checks of 28 December 2026
     "inputs": ("accuracy/new_inputs/results_peuk.json", "new-inputs"),
@@ -187,6 +189,7 @@ def facts(root: Path = ROOT) -> dict:
         "perfect1": f"{100 * f['h1']['perfect_over_full']['brier_skill']['estimate']:.0f}%",
         "perfect2": f"{100 * f['h2']['perfect_over_full']['brier_skill']['estimate']:.0f}%",
         "tested_cells": f"{f['h1']['test_rows'] / 1e6:.1f} million",
+        "live": live(R["live"]),
         # the record
         "gate": num(_interval(R["gate"]["groups"]["peuk"]["moana_stats"], "rho"), 2, sign=False),
         "model_skill": num(_interval(R["model"]["primary"]["temporal"]["skill"]["lgbm vs climatology"], "skill")),
@@ -204,6 +207,42 @@ def facts(root: Path = ROOT) -> dict:
           "ship_2025_days": cruise["station_days"], "ship_2025_clear": cruise["groups"]["peuk"]["verdict"] != "insufficient_matchups",
           "back_bay_chl": _back(z["chlorophyll"]["by_sea"]["Bay of Bengal"]["Q4"])}
     return N | {"ruler": ruler(N, root)}
+
+
+def live(x: dict) -> dict:
+    """The forecast that is written down before its days begin: the new satellite, the months after the record, every issue so far."""
+    def pc(v):
+        return f"{100 * v:.0f}%"
+
+    def day(t):
+        return f"{pd.Timestamp(t):%-d %B %Y}"
+    S, A = x["stand_in"], x["after"]
+    own = [r for r in x["issues"] if r["before_it_began"]]                  # an issue whose days had begun is shown, not counted
+    scored = [r for r in own if r["score"]]
+    cells = sum(r["score"]["cells"] for r in scored)
+    out = {"right1": pc(S["h1"]["level"]["NOAA-20"]["right"]["estimate"]), "right2": pc(S["h2"]["level"]["NOAA-20"]["right"]["estimate"]),
+           "right1_ci": share(S["h1"]["level"]["NOAA-20"]["right"]), "right2_ci": share(S["h2"]["level"]["NOAA-20"]["right"]),
+           "stands": all(S[h]["passes"] for h in ("h1", "h2")), "season": pc(S["h1"]["level"]["season"]["right"]["estimate"]),
+           "after1": pc(A["h1"]["all"]["p"]["right"]), "after2": pc(A["h2"]["all"]["p"]["right"]),
+           "after_season": pc(A["h1"]["all"]["season"]["right"]), "after_n": A["h1"]["periods"],
+           "after_days": days(A["h1"]["by_period"][0]["start"], A["h1"]["by_period"][-1]["end"]), "scored": len(scored), "days": None}
+    if own:
+        r = max(own, key=lambda r: (r["start"], r["made_at_utc"]))
+        out |= {"days": days(r["start"], r["end"]), "made": day(r["made_at_utc"]), "until": day(r["data_until"]), "file": r["file"], "lead": r["lead"],
+                "expected": {s: pc(v) for s, v in r["expected"].items()}, "normal": {s: pc(v) for s, v in r["normal"].items()}}
+    if scored:
+        out |= {f"score_{k}": pc(sum(r["score"][k]["right"] * r["score"]["cells"] for r in scored) / cells) for k in ("p", "season")}
+    return out
+
+
+def ahead(N: dict) -> str:
+    """The forecast nobody could check when it was made, in one or two sentences; empty when there is none."""
+    x = N["live"]
+    if not x["days"]:
+        return ""
+    many = "one such forecast has" if x["scored"] == 1 else f"{x['scored']} such forecasts have"
+    return (f"It also looks ahead: the forecast for {x['days']} was written down on {x['made']}, before those days began, and is never changed."
+            + (f" So far {many} been scored: {x['score_p']} right, the season alone {x['score_season']}." if x["scored"] else ""))
 
 
 def _back(q4: dict) -> str:
@@ -344,17 +383,23 @@ def steps(N: dict) -> list[Step]:
              f"A forecast made from the recent state and the season calls {N['right1']} of the sea right for the next 8 "
              f"days and {N['right2']} for days 9 to 16; the season alone gets {N['season']}. It is weakest where a cyclone "
              f"has passed: {N['right_storm']} right against {N['right_quiet']} in quiet water, and beyond 8 days no "
-             "better there than the season. Adding today's ocean state did not help, so we do not claim it does.",
+             f"better there than the season. Adding today's ocean state did not help, so we do not claim it does. {ahead(N)}".rstrip(),
              f"**We can see it coming, though less well after a cyclone:** the forecast is right for {N['right1']} of "
-             f"the sea over the next 8 days and {N['right2']} for days 9 to 16; the season alone gets {N['season']}.",
+             f"the sea over the next 8 days and {N['right2']} for days 9 to 16; the season alone gets {N['season']}."
+             + (f" The forecast for {N['live']['days']} was written down before those days began." if N["live"]["days"] else ""),
              (("F1: error against the season, next 8 days; days 9–16 (Brier skill)", f"{N['better1']}; {N['better2']}",
                "gate passes", "reports/habitat_forecast.md"),
               ("F2: gain from today's ocean state (Brier skill)", f"{N['ocean1']}; {N['ocean2']}", "gate fails",
-               "reports/habitat_forecast.md")),
+               "reports/habitat_forecast.md"),
+              ("The same forecast from NOAA-20, called right: next 8 days; days 9–16", f"{N['live']['right1_ci']}; {N['live']['right2_ci']}",
+               "pre-registered, passes", "reports/forecast_now.md"),
+              (f"In the {N['live']['after_n']} periods after the record ended; the season alone",
+               f"{N['live']['after1']}, {N['live']['after2']}; {N['live']['after_season']}", "descriptive", "reports/forecast_now.md")),
              (("F1 passes at both leads", all(g["F1"] for g in gates)), ("F2 fails at both leads",
                                                                          not any(g["F2"] for g in gates)),
               ("the forecast is weakest after cyclones", R["forecast"]["h1"]["conditions"]["after cyclones"]["level"]
                ["right"]["hi"] < R["forecast"]["h1"]["conditions"]["elsewhere"]["level"]["right"]["lo"]),
+              ("NOAA-20 can stand in for Suomi NPP", N["live"]["stands"]),
               ("and there no better than the season at days 9 to 16", _contains(
                   R["forecast"]["h2"]["conditions"]["after cyclones"]["versus"]["climatology"]["brier_skill"])))),
     ]
@@ -533,7 +578,9 @@ def limits(N: dict) -> list[str]:
             "that only a small part comes back.",
             f"**How far a cyclone reaches is a choice.** We count water within 150 km for 64 days. With 300 km the share "
             f"given back is {N['back_300']}: larger, still well short of all of it.",
-            "**No phytoplankton before 2012.** The reach since 1982 is known; the balance in those years is not."]
+            "**No phytoplankton before 2012.** The reach since 1982 is known; the balance in those years is not.",
+            "**The satellite of the record is gone.** Suomi NPP was switched off on 2 November 2026, and our record ends on 29 September. The forecast "
+            f"goes on with its sister, NOAA-20, and is as good there: {N['live']['right1']} and {N['live']['right2']} right."]
 
 
 # ---------------------------------------------------------------- the documents

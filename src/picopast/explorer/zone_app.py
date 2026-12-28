@@ -15,13 +15,11 @@ import plotly.graph_objects as go
 import streamlit as st
 from plotly.subplots import make_subplots
 
+from picopast.explorer.style import DIVERGING, FONT, backdrop, colour_bar, frame
 from picopast.explorer.zone_data import MIN_CELLS, RECENT_DAYS, WATERS, ZoneData
-from picopast.habitat_report import GIVE, GREY, LAND, TAKE, minus
+from picopast.habitat_report import GIVE, GREY, TAKE, minus
 
-FONT = {"family": "Times New Roman", "color": "black", "size": 15}
-DIVERGING = [[0, "#8c3a12"], [0.25, TAKE], [0.5, "#efefef"], [0.75, GIVE], [1, "#173f73"]]
 BLUES = [[0, "#eef5fd"], [0.33, "#84b9f3"], [0.67, "#257de0"], [1, "#0e3d7e"]]
-OUTSIDE = "#efeee9"              # sea that no cyclone comes near: not in the study
 TWO = [[0, TAKE], [0.5, TAKE], [0.5, GIVE], [1, GIVE]]
 SEEN = {                        # what the second map can show: field, colours, range, colour bar, hover text
     "hospitable or not": ("observed", TWO, (0, 100), {"tickvals": [25, 75], "ticktext": ["not hospitable", "hospitable"]},
@@ -79,14 +77,9 @@ def maps(D: ZoneData, k: int, lead: int, layer: str, heat: bool, cyclones: bool)
     for col, z, scale, zmin, zmax, cbar, words in (
             (1, m["forecast"], DIVERGING, 0, 100, {"title": "chance of hospitable water (%)"}, "forecast: %{z:.0f}%"),
             (2, m[field], colours, lo, hi, bar, text)):
-        fig.add_trace(go.Heatmap(z=np.where(D.land, 1.0, np.where(D.cells, np.nan, 0.0)), x=D.lon, y=D.lat, zmin=0, zmax=1,
-                                 colorscale=[[0, OUTSIDE], [0.5, OUTSIDE], [0.5, LAND], [1, LAND]], showscale=False,
-                                 hoverinfo="skip"), row=1, col=col)
-        side = {"side": "bottom"} | ({"text": cbar["title"]} if "title" in cbar else {})
+        fig.add_trace(backdrop(D.land, D.cells, D.lon, D.lat), row=1, col=col)
         fig.add_trace(go.Heatmap(z=z, x=D.lon, y=D.lat, colorscale=scale, zmin=zmin, zmax=zmax, customdata=info,
-                                 hovertemplate=where + words + more,
-                                 colorbar=dict(cbar, title=side, orientation="h", x=0.241 if col == 1 else 0.759, len=0.36,
-                                               y=-0.09, yanchor="top", thickness=11, outlinewidth=0)), row=1, col=col)
+                                 hovertemplate=where + words + more, colorbar=colour_bar(col, cbar)), row=1, col=col)
         if heat:
             yy, xx = np.nonzero(D.hot(k))
             keep = (yy % D.dots == 0) & (xx % D.dots == 0)
@@ -114,21 +107,7 @@ def maps(D: ZoneData, k: int, lead: int, layer: str, heat: bool, cyclones: bool)
                 top = g.loc[g["wind"].idxmax()]
                 fig.add_annotation(x=top["lon"], y=top["lat"], text=f"{top['name'].title()}", showarrow=False, yshift=13,
                                    bgcolor="rgba(255,255,255,0.8)", borderpad=1, font=dict(FONT, size=14), row=1, col=col)
-    for name, colour in (("no view (cloud)", "white"), ("outside the study waters", OUTSIDE)):
-        fig.add_trace(go.Scatter(x=[None], y=[None], mode="markers", name=name, marker={
-            "symbol": "square", "size": 13, "color": colour, "line": {"color": GREY, "width": 1}}), row=1, col=1)
-    for col, t in ((1, f"<b>Forecast</b> for {D.span(k)}"), (2, "<b>What the satellite then saw</b>")):
-        fig.add_annotation(text=t, x=0, y=1.02, xref=f"x{'' if col == 1 else 2} domain", yref="paper", showarrow=False,
-                           xanchor="left", yanchor="bottom", font=dict(FONT, size=17))
-    fig.update_xaxes(range=[50, 100], constrain="domain", showgrid=False, zeroline=False, tickvals=[60, 70, 80, 90],
-                     ticktext=["60°E", "70°E", "80°E", "90°E"])
-    fig.update_yaxes(range=[5, 25], ticksuffix="°N", constrain="domain", constraintoward="top", showgrid=False,
-                     zeroline=False, dtick=10, tick0=5)
-    fig.update_layout(xaxis2={"matches": "x"}, yaxis2={"matches": "y"}, yaxis={"scaleanchor": "x", "scaleratio": 1},
-                      height=430, margin={"l": 45, "r": 15, "t": 34, "b": 150}, font=FONT, plot_bgcolor="white",
-                      paper_bgcolor="white", hoverlabel={"font": FONT, "bgcolor": "white"},
-                      legend={"orientation": "h", "x": 0.5, "xanchor": "center", "y": -0.40, "yanchor": "top"})
-    return fig
+    return frame(fig, (f"<b>Forecast</b> for {D.span(k)}", "<b>What the satellite then saw</b>"))
 
 
 def _bar(fig: go.Figure, y: str, value: float, colour: str, label: str, interval=None, hover: str = "", width: float = 0.4,

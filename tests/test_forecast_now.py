@@ -1,5 +1,7 @@
 """The forecast of days that have not happened yet: which files it reads, what it may know, and that an issue is never rewritten."""
 
+import json
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -167,5 +169,13 @@ def test_the_page_says_what_was_found(world, monkeypatch, tmp_path):
     assert "**Experimental.**" in worse and "it cannot" in worse
 
 
-def test_spans_read_naturally():
-    assert NR.span("2027-01-01", "2027-01-08") == "1 to 8 January 2027" and NR.span("2026-11-25", "2026-12-02") == "25 November to 2 December 2026"
+def test_the_scores_are_kept_beside_the_forecasts(world):
+    now = _upto(world, "2026-12-19")
+    times = world["starts"][world["starts"] <= "2026-12-19"]
+    N.issue(None, now, np.zeros(len(times), bool), times, [1, 2])
+    res = {"stand_in": {f"h{h}": N.stand_in(world, world, h) for h in F.LEADS}, "after": {f"h{h}": N.after_study(now, h) for h in F.LEADS},
+           "issues": N.score_issues(world)}
+    kept = json.loads(N.publish(res).read_text())
+    assert kept["source"] == "real" and [r["start"] for r in kept["issues"]] == ["2026-12-27", "2027-01-01"]
+    assert all(r["score"]["cells"] > 0 and 0 < r["expected"][s] < 1 for r in kept["issues"] for s in H.SEAS)
+    assert kept["leads"]["1"]["after_study"]["periods"] == 11 and set(kept["leads"]) == {"1", "2"}

@@ -20,6 +20,21 @@ def _title() -> str:
             f"decides: {REGISTERED_TITLE}. The record of phytoplankton that the registered title promises is the ruler this work stands on.")
 
 
+def _ahead(N: dict) -> list[tuple[str, str]]:
+    """Two questions about the forecast that is written down before its days."""
+    x = N["live"]
+    gone = ("Your satellite, Suomi NPP, was switched off. Is the work over?", "No. Our record ends on 29 September 2026, and it stays valid. Suomi NPP was "
+            f"switched off on 2 November. Its sister NOAA-20 carries the same instrument. We checked it before using it: with NOAA-20 the forecast calls "
+            f"{x['right1']} and {x['right2']} right on 2020–2026, the same as with Suomi NPP.")
+    if not x["days"]:
+        return [gone]
+    a, b = x["expected"]
+    return [("How do we know that you did not fit the forecast afterwards?", f"{story.ahead(N)} It expects {x['expected'][a]} of the {a} and "
+             f"{x['expected'][b]} of the {b} to be hospitable; normal is {x['normal'][a]} and {x['normal'][b]}. The file is in our public repository, "
+             f"with its date. Also, in the {x['after_n']} periods after our record ended ({x['after_days']}), which no model had seen, the forecast called "
+             f"{x['after1']} right for the next 8 days and {x['after2']} for days 9 to 16; the season alone got {x['after_season']}."), gone]
+
+
 def questions(N: dict, extra: dict | None = None) -> list[tuple[str, list[tuple[str, str]]]]:
     """[(group, [(question, answer), ...]), ...]; `extra` holds the test run and the carbon log."""
     extra = extra or {}
@@ -132,18 +147,21 @@ def questions(N: dict, extra: dict | None = None) -> list[tuple[str, list[tuple[
              f"\"nothing changes\" gets {N['stays1']}. So the gain is real but modest. It is weakest after a cyclone: {N['right_storm']}."),
             ("What does it use, if the ocean state did not help?", "The recent index, the season and the place. We gave it sea temperature, "
              "heatwaves, the mixed layer and cyclones too. They added nothing, and we report that as a failed gate."),
-            ("Could someone use it today?", f"Satellite maps arrive a few days late, so days 9 to 16 are the realistic range: {N['right2']} right. "
-             "It is a research forecast. Nobody should plan fishing with it."),
+            ("Could someone use it today?", f"It runs today, but as research. NASA's quick files come out a day or two after each 8-day period, so "
+             f"days 9 to 16 are the realistic range: {N['right2']} right. Nobody should plan fishing with it."),
+            *_ahead(N),
             ("How do you make sure it never saw the test years?", "It is trained on 2012–2019 and scored once on 2020–2026. Every normal is "
              "computed from training years only. Automated tests check that no input comes from the forecast days or later."),
             ("Why boosted trees and not deep learning?", "They are strong on tables of this kind, quick to train on a laptop, and we can see which "
              "inputs they use. We also fixed the settings before the first run, so there was nothing to tune."),
-            ("What failed?", "Five things: two of three groups, matching the two satellites band by band, forecasting the index one to three months "
-             "ahead, predicting energy stress after a storm, and improving the forecast with the ocean state. For each we had written down the "
-             "pass mark first.")]),
+            ("What failed?", ("Five" if N["ship_new_holds"] else "Six") + " things: two of three groups, "
+             + ("" if N["ship_new_holds"] else "the check against newer ship counts, ") + "matching the two satellites band by band, forecasting the "
+             "index one to three months ahead, predicting energy stress after a storm, and improving the forecast with the ocean state. For each we "
+             "had written down the pass mark first.")]),
         ("The product and the project", [
             ("What is your MVP?", "An app that runs on this laptop without a network. Pick any 8 days since 2020 or any cyclone: it shows the "
-             "forecast, what the satellite saw, the heatwaves and the cyclones. Two more views show each storm and the phytoplankton records."),
+             "forecast, what the satellite saw, the heatwaves and the cyclones. Three more views show the forecast for the coming days, each storm, and "
+             "the phytoplankton records."),
             ("I picked a cyclone and the water did not get better. Why?", f"The result is an average over {N['storms_normal']} storms on normal water "
              f"and {N['storms_hot']} on heatwave water. Single storms differ, and clouds hide part of the water. The app shows them as they are."),
             ("How do you test it?", (f"Every acceptance criterion has an automated test: {good} of {len(rows)} Sprint 1 test cases pass, and "

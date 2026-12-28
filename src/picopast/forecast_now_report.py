@@ -11,6 +11,7 @@ import xarray as xr
 
 from picopast import forecast_now as N
 from picopast import habitat as H
+from picopast.explorer.zone_data import days as span
 from picopast.habitat_report import GIVE, TAKE, _land, _map, _plt, _ramp, _save, _title, pts, share
 
 PAGE = Path("docs/reports/forecast_now.md")
@@ -19,23 +20,16 @@ AHEAD = {1: "the next 8 days", 2: "days 9 to 16"}
 RULES = "`docs/habitat_preregistration.md`, Part C"
 
 
-def span(start: str, end: str) -> str:
-    """'1 to 8 January 2027', or '25 November to 2 December 2026'."""
-    a, b = pd.Timestamp(start), pd.Timestamp(end)
-    month = "" if (a.month, a.year) == (b.month, b.year) else f" {a:%B}"
-    return f"{a.day}{month} to {b.day} {b:%B %Y}"
-
-
 def newest_issue() -> Path:
     return sorted(N.ISSUES.glob("forecast_from_*.nc"))[-1]
 
 
-def plot(path: Path | None = None) -> Path:
-    """One row per target period of the newest issue: the forecast, and what is normal for these days."""
+def draw(path: Path, leads: list[int] | None = None):
+    """The figure of one issue. One row per target period: the forecast, and what is normal for these days."""
     plt = _plt()
     colours = _ramp("d", ["#8c3a12", TAKE, "#efefef", GIVE, "#173f73"])
-    with xr.open_dataset(path or newest_issue()) as ds:
-        ds = ds.load()
+    with xr.open_dataset(path) as ds:
+        ds = ds.sel(lead=leads or ds["lead"].values).load()
     land, lat, lon, n = _land(), ds["lat"].values, ds["lon"].values, ds.sizes["lead"]
     made = pd.Timestamp(ds.attrs["made_at_utc"])
     high = 2.75 * n + 0.45
@@ -48,7 +42,11 @@ def plot(path: Path | None = None) -> Path:
             im = _map(ax, lat, lon, 100 * ds[field].values[j], land, colours, 0, 100, title)
     fig.colorbar(im, cax=fig.add_axes([0.35, 0.44 / high, 0.30, 0.11 / high]), orientation="horizontal",
                  label="chance of hospitable water (%); right: share of the years in which it was")
-    return _save(fig, FIGURE)
+    return fig
+
+
+def plot(path: Path | None = None) -> Path:
+    return _save(draw(path or newest_issue()), FIGURE)
 
 
 def _pc(x: float, digits: int = 0) -> str:

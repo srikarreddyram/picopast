@@ -151,14 +151,15 @@ def architecture() -> Path:
          "The record, ship counts, MODIS-Aqua, OC-CCI, South China Sea files", "confusion.json, ship_checks_new.json, other_seas.json"],
         ["Hospitable water", "What heatwaves take, what cyclones give back, the balance, and the reach of both since 1982",
          "The record, OISST heatwaves, IBTrACS", "comparison.json, reach_history.json, zone_maps.nc"],
-        ["Forecast", "Hospitable water for the next 8 days and for days 9 to 16, scored once against simple rules",
-         "The record, ARMOR3D water column, storms", "forecast.json, forecast_maps_h1.nc, forecast_maps_h2.nc"],
+        ["Forecast", "Hospitable water for the next 8 days and for days 9 to 16, scored once against simple rules; and forecasts written "
+         "down before their days", "The record, ARMOR3D water column, storms; NOAA-20's newest files",
+         "forecast.json, forecast_maps_h1.nc, forecast_maps_h2.nc, results/forecasts"],
         ["Energy stress", "Demand, supply and squeeze; pre-registered storm tests; a gated prediction", "SST, chlorophyll-a, POC, storms",
          "cube.nc, storms_results.json, model_results.json"],
         ["Story and documents", "Checks that the results support each step of the story, then writes every document",
          "All result files", "docs/storyline.md, README.md, docs/review1"],
         ["App data", "Small files for the laptop, one folder per view", "Results", "data/products"],
-        ["App", "Three views in the browser: Hospitable water, Storm Explorer, Picophytoplankton records", "App data", "screens"],
+        ["App", "Four views in the browser: Hospitable water, The coming days, Storm Explorer, Picophytoplankton records", "App data", "screens"],
     ], [2.6, 6.2, 4.1, 4.1], size=9)
     W.heading(doc, "3. Low-level design (LLD)")
     W.figure(doc, figs["lld"], "Figure 2. Low-level design: Python modules with their main functions (light grey), the files between them "
@@ -178,14 +179,16 @@ def architecture() -> Path:
         ["habitat_compare", "q1, storm_minus_free, balance", "The four tests; loss, gain and the share given back, resampling whole years"],
         ["habitat_history", "heatwave_reach, cyclone_reach, blocks", "Share of the sea each reaches, 1982 to 2026"],
         ["habitat_forecast", "rows, run_lead, gates", "Predictors without the future; training, scoring and the two gates"],
+        ["forecast_now", "stand_in, after_study, issue, score_issues", "Whether NOAA-20 can stand in; the months after the record; a forecast stored "
+                                                                         "once; its score"],
         ["stress", "build_cube, squeeze, classify", "Five variables at 0.25 degree; Q = ln D - ln S; four regimes"],
         ["stress_storms", "build, analyse", "Values before and after each storm point; tests H1-S, H2a, H2b and H3 with Holm"],
         ["stress_model", "temporal, gate", "Held-out validation and the pre-registered gate"],
         ["story", "facts, steps, check", "Every number of the story as text; stops with an error when a step is no longer supported"],
         ["review1.evidence", "facts", "The story's numbers plus the details a panel asks for"],
         ["review1.slides", "Deck, check", "Measures text before placing it; refuses a slide on which something does not fit"],
-        ["explorer.zone_data, storm_data", "build, ZoneData, StormData", "Write and serve the app's files"],
-        ["explorer.home", "-", "One entry point, three views"],
+        ["explorer.zone_data, storm_data, coming_data", "build, ZoneData, StormData, Forecasts", "Write and serve the app's files"],
+        ["explorer.home", "-", "One entry point, four views"],
     ], [4.0, 4.6, 8.4], size=9)
     W.heading(doc, "3.2 Data structures", 2)
     W.table(doc, ["File", "Structure", "Grows with"], [
@@ -196,6 +199,7 @@ def architecture() -> Path:
         ["stress/points.parquet", "one row per storm point: traits, values before and after, regimes, control", "storm points"],
         ["zone_explorer/zones.nc", "forecasts, observed, heatwave, cyclone, before, index (time 310, lat 80, lon 200)", "periods since 2020"],
         ["storm_explorer/fields.nc", "anomaly (storm 83, phase 3, var 6, y 49, x 49)", "storms"],
+        ["results/forecasts/forecast_from_*.nc", "chance, season, stays (lead 2, lat 100, lon 200), with the date it was made", "one file per forecast"],
     ], [4.8, 9.2, 3.0], size=9)
     W.heading(doc, "3.3 Interaction", 2)
     W.figure(doc, figs["sequence"], "Figure 3. Sequence diagram of the Hospitable water view. Solid arrows are requests, dashed arrows are "

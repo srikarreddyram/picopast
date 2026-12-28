@@ -187,6 +187,7 @@ def workshop(results_root, tmp_path, monkeypatch):
         {"name": "Mocha", "span": "17 to 24 May 2023", "before": "0", "after": "+72"}])
     monkeypatch.setattr(figures, "cover", blank)
     monkeypatch.setattr(figures, "ruler", lambda path, *_, **__: blank(path, shape=5.3))
+    monkeypatch.setattr(figures, "coming", lambda path, *_, **__: blank(path, shape=3.25))
     monkeypatch.setattr(article, "FIG", figs)
     monkeypatch.setattr(deck, "FIG", figs)
     monkeypatch.setattr(build, "OUT", out)
@@ -214,6 +215,8 @@ def test_the_documents_tell_one_story(workshop, results_root):
     assert all(a.answer in texts["13_Review1_Presentation.pptx"].replace("\u00a0", " ") for a in N["review0"])   # Review 0's questions
     for n in ("11_Research_Article_Draft_IEEE.docx", "13_Review1_Presentation.pptx", "14_Panel_Questions.docx"):
         assert "Arabian Sea" in texts[n] and N["back_bay_chl"] in texts[n], n                 # where the ruler was checked, and where not
+    for n in ("07_MVP_Demo_Script.docx", "11_Research_Article_Draft_IEEE.docx", "13_Review1_Presentation.pptx", "14_Panel_Questions.docx"):
+        assert "1 to 8 January 2027" in texts[n] and "28 December 2026" in texts[n], n                       # the forecast nobody could check yet
     assert "14.a" in texts["12_Sustainability_Setup.docx"] and N["back"] in texts["12_Sustainability_Setup.docx"]
     for n, t in texts.items():
         assert not re.search(r"first ever|for the first time ever|equally strong|\bnan\b|\bNone\b|\{N\[", t), n

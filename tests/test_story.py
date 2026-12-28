@@ -37,6 +37,7 @@ def test_story_takes_its_numbers_from_the_result_files(results_root):
     ("forecast", lambda d: d["h2"]["gates"].update(F2=True), "see it coming"),
     ("history", lambda d: d["sea"]["blocks"][-1]["times"].update(lo=0.9), "gap in reach"),
     ("gate", lambda d: d["groups"]["peuk"].update(moana_verdict="inconclusive"), "ruler"),
+    ("live", lambda d: d["stand_in"]["h2"].update(passes=False), "see it coming"),
 ])
 def test_a_result_that_no_longer_holds_stops_the_story(results_root, name, edit, words):
     _change(results_root, name, edit)
@@ -101,6 +102,21 @@ def test_the_ruler_turns_with_its_results(results_root):
     text = "\n".join(story.storyline(N))
     assert "It also ranks the newer counts" in text and "do not support it" not in text and "already calls not hospitable" not in text
     assert "Not by our rule:" in text and "Yes: with MODIS-Aqua" in text and "None of 2 alternatives is better" in text
+
+
+def test_the_story_looks_ahead_and_reports_the_scores(results_root):
+    text = "\n".join(story.storyline(story.facts(results_root)))
+    assert "the forecast for 1 to 8 January 2027 was written down on 28 December 2026, before those days began" in text and "been scored" not in text
+    assert "89% [88, 90]; 87% [86, 88]" in text and "85%, 84%; 81%" in text and "switched off on 2 November 2026" in text
+
+    def seen(d):
+        for r, right in zip(d["issues"], (0.1, 0.9)):                               # the first one had begun: it does not count
+            r["score"] = {"cells": 100, "p": {"right": right}, "season": {"right": 0.8}}
+    _change(results_root, "live", seen)
+    assert "So far one such forecast has been scored: 90% right, the season alone 80%." in story.ahead(story.facts(results_root))
+    _change(results_root, "live", lambda d: d.update(issues=d["issues"][:1]))
+    N = story.facts(results_root)
+    assert story.ahead(N) == "" and "None" not in "\n".join(story.storyline(N))
 
 
 def test_missing_results_name_the_command_to_run(results_root):

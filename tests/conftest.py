@@ -132,6 +132,27 @@ def _ships():
             "bay": {"station_days": 500, "groups": {"peuk": {"stats": {"n": {"value": 9}}, "verdict": "insufficient_matchups"}}}}
 
 
+def _live():
+    """The forecast for days that have not happened yet: two issues' worth of days, none seen so far."""
+    def level(r):
+        return {"right": ci(r, r - 0.01, r + 0.01), "brier": ci(0.1, 0.09, 0.11)}
+
+    def lead(right, after):
+        skill = {"brier_skill": ci(0.3, 0.2, 0.4), "right_gain": ci(0.05, 0.04, 0.06)}
+        one = {"cells": 500, **{k: {"right": r, "brier": 0.1} for k, r in (("p", after), ("season", 0.81), ("stays", 0.8))}}
+        return ({"cells": 1000, "periods": 310, "passes": True, "versus": dict.fromkeys(("season", "persistence", "Suomi NPP"), skill),
+                 "level": {"NOAA-20": level(right), "Suomi NPP": level(right), "season": level(0.82), "persistence": level(0.8)}},
+                {"periods": 11, "all": one, "by_period": [{"start": "2026-09-30", "end": "2026-10-07", **one}, {"start": "2026-12-19", "end": "2026-12-26", **one}]})
+    (s1, a1), (s2, a2) = lead(0.89, 0.85), lead(0.87, 0.84)
+    seas = {"Arabian Sea": 0.75, "Bay of Bengal": 0.7}
+    issue = {"file": "forecast_from_2026-12-26.nc", "made_at_utc": "2026-12-28 04:52", "data_until": "2026-12-26", "expected": seas, "called": seas,
+             "normal": {"Arabian Sea": 0.8, "Bay of Bengal": 0.72}, "score": None}
+    return {"newest": "2026-12-26", "stand_in": {"h1": s1, "h2": s2}, "after": {"h1": a1, "h2": a2}, "missing_periods": [],
+            "quick_files": {"periods": 7, "cells": 1000, "same_call": 0.96, "enough": True, "difference": 0.01, "from": "2026-09-30", "to": "2026-11-24"},
+            "issues": [issue | {"lead": 1, "start": "2026-12-27", "end": "2026-12-31", "before_it_began": False},
+                       issue | {"lead": 2, "start": "2027-01-01", "end": "2027-01-08", "before_it_began": True}]}
+
+
 def _ruler(root):
     """How good the ruler is: more satellites, another sea, other settings."""
     from picopast import story
@@ -187,7 +208,7 @@ def write_results(root):
     from picopast import story
 
     data = {"zone": _zone(), "forecast": _forecast(), "history": _history(), "stress": _stress(), "model": _model(),
-            "bloom": _bloom(), "ends": _ends(), "gate": _gate(), "ships": _ships()}
+            "bloom": _bloom(), "ends": _ends(), "gate": _gate(), "ships": _ships(), "live": _live()}
     for name, (file, _) in story.FILES.items():
         (root / file).parent.mkdir(parents=True, exist_ok=True)
         (root / file).write_text(json.dumps(data[name]))

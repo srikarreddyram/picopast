@@ -6,7 +6,7 @@ Generated 2026-12-28 by `picopast forecast-now`. Rules: `docs/habitat_preregistr
 
 **In short**
 
-- **1 to 8 January 2027:** the forecast expects 77% of the study waters in the Arabian Sea and 74% in the Bay of Bengal to be hospitable. Normal for these days: 79% and 74%.
+- **1 to 8 January 2027:** the forecast expects 76% of the study waters in the Arabian Sea and 73% in the Bay of Bengal to be hospitable. Normal for these days: 79% and 73%.
 - **It was written down first.** Made on 28 December 2026 from satellite data up to 26 December 2026. It is stored in `results/forecasts/` and never changed; when the satellite has seen the days, its score appears below, whatever it is.
 - **It runs on another satellite.** Suomi NPP, which made our record, was switched off on 2 November 2026. NOAA-20 stands in. On 2020–2026 it can: 88% (the next 8 days) and 86% (days 9 to 16) of cells right, against 83% for the season alone.
 - **It held after the study ended.** For the 11 periods from 30 September to 26 December 2026, which no model had seen, it called 86% (the next 8 days) and 83% (days 9 to 16) of cells right; the season alone 81%.
@@ -19,8 +19,8 @@ Left: the forecast chance that the water is hospitable. Right: what is normal fo
 
 | Made on | Data up to | For | Ahead | Arabian Sea, forecast (normal) | Bay of Bengal, forecast (normal) | Score |
 | --- | --- | --- | --- | --- | --- | --- |
-| 28 Dec 2026 | 26 Dec 2026 | 27 to 31 December 2026, already running when it was made | the next 8 days | 74% (79%) | 65% (69%) | not seen yet |
-| 28 Dec 2026 | 26 Dec 2026 | 1 to 8 January 2027 | days 9 to 16 | 77% (79%) | 74% (74%) | not seen yet |
+| 28 Dec 2026 | 26 Dec 2026 | 27 to 31 December 2026, already running when it was made | the next 8 days | 73% (78%) | 65% (69%) | not seen yet |
+| 28 Dec 2026 | 26 Dec 2026 | 1 to 8 January 2027 | days 9 to 16 | 76% (79%) | 73% (73%) | not seen yet |
 
 The percentages are the share of the study waters expected to be hospitable (the mean chance over all cells), and in brackets the share that is normal for these days. A cell counts as called hospitable when its chance is 50% or more; the score is the share of cells called right.
 

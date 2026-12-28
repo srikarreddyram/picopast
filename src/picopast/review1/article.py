@@ -214,7 +214,7 @@ def introduction(P: Paper):
         "a satellite record of picoeukaryotes for 2012–2026, checked against two sets of counts made on ships;",
         "a comparison of heatwaves and cyclones on one measure, and the share of the loss that cyclones give back;",
         "the reach of both events since 1982;",
-        "a forecast of hospitable water up to 16 days ahead, tested on years it never saw."])
+        "a forecast of hospitable water up to 16 days ahead, tested on years it never saw and then written down before its days."])
 
 
 def data(P: Paper):
@@ -280,7 +280,10 @@ def methods(P: Paper, N: dict):
         "Gradient-boosted trees with fixed settings are trained on 2012–2019 and scored once on 2020–2026. The inputs are the "
         "recent index, the normal state, place and season, the ocean state (temperature at the surface and at 100 m, heatwaves, "
         "mixed layer, salinity) and recent cyclones. Gate F1 asks whether the forecast beats both the season and the rule that "
-        "nothing changes. Gate F2 asks whether the ocean state and cyclones add skill.")
+        "nothing changes. Gate F2 asks whether the ocean state and cyclones add skill.",
+        "Suomi NPP, the satellite of the record, was switched off on 2 November 2026. To go on, we make the index from its sister NOAA-20 on the "
+        "same scale and keep the models. A rule fixed in advance asks whether the forecast from NOAA-20 still beats the season and persistence on "
+        "2020–2026. We then score every 8-day period after the end of the record, and we store forecasts before their days begin.")
     P.subhead("Rules fixed in advance")
     P.body(
         "For each analysis, the questions, thresholds, tests and gates were committed to the project's version history before the "
@@ -393,6 +396,11 @@ def results(P: Paper, N: dict, F: dict):
         ["Rule: normal for the season", right[4], right[5]]], [4.3, 2.1, 2.1])
     P.figure(FIG / "habitat_forecast_example.png", "One forecast and what the satellite then saw. It is not hand-picked: among the "
              "well-covered periods it is the one with the middle score.", 16.5)
+    x = N["live"]
+    P.body(
+        f"The forecast also holds on NOAA-20: {x['right1_ci']} and {x['right2_ci']} of the cells right on 2020–2026, as with Suomi NPP. In the "
+        f"{x['after_n']} periods after the record ended ({x['after_days']}), it called {x['after1']} and {x['after2']} right, against "
+        f"{x['after_season']} for the season alone (descriptive; here NOAA-20 is both input and truth). {story.ahead(N)}".rstrip())
     P.subhead("What did not work")
     P.body(
         f"Four other attempts failed gates fixed in advance. A model that predicts energy stress after a storm did not clearly beat the "

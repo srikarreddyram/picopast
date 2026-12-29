@@ -22,7 +22,7 @@ A marine heatwave puts a warm lid on the sea and keeps nutrients below. A cyclon
 3. **Cyclones give back:** hospitable water rises by 18 points for a few weeks, and energy stress falls by 33%.
 4. **A heatwave does not spoil the gift,** as far as we can see: three tests found no difference, and heated water goes from 11 points below normal to 13 above.
 5. **Yet the books do not balance:** only about 15% [5–32%] comes back, mostly because heatwaves reach about 5 times as much water. If the warming itself is not counted as heatwaves, it is 32% [11–69%].
-6. **The gap is recent:** in 1982–1996 both reached about the same share of the sea; in 2012–2026 heatwaves reach 17% and cyclones 3%. With each place's warming trend taken out, heatwaves reach 8% then and now. In 1997–2011 cyclones gave back 49% [14–101%].
+6. **The gap is recent:** in 1982–1996 both reached about the same share of the sea; in 2012–2026 heatwaves reach 17% and cyclones 3%. Without each place's warming trend, heatwaves reach 8% then and now. In 1997–2011 cyclones gave back 49% [14–101%].
 7. **We can see it coming, though less well after a cyclone:** the forecast is right for 88% of the sea over the next 8 days and 86% for days 9 to 16; the season alone gets 83%. The forecast for 1 to 8 January 2027 was written down before those days began.
 
 **Other data agree:** floats in the water (34% [20–45%] less chlorophyll in heatwaves), the same floats after a cyclone (105% [63–158%] more), NOAA's own heatwave maps (11% [4–23%] given back) and the years 1997–2011.

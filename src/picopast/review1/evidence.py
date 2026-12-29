@@ -77,6 +77,7 @@ def facts(root: Path = story.ROOT) -> dict:
         "matrices": matrices(json.loads((root / EXTRA["matrices"][0]).read_text())),
         "seas": seas(json.loads((root / story.RULER["elsewhere"][0]).read_text())),
         "six": six_oceans(root / "two_extremes"),
+        "networks": networks(root / "accuracy/deep/summary.json"),
     }
     N["passed"] = sum(r["passes"] for r in N["stress_tests"])
     N["readable"] = sum(r["ratio"] is not None for r in N["counted"])
@@ -121,6 +122,17 @@ def seas(r: dict) -> dict:
             "home": {s: _pc(S["as it is"][s]["right"]["estimate"]) for s in names[:-1]}, "taught_there": _pc(S[f"as it is, taught in the {away}"][away]["right"]["estimate"]),
             "pairs": len(pairs), "pairs_hold": sum(S[f"colour, {a}"][b]["carries_over"] for a, b in pairs),
             "map_days": days(e["start"], e["end"]), "map_right": _pc(e["right"])}
+
+
+def networks(path: Path) -> dict | None:
+    """The deep networks against the published forecast, one test on 2020-2026. None where `picopast forecast-deep` has not been run."""
+    if not path.exists():
+        return None
+    r = json.loads(path.read_text())
+    leads = [r["final"][h] for h in ("h1", "h2")]
+    return {"tried": len(r["choice"]), "best": r["final"]["best"], "verdicts": [x["verdict"] for x in leads],
+            "over": [num(x["everywhere"]["network_over"]["published"]["brier_skill"], 3) for x in leads],
+            "right": [_pc(x["everywhere"]["level"]["network"]["right"]["estimate"]) for x in leads]}
 
 
 def six_oceans(folder: Path) -> dict | None:

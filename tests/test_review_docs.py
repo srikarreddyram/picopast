@@ -348,6 +348,31 @@ def test_panel_answers_cover_the_hard_questions(results_root):
     assert "45 of 45" in text and N["back_ci"] in text
 
 
+@pytest.mark.parametrize("one, two, says, never", [
+    ("no clear difference", "no clear difference", "at both leads it is neither clearly better nor clearly worse", "next version"),
+    ("worse", "worse", "at both leads it is clearly worse", "next version"),
+    ("better", "better", "the next version should use the network", "the trees stay"),
+    ("better", "no clear difference", "for days 9 to 16 neither clearly better nor clearly worse", "next version")])
+def test_the_answer_on_deep_learning_follows_the_test(results_root, one, two, says, never):
+    N = evidence.facts(results_root)
+    assert N["networks"] is None                                                # not run here: the answer says nothing about a test
+    question = "Why boosted trees and not deep learning?"
+
+    def answer(N):
+        return next(a for _, items in panel.questions(N) for q, a in items if q == question)
+    assert "nothing to tune" in answer(N) and "tested it" not in answer(N)
+
+    def lead(verdict, skill):
+        return {"verdict": verdict, "everywhere": {"network_over": {"published": {"brier_skill": {"estimate": skill, "lo": skill - 0.01, "hi": skill + 0.01}}},
+                                                   "level": {"network": {"right": {"estimate": 0.88, "lo": 0.87, "hi": 0.89}}}}}
+    f = results_root / "accuracy/deep/summary.json"
+    f.parent.mkdir(parents=True)
+    f.write_text(json.dumps({"choice": [{}] * 5, "final": {"best": "U-Net", "h1": lead(one, 0.012), "h2": lead(two, -0.004)}}))
+    text = answer(evidence.facts(results_root))
+    assert says in text and never not in text
+    assert "5 networks" in text and "+0.012 [+0.002, +0.022] and −0.004 [−0.014, +0.006]" in text
+
+
 def test_pictures_that_need_no_satellite_files(results_root, tmp_path):
     N = evidence.facts(results_root)
     made = [figures.choices(tmp_path / "choices.png", N), figures.hundred(tmp_path / "hundred.png", 0.15)]

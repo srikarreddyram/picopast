@@ -248,7 +248,8 @@ def reach(folder: Path) -> Path:
             v, x = 100 * b[k]["estimate"], (b["from"] - 0.4, b["to"] + 0.4)
             ax.plot(x, (v, v), color=col, lw=1.9, solid_capstyle="butt")
             up = side if b["heatwave"]["estimate"] >= b["cyclone"]["estimate"] else -side
-            ax.annotate(f"{v:.0f}%", (sum(x) / 2, v), xytext=(0, 2.5 * up), textcoords="offset points", ha="center", va="bottom" if up > 0 else "top",
+            name = {"heatwave": "heatwaves ", "cyclone": "cyclones "}[k] if b is hist["blocks"][0] else ""      # the order is turned round there
+            ax.annotate(f"{name}{v:.0f}%", (sum(x) / 2, v), xytext=(0, 2.5 * up), textcoords="offset points", ha="center", va="bottom" if up > 0 else "top",
                         fontsize=TEXT, fontweight="bold", path_effects=halo)
     peak = max(hist["yearly"], key=lambda r: r["heatwave"])
     ax.annotate(f"{peak['year']}: {100 * peak['heatwave']:.0f}%", (peak["year"], 100 * peak["heatwave"]), xytext=(-4, 0), textcoords="offset points", ha="right", va="center",

@@ -40,6 +40,19 @@ def _ahead(N: dict) -> list[tuple[str, str]]:
              f"{x['after1']} right for the next 8 days and {x['after2']} for days 9 to 16; the season alone got {x['after_season']}."), gone]
 
 
+def _networks(n: dict | None) -> str:
+    """What the test of the deep networks said, for whatever came out."""
+    if n is None:
+        return "We also fixed the settings before the first run, so there was nothing to tune."
+    said = {"better": "clearly better than the trees", "worse": "clearly worse than the trees", "no clear difference": "neither clearly better nor clearly worse than the trees"}
+    one, two = n["verdicts"]
+    result = (f"at both leads it is {said[one]}" if one == two else f"for the next 8 days it is {said[one]}, for days 9 to 16 {said[two]}")
+    after = ("The published forecast stays, because its rules were fixed before, but the next version should use the network." if (one, two) == ("better", "better")
+             else "We had asked for a gain at both leads, so the trees stay." if "better" in (one, two) else "So the simpler model stays.")
+    return (f"And we tested it. We trained {n['tried']} networks that see the whole map, chose the best inside 2012–2019 and scored it once on 2020–2026: {result} "
+            f"(Brier skill over them {n['over'][0]} and {n['over'][1]}). {after}")
+
+
 def questions(N: dict, extra: dict | None = None) -> list[tuple[str, list[tuple[str, str]]]]:
     """[(group, [(question, answer), ...]), ...]; `extra` holds the test run and the carbon log."""
     extra = extra or {}
@@ -166,7 +179,7 @@ def questions(N: dict, extra: dict | None = None) -> list[tuple[str, list[tuple[
             ("How do you make sure it never saw the test years?", "It is trained on 2012–2019 and scored once on 2020–2026. Every normal is "
              "computed from training years only. Automated tests check that no input comes from the forecast days or later."),
             ("Why boosted trees and not deep learning?", "They are strong on tables of this kind, quick to train on a laptop, and we can see which "
-             "inputs they use. We also fixed the settings before the first run, so there was nothing to tune."),
+             f"inputs they use. {_networks(N['networks'])}"),
             ("What failed?", ("Five" if N["ship_new_holds"] else "Six") + " things: two of three groups, "
              + ("" if N["ship_new_holds"] else "the check against newer ship counts in the east, ") + "matching the two satellites band by band, forecasting the "
              "index one to three months ahead, predicting energy stress after a storm, and improving the forecast with the ocean state. For each we "

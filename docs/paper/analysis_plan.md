@@ -221,6 +221,24 @@ that nothing takes away below could hide in the interval of the whole column. Th
   0–60 m gains and 60–200 m does not clearly lose, it says that the floats cannot tell mixing from growth. *Heatwaves:* if 60–200 m clearly gains, the paper
   says that part of the loss above has moved down, and how much; if not, that nothing below makes up for it. No verdict.
 
+### Addendum E: does one year decide?
+
+Written 29 December 2026, 10:47, **before any of these numbers was worked out**. Known when this was written: the share given back by all six oceans
+together is 81% [55–124%] in 1998–2011 and 26% [17–42%] in 2012–2025, and the days in a heatwave of every single year (`results.md`, section 10): 2023
+and 2024 stand out, above all in the North Atlantic. The intervals already draw whole years. A reader will still ask whether the shift between the halves
+rests on these two record years.
+
+- **One year left out at a time:** the main version (chlorophyll, corrected normal) 28 times, each time without one year in all six oceans; in the south
+  without the year that begins in its July. Shown: the smallest and the largest share of all six oceans together, for the whole record and for the half that
+  the year belongs to.
+- **Without 2023 and 2024:** the second half from its other twelve years, with 2,000 draws of these years and the widening of the main result, and its change
+  from the first half in loss, gain and share, for every ocean and for all six together.
+- The normal stays that of the main analysis.
+- **Predictions:** no single year moves the share of the whole record by more than 5 points. Without 2023 and 2024 the share of the second half lies between
+  30 and 45%, and loss and share of all six oceans together still differ clearly from the first half.
+- **What it means:** if without the two years the loss of the second half is not clearly larger than that of the first, or its share not clearly smaller, the
+  paper says that the shift rests on these two years. No verdict.
+
 ## 10. Checks before any result is read
 
 1. Made-up data with a known loss, gain and drift: both regressions must return the known values.
@@ -248,6 +266,7 @@ that nothing takes away below could hide in the interval of the whole column. Th
 
 | Date | Change | Reason |
 | --- | --- | --- |
+| 2026-12-29, 10:47, **before any of these numbers was worked out** | One more check, secondary, no verdict: **does one year decide** (Addendum E): the balance without each year in turn, and the second half without the record years 2023 and 2024 | The paper says that the balance has shifted between the halves; a referee would ask whether two years make the difference |
 | 2026-12-29, 10:40, after all results | **Four pixels for 36.** The study reads every third pixel of OC-CCI in both directions. One square of 20° in every ocean is now also read in full at four dates (`check pixels`). The four pixels give the same mean to within 0.1%, and 5% (chlorophyll) or 9% (backscattering) of noise in a single value. Nothing in this check is put beside a heatwave or a storm, and no result changes | A referee would ask what the thinning costs |
 | 2026-12-29, 10:20, after the corrected results of all six oceans | **The test with a known lift, in all six oceans.** The entry of 28 December, 23:59, gives its result for two oceans from a script that was used once. The test is now a step of the code (`run known`): the same lift is added to real chlorophyll of two wrong years at the places and times of the real storms of every ocean, and the gain within 300 km is asked for back. As planned, the method returned 87% of it in the North Indian, 71% in the Western Pacific, 68% in the Eastern Pacific, 82% in the North Atlantic, 84% in the South Indian and 86% in the South Pacific Ocean; after the correction 100, 95, 89, 98, 97 and 97%. So *100% of the known lift* holds for the North Indian Ocean only. *Why:* where storms follow one another, the water in front of a storm still carries the wake of the last one, and the regression starts from that state. A second test shows it (`run overlap`: the same lift on top of a perfect normal, every ninth cell): 93% comes back in the Eastern Pacific and 97 to 100% elsewhere, but 100% in every ocean when only passages over water count that no storm had touched in the 72 days before. The method stays as it is. **Direction:** what is missing makes the gain of the cyclones slightly too small, which favours our claim. Divided by the part that came back, the gain of all six oceans makes up for 42% of the loss instead of 40%, and the paper says so | The number in the entry of 28 December did not hold for every ocean |
 | 2026-12-29, 09:56, **after the float results of Addendum A, before any float value was read by depth** | One more secondary question, no verdict: **moved or gone** (Addendum D): the same two effects in seven layers from 0 to 200 m, as parts of the column that add up | The rule of Addendum A calls a gain at the surface without one over 0–200 m mixing. But the column's interval is wider than what the top metres can gain, so that rule alone could call growth mixing |

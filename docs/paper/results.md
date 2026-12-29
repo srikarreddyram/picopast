@@ -1,14 +1,49 @@
 # Do tropical cyclones make up for marine heatwaves? The results
 
-Written 28 December 2026 from the saved results by `python -m picopast.two_extremes.report`. The questions, definitions and tests are in the [analysis plan](analysis_plan.md), which was fixed first.
+Written 29 December 2026 from the saved results by `python -m picopast.two_extremes.report`. The questions, definitions and tests are in the [analysis plan](analysis_plan.md), which was fixed first.
 
-**In short**
+**In short: the analysis as planned.** The verdicts of the paper are these.
 
-- **Heatwaves take:** holds in 5 of the five oceans of the test.
+- **Heatwaves take:** holds in all five oceans of the test.
 - **Cyclones give:** holds in 1 of the five oceans of the test (South Indian); cannot be told in Western Pacific, South Pacific, Eastern Pacific and North Atlantic.
 - **Cyclones give back only part:** holds in 1 of the five oceans of the test (North Atlantic); cannot be told in South Indian, Western Pacific, South Pacific and Eastern Pacific.
 - **All six oceans together:** cyclones give back 30% [19–48%] of the chlorophyll that heatwaves take.
 - **The claim of the paper falls** by the rule written before (it falls if the share is not below 1 in more than one of the five oceans; here it is so in 4).
+
+**In short: after the correction of the normal** (section 0). The best estimates we have; every table below is from here unless it says *as planned*.
+
+- **Heatwaves take:** holds in all five oceans of the test.
+- **Cyclones give:** holds in 4 of the five oceans of the test (Western Pacific, Eastern Pacific, North Atlantic and South Indian); cannot be told in South Pacific.
+- **Cyclones give back only part:** holds in 2 of the five oceans of the test (Eastern Pacific and North Atlantic); cannot be told in South Indian, Western Pacific and South Pacific.
+- **All six oceans together:** cyclones give back 40% [28–60%] of the chlorophyll that heatwaves take.
+- **The claim of the paper falls** by the rule written before (it falls if the share is not below 1 in more than one of the five oceans; here it is so in 3).
+
+## 0. A fault in the planned method, and its correction
+
+The normal of a cell was its mean over all years, so it already held the blooms of its own storms. Where storms are frequent, storm-free water then lies below its normal, and part of what a storm gives is hidden. The wrong years showed it: they should scatter around 0. After the correction the normal is that of water without the two extremes (change log of the [analysis plan](analysis_plan.md), 28 December 2026).
+
+| Ocean | Heatwaves, all waters and days: as planned | Corrected | Cyclones, all waters and days: as planned | Corrected | Share given back: as planned | Corrected | Corrected, within 500 km | All storms in one regression |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| North Indian | −2.51% [−3.72, −1.53] | −2.56% [−3.79, −1.56] | +0.63% [+0.33, +0.94] | +0.72% [+0.44, +1.00] | 25% [12–46%] | 28% [15–49%] | 33% [15–63%] | 26% [11–48%] |
+| South Indian | −0.95% [−1.38, −0.54] | −0.96% [−1.39, −0.56] | +0.57% [+0.29, +0.88] | +0.70% [+0.52, +0.91] | 59% [29–114%] | 73% [46–130%] | 92% [54–169%] | 68% [43–136%] |
+| Western Pacific | −1.21% [−1.52, −0.92] | −1.21% [−1.53, −0.91] | +0.53% [+0.06, +1.10] | +0.80% [+0.43, +1.23] | 43% [5–109%] | 65% [31–122%] | 78% [33–153%] | 65% [42–99%] |
+| South Pacific | −0.82% [−1.25, −0.43] | −0.83% [−1.27, −0.44] | +0.13% [−0.01, +0.27] | +0.14% [−0.01, +0.31] | cannot be read | cannot be read | cannot be read | 20% [1–56%] |
+| Eastern Pacific | −1.10% [−1.62, −0.68] | −1.13% [−1.65, −0.71] | +0.25% [−0.03, +0.54] | +0.42% [+0.06, +0.81] | cannot be read | 37% [5–83%] | cannot be read | 57% [36–95%] |
+| North Atlantic | −1.72% [−2.49, −1.08] | −1.75% [−2.53, −1.09] | +0.30% [+0.05, +0.53] | +0.37% [+0.10, +0.61] | 17% [3–34%] | 21% [6–39%] | cannot be read | 20% [11–35%] |
+| **All six** | −1.22% [−1.61, −0.87] | −1.24% [−1.64, −0.88] | +0.37% [+0.27, +0.49] | +0.50% [+0.41, +0.60] | 30% [19–48%] | 40% [28–60%] | 46% [30–72%] | 43% [31–62%] |
+
+What showed the fault, and what the correction does to it:
+
+| Ocean | Gain in wrong years, mean: as planned | Corrected | Part of a known lift that came back: as planned | Corrected | Gain scaled by |
+| --- | --- | --- | --- | --- | --- |
+| North Indian | −0.12% (below 0 in 26 of 27) | −0.06% (below 0 in 19 of 27) |  |  | ×1.14 |
+| South Indian | −0.13% (below 0 in 26 of 27) | −0.02% (below 0 in 20 of 27) |  |  | ×1.23 |
+| Western Pacific | −0.24% (below 0 in 27 of 27) | −0.10% (below 0 in 24 of 27) |  |  | ×1.50 |
+| South Pacific | −0.01% (below 0 in 15 of 27) | +0.01% (below 0 in 13 of 27) |  |  | ×1.14 |
+| Eastern Pacific | −0.09% (below 0 in 21 of 27) | 0.00% (below 0 in 12 of 27) |  |  | ×1.69 |
+| North Atlantic | −0.06% (below 0 in 19 of 27) | −0.01% (below 0 in 16 of 27) |  |  | ×1.23 |
+
+The known lift was added to real chlorophyll of a wrong year at the places and times of the real storms (`run known`). The regression with all storms at once does not use the corrected normal; it takes the means of every cell and time of year out of both sides instead.
 
 ## 1. The oceans
 
@@ -35,25 +70,27 @@ Passages within 300 km. Every passage is credited with 72 days in full, also whe
 
 | Ocean | In a heatwave | After a passage, mean of 72 days and 300 km | Heatwaves, all waters and days | Cyclones, all waters and days | Share given back |
 | --- | --- | --- | --- | --- | --- |
-| North Indian | −21.8% [−23.9, −19.1] | +8.0% [+4.0, +12.1] | −2.51% [−3.72, −1.53] | +0.63% [+0.33, +0.94] | **25% [12–46%]** |
-| South Indian | −8.9% [−11.3, −6.3] | +4.5% [+2.3, +6.8] | −0.95% [−1.38, −0.54] | +0.57% [+0.29, +0.88] | **59% [29–114%]** |
-| Western Pacific | −11.1% [−12.7, −9.7] | +2.0% [+0.3, +4.1] | −1.21% [−1.52, −0.92] | +0.53% [+0.06, +1.10] | **43% [5–109%]** |
-| South Pacific | −7.3% [−10.0, −4.4] | +1.6% [−0.1, +3.3] | −0.82% [−1.25, −0.43] | +0.13% [−0.01, +0.27] | cannot be read |
-| Eastern Pacific | −11.5% [−14.9, −8.1] | +1.5% [−0.2, +3.3] | −1.10% [−1.62, −0.68] | +0.25% [−0.03, +0.54] | cannot be read |
-| North Atlantic | −13.0% [−15.1, −10.9] | +1.8% [+0.3, +3.0] | −1.72% [−2.49, −1.08] | +0.30% [+0.05, +0.53] | **17% [3–34%]** |
+| North Indian | −22.2% [−24.3, −19.5] | +9.2% [+5.4, +13.0] | −2.56% [−3.79, −1.56] | +0.72% [+0.44, +1.00] | **28% [15–49%]** |
+| South Indian | −9.0% [−11.3, −6.3] | +5.6% [+4.2, +7.0] | −0.96% [−1.39, −0.56] | +0.70% [+0.52, +0.91] | **73% [46–130%]** |
+| Western Pacific | −11.1% [−12.7, −9.6] | +3.0% [+1.7, +4.6] | −1.21% [−1.53, −0.91] | +0.80% [+0.43, +1.23] | **65% [31–122%]** |
+| South Pacific | −7.4% [−10.1, −4.5] | +1.8% [−0.2, +3.8] | −0.83% [−1.27, −0.44] | +0.14% [−0.01, +0.31] | cannot be read |
+| Eastern Pacific | −11.8% [−15.1, −8.4] | +2.6% [+0.4, +5.0] | −1.13% [−1.65, −0.71] | +0.42% [+0.06, +0.81] | **37% [5–83%]** |
+| North Atlantic | −13.1% [−15.2, −11.2] | +2.2% [+0.7, +3.5] | −1.75% [−2.53, −1.09] | +0.37% [+0.10, +0.61] | **21% [6–39%]** |
 
-**Light scatter by particles (443 nm)**
+**Backscattering by particles (443 nm)**
 
 | Ocean | In a heatwave | After a passage, mean of 72 days and 300 km | Heatwaves, all waters and days | Cyclones, all waters and days | Share given back |
 | --- | --- | --- | --- | --- | --- |
-| North Indian | −4.4% [−5.6, −3.5] | +2.1% [+0.8, +3.5] | −0.46% [−0.62, −0.32] | +0.17% [+0.06, +0.28] | **36% [14–67%]** |
-| South Indian | −2.7% [−3.5, −1.9] | +0.7% [+0.1, +1.2] | −0.28% [−0.36, −0.20] | +0.09% [+0.01, +0.16] | **31% [5–67%]** |
-| Western Pacific | −3.8% [−5.0, −2.9] | +0.7% [−0.3, +1.6] | −0.40% [−0.54, −0.29] | +0.19% [−0.08, +0.44] | cannot be read |
-| South Pacific | −3.0% [−4.3, −1.7] | +0.7% [−0.3, +1.6] | −0.33% [−0.53, −0.17] | +0.06% [−0.02, +0.13] | cannot be read |
-| Eastern Pacific | −3.6% [−4.8, −2.6] | +0.5% [−0.2, +1.3] | −0.33% [−0.48, −0.22] | +0.09% [−0.03, +0.22] | cannot be read |
-| North Atlantic | −2.2% [−2.9, −1.5] | +0.2% [−0.3, +0.7] | −0.27% [−0.46, −0.14] | +0.04% [−0.04, +0.13] | cannot be read |
+| North Indian | −4.5% [−5.7, −3.5] | +2.5% [+1.2, +3.8] | −0.47% [−0.63, −0.32] | +0.20% [+0.10, +0.30] | **42% [20–74%]** |
+| South Indian | −2.7% [−3.6, −1.9] | +0.9% [+0.2, +1.6] | −0.28% [−0.36, −0.20] | +0.11% [+0.02, +0.20] | **39% [8–83%]** |
+| Western Pacific | −3.8% [−5.0, −2.9] | +1.2% [+0.2, +2.1] | −0.40% [−0.54, −0.29] | +0.33% [+0.06, +0.57] | **81% [11–173%]** |
+| South Pacific | −3.1% [−4.4, −1.7] | +0.8% [−0.3, +1.8] | −0.34% [−0.54, −0.17] | +0.07% [−0.02, +0.15] | cannot be read |
+| Eastern Pacific | −3.7% [−4.9, −2.7] | +1.2% [−0.3, +2.8] | −0.34% [−0.49, −0.23] | +0.19% [−0.05, +0.45] | cannot be read |
+| North Atlantic | −2.2% [−2.9, −1.5] | +0.3% [−0.3, +0.9] | −0.28% [−0.47, −0.14] | +0.05% [−0.05, +0.15] | cannot be read |
 
 ## 3. The tests
+
+**As planned: the verdicts**
 
 | Ocean | H1: heatwaves take | H2: cyclones give | H3: only part comes back |
 | --- | --- | --- | --- |
@@ -63,11 +100,21 @@ Passages within 300 km. Every passage is credited with 72 days in full, also whe
 | Eastern Pacific | holds (p 0.003) | cannot tell (p 0.15) | cannot tell (p 0.003) |
 | North Atlantic | holds (p 0.003) | cannot tell (p 0.072) | holds (p 0.003) |
 
+Largest share among the five: South Indian (predicted: Western Pacific). All six oceans together: 30% [19–48%] in chlorophyll, 29% [14–45%] in backscattering.
+
+**After the correction**
+
+| Ocean | H1: heatwaves take | H2: cyclones give | H3: only part comes back |
+| --- | --- | --- | --- |
+| South Indian | holds (p 0.003) | holds (p 0.003) | cannot tell (p 0.35) |
+| Western Pacific | holds (p 0.003) | holds (p 0.003) | cannot tell (p 0.35) |
+| South Pacific | holds (p 0.003) | cannot tell (p 0.076) | cannot tell (p 0.008) |
+| Eastern Pacific | holds (p 0.003) | holds (p 0.048) | holds (p 0.045) |
+| North Atlantic | holds (p 0.003) | holds (p 0.015) | holds (p 0.003) |
+
+Largest share among the five: South Indian (predicted: Western Pacific). All six oceans together: 40% [28–60%] in chlorophyll, 44% [26–64%] in backscattering.
+
 p after Holm's correction over the five oceans inside each column. The North Indian Ocean is where the idea comes from and is not a test.
-
-Largest share among the five: South Indian (predicted: Western Pacific).
-
-All six oceans together: 30% [19–48%] in chlorophyll, 29% [14–45%] in light scatter.
 
 ## 4. Events moved to a wrong year
 
@@ -75,12 +122,12 @@ Both effects were worked out 27 more times with the heatwaves or the storms of a
 
 | Ocean | Heatwave effect, 27 wrong years | Real | Interval | Cyclone gain, 27 wrong years | Real | Interval |
 | --- | --- | --- | --- | --- | --- | --- |
-| North Indian | −1.43 to +3.44% | −21.80% | ×1.00 | −0.40 to +0.04% | +0.63% | ×1.20 |
-| South Indian | −2.58 to +2.73% | −8.89% | ×1.27 | −0.24 to +0.01% | +0.57% | ×2.27 |
-| Western Pacific | −0.90 to +1.75% | −11.08% | ×1.00 | −0.39 to −0.12% | +0.53% | ×2.52 |
-| South Pacific | −2.55 to +4.45% | −7.26% | ×1.45 | −0.13 to +0.14% | +0.13% | ×1.00 |
-| Eastern Pacific | −2.77 to +3.42% | −11.52% | ×1.00 | −0.30 to +0.18% | +0.25% | ×1.43 |
-| North Atlantic | −2.31 to +2.33% | −12.96% | ×1.36 | −0.23 to +0.13% | +0.30% | ×1.25 |
+| North Indian | −1.93 to +2.93% | −22.20% | ×1.00 | −0.33 to +0.11% | +0.72% | ×1.14 |
+| South Indian | −2.67 to +2.63% | −8.96% | ×1.26 | −0.14 to +0.11% | +0.70% | ×1.44 |
+| Western Pacific | −1.03 to +1.58% | −11.08% | ×1.00 | −0.25 to +0.02% | +0.80% | ×1.93 |
+| South Pacific | −2.67 to +4.31% | −7.38% | ×1.42 | −0.12 to +0.16% | +0.14% | ×1.14 |
+| Eastern Pacific | −3.14 to +3.08% | −11.80% | ×1.00 | −0.21 to +0.27% | +0.42% | ×1.90 |
+| North Atlantic | −2.51 to +2.11% | −13.14% | ×1.31 | −0.18 to +0.19% | +0.37% | ×1.31 |
 
 ![Wrong years](figures/figS1_wrong_years.png)
 
@@ -92,53 +139,57 @@ Was the water already different? A difference that is there long before the even
 
 | Ocean | 32 days before | 24 days before | 16 days before | 8 days before | Mean of the four | After the passage, mean of 72 days |
 | --- | --- | --- | --- | --- | --- | --- |
-| North Indian | −0.1% [−2.3, +2.0] | −1.8% [−4.4, +1.4] | −1.3% [−4.0, +1.3] | −3.3% [−5.7, −0.9] | −1.6% [−3.7, +0.6] | +8.0% [+4.0, +12.1] |
-| South Indian | −0.8% [−2.4, +0.8] | −0.7% [−2.4, +1.1] | −0.4% [−2.8, +2.0] | −1.1% [−4.2, +2.4] | −0.7% [−2.6, +1.2] | +4.5% [+2.3, +6.8] |
-| Western Pacific | −0.7% [−2.2, +0.8] | −1.2% [−3.2, +0.7] | −0.8% [−3.2, +1.5] | −1.2% [−3.1, +0.6] | −1.0% [−2.7, +0.7] | +2.0% [+0.3, +4.1] |
-| South Pacific | −0.1% [−1.2, +0.9] | +0.3% [−1.5, +1.9] | +0.1% [−1.6, +1.8] | −0.2% [−2.0, +1.8] | 0.0% [−1.4, +1.4] | +1.6% [−0.1, +3.3] |
-| Eastern Pacific | −0.7% [−1.8, +0.3] | −0.2% [−2.3, +1.9] | +0.2% [−2.5, +2.9] | −0.1% [−2.8, +3.0] | −0.2% [−2.2, +1.9] | +1.5% [−0.2, +3.3] |
-| North Atlantic | +0.1% [−1.1, +1.3] | −0.3% [−1.6, +1.2] | +0.4% [−1.4, +2.2] | −0.8% [−2.7, +1.1] | −0.1% [−1.6, +1.3] | +1.8% [+0.3, +3.0] |
+| North Indian | +0.1% [−1.9, +2.1] | −1.3% [−3.9, +1.7] | −0.7% [−3.3, +1.7] | −2.5% [−4.7, −0.3] | −1.1% [−3.1, +0.9] | +9.2% [+5.4, +13.0] |
+| South Indian | −0.5% [−1.5, +0.6] | −0.2% [−1.2, +0.9] | +0.3% [−1.2, +1.8] | −0.2% [−2.2, +2.1] | −0.1% [−1.3, +1.0] | +5.6% [+4.2, +7.0] |
+| Western Pacific | −0.2% [−1.3, +1.0] | −0.6% [−2.0, +0.8] | −0.1% [−1.9, +1.6] | −0.4% [−1.8, +1.1] | −0.3% [−1.6, +0.9] | +3.0% [+1.7, +4.6] |
+| South Pacific | −0.1% [−1.3, +1.2] | +0.4% [−1.6, +2.3] | +0.3% [−1.7, +2.3] | +0.2% [−1.9, +2.4] | +0.2% [−1.4, +1.8] | +1.8% [−0.2, +3.8] |
+| Eastern Pacific | −0.3% [−1.7, +1.0] | +0.4% [−2.3, +3.2] | +0.9% [−2.5, +4.5] | +0.8% [−2.6, +4.8] | +0.4% [−2.2, +3.2] | +2.6% [+0.4, +5.0] |
+| North Atlantic | +0.2% [−1.1, +1.5] | −0.1% [−1.6, +1.4] | +0.6% [−1.3, +2.5] | −0.4% [−2.4, +1.6] | +0.1% [−1.4, +1.6] | +2.2% [+0.7, +3.5] |
 
 **Before a heatwave** (water that is in a heatwave so many days later, beside the heatwave step):
 
 | Ocean | 32 days before | 24 days before | 16 days before | 8 days before | In the heatwave |
 | --- | --- | --- | --- | --- | --- |
-| North Indian | −0.8% [−2.6, +0.9] | −1.2% [−2.3, −0.2] | −2.4% [−3.2, −1.5] | −4.9% [−5.6, −4.1] | −21.8% [−23.9, −19.1] |
-| South Indian | −3.4% [−4.7, −1.9] | −1.7% [−2.3, −1.0] | −2.2% [−2.9, −1.5] | −1.9% [−2.6, −1.2] | −8.9% [−11.3, −6.3] |
-| Western Pacific | −1.5% [−2.4, −0.6] | −1.1% [−1.7, −0.7] | −2.1% [−2.7, −1.6] | −3.3% [−3.9, −2.8] | −11.1% [−12.7, −9.7] |
-| South Pacific | −1.7% [−3.5, +0.2] | −1.2% [−2.0, −0.4] | −1.5% [−2.3, −0.5] | −1.9% [−2.5, −1.3] | −7.3% [−10.0, −4.4] |
-| Eastern Pacific | −2.8% [−4.6, −1.0] | −1.3% [−2.0, −0.6] | −1.9% [−2.8, −1.0] | −3.1% [−4.0, −2.3] | −11.5% [−14.9, −8.1] |
-| North Atlantic | −2.5% [−4.4, −1.0] | −1.8% [−2.7, −1.0] | −2.7% [−3.9, −1.7] | −2.9% [−3.8, −2.2] | −13.0% [−15.1, −10.9] |
+| North Indian | −0.9% [−2.6, +0.9] | −1.2% [−2.2, −0.2] | −2.3% [−3.2, −1.4] | −5.1% [−5.8, −4.3] | −22.2% [−24.3, −19.5] |
+| South Indian | −3.4% [−4.7, −1.9] | −1.7% [−2.3, −1.0] | −2.2% [−2.9, −1.5] | −1.9% [−2.6, −1.2] | −9.0% [−11.3, −6.3] |
+| Western Pacific | −1.5% [−2.4, −0.6] | −1.1% [−1.7, −0.6] | −2.1% [−2.7, −1.5] | −3.3% [−4.0, −2.8] | −11.1% [−12.7, −9.6] |
+| South Pacific | −1.7% [−3.5, +0.2] | −1.2% [−2.0, −0.4] | −1.5% [−2.3, −0.5] | −2.0% [−2.5, −1.4] | −7.4% [−10.1, −4.5] |
+| Eastern Pacific | −2.9% [−4.6, −1.2] | −1.3% [−2.0, −0.6] | −1.9% [−2.8, −1.0] | −3.2% [−4.1, −2.4] | −11.8% [−15.1, −8.4] |
+| North Atlantic | −2.6% [−4.4, −1.1] | −1.8% [−2.7, −1.1] | −2.6% [−3.8, −1.7] | −3.0% [−3.9, −2.4] | −13.1% [−15.2, −11.2] |
 
 Written down before: before a storm close to 0, if anything slightly below (the mean of the four is clearly not 0 in none); before a heatwave below 0 in the last 8 days (clearly in North Indian, South Indian, Western Pacific, South Pacific, Eastern Pacific and North Atlantic) and close to 0 at 32 days (clearly not 0 in South Indian, Western Pacific, Eastern Pacific and North Atlantic).
 
 ## 5. Other choices
 
-Share given back in every version of the analysis that the plan names.
+Share given back in every version of the analysis. A star marks what was added after the planned results were known.
 
-| Version | North Indian | South Indian | Western Pacific | South Pacific | Eastern Pacific | North Atlantic |
-| --- | --- | --- | --- | --- | --- | --- |
-| Main analysis | 25% [12–46%] | 59% [29–114%] | 43% [5–109%] | cannot be read | cannot be read | 17% [3–34%] |
-| 72 days for heatwaves too | 15% [7–28%] | 36% [17–81%] | 36% [4–91%] | cannot be read | cannot be read | 13% [2–23%] |
-| Overlapping wakes counted once | 23% [12–43%] | 54% [29–104%] | 40% [11–87%] | 14% [0–41%] | 19% [2–42%] | 16% [5–29%] |
-| 40 days after a passage | 22% [13–38%] | 47% [28–82%] | 43% [19–82%] | 14% [5–32%] | 19% [6–37%] | 17% [10–28%] |
-| Within 200 km | 20% [11–35%] | 47% [27–88%] | 37% [8–86%] | 12% [1–33%] | 23% [5–48%] | 17% [6–29%] |
-| Within 100 km | 12% [7–20%] | 28% [16–51%] | 25% [7–53%] | 8% [2–19%] | 20% [9–36%] | 11% [6–18%] |
-| Storms of at least 64 kt | 12% [6–21%] | 24% [11–50%] | 31% [7–66%] | cannot be read | 16% [3–33%] | 11% [3–20%] |
-| Strong heatwaves only | 224% [93–658%] | 809% [362–1881%] | 501% [58–1464%] | cannot be read | cannot be read | 119% [23–324%] |
-| Heatwaves without the warming trend | 41% [21–69%] | 105% [52–185%] | 62% [7–149%] | cannot be read | cannot be read | 28% [4–48%] |
-| Same place, same year | 26% [13–48%] | 90% [44–170%] | 48% [5–117%] | cannot be read | cannot be read | 23% [4–50%] |
-| Against neither hot nor cold spells | 25% [12–47%] | 63% [31–124%] | 46% [5–114%] | cannot be read | cannot be read | 18% [3–36%] |
-| Trend in chlorophyll removed | 25% [12–47%] | 63% [31–119%] | 43% [4–109%] | 18% [0–52%] | cannot be read | 17% [3–33%] |
-| Compared inside 10° of latitude | 27% [13–48%] | 79% [42–141%] | 54% [9–127%] | 22% [0–67%] | cannot be read | 22% [6–45%] |
-| Compared inside boxes of 10° × 30° | 27% [13–49%] | 197% [89–519%] | 73% [20–157%] | 53% [19–142%] | cannot be read | 39% [16–81%] |
-| Not compared with other water | 21% [10–38%] | 53% [25–102%] | 41% [6–92%] | cannot be read | cannot be read | 16% [4–33%] |
-| Study waters to 40° | 25% [12–46%] | 51% [24–96%] | 40% [7–93%] | cannot be read | cannot be read | 16% [4–31%] |
-| In milligrams of chlorophyll | 22% [11–39%] | 45% [21–88%] | 41% [2–104%] | cannot be read | cannot be read | 14% [1–27%] |
-| 1998–2011 only | 65% [29–116%] | 116% [17–298%] | cannot be read | cannot be read | cannot be read | 48% [32–80%] |
-| 2012–2025 only | 16% [5–34%] | 44% [19–101%] | cannot be read | cannot be read | cannot be read | cannot be read |
-| Light scatter by particles | 36% [14–67%] | 31% [5–67%] | cannot be read | cannot be read | cannot be read | cannot be read |
-| Phytoplankton carbon | 37% [14–69%] | 31% [3–69%] | cannot be read | cannot be read | cannot be read | cannot be read |
+| Version | North Indian | South Indian | Western Pacific | South Pacific | Eastern Pacific | North Atlantic | All six |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Main analysis | 28% [15–49%] | 73% [46–130%] | 65% [31–122%] | cannot be read | 37% [5–83%] | 21% [6–39%] | 40% [28–60%] |
+| As planned, before the correction | 25% [12–46%] | 59% [29–114%] | 43% [5–109%] | cannot be read | cannot be read | 17% [3–34%] | 30% [19–48%] |
+| All storms in one regression* | 26% [11–48%] | 68% [43–136%] | 65% [42–99%] | 20% [1–56%] | 57% [36–95%] | 20% [11–35%] | 43% [31–62%] |
+| 72 days for heatwaves too | 17% [9–30%] | 44% [26–93%] | 55% [27–103%] | cannot be read | 26% [3–57%] | 16% [5–27%] | 28% [20–43%] |
+| Overlapping wakes counted once | 26% [14–46%] | 66% [42–116%] | 56% [30–98%] | 16% [0–45%] | 29% [8–61%] | 19% [8–33%] | 35% [25–51%] |
+| 40 days after a passage | 24% [15–41%] | 54% [36–94%] | 57% [34–93%] | 16% [5–35%] | 28% [11–53%] | 19% [11–33%] | 33% [24–48%] |
+| Within 500 km* | 33% [15–63%] | 92% [54–169%] | 78% [33–153%] | cannot be read | cannot be read | cannot be read | 46% [30–72%] |
+| Within 200 km | 22% [13–38%] | 56% [36–99%] | 54% [27–98%] | 14% [1–36%] | 35% [11–69%] | 19% [9–33%] | 34% [24–49%] |
+| Within 100 km | 13% [8–22%] | 32% [21–57%] | 34% [18–60%] | 9% [2–21%] | 26% [12–49%] | 13% [7–21%] | 22% [15–32%] |
+| Storms of at least 64 kt | 13% [7–21%] | 29% [17–55%] | 42% [21–73%] | cannot be read | 21% [4–43%] | 12% [5–22%] | 21% [14–31%] |
+| Less the difference 32 days before* | 29% [16–49%] | 115% [71–207%] | 75% [36–139%] | cannot be read | 49% [6–108%] | 25% [7–52%] | 50% [34–76%] |
+| Strong heatwaves only | 251% [114–712%] | 975% [517–2165%] | 747% [338–1708%] | cannot be read | 420% [55–1517%] | 144% [43–390%] | 378% [234–702%] |
+| Heatwaves without the warming trend | 46% [27–74%] | 128% [83–210%] | 93% [45–172%] | cannot be read | 57% [8–131%] | 34% [10–56%] | 64% [47–88%] |
+| Same place, same year | 29% [16–51%] | 109% [69–183%] | 71% [35–132%] | cannot be read | 49% [6–112%] | 27% [8–58%] | 51% [35–78%] |
+| Against neither hot nor cold spells | 28% [16–50%] | 77% [48–139%] | 68% [33–129%] | cannot be read | 38% [5–87%] | 22% [6–42%] | 42% [29–64%] |
+| Trend in chlorophyll removed | 27% [14–48%] | 72% [46–127%] | 53% [21–108%] | cannot be read | cannot be read | 19% [4–37%] | 36% [24–55%] |
+| Compared inside 10° of latitude | 30% [17–51%] | 91% [60–155%] | 78% [37–143%] | cannot be read | cannot be read | 26% [9–52%] | 49% [34–73%] |
+| Compared inside boxes of 10° × 30° | 31% [17–53%] | 228% [132–556%] | 85% [41–160%] | 55% [18–141%] | cannot be read | 42% [18–86%] | 72% [48–110%] |
+| Not compared with other water | 24% [13–41%] | 65% [42–114%] | 59% [30–102%] | cannot be read | 20% [1–53%] | 20% [8–40%] | 34% [23–53%] |
+| Study waters to 40° | 28% [15–49%] | 63% [40–108%] | 58% [30–105%] | cannot be read | 31% [4–68%] | 20% [7–36%] | 36% [25–52%] |
+| In milligrams of chlorophyll | 24% [13–42%] | 55% [34–99%] | 63% [29–120%] | cannot be read | 39% [4–94%] | 17% [4–31%] | 33% [22–50%] |
+| 1998–2011 only | 72% [41–122%] | 144% [74–317%] | 117% [38–264%] | cannot be read | cannot be read | 56% [39–91%] | 81% [55–124%] |
+| 2012–2025 only | 18% [7–36%] | 53% [30–104%] | 40% [15–73%] | cannot be read | cannot be read | cannot be read | 26% [17–42%] |
+| Backscattering by particles | 42% [20–74%] | 39% [8–83%] | 81% [11–173%] | cannot be read | cannot be read | cannot be read | 44% [26–64%] |
+| Phytoplankton carbon | 43% [21–77%] | 39% [6–86%] | 85% [13–177%] | cannot be read | cannot be read | cannot be read | 47% [27–68%] |
 
 ![Versions](figures/figS2_versions.png)
 
@@ -146,37 +197,37 @@ Share given back in every version of the analysis that the plan names.
 
 | Ocean | Heatwave days that are not strong | Strong days (category 2 and above) | Strong days among heatwave days | Share given back against strong days alone | Heatwave step, same place and year |
 | --- | --- | --- | --- | --- | --- |
-| North Indian | −20.8% [−22.8, −18.5] | −35.3% [−40.5, −23.6] | 6% | 224% [93–658%] | −20.7% [−23.1, −17.7] |
-| South Indian | −8.8% [−11.2, −6.1] | −10.5% [−18.1, −5.3] | 6% | 809% [362–1881%] | −6.0% [−7.5, −4.4] |
-| Western Pacific | −10.6% [−12.2, −9.3] | −18.7% [−22.3, −14.8] | 5% | 501% [58–1464%] | −10.1% [−11.4, −9.2] |
-| South Pacific | −6.8% [−9.6, −4.1] | −11.7% [−16.1, −6.1] | 8% | cannot be read | −4.9% [−6.4, −3.4] |
-| Eastern Pacific | −11.2% [−14.4, −8.0] | −15.6% [−25.4, −7.8] | 6% | cannot be read | −9.0% [−10.9, −7.3] |
-| North Atlantic | −12.7% [−14.7, −10.7] | −15.2% [−24.2, −11.6] | 12% | 119% [23–324%] | −9.9% [−11.9, −8.0] |
+| North Indian | −21.2% [−23.2, −18.9] | −35.8% [−40.9, −24.2] | 6% | 251% [114–712%] | −21.1% [−23.5, −18.1] |
+| South Indian | −8.8% [−11.2, −6.2] | −10.8% [−18.2, −5.6] | 6% | 975% [517–2165%] | −6.1% [−7.5, −4.5] |
+| Western Pacific | −10.6% [−12.2, −9.2] | −18.9% [−22.4, −14.9] | 5% | 747% [338–1708%] | −10.2% [−11.5, −9.2] |
+| South Pacific | −7.0% [−9.7, −4.3] | −12.0% [−16.2, −6.4] | 8% | cannot be read | −5.0% [−6.5, −3.5] |
+| Eastern Pacific | −11.5% [−14.7, −8.3] | −15.9% [−25.8, −8.4] | 6% | 420% [55–1517%] | −9.1% [−11.0, −7.4] |
+| North Atlantic | −12.9% [−14.7, −10.9] | −15.5% [−24.0, −12.0] | 12% | 144% [43–390%] | −10.1% [−12.0, −8.2] |
 
 Written down before: the step is larger on strong days (clearly so in North Indian, Western Pacific and South Pacific); it stays below 0 when each place is compared with itself in the same year (in North Indian, South Indian, Western Pacific, South Pacific, Eastern Pacific and North Atlantic).
 
 | Ocean | In a cold spell | Days in a cold spell | Share of the loss that cold spells give back | 1998–2011 | 2012–2025 | Change |
 | --- | --- | --- | --- | --- | --- | --- |
-| North Indian | +40.7% [+35.7, +47.3] | 3.6% [2.6–4.7%] | 49% [28–98%] | 184% [102–348%] | 21% [10–44%] | −164 [−326, −77] points |
-| South Indian | +12.9% [+7.8, +18.6] | 4.2% [3.3–5.4%] | 57% [31–108%] | 190% [121–311%] | 23% [10–46%] | −167 [−288, −95] points |
-| Western Pacific | +24.6% [+22.1, +27.6] | 3.2% [2.4–3.9%] | 60% [40–89%] | 109% [69–171%] | 35% [18–61%] | −74 [−137, −31] points |
-| South Pacific | +12.2% [+4.6, +20.0] | 3.4% [2.6–4.4%] | 51% [21–92%] | 107% [39–243%] | 24% [11–47%] | −83 [−210, −12] points |
-| Eastern Pacific | +13.5% [+9.9, +18.8] | 6.2% [3.9–9.2%] | 74% [43–137%] | 246% [157–387%] | 25% [16–41%] | −222 [−363, −132] points |
-| North Atlantic | +27.7% [+21.3, +36.1] | 3.0% [2.0–4.0%] | 44% [26–75%] | 133% [103–206%] | 14% [6–28%] | −120 [−192, −87] points |
-| **All six** |  |  | 56% [35–87%] | 153% [122–203%] | 23% [14–38%] | −130 [−180, −95] points |
+| North Indian | +40.7% [+35.7, +47.3] | 3.6% [2.6–4.7%] | 48% [27–95%] | 181% [100–344%] | 20% [10–43%] | −161 [−323, −75] points |
+| South Indian | +12.8% [+7.9, +18.5] | 4.2% [3.3–5.4%] | 56% [30–106%] | 184% [120–297%] | 23% [10–45%] | −162 [−274, −94] points |
+| Western Pacific | +24.4% [+21.9, +27.5] | 3.2% [2.4–3.9%] | 59% [40–88%] | 107% [68–168%] | 35% [18–62%] | −73 [−134, −30] points |
+| South Pacific | +12.3% [+4.8, +20.0] | 3.4% [2.6–4.4%] | 50% [21–90%] | 106% [40–233%] | 24% [11–45%] | −82 [−204, −13] points |
+| Eastern Pacific | +13.6% [+10.1, +18.8] | 6.2% [3.9–9.2%] | 73% [42–132%] | 245% [158–381%] | 24% [16–39%] | −221 [−359, −133] points |
+| North Atlantic | +27.6% [+21.4, +35.8] | 3.0% [2.0–4.0%] | 43% [25–75%] | 132% [101–203%] | 13% [6–27%] | −118 [−190, −85] points |
+| **All six** |  |  | 55% [35–86%] | 151% [120–200%] | 22% [13–37%] | −129 [−178, −94] points |
 
-Written down before: cold spells raise chlorophyll in every ocean (clearly so in North Indian, South Indian, Western Pacific, South Pacific, Eastern Pacific and North Atlantic), give back more than cyclones (in North Indian, Western Pacific, South Pacific, Eastern Pacific and North Atlantic), and give back less in the second half (clearly so in North Indian, South Indian, Western Pacific, South Pacific, Eastern Pacific and North Atlantic). Heatwaves and cold spells are compared here with water in neither.
+Written down before: cold spells raise chlorophyll in every ocean (clearly so in North Indian, South Indian, Western Pacific, South Pacific, Eastern Pacific and North Atlantic), give back more than cyclones (in North Indian, South Pacific, Eastern Pacific and North Atlantic), and give back less in the second half (clearly so in North Indian, South Indian, Western Pacific, South Pacific, Eastern Pacific and North Atlantic). Heatwaves and cold spells are compared here with water in neither.
 
 ## 6. Smaller questions
 
 | Ocean | Warmer in a heatwave | Coldest after a passage (0–100 km) | Heatwave area ended by storms (million km² × days a year) | Part of the gain that comes from it | Lift if a heatwave came before |
 | --- | --- | --- | --- | --- | --- |
-| North Indian | +1.01 [+0.95, +1.10] °C | −0.45 [−0.53, −0.36] °C | 4.3 | 7% | +4.4% [−3.1, +11.5] |
-| South Indian | +1.39 [+1.31, +1.49] °C | −0.38 [−0.44, −0.32] °C | 22.9 | 4% | −1.0% [−4.0, +2.1] |
-| Western Pacific | +1.23 [+1.14, +1.36] °C | −0.48 [−0.52, −0.44] °C | 38.9 | 12% | +0.2% [−3.9, +4.7] |
-| South Pacific | +1.30 [+1.22, +1.39] °C | −0.39 [−0.46, −0.32] °C | 16.4 | 12% | +2.2% [−1.1, +5.6] |
-| Eastern Pacific | +1.33 [+1.24, +1.47] °C | −0.31 [−0.36, −0.25] °C | 35.9 | 21% | −1.1% [−4.2, +2.8] |
-| North Atlantic | +1.14 [+1.06, +1.25] °C | −0.36 [−0.41, −0.31] °C | 54.1 | 35% | +0.7% [−1.1, +2.9] |
+| North Indian | +1.00 [+0.94, +1.08] °C | −0.50 [−0.59, −0.40] °C | 7.7 | 10% | +4.1% [−3.1, +11.0] |
+| South Indian | +1.39 [+1.31, +1.49] °C | −0.41 [−0.49, −0.33] °C | 34.6 | 5% | −1.0% [−2.9, +0.9] |
+| Western Pacific | +1.21 [+1.12, +1.35] °C | −0.55 [−0.61, −0.49] °C | 110.5 | 22% | +0.5% [−2.6, +3.6] |
+| South Pacific | +1.29 [+1.22, +1.38] °C | −0.42 [−0.50, −0.33] °C | 24.2 | 16% | +2.2% [−1.5, +6.1] |
+| Eastern Pacific | +1.30 [+1.22, +1.42] °C | −0.35 [−0.44, −0.25] °C | 47.4 | 17% | −1.2% [−5.2, +4.2] |
+| North Atlantic | +1.15 [+1.06, +1.26] °C | −0.40 [−0.45, −0.34] °C | 68.3 | 36% | +0.7% [−1.2, +3.0] |
 
 The last column is the extra lift after storms that follow a full heatwave, against storms that follow none.
 
@@ -186,25 +237,25 @@ The same balance in the two halves of the record, years drawn separately in each
 
 | Ocean | Heatwaves, 1998–2011 | 2012–2025 | Change | Cyclones, 1998–2011 | 2012–2025 | Change |
 | --- | --- | --- | --- | --- | --- | --- |
-| North Indian | −0.89% [−1.26, −0.58] | −4.10% [−6.06, −2.50] | −3.24% [−5.21, −1.56] | +0.58% [+0.25, +0.92] | +0.69% [+0.22, +1.19] | +0.10% [−0.45, +0.71] |
-| South Indian | −0.40% [−0.65, −0.20] | −1.50% [−2.25, −0.83] | −1.09% [−1.91, −0.39] | +0.47% [+0.06, +0.99] | +0.66% [+0.34, +1.07] | +0.19% [−0.41, +0.73] |
-| Western Pacific | −0.80% [−1.13, −0.54] | −1.62% [−2.05, −1.25] | −0.83% [−1.33, −0.34] | +0.69% [−0.01, +1.59] | +0.38% [−0.14, +0.87] | −0.31% [−1.35, +0.58] |
-| South Pacific | −0.55% [−1.07, −0.12] | −1.08% [−1.79, −0.48] | −0.53% [−1.40, +0.31] | +0.07% [−0.05, +0.21] | +0.17% [−0.06, +0.44] | +0.10% [−0.17, +0.39] |
-| Eastern Pacific | −0.49% [−0.64, −0.35] | −1.70% [−2.63, −0.98] | −1.22% [−2.16, −0.47] | +0.26% [−0.16, +0.65] | +0.21% [−0.16, +0.68] | −0.05% [−0.59, +0.55] |
-| North Atlantic | −0.93% [−1.61, −0.47] | −2.50% [−3.77, −1.51] | −1.59% [−2.94, −0.37] | +0.45% [+0.21, +0.73] | +0.16% [−0.20, +0.48] | −0.29% [−0.72, +0.14] |
-| **All six** | −0.63% [−0.93, −0.41] | −1.80% [−2.40, −1.26] | −1.18% [−1.82, −0.56] | +0.39% [+0.25, +0.54] | +0.35% [+0.21, +0.51] | −0.04% [−0.25, +0.16] |
+| North Indian | −0.91% [−1.29, −0.59] | −4.19% [−6.18, −2.56] | −3.31% [−5.32, −1.60] | +0.66% [+0.37, +0.97] | +0.78% [+0.35, +1.26] | +0.12% [−0.39, +0.68] |
+| South Indian | −0.42% [−0.67, −0.21] | −1.50% [−2.25, −0.84] | −1.09% [−1.90, −0.38] | +0.60% [+0.33, +0.94] | +0.80% [+0.59, +1.06] | +0.20% [−0.19, +0.54] |
+| Western Pacific | −0.80% [−1.12, −0.55] | −1.62% [−2.06, −1.24] | −0.83% [−1.35, −0.33] | +0.94% [+0.39, +1.62] | +0.65% [+0.25, +1.04] | −0.28% [−1.07, +0.39] |
+| South Pacific | −0.56% [−1.08, −0.13] | −1.10% [−1.82, −0.50] | −0.55% [−1.42, +0.30] | +0.09% [−0.05, +0.24] | +0.19% [−0.07, +0.50] | +0.10% [−0.21, +0.43] |
+| Eastern Pacific | −0.49% [−0.65, −0.35] | −1.75% [−2.68, −1.03] | −1.27% [−2.18, −0.51] | +0.43% [−0.11, +0.94] | +0.39% [−0.12, +0.99] | −0.05% [−0.75, +0.75] |
+| North Atlantic | −0.94% [−1.61, −0.48] | −2.54% [−3.87, −1.53] | −1.62% [−3.01, −0.39] | +0.52% [+0.28, +0.82] | +0.22% [−0.15, +0.56] | −0.30% [−0.76, +0.15] |
+| **All six** | −0.64% [−0.94, −0.42] | −1.83% [−2.44, −1.28] | −1.20% [−1.85, −0.57] | +0.52% [+0.39, +0.64] | +0.48% [+0.36, +0.62] | −0.04% [−0.21, +0.14] |
 
 | Ocean | Share given back, 1998–2011 | 2012–2025 | Change |
 | --- | --- | --- | --- |
-| North Indian | 65% [29–116%] | 16% [5–34%] | −48 [−101, −7] points |
-| South Indian | 116% [17–298%] | 44% [19–101%] | −72 [−250, +35] points |
-| Western Pacific | cannot be read | cannot be read | cannot be told |
+| North Indian | 72% [41–122%] | 18% [7–36%] | −54 [−104, −17] points |
+| South Indian | 144% [74–317%] | 53% [30–104%] | −91 [−260, −6] points |
+| Western Pacific | 117% [38–264%] | 40% [15–73%] | −77 [−227, +6] points |
 | South Pacific | cannot be read | cannot be read | cannot be told |
 | Eastern Pacific | cannot be read | cannot be read | cannot be told |
-| North Atlantic | 48% [32–80%] | cannot be read | cannot be told |
-| **All six** | 62% [37–104%] | 19% [10–34%] | −43 [−84, −15] points |
+| North Atlantic | 56% [39–91%] | cannot be read | cannot be told |
+| **All six** | 81% [55–124%] | 26% [17–42%] | −55 [−99, −26] points |
 
-Written down before: the loss has grown in every ocean (clearly so in North Indian, South Indian, Western Pacific, Eastern Pacific and North Atlantic); the gain has not changed clearly (it has in none); the share is lower in the second half (clearly so in North Indian).
+Written down before: the loss has grown in every ocean (clearly so in North Indian, South Indian, Western Pacific, Eastern Pacific and North Atlantic); the gain has not changed clearly (it has in none); the share is lower in the second half (clearly so in North Indian and South Indian).
 
 ![The two halves](figures/fig6_halves.png)
 
@@ -214,13 +265,13 @@ Share of the study waters in which cyclones give more than heatwaves take: each 
 
 | Ocean | Cyclones give more |
 | --- | --- |
-| North Indian | 0.0% [0.0–7.6%] |
-| South Indian | 19.9% [0.4–45.1%] |
-| Western Pacific | 7.8% [0.0–36.6%] |
-| South Pacific | 0.0% [0.0–0.6%] |
-| Eastern Pacific | 8.2% [0.0–19.5%] |
+| North Indian | 0.0% [0.0–9.6%] |
+| South Indian | 30.2% [13.2–46.5%] |
+| Western Pacific | 28.1% [0.3–39.4%] |
+| South Pacific | 0.0% [0.0–1.9%] |
+| Eastern Pacific | 15.1% [0.0–26.1%] |
 | North Atlantic | 0.0% [0.0–0.0%] |
-| **All six** | 7.3% [1.2–16.7%] |
+| **All six** | 14.4% [7.3–19.6%] |
 
 Written down before: only a minority of the waters.
 
@@ -246,45 +297,17 @@ Trends are Theil–Sen slopes with 95% intervals.
 
 ## 11. The second calculation
 
-Heatwaves, storm distances, normals and one regression were worked out again from the raw files with separate, plain code (`src/picopast/two_extremes/check.py`).
+Heatwave days, storm distances, anomalies, the correction of the normal and one of each regression were worked out again from the raw files with separate, plain code (`src/picopast/two_extremes/check.py`). Largest differences from the main code:
 
-```
-{
- "ocean": "North Indian",
- "inputs": {
-  "cells": 16,
-  "periods": 1288,
-  "share_of_hot_days_largest_difference": 2.384185793236071e-08,
-  "share_of_strong_days_largest_difference": 2.384185793236071e-08,
-  "share_of_cold_days_largest_difference": 2.384185793236071e-08,
-  "storm_passages_compared": 416,
-  "storm_differences": [],
-  "storm_differences_number": 0,
-  "chl_missing_differs": 0,
-  "chl_largest_difference": 1.0970012276345642e-07,
-  "bbp_missing_differs": 0,
-  "bbp_largest_difference": 2.57339477283125e-07
- },
- "regression": {
-  "cells": 1051,
-  "heatwave_step": [
-   -0.10770341706452026,
-   -0.10770341695796674
-  ],
-  "lift_lag": 2,
-  "lift": [
-   [
-    0.0796688057884773,
-    0.050192806100746154,
-    0.027591016987220565
-   ],
-   [
-    0.07966880570247012,
-    0.05019280604540758,
-    0.027591016953175358
-   ]
-  ],
-  "passages": 9099
- }
-}
-```
+| Ocean | Cells × periods | Share of heatwave, strong and cold days | Storm passages compared | Chlorophyll anomaly (log10) | Backscattering anomaly (log10) | Correction of the normal (log10) |
+| --- | --- | --- | --- | --- | --- | --- |
+| North Indian | 16 × 1,288 | 2e-08 | 416, of which 0 differ | 1e-07, 0 gaps differ | 3e-07, 0 gaps differ |  |
+
+The two regressions, every ninth cell, in log10:
+
+| Ocean | Cells | Effect | Plain code | Main code |
+| --- | --- | --- | --- | --- |
+| North Indian | 1,051 | Heatwave step | −0.107703 | −0.107703 |
+|  |  | Lift, ring 1, after 16 days | 0.079669 | 0.079669 |
+|  |  | Lift, ring 2, after 16 days | 0.050193 | 0.050193 |
+|  |  | Lift, ring 3, after 16 days | 0.027591 | 0.027591 |

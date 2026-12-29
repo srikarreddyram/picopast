@@ -236,7 +236,7 @@ def _said(f: Facts) -> list[str]:
     for k, text in say.items():
         yes, no = f.holding(k), f.holding(k, "contradicted")
         rest = [n for n in f.tested if n not in yes + no]
-        out.append(f"- **{text}:** holds in {len(yes)} of the five oceans of the test" + (f" ({words(yes)})" if 0 < len(yes) < 5 else "")
+        out.append(f"- **{text}:** holds in " + ("all five oceans of the test" if len(yes) == 5 else f"{len(yes)} of the five oceans of the test") + (f" ({words(yes)})" if 0 < len(yes) < 5 else "")
                    + (f"; contradicted in {words(no)}" if no else "") + (f"; cannot be told in {words(rest)}" if rest else "") + ".")
     if t["chl"]["share"]["lo"] > 0:
         out.append(f"- **All six oceans together:** cyclones give back {part(t['chl']['share'])} of the chlorophyll that heatwaves take.")
@@ -257,7 +257,8 @@ def _fault(f: Facts) -> list[str]:
     pc = lambda x: signed(100 * (10.0 ** float(x) - 1), 2) + "%"                                           # noqa: E731
     for n in (*f.oceans, "all"):
         w, two = f.waters_km2(n), [q.all["together"]["chl"] if n == "all" else q.main(n) for q in (p, f)]
-        more = ["", ""] if n == "all" else [share(f.res[n]["chl"]["variations"][k]) for k in ("500 km", "all storms at once")]
+        others = f.all["together"]["chl"].get("versions", {}) if n == "all" else f.res[n]["chl"]["variations"]
+        more = [share(others[k]) if k in others else "" for k in ("500 km", "all storms at once")]
         rows.append(["**All six**" if n == "all" else n, *(change(f.over_all(b["loss"], w, -1), 2) for b in two), *(change(f.over_all(b["gain"], w), 2) for b in two),
                      *(share(b) for b in two), *more])
     for n in f.oceans:

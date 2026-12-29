@@ -30,6 +30,7 @@ from picopast.two_extremes import stage, world
 DEEP = 200.0
 MIN_PERIODS = 10                                      # values a float needs
 MAX_HOLE = 3                                          # periods without a profile over which the float's place is drawn as a line
+LAYERS = ("chl20", "chl200", "bbp20", "bbp200")
 MEASURES = {"chl20": "chl", "chl200": "chl", "bbp20": "bbp", "bbp200": "bbp", "sat_chl": "chl", "sat_bbp": "bbp"}     # and whose normal goes with it
 MOVES = tuple(range(1, stage.YEARS))
 AS_PLANNED = "six oceans, normal as planned"          # the check with the mean of all years; the others take the normal without the two extremes
@@ -118,14 +119,15 @@ def layers(p, t, s, c, b, day: bool) -> dict[str, float]:
             "bbp20": float(np.nanmean(b[top])) if m >= 2 else np.nan, "bbp200": floats.upper_mean(p, b, DEEP)}
 
 
-def read_float(path: Path) -> pd.DataFrame:
-    """All profiles of one float within 40 degrees of the equator, adjusted values with a good mark only."""
-    rows = []
+def casts(path: Path, kinds: tuple[str, ...]):
+    """Every profile of a float within 40 degrees of the equator that has a value of one of the kinds, sorted by depth: time, place, whether the sun
+    is up, depths, and the values with a good mark. Adjusted values only; temperature and salt as measured where there are none."""
+    physics = ("TEMP", "PSAL")
     with xr.open_dataset(path, decode_times=False) as ds:
-        ds = ds[[v for v in ds.data_vars if v.split("_")[0] in ("PRES", "TEMP", "PSAL", "CHLA", "BBP700", "JULD", "LATITUDE", "LONGITUDE")]].load()
+        ds = ds[[v for v in ds.data_vars if v.split("_")[0] in ("PRES", *physics, *kinds, "JULD", "LATITUDE", "LONGITUDE")]].load()
 
-        def field(name: str, i: int, plain: bool = False) -> np.ndarray:
-            for v in (f"{name}_ADJUSTED", *([name] if plain else [])):
+        def field(name: str, i: int) -> np.ndarray:
+            for v in (f"{name}_ADJUSTED", *([name] if name in physics else [])):
                 if v in ds and np.isfinite(ds[v].values[i]).any():
                     return np.where(np.isin(ds[f"{v}_QC"].values[i].astype(str), floats.GOOD), ds[v].values[i], np.nan).astype(float)
             return np.full(ds["PRES"].shape[1], np.nan)
@@ -136,23 +138,27 @@ def read_float(path: Path) -> pd.DataFrame:
         for i in range(ds.sizes["N_PROF"]):
             if pd.isna(when[i]) or not (abs(lat[i]) < 40 and np.isfinite(lon[i]) and stage.FIRST <= when[i].year <= stage.LAST):
                 continue
-            c, b = field("CHLA", i), field("BBP700", i)
-            if not np.isfinite(c).any() and not np.isfinite(b).any():
+            v = {k: field(k, i) for k in kinds}
+            if not any(np.isfinite(x).any() for x in v.values()):
                 continue
+            v |= {k: field(k, i) for k in physics if k not in v}
             p = np.where(np.isfinite(ds["PRES"].values[i]), ds["PRES"].values[i], np.inf).astype(float)
             o = np.argsort(p, kind="stable")
-            v = layers(*(a[o] for a in (p, field("TEMP", i, True), field("PSAL", i, True), c, b)), bool(high[i] > 0))
-            rows.append({"wmo": path.name.split("_")[0], "time": when[i], "lat": lat[i], "lon": lon[i] % 360, **v})
-    return pd.DataFrame(rows)
+            yield {"wmo": path.name.split("_")[0], "time": when[i], "lat": lat[i], "lon": lon[i] % 360}, bool(high[i] > 0), p[o], {k: x[o] for k, x in v.items()}
 
 
-def profiles(cfg: Config, workers: int = 6) -> pd.DataFrame:
-    f = OUT / "profiles.parquet"
+def read_float(path: Path) -> pd.DataFrame:
+    """Chlorophyll and scatter of both layers for every profile of one float."""
+    return pd.DataFrame([where | layers(p, v["TEMP"], v["PSAL"], v["CHLA"], v["BBP700"], day) for where, day, p, v in casts(path, ("CHLA", "BBP700"))])
+
+
+def profiles(cfg: Config, workers: int = 6, name: str = "profiles", read=read_float) -> pd.DataFrame:
+    f = OUT / f"{name}.parquet"
     if f.exists():
         return pd.read_parquet(f)
     files = [p for w in sorted(set(index(cfg)["wmo"])) if (p := cfg.path("raw") / floats.FOLDER / f"{w}_Sprof.nc").exists()]
     with ProcessPoolExecutor(workers, mp_context=get_context("spawn")) as pool:
-        d = pd.concat([x for x in pool.map(read_float, files) if len(x)], ignore_index=True)
+        d = pd.concat([x for x in pool.map(read, files) if len(x)], ignore_index=True)
     OUT.mkdir(parents=True, exist_ok=True)
     d.to_parquet(f, index=False)
     return d
@@ -160,14 +166,14 @@ def profiles(cfg: Config, workers: int = 6) -> pd.DataFrame:
 
 # ---------------------------------------------------------------- every float as a line through the periods
 
-def paths(d: pd.DataFrame) -> dict[str, np.ndarray]:
-    """Floats x periods: the mean of each measure (log10) and the place (interpolated over up to three periods without a profile)."""
+def paths(d: pd.DataFrame, logs: tuple[str, ...] = LAYERS, plain: tuple[str, ...] = ()) -> dict[str, np.ndarray]:
+    """Floats x periods: the mean of each measure (as log10, or as it is) and the place (interpolated over up to three periods without a profile)."""
     d = d.assign(t=stage.period_of(d["time"]))
     d = d[d["t"] >= 0].copy()
-    for k in ("chl20", "chl200", "bbp20", "bbp200"):
+    for k in logs:
         d[k] = np.log10(d[k].where(d[k] > 0))
     names, T = np.sort(d["wmo"].unique()), stage.YEARS * stage.SLOTS
-    out = {k: np.full((names.size, T), np.nan) for k in ("lat", "lon", "chl20", "chl200", "bbp20", "bbp200")}
+    out = {k: np.full((names.size, T), np.nan) for k in ("lat", "lon", *logs, *plain)}
     for i, (_, q) in enumerate(d.groupby("wmo", sort=True)):
         q = q.sort_values("time")
         q = q.assign(lon=np.degrees(np.unwrap(np.radians(q["lon"].to_numpy()))))
@@ -222,6 +228,21 @@ def at_places(x: dict, key: str, shift: int = 0, moved: int = 0) -> np.ndarray:
     return out
 
 
+def events(x: dict) -> tuple[dict, dict]:
+    """Distances to storms and heatwave days along the paths, as they were and from every wrong year; under "rings" the storm history of the cell."""
+    near = {k: at_places(x, "near", moved=k) for k in (0, *MOVES)}
+    near["rings"] = [B.ring_of(np.nan_to_num(at_places(x, "near", -lag), nan=np.inf)) for lag in range(B.LAGS)]
+    return near, {k: at_places(x, "hot", moved=k) for k in (0, *MOVES)}
+
+
+def reach(names: list[str]) -> tuple[float, np.ndarray, float]:
+    """Area x days a year in heatwaves, and after passages (rings x lags), of these oceans together, from the satellite part; and their area."""
+    from picopast.two_extremes.run import exposures
+
+    e = [exposures(n) for n in names]
+    return sum(q[0].sum() for q in e) / stage.YEARS, sum(q[1].sum(axis=0) for q in e) / stage.YEARS, sum(q[2] for q in e)
+
+
 # ---------------------------------------------------------------- the two regressions
 
 def by_year(X: np.ndarray, y: np.ndarray, year: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -244,22 +265,24 @@ def dummies(k: np.ndarray) -> np.ndarray:
     return (k[:, None] == np.unique(k)[None]).astype(float)
 
 
-def heat_rows(z: dict, x: dict, measure: str, use: np.ndarray, rings: list[np.ndarray], h: np.ndarray) -> tuple:
-    """Design, value, float and period: h, the storm history, the float's own level, ocean x month, the satellite's normal (a slope per ocean)."""
+def heat_rows(z: dict, x: dict, measure: str, use: np.ndarray, rings: list[np.ndarray], h: np.ndarray, more: tuple[str, ...] = ()) -> tuple:
+    """Design, value, float and period: h, the storm history, the float's own level, ocean x month, the satellite's normal (a slope per ocean) and,
+    if asked for, further measures of the same float and period."""
     y = (x if measure.startswith("sat") else z)[measure]
-    normal = x[f"{MEASURES[measure]}_normal"]
+    normal = x[f"{MEASURES.get(measure, 'chl')}_normal"]
     ok = use & np.isfinite(y) & np.isfinite(h) & np.isfinite(normal)
     ok &= (np.isfinite(y) & (x["ocean"] >= 0)).sum(axis=1, keepdims=True) >= MIN_PERIODS
     f, t = np.nonzero(ok)
     o, m = x["ocean"][f, t], x["month"][f, t]
     past = np.concatenate([(rings[lag][f, t][:, None] == np.arange(3)[None]).astype(float) for lag in range(B.LAGS)], axis=1)
-    X = np.column_stack([h[f, t], past, dummies(f), dummies(12 * o + m), dummies(o) * normal[f, t][:, None]])
+    X = np.column_stack([h[f, t], past, dummies(f), dummies(12 * o + m), dummies(o) * normal[f, t][:, None], *(z[k][f, t] for k in more)])
     return X, y[f, t], f, t
 
 
-def lift_rows(z: dict, x: dict, measure: str, use: np.ndarray, lag: int, near: np.ndarray, real: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray, np.ndarray, int]:
-    """Passages (three rings) and storm-free water, followed along each float's path; plus the number of passages."""
-    y, normal = (x if measure.startswith("sat") else z)[measure], x[f"{MEASURES[measure]}_normal"]
+def lift_rows(z: dict, x: dict, measure: str, use: np.ndarray, lag: int, near: np.ndarray, real: np.ndarray | None = None,
+              more: tuple[str, ...] = ()) -> tuple[np.ndarray, np.ndarray, np.ndarray, int]:
+    """Passages (three rings) and storm-free water, followed along each float's path; plus the number of passages. ``more``: as in heat_rows, at t+lag."""
+    y, normal = (x if measure.startswith("sat") else z)[measure], x[f"{MEASURES.get(measure, 'chl')}_normal"]
     F, T = y.shape
     t = np.arange(2, T - lag)
     known = ~np.isnan(near)                                                             # infinite: no storm; NaN: the float's place is not known
@@ -278,28 +301,29 @@ def lift_rows(z: dict, x: dict, measure: str, use: np.ndarray, lag: int, near: n
     ok = (hit | quiet) & seen & use[:, t] & np.isfinite(y[:, t + lag]) & np.isfinite(pre) & np.isfinite(change) & np.isfinite(x["h"][:, t - 1])
     f, k = np.nonzero(ok)
     r, o, m = ring[f, k], x["ocean"][f, t[k]], x["month"][f, t[k]]
-    X = np.column_stack([(r[:, None] == np.arange(3)[None]) & hit[f, k][:, None], pre[f, k], x["h"][f, t[k] - 1], change[f, k], dummies(12 * o + m)]).astype(float)
+    X = np.column_stack([(r[:, None] == np.arange(3)[None]) & hit[f, k][:, None], pre[f, k], x["h"][f, t[k] - 1], change[f, k], dummies(12 * o + m),
+                         *(z[q][f, t[k] + lag] for q in more)]).astype(float)
     return X, y[f, t[k] + lag], x["year"][f, t[k]], int(hit[f, k].sum())
 
 
-def effects(z: dict, x: dict, near: dict, hot: dict, measure: str, use: np.ndarray, n_boot: int = 0) -> dict:
+def effects(z: dict, x: dict, near: dict, hot: dict, measure: str, use: np.ndarray, n_boot: int = 0, more: tuple[str, ...] = (), moves: tuple | None = None) -> dict:
     """Both effects of one measure as they are, and 27 times from the wrong year. ``near``: moved years -> distances along the path (its
-    history in the cell under "rings", one array per lag); ``hot``: moved years -> h."""
-    n_boot = n_boot or B.N_BOOT
-    X, y, f, t = heat_rows(z, x, measure, use, near["rings"], hot[0])
+    history in the cell under "rings", one array per lag); ``hot``: moved years -> h; ``more``: further measures as terms of both regressions."""
+    n_boot, moves = n_boot or B.N_BOOT, MOVES if moves is None else moves
+    X, y, f, t = heat_rows(z, x, measure, use, near["rings"], hot[0], more)
     year = x["year"][f, t]
     beta = draws(*by_year(X, y, year), 1, n_boot)[:, 0]
     heat_moved = []
-    for k in MOVES:
+    for k in moves:
         X[:, 0] = hot[k][f, t]
         heat_moved.append(draws(*by_year(X, y, year), 1, 0)[0, 0])
     theta, theta_moved, n = [], [], []
     for lag in range(B.LAGS):
-        X1, y1, year1, hits = lift_rows(z, x, measure, use, lag, near[0])
+        X1, y1, year1, hits = lift_rows(z, x, measure, use, lag, near[0], more=more)
         theta.append(draws(*by_year(X1, y1, year1), 3, n_boot))
         n.append(hits)
-        theta_moved.append([draws(*by_year(*lift_rows(z, x, measure, use, lag, near[k], near[0])[:3]), 3, 0)[0] for k in MOVES])
-    return {"beta": beta, "heat_moved": np.array(heat_moved), "theta": np.stack(theta, axis=2), "theta_moved": np.array(theta_moved).transpose(1, 2, 0),
+        theta_moved.append([draws(*by_year(*lift_rows(z, x, measure, use, lag, near[k], near[0], more)[:3]), 3, 0)[0] for k in moves])
+    return {"beta": beta, "heat_moved": np.array(heat_moved), "theta": np.stack(theta, axis=2), "theta_moved": np.array(theta_moved).reshape(B.LAGS, len(moves), 3).transpose(1, 2, 0),
             "values": int(y.size), "floats": int(np.unique(f).size), "passages": n}
 
 
@@ -341,22 +365,17 @@ def _one(job) -> tuple[str, str, dict]:
 def run(cfg: Config, workers: int = 6) -> dict:
     z = paths(profiles(cfg))
     x = surroundings(z)
-    near = {k: at_places(x, "near", moved=k) for k in (0, *MOVES)}
-    near["rings"] = [B.ring_of(np.nan_to_num(at_places(x, "near", -lag), nan=np.inf)) for lag in range(B.LAGS)]
-    hot = {k: at_places(x, "hot", moved=k) for k in (0, *MOVES)}
+    near, hot = events(x)
     inside, home = x["ocean"] >= 0, list(world.BASINS).index("North Indian")
     parts = {"six oceans": inside, "without the North Indian": inside & (x["ocean"] != home), "North Indian": inside & (x["ocean"] == home), AS_PLANNED: inside}
-    from picopast.two_extremes.run import exposures
-
-    e = {n: exposures(n) for n in world.BASINS}
-    names = {"six oceans": list(e), "without the North Indian": [n for n in e if n != "North Indian"], "North Indian": ["North Indian"], AS_PLANNED: list(e)}
+    all_six, tested = list(world.BASINS), [n for n in world.BASINS if n != "North Indian"]
+    areas = {w: reach(names) for w, names in (("six oceans", all_six), ("without the North Indian", tested), ("North Indian", ["North Indian"]))}
+    areas[AS_PLANNED] = areas["six oceans"]
     res: dict = {w: {} for w in parts}
     shared = {"z": z, "x": x, "near": near, "hot": hot, "parts": parts}
     with ProcessPoolExecutor(workers, get_context("spawn"), _start, (shared,)) as pool:
         for measure, which, got in pool.map(_one, [(m, w) for w in parts for m in MEASURES]):
-            H = sum(e[n][0].sum() for n in names[which]) / stage.YEARS
-            S = sum(e[n][1].sum(axis=0) for n in names[which]) / stage.YEARS
-            res[which][measure] = numbers(got, H, S, sum(e[n][2] for n in names[which]))
+            res[which][measure] = numbers(got, *areas[which])
     res["floats_per_ocean"] = {n: int((x["ocean"] == i).any(axis=1).sum()) for i, n in enumerate(world.BASINS)}
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "water.json").write_text(json.dumps(res, indent=1))

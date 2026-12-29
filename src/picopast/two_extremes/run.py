@@ -366,13 +366,14 @@ def one(job: Job) -> dict:
     return sums(job)
 
 
-def clean(ocean: str, pool, measures: tuple[str, ...] = (*MEASURES, "carbon", "warm", "hot")) -> dict[str, list[float]]:
+def clean(ocean: str, pool, measures: tuple[str, ...] = (*MEASURES, "carbon", "warm", "hot"), told: int = len(WIDE)) -> dict[str, list[float]]:
     """The normal of water without the two extremes. A mean over all years contains the blooms of the storms and the losses of the
     heatwaves, so part of them is hidden where they are frequent. In passes: find the effects, take their share out of the normal,
-    find them again, until the gain stands still. Returns the gain (storms out to 500 km) of every pass; the first is that of the plan."""
+    find them again, until the gain (storms out to 500 km) stands still. Returns the gain of every pass within the first ``told`` rings,
+    all of them unless said otherwise; the first pass is that of the plan."""
     (stage.folder(ocean) / "normal").mkdir(exist_ok=True)
     passed, one_draw = exposures(ocean, WIDE)[1].sum(axis=0) / stage.YEARS, np.ones((1, stage.YEARS))
-    gains, normal, left = {y: [] for y in measures}, PLANNED, list(measures)
+    gains, inner, normal, left = {y: [] for y in measures}, {y: [] for y in measures}, PLANNED, list(measures)
     for k in range(PASSES):
         jobs = [j for y in left for j in (Job(ocean, "heat", y, normal=normal), *[Job(ocean, "lift", y, lag=i, rings=WIDE, normal=normal) for i in range(B.LAGS)])]
         got, tasks = list(pool.map(one, jobs, chunksize=2)), []
@@ -380,6 +381,7 @@ def clean(ocean: str, pool, measures: tuple[str, ...] = (*MEASURES, "carbon", "w
             g = got[i * (B.LAGS + 1):(i + 1) * (B.LAGS + 1)]
             beta, theta = B.solve(g[0]["A"], g[0]["b"], one_draw)[0, 0], lifts(g[1:], one_draw, len(WIDE))[0]
             gains[y].append(float((theta * passed).sum()))
+            inner[y].append(float((theta * passed)[:told].sum()))
             tasks.append((ocean, y, 0.0 if y == "hot" or y.startswith("made") else float(beta), theta, f"pass{k}"))
         list(pool.map(own_share, tasks))
         still = [y for y in left if k + 1 < PASSES and (k == 0 or abs(gains[y][-1] - gains[y][-2]) > CLOSE * abs(gains[y][-1]))]
@@ -391,16 +393,17 @@ def clean(ocean: str, pool, measures: tuple[str, ...] = (*MEASURES, "carbon", "w
         normal, left = f"pass{k}", still
         if not left:
             break
-    return gains
+    return inner
 
 
 def known(pool) -> dict:
     """Does the method return a lift that was put in? The known lift after every real passage on top of chlorophyll of a wrong year, once with
-    it and once without; the difference over what was put in, with the normal of the plan and with the cleaned one."""
+    it and once without; the difference within 300 km, as in every gain of the study, over what was put in, with the normal of the plan and
+    with the cleaned one."""
     out = {}
     for name in saved():
         put = float((KNOWN * exposures(name)[1].sum(axis=0) / stage.YEARS).sum())
-        g = clean(name, pool, tuple(f"made {k}{plus}" for k in NOISE for plus in ("", " +")))
+        g = clean(name, pool, tuple(f"made {k}{plus}" for k in NOISE for plus in ("", " +")), told=len(B.RINGS))
         out[name] = {kind: [(g[f"made {k} +"][i] - g[f"made {k}"][i]) / put for k in NOISE] for kind, i in ((PLANNED, 0), (FREE, -1))}
         for f in (stage.folder(name) / "normal").glob("made_*.npz"):
             f.unlink()

@@ -158,7 +158,7 @@ def noaa(cfg: Config) -> dict:
             share[:, a:a + BLOCK] = per_period(hot.astype(np.uint8), period, T) / size[:, None]
     for name in world.BASINS:
         d = np.load(stage.folder(name) / "cells.npz")
-        np.save(stage.folder(name) / "hot_noaa.npy", share[:, d["index"]])
+        stage.put(stage.folder(name) / "hot_noaa.npy", share[:, d["index"]])
     return {"days_without_map": int((~have).sum()), "share_of_days_hot": float(np.nanmean(share))}
 
 

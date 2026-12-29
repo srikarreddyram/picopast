@@ -181,6 +181,14 @@ def build(cfg: Config) -> dict:
     return info
 
 
+def put(path: Path, v: np.ndarray) -> None:
+    """The file is written whole or not at all, because other steps may be reading the folder."""
+    part = path.with_suffix(".part")
+    with open(part, "wb") as f:
+        np.save(f, v)
+    part.rename(path)
+
+
 def one_sensor(cfg: Config) -> dict:
     """For the check with one satellite sensor (plan, addendum B): MODIS-Aqua (``aqua``) and OC-CCI (``same``) only where and when both have a
     value, each against its own normal of these years. Returns the part of OC-CCI's values of these years that is left, per ocean."""
@@ -199,10 +207,8 @@ def one_sensor(cfg: Config) -> dict:
         for k, x in (("aqua", alone), ("same", merged)):
             x = np.where(both, x, np.nan)
             normal = normal_of(x)
-            for file, v in ((f"{k}_normal", normal), (k, anomaly(x, normal))):                          # whole or not at all: others may be reading the folder
-                with open(out / f"{file}.part", "wb") as f:
-                    np.save(f, v)
-                (out / f"{file}.part").rename(out / f"{file}.npy")
+            put(out / f"{k}_normal.npy", normal)
+            put(out / f"{k}.npy", anomaly(x, normal))
     return info
 
 

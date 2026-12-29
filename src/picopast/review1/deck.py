@@ -370,22 +370,27 @@ def tests(D: Deck, N: dict, F: dict, extra: dict):
     s = D.slide(f"Functional tests: {ok} of {len(rows)} Sprint 1 cases pass" if rows else f"Functional tests: {NA}", (
         "Every acceptance criterion of Sprint 1 is one test case, and each names the automated test behind it. The sheet is written "
         "from the test run, so nobody can type a pass. Tests use made-up oceans with a known answer: for example, we plant a loss and "
-        "a gain and check that the method finds both, and that it finds nothing when nothing was planted."),
-        "Functional Test Cases: docs/review1/08_Functional_Test_Cases.xlsx")
+        "a gain and check that the method finds both, and that it finds nothing when nothing was planted."
+        + ("\n\nTests can miss a slip. So the headline numbers were computed again by a second program, written from the text of the rules, that "
+           "shares no code with the first. The same AI system wrote both, so a wrong idea in the rules would not show." if N["twice"] else "")),
+        "Functional Test Cases: docs/review1/08_Functional_Test_Cases.xlsx" + ("; docs/reports/second_program.md" if N["twice"] else ""))
     table = []
     for e in sorted({epic[r["story"]] for r in rows}):
         mine = [r for r in rows if epic[r["story"]] == e]
         table.append([e.split(" ", 1)[1], len({r["story"] for r in mine}), len(mine), sum(r["status"] == "Pass" for r in mine)])
+    y = TOP + 9.8
     if table:
-        s.table(MARGIN, TOP + 0.1, [9.6, 3.0, 3.4, 2.8], ["Epic", "Stories", "Test cases", "Pass"], table, 18, pad=0.3)
+        y = max(y, s.table(MARGIN, TOP + 0.1, [9.6, 3.0, 3.4, 2.8], ["Epic", "Stories", "Test cases", "Pass"], table, 18, pad=0.3))
     x = MARGIN + 19.8
     w = MARGIN + BODY_W - x
     s.card(x, TOP + 0.1, w, 4.6, [f"**{ok} of {len(rows)}**" if rows else NA, "Sprint 1 test cases pass"], "storm", 24, align="center")
     s.card(x, TOP + 5.2, w, 4.6, [f"**{n_pass} of {n_all}**" if n_all else NA, "automated tests pass, without a network"], "storm", 24,
            align="center")
-    s.text(MARGIN, 14.6, BODY_W, ["One acceptance criterion, one test case, one automated test. The sheet is written from the test run, not by "
-                                  "hand.", "The tests use made-up oceans with a known answer: plant an effect, and check that it is found; plant "
-                                  "nothing, and check that nothing is."], 18)
+    twice = N["twice"]
+    s.text(MARGIN, y + 0.5, BODY_W, ["One acceptance criterion, one test case, one automated test. The sheet is written from the test run, not by "
+                                     "hand.", "The tests use made-up oceans with a known answer: plant an effect, and check that it is found.",
+                                     *([f"**Computed twice:** a second program, which shares no code with the first, also finds that "
+                                        f"{twice['same'].split(' [')[0]} is given back."] if twice else [])], 18)
 
 
 def retrospective(D: Deck, N: dict, F: dict):

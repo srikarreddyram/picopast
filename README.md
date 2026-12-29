@@ -226,6 +226,8 @@ src/picopast/
   ingest/, insitu/          downloads from open archives; ship counts
   explorer/                 the Streamlit app and its data builders
   review1/                  generators of the Review I documents
+  two_extremes/             the same question in six oceans, 1998–2025 (`docs/paper/`)
+  conference/               sets the conference paper in Word and LaTeX, and fills in its live scores
 scripts/second_program/     five programs that compute the headline numbers again, without any code from src/
 scripts/release/            a short program that goes with the released data and recomputes one published number from it
 docs/
@@ -233,6 +235,7 @@ docs/
   *_preregistration.md      rules committed before each test
   reports/                  generated reports
   review1/                  generated Review I documents: backlog, design, tests, article, deck, panel answers
+  paper/                    the study of six oceans: plan, rules and results
   appendix_cyclone_heatwave/  the two longer heatwave studies
   open_items.md             decisions and blockers
   code_check.md             what a line-by-line reading of every script found

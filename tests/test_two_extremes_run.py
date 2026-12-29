@@ -1,5 +1,6 @@
 """The stages of the paper's numbers: heatwaves, calendar, normals, and one made-up ocean through the whole run."""
 
+import json
 from dataclasses import replace
 
 import numpy as np
@@ -439,6 +440,25 @@ def test_four_or_nine_pixels_make_a_cell():
         v[0, 0], v[-1, -1] = np.nan, 10.0
         whole, n = fetch.to_cells(v, 0.0)
         assert whole[319, 720] == -10_000 and n[319, 720] == k * k - 1 and whole[0, 719] == 10_000 and n[0, 719] == 1 and (n > 0).sum() == 2
+
+
+def test_the_growth_of_heatwaves_with_and_without_the_warming(made_up, monkeypatch):
+    """Heatwaves that are thinned in the first half grow; the ones without the warming, left alone, do not. Another reach than the saved one is an error."""
+    name, block, days = "South Indian", stage.blocks(True), stage.lengths()[:, None]
+    hot = np.where((block < 14)[:, None], 0.25, 1.0).astype(np.float32) * made_up["h"]
+    np.save(stage.folder(name) / "hot.npy", hot)
+    run._ocean.cache_clear()
+    monkeypatch.setattr(stage.world, "BASINS", {name: stage.world.BASINS[name]})
+    want = {k: [(v * days)[(block >= a) & (block < b), :330].sum() / (330 * 14 * 365.25) for _, a, b in run.HALVES] for k, v in (("hot", hot), ("hot_flat", made_up["h"]))}
+    path, saved = run.RESULTS / "south_indian.json", lambda x: {"chl": {"variations": {h: {"reach": {"heatwave": {"estimate": v}}} for (h, _, _), v in zip(run.HALVES, x)}}}
+    path.write_text(json.dumps(saved(want["hot"])))
+    got = run.growth()
+    for k in want:
+        assert got[name][k] == pytest.approx(want[k], rel=1e-5) and got["all"][k] == pytest.approx(got[name][k])
+    assert got["all"]["hot"][1] / got["all"]["hot"][0] > 3 and 0.8 < got["all"]["hot_flat"][1] / got["all"]["hot_flat"][0] < 1.25
+    path.write_text(json.dumps(saved([v * 1.01 for v in want["hot"]])))
+    with pytest.raises(ValueError, match="not the reach"):
+        run.growth()
 
 
 def test_one_sensor_alone_gives_the_same_balance(made_up, monkeypatch, tmp_path):

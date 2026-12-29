@@ -291,6 +291,18 @@ Written down before: the loss has grown in every ocean (clearly so in North Indi
 
 ![The two halves](figures/fig6_halves.png)
 
+**Is the spread of heatwaves the warming?** Added on 29 December 2026, after the results; no verdict. Share of waters and days in a heatwave, as it is and with each cell's own warming trend (1991–2025) taken out first.
+
+| Ocean | 1998–2011 | 2012–2025 | Without the trend, 1998–2011 | 2012–2025 |
+| --- | --- | --- | --- | --- |
+| North Indian | 4.7% | 16.0% | 6.0% | 6.0% |
+| South Indian | 5.8% | 14.7% | 6.4% | 7.1% |
+| Western Pacific | 5.2% | 15.4% | 7.0% | 4.8% |
+| South Pacific | 6.8% | 14.9% | 8.0% | 5.7% |
+| Eastern Pacific | 2.7% | 15.3% | 3.3% | 8.1% |
+| North Atlantic | 6.0% | 19.0% | 7.3% | 6.8% |
+| **All six** | 5.3% | 15.8% | 6.3% | 6.5% |
+
 ### Does one year decide?
 
 The second half again without 2023 and 2024, the two years with the most heatwave days (Addendum E of the plan). In the south these are the years that begin in July 2023 and 2024.

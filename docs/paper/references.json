@@ -2766,5 +2766,39 @@
   "volume": "4",
   "pages": "847995",
   "doi": "10.3389/fclim.2022.847995"
+ },
+ "xu22": {
+  "authors": [
+   [
+    "Xu",
+    "T."
+   ],
+   [
+    "Newman",
+    "M."
+   ],
+   [
+    "Capotondi",
+    "A."
+   ],
+   [
+    "Stevenson",
+    "S."
+   ],
+   [
+    "Di Lorenzo",
+    "E."
+   ],
+   [
+    "Alexander",
+    "M. A."
+   ]
+  ],
+  "year": 2022,
+  "title": "An increase in marine heatwaves without significant changes in surface ocean temperature variability",
+  "journal": "Nature Communications",
+  "volume": "13",
+  "pages": "7396",
+  "doi": "10.1038/s41467-022-34934-x"
  }
 }

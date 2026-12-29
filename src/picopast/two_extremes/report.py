@@ -141,6 +141,11 @@ class Facts:
         return self._read("history")
 
     @cached_property
+    def growth(self) -> dict | None:
+        """Days in a heatwave in the two halves of the record, as it is (``hot``) and without each cell's own warming trend (``hot_flat``)."""
+        return self._read("growth")
+
+    @cached_property
     def checks(self) -> dict[str, dict]:
         """The second calculation, for every ocean it was made for."""
         return {n: c for n in self.oceans if (c := self._read(f"check_{n.lower().replace(' ', '_')}"))}
@@ -530,7 +535,15 @@ def _halves(f: Facts) -> list[str]:
             table(["Ocean", f"Heatwaves, {first}", second, "Change", f"Cyclones, {first}", second, "Change"], rows), "",
             table(["Ocean", f"Share given back, {first}", second, "Change"], moves), "",
             f"Written down before: the loss has grown in every ocean (clearly so in {words(grown)}); the gain has not changed clearly (it has in {words(moved)}); "
-            f"the share is lower in the second half (clearly so in {words(lower)}).", "", "![The two halves](figures/fig6_halves.png)", "", *(_one_year(f) if f.one_year else [])]
+            f"the share is lower in the second half (clearly so in {words(lower)}).", "", "![The two halves](figures/fig6_halves.png)", "", *(_growth(f) if f.growth else []), *(_one_year(f) if f.one_year else [])]
+
+
+def _growth(f: Facts) -> list[str]:
+    """Is the spread of heatwaves the warming? A description added after the results."""
+    first, second = (k.replace("-", "–") for k, _, _ in run.HALVES)
+    rows = [["**All six**" if n == "all" else n, *(f"{100 * v:.1f}%" for k in ("hot", "hot_flat") for v in f.growth[n][k])] for n in (*f.oceans, "all")]
+    return ["**Is the spread of heatwaves the warming?** Added on 29 December 2026, after the results; no verdict. Share of waters and days in a heatwave, as it is and with each cell's own warming trend (1991–2025) taken out first.", "",
+            table(["Ocean", first, second, f"Without the trend, {first}", second], rows), ""]
 
 
 def _one_year(f: Facts) -> list[str]:

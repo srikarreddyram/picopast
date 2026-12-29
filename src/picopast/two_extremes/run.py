@@ -6,6 +6,7 @@
     python -m picopast.two_extremes.run aqua                 # one satellite sensor alone, beside OC-CCI at the same places and times
     python -m picopast.two_extremes.run year                 # does one year decide? every year left out in turn, and the record years
     python -m picopast.two_extremes.run history              # reach of both since 1982
+    python -m picopast.two_extremes.run growth               # is the spread of heatwaves the warming? days in them with and without it
     python -m picopast.two_extremes.run waters               # size, storms and coverage of each ocean
     python -m picopast.two_extremes.run places               # the balance on the map, after all oceans
     python -m picopast.two_extremes.run known                # does the method return a lift that was put in? every ocean
@@ -619,6 +620,24 @@ def history() -> dict:
     return out
 
 
+def growth() -> dict:
+    """Is the spread of heatwaves the warming of the sea? The share of area and days in a heatwave in the two halves of the record, as it is and
+    with each cell's own warming trend taken out first. A description made on 29 December 2026, after the results; as it is, it must be the published reach."""
+    out, total, area = {}, {k: np.zeros(len(HALVES)) for k in ("hot", "hot_flat")}, 0.0
+    for name, r in saved().items():
+        reach = {}
+        for k in total:
+            H, _, waters = exposures(name, hot=k)
+            reach[k] = [float(H[a:b].sum() / ((b - a) * waters * 365.25)) for _, a, b in HALVES]
+            total[k] += waters * np.array(reach[k])
+        if not np.allclose(reach["hot"], [r["chl"]["variations"][h]["reach"]["heatwave"]["estimate"] for h, _, _ in HALVES], rtol=1e-6):
+            raise ValueError(f"{name}: not the reach that the saved results hold")
+        out[name], area = reach, area + waters
+    out["all"] = {k: (v / area).tolist() for k, v in total.items()}
+    (RESULTS / "growth.json").write_text(json.dumps(out, indent=1))
+    return out
+
+
 def waters() -> dict:
     """What each ocean holds: cells, area, storms that came within 300 km, and how much of the colour and of the passages is seen."""
     from picopast.config import load_config
@@ -694,8 +713,8 @@ def main(argv: list[str]) -> int:
     if argv[0] == "history":
         print(json.dumps({k: v for k, v in history()["all"].items() if k.endswith("decade")}, indent=1))
         return 0
-    if argv[0] in ("waters", "places", "overlap"):
-        print(json.dumps({"waters": waters, "places": places, "overlap": overlap}[argv[0]](), indent=1))
+    if argv[0] in ("waters", "places", "overlap", "growth"):
+        print(json.dumps({"waters": waters, "places": places, "overlap": overlap, "growth": growth}[argv[0]](), indent=1))
         return 0
     if argv[0] in ("noaa", "aqua"):
         with ProcessPoolExecutor(WORKERS, mp_context=get_context("spawn")) as pool:

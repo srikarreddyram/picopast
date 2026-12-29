@@ -157,11 +157,24 @@ def lines(res: dict) -> list[str]:
         for h in D.F.LEADS:
             x = f[f"h{h}"][w]
             L.append(f"| {name} | {LEAD[h]} | {x['cells']:,} | {num(x['network_over']['published']['brier_skill'], 3)} | {num(x['network_over']['published']['right_gain'], 2, 100)} |")
+    L += years(res["years"], f["best"]) if "years" in res else []
     L += ["", "## How the networks learned", "",
           "- The same numbers as the published model, laid out as maps of 100 × 200 cells. What a cloud hides is 0, and a second map says where that is so.",
           f"- Cross-entropy over the cells that the satellite saw, eight periods per step, at most {D.PASSES} passes. Every network leaves one of its training years aside and keeps the pass "
           "that is best there. In half of the training maps a random rectangle is hidden, as a cloud would hide it.",
           f"- For the test {len(f['h1']['passes'])} networks were averaged; they kept pass {_and(f['h1']['passes'])} for the next 8 days and pass {_and(f['h2']['passes'])} for days 9 to 16."]
+    return L
+
+
+def years(y: dict, best: str) -> list[str]:
+    """Year by year, looked at after the result."""
+    one, two = y["h1"], y["h2"]
+    L = ["", "## Does one year carry the gain?", "",
+         f"Looked at after the result; no part of the rules. The {best} has the lower Brier score in {one['better_in']} of {len(one['years'])} years for the {LEAD[1]} and in {two['better_in']} of {len(two['years'])} for {LEAD[2]}. "
+         f"With whole years redrawn, the strictest way we have, its Brier skill over the published model is {num(one['whole_years'], 3)} and {num(two['whole_years'], 3)}.", "",
+         "| Year | Cells | Next 8 days: published | network | difference | Days 9 to 16: published | network | difference |", "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+    for a, b in zip(one["years"], two["years"]):
+        L.append(f"| {a['year']} | {a['cells']:,} | " + " | ".join(minus(f"{x['published']:.4f} | {x['network']:.4f} | {100 * (x['network'] / x['published'] - 1):+.1f}%") for x in (a, b)) + " |")
     return L
 
 

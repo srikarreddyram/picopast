@@ -346,6 +346,17 @@ def trees(model: Path, x: np.ndarray) -> np.ndarray:
         return np.load(answer)
 
 
+def on_the_test(d: dict, lead: int, best: str) -> tuple[dict, np.ndarray, np.ndarray, list[int]]:
+    """The rows of 2020-2026, the stored chances of the network and those of the published model on them, and the passes the networks kept."""
+    kept = OUT / f"final_h{lead}.npz"
+    with np.load(kept) as z:
+        if str(z["network"]) != best:
+            raise SystemExit(f"{kept} holds {z['network']}, not {best}")
+        p, passes = z["chance"], [int(v) for v in z["passes"]]
+    te = F.testing(d, lead)
+    return te, p[te["target"] - int(np.flatnonzero(d["starts"] >= F.TEST_FROM)[0]), te["cell"]], trees(H.OUT / f"zone_model_h{lead}.txt", te["X"]), passes
+
+
 def final_lead(d: dict, lead: int, best: str) -> dict:
     """The best network against the published model on 2020-2026, on the cells the published model was scored on."""
     new, kept = test_maps(d, lead), OUT / f"final_h{lead}.npz"
@@ -354,14 +365,8 @@ def final_lead(d: dict, lead: int, best: str) -> dict:
         p, passes = average(best, m, np.unique(m["year"]), new["x"], d["cells"], FINAL_MEMBERS, keep=OUT / f"networks_h{lead}.pt")
         np.savez_compressed(kept, chance=p.astype("float32"), passes=passes, network=best)
         del m
-    with np.load(kept) as z:
-        if str(z["network"]) != best:
-            raise SystemExit(f"{kept} holds {z['network']}, not {best}")
-        p, passes = z["chance"], [int(v) for v in z["passes"]]
-    te = F.testing(d, lead)
-    published = trees(H.OUT / f"zone_model_h{lead}.txt", te["X"])
+    te, mine, published, passes = on_the_test(d, lead, best)
     first, n = int(new["target"][0]), len(new["target"])
-    mine = p[te["target"] - first, te["cell"]]
     y, t, c = te["y"], te["target"], te["cell"]
     assert np.isfinite(new["truth"]).sum() == len(y)
     known = json.loads((H.OUT / f"forecast_h{lead}.json").read_text())["levels"]["full model"]["brier"]["estimate"]
@@ -376,6 +381,30 @@ def final_lead(d: dict, lead: int, best: str) -> dict:
                      "network_over": {k: F.compare(s["network"], s[k], W) for k in ("published", "climatology", "persistence")},
                      "both_over_published": F.compare(s["both"], s["published"], W)}
     out["verdict"] = verdict(out["everywhere"]["network_over"]["published"]["brier_skill"])
+    return out
+
+
+def each_year(year: np.ndarray, y: np.ndarray, network: np.ndarray, published: np.ndarray, seed: int = 0) -> dict:
+    """Both models in every year of the test, and the Brier skill with whole years redrawn. ``year``: of every scored cell."""
+    years, k = np.unique(year, return_inverse=True)
+    n = np.bincount(k)
+    sse = {who: np.bincount(k, (p.astype(float) - y) ** 2) for who, p in (("network", network), ("published", published))}
+    w = np.random.default_rng(seed).multinomial(len(years), np.full(len(years), 1 / len(years)), 2000)
+    drawn = 1 - (w @ sse["network"]) / (w @ sse["published"])
+    lo, hi = np.quantile(drawn, [0.025, 0.975])
+    return {"years": [{"year": int(a), "cells": int(m), "network": float(p / m), "published": float(q / m)} for a, m, p, q in zip(years, n, sse["network"], sse["published"])],
+            "better_in": int((sse["network"] < sse["published"]).sum()),
+            "whole_years": {"estimate": float(1 - sse["network"].sum() / sse["published"].sum()), "lo": float(lo), "hi": float(hi)}}
+
+
+def by_year(d: dict, final: dict) -> dict:
+    """Looked at after the result, from the stored chances: does one year carry the gain? No part of the rules, no verdict."""
+    out = {}
+    for lead in F.LEADS:
+        te, mine, published, _ = on_the_test(d, lead, final["best"])
+        out[f"h{lead}"] = r = each_year(d["starts"].year.to_numpy()[te["target"]], te["y"], mine, published)
+        said = final[f"h{lead}"]["everywhere"]["network_over"]["published"]["brier_skill"]["estimate"]
+        assert abs(r["whole_years"]["estimate"] - said) < 1e-6, "the years do not add up to the test"
     return out
 
 
@@ -395,6 +424,6 @@ def run(cfg: Config) -> dict:
             path.write_text(json.dumps(final, indent=1, default=float))
             print(f"final test, lead {lead}: {best} is {final[f'h{lead}']['verdict']}", flush=True)
     own = compare(d, tuple(CONTROL), "control.json")                          # after the test: it changes nothing there
-    res = {"choice": rows, "final": final, "control": control(done, own, present, best), "weights": weights(d)}
+    res = {"choice": rows, "final": final, "control": control(done, own, present, best), "weights": weights(d), "years": by_year(d, final)}
     (OUT / "summary.json").write_text(json.dumps(res, indent=1, default=float))
     return res

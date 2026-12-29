@@ -140,6 +140,27 @@ def test_the_page_says_how_the_control_was_read():
     assert "\n".join(R.lines(res)).count(said) == 2
 
 
+def test_the_years_add_up_and_one_good_year_is_told_apart_from_seven():
+    rng = np.random.default_rng(0)
+    year = np.repeat(np.arange(2020, 2027), 4000)
+    y = (rng.random(year.size) < 0.5).astype(float)
+    trees = np.where(y == 1, 0.6, 0.4)
+    everywhere = D.each_year(year, y, np.where(y == 1, 0.65, 0.35), trees)
+    assert everywhere["better_in"] == 7 and everywhere["whole_years"]["lo"] > 0
+    assert everywhere["whole_years"]["estimate"] == pytest.approx(1 - 0.35 ** 2 / 0.4 ** 2) and [r["cells"] for r in everywhere["years"]] == [4000] * 7
+    one = D.each_year(year, y, np.where(year == 2024, np.where(y == 1, 0.9, 0.1), np.where(y == 1, 0.59, 0.41)), trees)
+    assert one["better_in"] == 1 and one["whole_years"]["estimate"] > 0 > one["whole_years"]["lo"]                          # one year carries it: the interval says so
+
+
+def test_the_page_shows_the_years_only_where_they_were_looked_at():
+    res = _result(0.02, 0.025)
+    assert "Does one year carry the gain?" not in "\n".join(R.lines(res))
+    part = {"years": [{"year": 2020, "cells": 5000, "network": 0.081, "published": 0.090}, {"year": 2021, "cells": 4000, "network": 0.085, "published": 0.084}], "better_in": 1,
+            "whole_years": {"estimate": 0.02, "lo": -0.01, "hi": 0.05}}
+    text = "\n".join(R.lines(res | {"years": {"h1": part, "h2": part}}))
+    assert "the lower Brier score in 1 of 2 years for the next 8 days and in 1 of 2 for days 9 to 16" in text and "| 2020 | 5,000 | 0.0900 | 0.0810 | −10.0% |" in text
+
+
 def test_a_test_with_another_network_than_the_chosen_one_stops_the_page():
     res = _result(0.0, 0.0)
     res["final"]["best"] = "ConvLSTM"

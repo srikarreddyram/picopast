@@ -63,6 +63,20 @@ The control was behind the best network in 4 and 4 of 4 parts. For the next 8 da
 | up to 32 days after a cyclone, within 300 km | next 8 days | 45,894 | −0.002 [−0.093, +0.080] | +0.35 [−0.67, +1.67] |
 | up to 32 days after a cyclone, within 300 km | days 9 to 16 | 45,894 | +0.028 [−0.021, +0.064] | +0.88 [−0.09, +1.80] |
 
+## Does one year carry the gain?
+
+Looked at after the result; no part of the rules. The U-Net has the lower Brier score in 6 of 7 years for the next 8 days and in 7 of 7 for days 9 to 16. With whole years redrawn, the strictest way we have, its Brier skill over the published model is +0.036 [+0.019, +0.053] and +0.052 [+0.037, +0.065].
+
+| Year | Cells | Next 8 days: published | network | difference | Days 9 to 16: published | network | difference |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 2020 | 269,726 | 0.0856 | 0.0833 | −2.7% | 0.1040 | 0.0990 | −4.8% |
+| 2021 | 252,090 | 0.0856 | 0.0811 | −5.2% | 0.1012 | 0.0947 | −6.4% |
+| 2022 | 239,900 | 0.0943 | 0.0876 | −7.1% | 0.1117 | 0.1038 | −7.1% |
+| 2023 | 253,303 | 0.0819 | 0.0802 | −2.1% | 0.0947 | 0.0923 | −2.6% |
+| 2024 | 258,892 | 0.0795 | 0.0754 | −5.3% | 0.0984 | 0.0910 | −7.5% |
+| 2025 | 246,155 | 0.0802 | 0.0792 | −1.2% | 0.0951 | 0.0911 | −4.2% |
+| 2026 | 157,256 | 0.0756 | 0.0759 | +0.3% | 0.0863 | 0.0851 | −1.4% |
+
 ## How the networks learned
 
 - The same numbers as the published model, laid out as maps of 100 × 200 cells. What a cloud hides is 0, and a second map says where that is so.

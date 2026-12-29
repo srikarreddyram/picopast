@@ -289,6 +289,8 @@ new days too.
   else. Otherwise there is no second series, and the page of Part L says why.
 - **One check first**, the one of C3.1: the networks are fed with NOAA-20, the truth comes from Suomi NPP, 1 January 2020 to 22 September 2026. Both leads have to beat the season
   and persistence on both scores, all four intervals excluding 0. Reported beside it: the published history models, fed in the same way, on the same cells.
+- **Also reported, without a verdict:** the 11 periods from 30 September to 26 December 2026 (C4), which no network has seen either: share right and Brier score of the network, the published
+  model and the season, all from NOAA-20.
 - **What makes the forecast.** The five networks per lead of the final test, unchanged, and the mean of their chances. The same index, cells, thresholds and normal state as in C1. Nothing is trained
   again.
 - **When.** From the same data and for the same days as the published forecast, stored in the same commit, in `results/forecasts/network/`. The first one is made
@@ -324,3 +326,4 @@ new days too.
 | 2026-12-29, 14:21 | C7 added: from the second issue on, one issue for every 8-day period until 24 May 2027, with one comparison at the end. Written before the second issue existed and before any issue had been scored | pre-registered |
 | 2026-12-29, 18:19 | The background job of C7 is switched on again before its first forecast. Its code now also keeps what the satellite saw on the scored days (`results/forecasts/seen.nc`), and `scores.json` lists the months after the study period by period. How a forecast is made and scored, the models and every rule stay as they were; no forecast of the series has been scored yet | clarification, before results |
 | 2026-12-29, 20:22 | C8 added: if the deep network of Part L wins its final test, it forecasts the same days beside the published forecast, with one comparison at the end. Written before that test was run and before any network had seen a map of NOAA-20 | pre-registered |
+| 2026-12-29, 20:31 | C8: the 11 periods of C4 are reported for the network as well, without a verdict. Added before the final test and before any network had seen NOAA-20 | clarification, before results |

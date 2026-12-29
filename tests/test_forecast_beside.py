@@ -126,7 +126,10 @@ def test_the_page_says_what_is_known_and_no_more(issues, tmp_path, monkeypatch):
     write(issues, y, k, 0.4)
     write(issues / "network", y, k, 0.8)
     rows = B.score(sea(y, "2026-12-26"))
-    res = {"newest": "2026-12-26", "check": {"best": "U-Net", "h1": c, "h2": c}, "series": B.series(rows, "2026-12-26"), "issues": rows}
+    tallied = {"cells": 1000, **{w: {"right": 0.8, "brier": 0.12 if w == "network" else 0.13} for w in B.WHO}}
+    m = {"periods": 2, "all": tallied, "by_period": [{"score": tallied}, {"score": tallied}]}
+    res = {"newest": "2026-12-26", "check": {"best": "U-Net", "h1": c, "h2": c, "months": {"h1": m, "h2": m}}, "series": B.series(rows, "2026-12-26"), "issues": rows}
     page = B.report(json.loads(json.dumps(res))).read_text()
     assert "Stored so far: 1; seen by the satellite: 0." in page and "| 2027-01-01 to 2027-01-08 | 9 to 16 | 2026-12-29 15:00 | yes | not seen yet |" in page
     assert "no verdict before the last of these days" in page and "Result" not in page and "**It can.**" in page
+    assert "| 9 to 16 | 1,000 | 80.0% | 80.0% | 80.0% | 80.0% | 0.1200 | 0.1300 | 0.1300 | in 2 of 2 periods |" in page

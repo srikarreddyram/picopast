@@ -29,6 +29,7 @@ from picopast.config import Config
 
 COUNTS = 2                                   # days 9 to 16: the only lead that the comparison is about
 CHECK = "beside.json"                        # in the folder of forecast_now; it exists only if the rule is in force
+MONTHS = ("2026-09-30", "2026-12-26")        # the periods after the study that no network has seen (C4)
 PAGE = Path("docs/reports/forecast_beside.md")
 WHO = {"network": "deep network", "published": "published forecast", "season": "the season", "stays": "last state seen"}
 
@@ -55,21 +56,45 @@ def chances(n20: dict, lead: int, targets, on: str | None = None) -> np.ndarray:
     return np.where(np.isfinite(m["climatology"]), p, np.nan)
 
 
+def side_by_side(n20: dict, lead: int, targets: np.ndarray) -> tuple[dict, np.ndarray, np.ndarray]:
+    """The four forecasts of these periods from NOAA-20, row by row: (chances by name, period, study cell). The published one is its history model."""
+    r = F.rows(n20, lead, targets, None, need_truth=False, clim=n20["normal"])
+    hist = [r["names"].index(c) for c in F.columns(F.HISTORY)]
+    p = {"network": chances(n20, lead, targets)[np.searchsorted(targets, r["target"]), r["cell"]],
+         "published": D.trees(H.OUT / f"zone_history_model_h{lead}.txt", r["X"][:, hist]), "season": r["climatology"], "stays": r["persistence"]}
+    return p, r["target"], r["cell"]
+
+
+def tally(p: dict, y: np.ndarray) -> dict | None:
+    """Share right and Brier score of every forecast on the cells that were seen."""
+    ok = np.isfinite(y) & np.all([np.isfinite(v) for v in p.values()], axis=0)
+    if not ok.any():
+        return None
+    return {"cells": int(ok.sum()), **{k: {"right": float(((v[ok] >= 0.5) == (y[ok] == 1)).mean()), "brier": float(((v[ok] - y[ok]) ** 2).mean())} for k, v in p.items()}}
+
+
 def stand_in(d: dict, n20: dict, lead: int) -> dict:
     """The check of C3.1 for the networks: fed with NOAA-20, truth from Suomi NPP, every target period of the test years. The published history
     model is fed in the same way and scored on the same cells."""
     targets = np.flatnonzero((d["starts"] >= F.TEST_FROM) & (d["starts"] <= N.STUDY_LAST))
-    r = F.rows(n20, lead, targets, None, need_truth=False, clim=n20["normal"])
-    y, first, n = d["state"][r["target"], r["cell"]], int(targets[0]), len(targets)
-    hist = [r["names"].index(c) for c in F.columns(F.HISTORY)]
-    p = {"network": chances(n20, lead, targets)[r["target"] - first, r["cell"]], "published": D.trees(H.OUT / f"zone_history_model_h{lead}.txt", r["X"][:, hist]),
-         "season": r["climatology"], "stays": r["persistence"]}
+    p, t, c = side_by_side(n20, lead, targets)
+    y, first, n = d["state"][t, c], int(targets[0]), len(targets)
     ok, W = np.isfinite(y), F.block_weights(n)
     assert all(np.isfinite(v[ok]).all() for v in p.values())
-    s = {k: F.period_scores(v[ok], y[ok], r["target"][ok], first, n) for k, v in p.items()}
+    s = {k: F.period_scores(v[ok], y[ok], t[ok], first, n) for k, v in p.items()}
     versus = {k: F.compare(s["network"], s[k], W) for k in ("published", "season", "stays")}
     return {"cells": int(ok.sum()), "periods": n, "level": {k: F.level(v, W) for k, v in s.items()}, "versus": versus,
             "passes": all(versus[k][m]["lo"] > 0 for k in ("season", "stays") for m in ("brier_skill", "right_gain"))}
+
+
+def months(n20: dict, lead: int) -> dict:
+    """The periods after the study, forecast from the periods before them, against what NOAA-20 then saw. Descriptive, no verdict."""
+    first, last = map(pd.Timestamp, MONTHS)
+    targets = np.flatnonzero((n20["starts"] >= first) & (n20["ends"] <= last) & np.isfinite(n20["state"]).any(axis=1))
+    p, t, c = side_by_side(n20, lead, targets)
+    y = n20["state"][t, c]
+    by = [{"start": str(n20["starts"][k].date()), "end": str(n20["ends"][k].date()), "score": tally({n: v[t == k] for n, v in p.items()}, y[t == k])} for k in targets]
+    return {"periods": len(targets), "all": tally(p, y), "by_period": by}
 
 
 # ---------------------------------------------------------------- the forecasts
@@ -117,12 +142,9 @@ def score(n20: dict) -> list[dict]:
                 p = {"network": a["chance"].values[j], **{k: b[v].values[i] for k, v in (("published", "chance"), ("season", "season"), ("stays", "stays"))}}
                 p = {k: v[n20["cells"]] for k, v in p.items()}
                 y = n20["state"][where[start]] if start in where else np.full(int(n20["cells"].sum()), np.nan)
-                ok = np.isfinite(y) & np.all([np.isfinite(v) for v in p.values()], axis=0)
                 made = [x.attrs["made_at_utc"] for x in (a, b)]
                 rows.append({"file": path.name, "made_at_utc": made[0], "data_until": a.attrs["data_until"], "lead": int(h), "start": str(start.date()), "end": str(end.date()),
-                             "before_it_began": max(made)[:10] < str(start.date()),
-                             "score": {"cells": int(ok.sum()), **{k: {"right": float(((v[ok] >= 0.5) == (y[ok] == 1)).mean()), "brier": float(((v[ok] - y[ok]) ** 2).mean())}
-                                                                  for k, v in p.items()}} if ok.any() else None})
+                             "before_it_began": max(made)[:10] < str(start.date()), "score": tally(p, y)})
     return rows
 
 
@@ -158,7 +180,7 @@ def run(cfg: Config, new: bool = False) -> dict:
     d = N.study(cfg, times[-1])
     n20, path = N.seen_by(d, values, times), N.OUT / CHECK
     if not path.exists():
-        path.write_text(json.dumps({"best": final["best"], **{f"h{h}": stand_in(d, n20, h) for h in F.LEADS}}, indent=1))
+        path.write_text(json.dumps({"best": final["best"], **{f"h{h}": stand_in(d, n20, h) for h in F.LEADS}, "months": {f"h{h}": months(n20, h) for h in F.LEADS}}, indent=1))
     check = json.loads(path.read_text())
     if new and all(check[f"h{h}"]["passes"] for h in F.LEADS):
         issue(n20, times, quick)
@@ -191,7 +213,15 @@ def report(res: dict | None = None) -> Path:
     ok = all(C[f"h{h}"]["passes"] for h in F.LEADS)
     L += ["", f"{'**It can.** The networks beat the season and the last state seen on both scores, at both leads' if ok else '**It cannot**, so there is no second series'}. "
           f"{C['h1']['cells']:,} and {C['h2']['cells']:,} cells in {C['h1']['periods']} periods; intervals from 2,000 redraws of blocks of eight periods.", "",
-          "## The forecasts", ""]
+          "## The months after the study", "",
+          f"No network has seen the {C['months']['h1']['periods']} periods from {MONTHS[0]} to {MONTHS[1]}. They were forecast afterwards from the periods before them, and NOAA-20 is also the truth. No verdict: they are few.", "",
+          "| Days ahead | Cells | Right: network | published | season | last state seen | Brier: network | published | season | Lower Brier score than the published model |", "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+    for h in F.LEADS:
+        m = C["months"][f"h{h}"]
+        a, by = m["all"], [r["score"] for r in m["by_period"] if r["score"]]
+        L.append(f"| {'1 to 8' if h == 1 else '9 to 16'} | {a['cells']:,} | " + " | ".join([*(f"{100 * a[k]['right']:.1f}%" for k in WHO), *(f"{a[k]['brier']:.4f}" for k in ("network", "published", "season"))])
+                 + f" | in {sum(r['network']['brier'] < r['published']['brier'] for r in by)} of {len(by)} periods |")
+    L += ["", "## The forecasts", ""]
     if not res["issues"]:
         L += ["None yet.", ""]
     else:

@@ -204,3 +204,6 @@ def test_the_check_with_the_twin_satellite_scores_every_forecast_on_the_same_cel
     n, p = (r["level"][k]["brier"]["estimate"] for k in ("network", "published"))
     assert r["versus"]["published"]["brier_skill"]["estimate"] == pytest.approx(1 - n / p)
     assert r["passes"] == all(r["versus"][k][m]["lo"] > 0 for k in ("season", "stays") for m in ("brier_skill", "right_gain"))
+    m = B.months(d, 2)
+    own = (d["starts"] >= B.MONTHS[0]) & (d["ends"] <= B.MONTHS[1])
+    assert m["periods"] == len(m["by_period"]) == int(own.sum()) == 11 and m["all"]["cells"] == sum(r["score"]["cells"] for r in m["by_period"]) == int(np.isfinite(d["state"][own]).sum())

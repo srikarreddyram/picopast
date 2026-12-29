@@ -475,11 +475,11 @@ def closing(D: Deck, N: dict, F: dict):
 # ---------------------------------------------------------------- backup
 
 def backup(D: Deck, N: dict, F: dict):
-    s = D.slide("Backup: every way of counting says only part comes back", (
+    s = D.slide("Backup: no way of counting brings all of it back", (
         f"Use this if someone asks whether {N['back']} depends on our choices. We changed the distance, the time window, the threshold, the "
         f"heatwaves, the satellite record and the way of counting. The share given back runs from {N['lowest']} to {N['highest']}, and no interval "
-        f"reaches 100%. {_words(len(N['counted']) - N['readable']).capitalize()} cases cannot be read, because there the gain alone is not clearly above zero."),
-        f"Numbers: {COMPARE}. The cell-by-cell counts and the cyclone-season run were added after the main result (post-hoc)")
+        f"reaches 100%. {_words(len(N['counted']) - N['readable']).capitalize()} cases cannot be read, because there the gain alone is not clearly above zero.{_two_at_once(N)}"),
+        f"Numbers: {COMPARE}. Cell-by-cell counts, cyclone seasons and the other two normals for heatwaves: added after the main result (post-hoc)")
     _, y, _, h = s.picture(F["choices"], MARGIN, TOP - 0.1, BODY_W, 13.2, f"Share given back under {len(N['counted'])} choices, with 95% intervals; none "
                            "reaches 100 percent")
     s.text(MARGIN, y + h + 0.3, BODY_W, [f"From {N['lowest']} to {N['highest']} across {N['readable']} readable versions; the highest interval ends at "
@@ -524,7 +524,7 @@ def backup(D: Deck, N: dict, F: dict):
             f"Bengal a chlorophyll zone gives {N['back_bay_chl']} back, ours {N['back_bay']}.",
             f"**Few heated storms.** {N['storms_hot']} cyclones over heatwave water have usable maps; clouds hide the rest."]
     right = ["**Energy stress is a hypothesis.** No animals were measured.",
-             f"**Reach is a choice.** Within 300 km instead of 150, the share is {N['back_300']}.",
+             f"**Reach is a choice.** Within 300 km instead of 150, the share is {N['back_300']}{_unwarmed(N)}.",
              f"**One secondary test disagrees a little.** Against storm-free years, the bloom after a storm was {N['t4_pct'][0]} weaker over "
              "heatwaves, below the size fixed as meaningful.",
              f"**Counting is a choice.** Every crossed cell once gives {N['cells_back']} given back; the level afterwards, not the change, "
@@ -546,6 +546,21 @@ def backup(D: Deck, N: dict, F: dict):
         ["Counts made on ships, 2006–2026", "PANGAEA, BCO-DMO, SeaFlow, authors' tables", "The newer checks: here, in the Pacific, in the South China Sea"],
         ["Water column, daily", "Copernicus Marine ARMOR3D", "Mixing and heat below the surface; the forecast"],
         ["Argo floats", "Argo data centres", "Warm-layer depth; a check of the Copernicus fields"]], 17, pad=0.22)
+
+
+def _unwarmed(N: dict) -> str:
+    """The share with heatwaves counted without the warming, for the slide of limits; nothing where that has not been worked out."""
+    m = N["witnesses"]["moving"]
+    return f"; with heatwaves counted without the warming trend, {m['back']}" if m and m["back"] else ""
+
+
+def _two_at_once(N: dict) -> str:
+    """The one combination of choices in which all of it could come back, for the notes."""
+    m = N["witnesses"]["moving"]
+    if not m or not m["bay"] or not m["bay_open"]:
+        return ""
+    return (f"\n\nEach row changes one thing. Two at once can leave the question open: without the warming trend and in the Bay of Bengal alone the share is {m['bay']}, "
+            "so there the data do not rule out that all of it comes back. Say this if someone asks about the Bay.")
 
 
 def _beside(s, path: Path, alt: str, cards: list[tuple[str, str]], size: float = 17):

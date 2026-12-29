@@ -264,7 +264,7 @@ def choices(path: Path, N: dict) -> Path:
     """Share given back under every way of counting we ran; 100% would mean cyclones undo all of it."""
     plt = _plt()
     rows = N["counted"]
-    fig, ax = plt.subplots(figsize=(12.2, 5.4), layout="constrained")
+    fig, ax = plt.subplots(figsize=(12.2, 1.2 + 0.235 * len(rows)), layout="constrained")
     for y, r in enumerate(rows):
         s = r["ratio"]
         if s is None:

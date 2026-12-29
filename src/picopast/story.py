@@ -509,7 +509,7 @@ def rise(N: dict, short: bool = False) -> str:
     then, now = m["then_now"]
     both = f"{now} then and now" if then == now else f"{then} then and {now} now"
     if short:
-        return f" With each place's warming trend taken out, heatwaves reach {both}."
+        return f" Without each place's warming trend, heatwaves reach {both}."
     return (f"{'That rise is' if m['is_the_warming'] else 'Part of that rise is'} the warming itself. This sea warms by {m['warming']} °C per decade, and a heatwave is counted against a fixed "
             f"1991–2020 normal. With each place's warming trend taken out, heatwaves reach {both}.")
 

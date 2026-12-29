@@ -46,6 +46,8 @@ that heatwaves take away?** Definitions, tests and predictions were fixed before
 - **Counted in hospitable water**, the richer half of each ocean: on an average day heatwaves take 0.89 million km² of it and cyclones add 0.52 million, which is 59% [38–92%].
   In the North Indian Ocean alone it is 32% [16–61%], and 19% [6–42%] since 2012. The 15% of the story above are for its two seas, 2012–2026, and for the picoeukaryote index.
 - **Our prediction did not hold.** We had written that cyclones give back only part of the loss in every single ocean. In three of the six the data do not rule out a full return.
+  Three smaller predictions about the timeline failed too: the loss of a long heatwave does not clearly grow over its first 32 days; something is still missing 65 to 72 days
+  after a heatwave; and water where a cyclone passed at the end is still clearly greener than water without one in the last 24 of those 72 days.
 - **The balance is tipping.** The share given back was 81% [55–124%] in 1998–2011 and 26% [17–42%] in 2012–2025. Heatwave days rose from 5% to 16% of all waters and days; the gain
   from cyclones did not grow. Without the two years with the most heatwave days, 2023 and 2024, it is 31% [20–51%], still clearly lower than before.
 - **Below the surface** floats see the heatwave loss over the whole upper 200 m, but no gain there after cyclones. Part of what looks like a gain from space may only have moved up.

@@ -2508,5 +2508,39 @@
   "pages": null,
   "doi": "10.5067/AQUA/MODIS/L3M/CHL/2022",
   "kind": "dataset"
+ },
+ "fang26shelf": {
+  "authors": [
+   [
+    "Fang",
+    "W."
+   ],
+   [
+    "Guo",
+    "M."
+   ],
+   [
+    "Guo",
+    "L."
+   ],
+   [
+    "Shu",
+    "C."
+   ],
+   [
+    "Li",
+    "A."
+   ],
+   [
+    "Xiu",
+    "P."
+   ]
+  ],
+  "year": 2026,
+  "title": "Typhoon-induced surface chlorophyll a decline on the shelf of the South China Sea",
+  "journal": "Limnology and Oceanography Letters",
+  "volume": "11",
+  "pages": "e70075",
+  "doi": "10.1002/lol2.70075"
  }
 }

@@ -17,6 +17,7 @@ import numpy as np
 from picopast.habitat_report import minus
 from picopast.two_extremes import balance as B
 from picopast.two_extremes import fetch, figures, run, stage, world
+from picopast.two_extremes import lid as L
 from picopast.two_extremes import water as W
 from picopast.two_extremes.figures import readable
 
@@ -66,6 +67,17 @@ def clear(s: dict) -> int:
 
 def share(b: dict) -> str:
     return part(b["share"]) if readable(b) else "cannot be read"
+
+
+#: name with its unit, and digits, for the four measures of the lid; the mixed layer is a change in percent
+LID = {"mld": ("Mixed layer", 1), "step": ("Density step, 0–20 to 200 m (kg m⁻³)", 2), "no3": ("Nitrate, 0–100 m (µmol kg⁻¹)", 2), "cline": ("Depth of the nitrate (m)", 1)}
+
+
+def natural(s: dict, measure: str) -> str:
+    """A change of the lid as one would say it: they are saved so that a sea that opens goes up, here a larger density step is a plus."""
+    if L.OPENS[measure] < 0:
+        s = {"estimate": -s["estimate"], "lo": -s["hi"], "hi": -s["lo"]}
+    return change(s) if measure == "mld" else plain(s, LID[measure][1])
 
 
 def words(names: list[str]) -> str:
@@ -129,6 +141,11 @@ class Facts:
     def floats(self) -> dict | None:
         f = W.OUT / "water.json"
         return json.loads(f.read_text()) if f.exists() else None
+
+    @cached_property
+    def lid(self) -> dict | None:
+        """Mixed layer, density step and nitrate of the floats; a sea that opens goes up."""
+        return json.loads(L.OUT.read_text()) if L.OUT.exists() else None
 
     def main(self, ocean: str, y: str = "chl") -> dict:
         return self.res[ocean][y]["main"]
@@ -222,6 +239,8 @@ def page(f: Facts) -> str:
         out += _where(f)
     if f.floats:
         out += _floats(f)
+    if f.lid:
+        out += _lid(f)
     if f.history:
         out += _history(f)
     if f.checks:
@@ -454,6 +473,26 @@ def _floats(f: Facts) -> list[str]:
             q = f.floats[w][k]
             rows.append([w, label[k], change(q["beta"]), change(q["cyclone"]), part(q["share"]) if q["readable"] else "cannot be read", f"{q['floats']:,}"])
     return [*out, table(["Waters", "Measure", "In a heatwave", "Mean of 72 days after a passage", "Share given back", "Floats"], rows), ""]
+
+
+def _lid(f: Facts) -> list[str]:
+    q, usual, rows, more = f.lid, f.lid["usual"], [], []
+    for which in ("six oceans", "without the North Indian"):
+        for m, (name, digits) in LID.items():
+            r = q[which][m]
+            rows.append([which, name if m != "mld" else f"{name} (m; changes in %)", f"{usual[m]:.{digits}f}", natural(r["beta"], m), natural(r["cyclone_first_24_days"], m), natural(r["cyclone"], m),
+                         share(r), f"{r['floats']:,}", f"{r['values']:,}"])
+        for y, layer in zip(L.CHLOROPHYLL, ("0–20 m", "0–200 m")):
+            for k, name in (("beta", "in a heatwave"), ("cyclone", "after a passage, mean of 72 days")):
+                r = q[which]["goes with the lid"][y][k]
+                more.append([which, f"Chlorophyll {layer}, {name}", change(r["alone"]), change(r["beside"]), part(r["part"]) if r["readable"] else "cannot be read", f"{q[which]['goes with the lid'][y]['values']:,}"])
+    return ["## 9b. The lid itself", "", "What both extremes do to the layers of the sea, from the same floats and the same two regressions.", "",
+            table(["Waters", "Measure", "Usual, no heatwave", "In a heatwave", "First 24 days after a passage", "Mean of 72 days", "Cyclones undo", "Floats", "Values"], rows), "",
+            "Written down before: in a heatwave a thinner mixed layer, a larger density step, less nitrate and nitrate further down; after a cyclone the opposite, more so in the "
+            "first 24 days; cyclones undo less than heatwaves do, for the mixed layer and the density step.", "",
+            "**How much of the change in chlorophyll goes with the lid?** The regressions of the chlorophyll once more with density step and mixed layer as terms, on the same values:", "",
+            table(["Waters", "Change", "Without the lid", "With the lid as a term", "Goes with the lid", "Values"], more), "",
+            "Written down before: with the lid among the terms both effects at 0–20 m are smaller.", ""]
 
 
 def _history(f: Facts) -> list[str]:

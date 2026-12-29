@@ -129,14 +129,16 @@ def run(cfg: Config, workers: int = 6) -> dict:
         res[w]["goes with the lid"] = {m: goes_with(got[m, w, "alone"], got[m, w, "beside"], areas[w][1]) for m in CHLOROPHYLL}
     calm = inside & (x["h"] == 0)
     res["usual"] = {k: float(np.nanmean(sign * z[k][calm])) for k, sign in OPENS.items()} | {"mld": float(10 ** np.nanmean(z["mld"][calm]))}
-    res["floats_per_ocean"] = {n: {k: int((np.isfinite(z[k]) & (x["ocean"] == i)).any(axis=1).sum()) for k in ("step", "no3")} for i, n in enumerate(world.BASINS)}
+    seen = {"chlorophyll": np.any([np.isfinite(z[k]) for k in CHLOROPHYLL], axis=0), "step": np.isfinite(z["step"]), "no3": np.isfinite(z["no3"])}
+    res["floats"] = {k: int((v & inside).any(axis=1).sum()) for k, v in seen.items()}                                 # each counted once, wherever it went
+    res["floats_per_ocean"] = {n: {k: int((v & (x["ocean"] == i)).any(axis=1).sum()) for k, v in seen.items()} for i, n in enumerate(world.BASINS)}
     OUT.write_text(json.dumps(res, indent=1))
     return res
 
 
 if __name__ == "__main__":
     r = run(load_config(None))
-    print("usual", r["usual"], "floats", r["floats_per_ocean"])
+    print("usual", r["usual"], "floats", r["floats"], r["floats_per_ocean"])
     for which in ("six oceans", "without the North Indian"):
         for m in OPENS:
             q = r[which][m]

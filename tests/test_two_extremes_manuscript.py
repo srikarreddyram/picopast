@@ -90,3 +90,22 @@ def test_the_second_calculation_is_shown_for_every_ocean_it_was_made_for():
     text = "\n".join(R._check(SimpleNamespace(checks={"North Indian": one, "South Pacific": {**one, "cleaned_normal": {"chl_largest_difference": 1.6e-9, "chl_largest_correction": 0.05}}})))
     assert "| North Indian | 16 × 1,288 | 2e-08 | 1,416, of which 0 differ | 1e-07, 0 gaps differ | 0, 2 gaps differ |  |" in text
     assert text.count("| South Pacific |") == 2 and "| 2e-09 |" in text and "| Heatwave step | −0.107703 | −0.107703 |" in text and "Lift, ring 3, after 16 days" in text
+
+
+def test_the_lid_is_told_in_natural_numbers(tmp_path, monkeypatch):
+    """Saved so that a sea that opens goes up; on the page and in the figure a larger density step is a plus and a thinner mixed layer a minus."""
+    down = {"estimate": -0.3, "lo": -0.5, "hi": -0.1}
+    assert R.natural(down, "step") == "+0.30 [+0.10, +0.50]" and R.natural(down, "no3") == "−0.30 [−0.50, −0.10]" and R.natural(down, "cline") == "+0.3 [+0.1, +0.5]"
+    assert R.natural({"estimate": -0.05, "lo": -0.08, "hi": -0.02}, "mld") == "−10.9% [−16.8, −4.5]"
+    one = {"beta": down, "cyclone": down, "cyclone_first_24_days": down, "share": {"estimate": 0.4, "lo": 0.1, "hi": 0.8}, "loss": down, "gain": down, "floats": 3, "values": 1200}
+    goes = {y: {k: {"alone": down, "beside": down, "part": {"estimate": 0.2, "lo": 0.1, "hi": 0.3}, "readable": k == "beta"} for k in ("beta", "cyclone")} | {"values": 900} for y in R.L.CHLOROPHYLL}
+    lid = {w: {m: one for m in R.LID} | {"goes with the lid": goes} for w in ("six oceans", "without the North Indian")} | {"usual": dict.fromkeys(R.LID, 40.0)}
+    monkeypatch.setattr(R.L, "OUT", tmp_path / "lid.json")
+    f = R.Facts(tmp_path)
+    assert f.lid is None
+    R.L.OUT.write_text(json.dumps(lid))
+    text = "\n".join(R._lid(R.Facts(tmp_path)))
+    assert "| Density step, 0–20 to 200 m (kg m⁻³) | 40.00 | +0.30 [+0.10, +0.50]" in text and "20% [10–30%]" in text and "cannot be read" in text
+    monkeypatch.setattr(R.figures, "FIG", tmp_path)
+    floats = {"six oceans": {k: one for k in ("sat_chl", "sat_bbp", "chl20", "bbp20", "chl200", "bbp200")}}
+    assert R.figures.water(floats, lid).stat().st_size > 20_000 and R.figures.water(floats).stat().st_size > 10_000

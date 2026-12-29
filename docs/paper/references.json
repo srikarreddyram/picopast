@@ -2542,5 +2542,123 @@
   "volume": "11",
   "pages": "e70075",
   "doi": "10.1002/lol2.70075"
+ },
+ "boyer04": {
+  "authors": [
+   [
+    "de Boyer Montégut",
+    "C."
+   ],
+   [
+    "Madec",
+    "G."
+   ],
+   [
+    "Fischer",
+    "A. S."
+   ],
+   [
+    "Lazar",
+    "A."
+   ],
+   [
+    "Iudicone",
+    "D."
+   ]
+  ],
+  "year": 2004,
+  "title": "Mixed layer depth over the global ocean: An examination of profile data and a profile-based climatology",
+  "journal": "Journal of Geophysical Research: Oceans",
+  "volume": "109",
+  "pages": "C12003",
+  "doi": "10.1029/2004JC002378"
+ },
+ "li20": {
+  "authors": [
+   [
+    "Li",
+    "G."
+   ],
+   [
+    "Cheng",
+    "L."
+   ],
+   [
+    "Zhu",
+    "J."
+   ],
+   [
+    "Trenberth",
+    "K. E."
+   ],
+   [
+    "Mann",
+    "M. E."
+   ],
+   [
+    "Abraham",
+    "J. P."
+   ]
+  ],
+  "year": 2020,
+  "title": "Increasing ocean stratification over the past half-century",
+  "journal": "Nature Climate Change",
+  "volume": "10",
+  "pages": "1116–1123",
+  "doi": "10.1038/s41558-020-00918-2"
+ },
+ "li24": {
+  "authors": [
+   [
+    "Li",
+    "M."
+   ],
+   [
+    "Organelli",
+    "E."
+   ],
+   [
+    "Serva",
+    "F."
+   ],
+   [
+    "Bellacicco",
+    "M."
+   ],
+   [
+    "Landolfi",
+    "A."
+   ],
+   [
+    "Pisano",
+    "A."
+   ],
+   [
+    "Marullo",
+    "S."
+   ],
+   [
+    "Shen",
+    "F."
+   ],
+   [
+    "Mignot",
+    "A."
+   ],
+   [
+    "van Gennip",
+    "S."
+   ],
+   [
+    "Santoleri",
+    "R."
+   ]
+  ],
+  "year": 2024,
+  "title": "Phytoplankton Spring Bloom Inhibited by Marine Heatwaves in the North-Western Mediterranean Sea",
+  "journal": "Geophysical Research Letters",
+  "volume": "51",
+  "pages": "e2024GL109141",
+  "doi": "10.1029/2024GL109141"
  }
 }

@@ -316,11 +316,20 @@ def _ratio(r: dict, what: str) -> float:
 WATER_ROWS = (("sat", "Satellite, where the floats were"), ("20", "Floats, 0–20 m"), ("200", "Floats, 0–200 m"))
 
 
-def water(got: dict, part: str = "six oceans") -> Path:
-    """(a) heatwaves and (b) cyclones, seen from above and measured by floats near the surface and over the sunlit column."""
+#: measure, title, unit, how it moves when the sea opens (1: up), and how a number of the result becomes one of the axis
+LID_PANELS = (("mld", "Mixed layer", "%", 1, percent), ("step", "Density step", "kg m$^{-3}$", -1, None), ("no3", "Nitrate, 0–100 m", "µmol kg$^{-1}$", 1, None),
+              ("cline", "Depth of nitrate", "m", -1, None))
+LID_ROWS = (("beta", "In a heatwave", TAKE), ("cyclone_first_24_days", "Cyclone, first 24 days", GIVE), ("cyclone", "Cyclone, 72 days", GIVE))
+
+
+def water(got: dict, lid: dict | None = None, part: str = "six oceans") -> Path:
+    """(a) heatwaves and (b) cyclones, seen from above and measured by floats near the surface and over the sunlit column; (c-f) what both do to
+    the lid, in natural numbers on axes that always open the sea to the right."""
     plt = _plt()
-    fig, axes = plt.subplots(1, 2, figsize=(7.2, 2.9), sharey=True)
-    fig.subplots_adjust(left=0.31, right=0.98, top=0.86, bottom=0.27, wspace=0.12)
+    fig = plt.figure(figsize=(7.2, 4.8 if lid else 2.9))
+    high, foot = (0.54, 0.38) if lid else (1.0, 0.0)                                                     # the part of the height the upper row takes
+    place = lambda left, width, low, tall: fig.add_axes((left, low, width, tall))                        # noqa: E731
+    axes = [place(x, 0.315, 1 - high + 0.27 * high, 0.59 * high) for x in (0.31, 0.665)]
     r = got[part]
     for ax, key, colour, letter, title in ((axes[0], "beta", TAKE, "a", "In a heatwave"), (axes[1], "cyclone", GIVE, "b", "After a cyclone")):
         for i, (layer, _) in enumerate(WATER_ROWS):
@@ -329,16 +338,37 @@ def water(got: dict, part: str = "six oceans") -> Path:
         ax.axvline(0, color="black", lw=0.8)
         ax.xaxis.set_major_locator(plt.MaxNLocator(5, steps=[1, 2, 5, 10], integer=True))
         ax.xaxis.set_major_formatter(lambda x, _: minus(f"{x:+.0f}%") if x else "0")
-        _bare(ax, "x")
-        ax.spines["left"].set_visible(False)
-        ax.tick_params(axis="y", length=0)
         _letter(ax, letter, title)
         for filled, text in ((True, "chlorophyll"), (False, "backscattering by particles")):
             ax.plot([], [], "o", ms=7, color=NOTE if filled else "white", mec="white" if filled else NOTE, mew=1.1 if filled else 1.6, label=text)
-    axes[0].set_yticks(range(3), [t for _, t in WATER_ROWS])
-    axes[0].set_ylim(2.5, -0.5)
+    names = [[t for _, t in WATER_ROWS], []]
+    if lid:
+        for i, (m, title, unit, opens, f) in enumerate(LID_PANELS):
+            ax = place(0.25 + i * 0.2, 0.15, 0.125, foot - 0.15)
+            for j, (key, _, colour) in enumerate(LID_ROWS):
+                q = lid[part][m][key]                                                                     # saved so that a sea that opens goes up
+                _dot(ax, q if opens > 0 else {"estimate": -q["estimate"], "lo": -q["hi"], "hi": -q["lo"]}, j, colour, f=f or float)
+            ax.axvline(0, color="black", lw=0.8)
+            ends = np.abs(ax.get_xlim()).max() * np.array([-1.08, 1.08])
+            ax.set_xlim(ends * opens)
+            ax.xaxis.set_major_locator(plt.MaxNLocator(3, steps=[1, 2, 5, 10], symmetric=True))
+            ax.xaxis.set_major_formatter(lambda x, _: minus(f"{x:+.3g}") if x else "0")
+            ax.set_xlabel(unit, fontsize=10, labelpad=1)
+            ax.tick_params(axis="x", labelsize=9.5)
+            _letter(ax, "cdef"[i], "")
+            ax.annotate(title, (0, 1.02), xycoords="axes fraction", xytext=(12, 1), textcoords="offset points", fontsize=10, va="bottom")
+            axes.append(ax)
+            names.append([t for _, t, _ in LID_ROWS] if i == 0 else [])
+        fig.text(0.25, 0.005, "← lid", fontsize=10, color=NOTE, va="bottom")
+        fig.text(0.975, 0.005, "open sea →", fontsize=10, color=NOTE, va="bottom", ha="right")
+    for ax, t in zip(axes, names):
+        _bare(ax, "x")
+        ax.spines["left"].set_visible(False)
+        ax.tick_params(axis="y", length=0)
+        ax.set_yticks(range(3), t or [""] * 3)
+        ax.set_ylim(2.5, -0.5)
     h, t = axes[0].get_legend_handles_labels()
-    fig.legend(h, t, frameon=False, loc="lower left", bbox_to_anchor=(0.29, -0.01), ncol=2, handletextpad=0.2, columnspacing=1.2, fontsize=10)
+    fig.legend(h, t, frameon=False, loc="lower left", bbox_to_anchor=(0.29, 1 - high - 0.01), ncol=2, handletextpad=0.2, columnspacing=1.2, fontsize=10)
     return _save(fig, "fig4_water")
 
 
@@ -528,7 +558,7 @@ def main(rows: list | None = None) -> list[Path]:
     if (run.RESULTS / "places.npz").exists():
         out.append(place())
     if (W.OUT / "water.json").exists():
-        out.append(water(json.loads((W.OUT / "water.json").read_text())))
+        out.append(water(*(json.loads(f.read_text()) for f in (W.OUT / "water.json", W.OUT / "lid.json") if f.exists())))
     if history:
         out.append(since(history))
     return out

@@ -128,7 +128,7 @@ def write(p: Paper, scores: dict | None = None) -> None:
             lines.append([name, *[_pc(x["right"], 1) if x else "–" for x in (q["p"], n, q["season"])], *[f"{x['brier']:.3f}" if x else "–" for x in (q["p"], n, q["season"])]])
         missing = sum(r["start"] not in theirs for r in rows)
         p.table(TABLE, "Live forecasts for days 9–16, made before their days", ["Days of 2027", *[f"{what}: {k}" for what in ("Right", "Brier") for _, k in WITH_NETWORK]], lines,
-                [1.65, 1.1, 1.35, 1.15, 1.1, 1.35, 1.15], align="lcccccc",
+                [1.95, 1.0, 1.35, 1.1, 1.0, 1.35, 1.1], align="lcccccc",
                 note=f"Trees: the published forecast.{f' The network has no forecast for {word(missing)} of these periods.' if missing else ''}")
         return
     lines = [[name, f"{q['cells']:,}", *[_pc(q[k]["right"]) for k, _ in SHOWN], *[f"{q[k]['brier']:.3f}" for k, _ in SHOWN[:2]]]

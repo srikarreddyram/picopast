@@ -235,36 +235,44 @@ def balance(folder: Path) -> Path:
 # ---------------------------------------------------------------- 4. reach since 1982
 
 def reach(folder: Path) -> Path:
+    """The share of the sea that heatwaves and cyclones reach, year by year: against the fixed normal, and with the warming trend taken out."""
+    from matplotlib.lines import Line2D
     from matplotlib.patheffects import withStroke
 
-    plt, (_, hist) = plt_(), results()
+    from picopast.moving_normal_report import load
+
+    plt, (_, hist), sea = plt_(), results(), load()["reach"]["sea"]
     halo = [withStroke(linewidth=1.8, foreground="white")]
-    fig, ax = plt.subplots(figsize=(ONE, 1.36))
-    fig.subplots_adjust(left=0.085, right=0.86, top=0.865, bottom=0.135)
-    years = [r["year"] for r in hist["yearly"]]
-    for k, col, side in (("heatwave", TAKE, 1), ("cyclone", GIVE, -1)):
-        ax.plot(years, [100 * r[k] for r in hist["yearly"]], color=col, lw=0.7, alpha=0.6)
-        for b in hist["blocks"]:
-            v, x = 100 * b[k]["estimate"], (b["from"] - 0.4, b["to"] + 0.4)
-            ax.plot(x, (v, v), color=col, lw=1.9, solid_capstyle="butt")
-            up = side if b["heatwave"]["estimate"] >= b["cyclone"]["estimate"] else -side
-            name = {"heatwave": "heatwaves ", "cyclone": "cyclones "}[k] if b is hist["blocks"][0] else ""      # the order is turned round there
-            ax.annotate(f"{name}{v:.0f}%", (sum(x) / 2, v), xytext=(0, 2.5 * up), textcoords="offset points", ha="center", va="bottom" if up > 0 else "top",
-                        fontsize=TEXT, fontweight="bold", path_effects=halo)
-    peak = max(hist["yearly"], key=lambda r: r["heatwave"])
-    ax.annotate(f"{peak['year']}: {100 * peak['heatwave']:.0f}%", (peak["year"], 100 * peak["heatwave"]), xytext=(-4, 0), textcoords="offset points", ha="right", va="center",
-                fontsize=SMALL)
-    last = hist["blocks"][-1]
-    for k, name in (("heatwave", "heatwaves"), ("cyclone", "cyclones")):
-        ax.annotate(name, (last["to"] + 0.4, 100 * last[k]["estimate"]), xytext=(3, 0), textcoords="offset points", va="center", fontsize=TEXT, annotation_clip=False)
-    ax.set_xlim(1981, 2027)
-    ax.set_ylim(-8, 51)
-    ax.set_yticks(range(0, 51, 10))
-    ax.set_xticks([1982, 1990, 1997, 2005, 2012, 2020, 2026])
-    ax.set_title("Share of the sea reached on an average day, %", x=-0.09, ha="left")
-    _bare(ax, "y")
-    ax.grid(axis="y", lw=0.4)
-    ax.tick_params(pad=1.5)
+    fig, axes = plt.subplots(1, 2, figsize=(ONE, 1.45), sharey=True)
+    fig.subplots_adjust(left=0.07, right=0.985, top=0.775, bottom=0.125, wspace=0.07)
+    cyclones = [(r["year"], 100 * r["cyclone"]) for r in hist["yearly"]]
+    for ax, kind, title in zip(axes, ("fixed", "flat"), ("(a) with the warming", "(b) without the warming trend")):
+        for col, line in ((TAKE, [(r["year"], 100 * r["heatwave"]) for r in sea[kind]["yearly"]]), (GIVE, cyclones)):
+            ax.plot(*zip(*line), color=col, lw=0.7, alpha=0.6)
+        for h, c in zip(sea[kind]["blocks"], hist["blocks"]):
+            x = (h["from"] - 0.4, h["to"] + 0.4)
+            for v, col, up in ((100 * h["heatwave"]["estimate"], TAKE, True), (100 * c["cyclone"]["estimate"], GIVE, False)):
+                ax.plot(x, (v, v), color=col, lw=1.9, solid_capstyle="butt")
+                ax.annotate(f"{v:.0f}%", (sum(x) / 2, v), xytext=(0, 2.5 if up else -2.5), textcoords="offset points", ha="center", va="bottom" if up else "top",
+                            fontsize=TEXT, fontweight="bold", path_effects=halo)
+        peak = max(sea[kind]["yearly"], key=lambda r: r["heatwave"])
+        if kind == "fixed":
+            ax.annotate(f"{peak['year']}: {100 * peak['heatwave']:.0f}%", (peak["year"], 100 * peak["heatwave"]), xytext=(-3, 0), textcoords="offset points", ha="right", va="center", fontsize=SMALL)
+        ax.set_xlim(1981, 2027.4)
+        ax.set_ylim(-9, 51)
+        ax.set_yticks(range(0, 51, 10))
+        ax.set_xticks([1982, 1997, 2012, 2026])
+        ax.set_title(title, loc="left", pad=3)
+        _bare(ax, "y")
+        ax.grid(axis="y", lw=0.4)
+        ax.tick_params(pad=1.5)
+        ax.get_xticklabels()[0].set_horizontalalignment("left")                          # so that the two panels' years do not touch
+        ax.get_xticklabels()[-1].set_horizontalalignment("right")
+    axes[1].tick_params(labelleft=False, left=False)
+    axes[1].spines["left"].set_visible(False)
+    fig.text(0.004, 0.985, "Share of the sea reached on an average day, %", ha="left", va="top", fontsize=TEXT)
+    fig.legend([Line2D([], [], color=c, lw=1.9) for c in (TAKE, GIVE)], ["heatwaves", "cyclones"], loc="upper right", bbox_to_anchor=(1.005, 1.027), ncol=2, frameon=False, fontsize=TEXT,
+               handlelength=0.9, handletextpad=0.35, columnspacing=0.8, borderaxespad=0.2)
     return save(fig, folder, "reach")
 
 

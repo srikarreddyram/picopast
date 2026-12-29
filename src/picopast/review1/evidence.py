@@ -76,6 +76,7 @@ def facts(root: Path = story.ROOT) -> dict:
         "storm_map": storm_map(json.loads((root / EXTRA["maps"][0]).read_text())),
         "matrices": matrices(json.loads((root / EXTRA["matrices"][0]).read_text())),
         "seas": seas(json.loads((root / story.RULER["elsewhere"][0]).read_text())),
+        "six": six_oceans(root / "two_extremes"),
     }
     N["passed"] = sum(r["passes"] for r in N["stress_tests"])
     N["readable"] = sum(r["ratio"] is not None for r in N["counted"])
@@ -120,6 +121,25 @@ def seas(r: dict) -> dict:
             "home": {s: _pc(S["as it is"][s]["right"]["estimate"]) for s in names[:-1]}, "taught_there": _pc(S[f"as it is, taught in the {away}"][away]["right"]["estimate"]),
             "pairs": len(pairs), "pairs_hold": sum(S[f"colour, {a}"][b]["carries_over"] for a, b in pairs),
             "map_days": days(e["start"], e["end"]), "map_right": _pc(e["right"])}
+
+
+def six_oceans(folder: Path) -> dict | None:
+    """The journal paper's question, asked of six oceans, for one slide. None where its results are not on this machine."""
+    from picopast.two_extremes import run
+    from picopast.two_extremes.figures import readable
+    from picopast.two_extremes.report import Facts, part
+
+    f, was = (Facts(folder / d.name) for d in (run.RESULTS, run.AS_PLANNED))
+    if not (f.all and was.all):
+        return None
+    one, all_six = {n: f.main(n) for n in f.oceans}, f.all["together"]["chl"]
+    told = sorted((n for n in one if readable(one[n])), key=lambda n: one[n]["share"]["estimate"])
+    down = [100 * (1 - 10 ** f.beta(n)["estimate"]) for n in f.oceans]
+    return {"back": part(all_six["share"]), "planned": part(was.all["together"]["chl"]["share"]), "down": f"{min(down):.0f} to {max(down):.0f}%",
+            "least": (told[0], part(one[told[0]]["share"])), "most": (told[-1], part(one[told[-1]]["share"])),
+            "open": [n for n in f.oceans if n not in told or one[n]["share"]["hi"] >= 1],
+            "halves": [(k.replace("-", "–"), part(all_six[k]["share"])) for k, _, _ in run.HALVES],
+            "stands": was.all["verdicts"]["claim_stands"], "undecided": len(was.all["verdicts"]["not_below_one"])}
 
 
 def _record(x) -> dict:

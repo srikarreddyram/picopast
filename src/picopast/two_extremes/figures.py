@@ -245,15 +245,14 @@ def balance(res: dict) -> Path:
              bbox_to_anchor=(-0.04, -0.37), ncol=2, handlelength=1.0, handletextpad=0.4, columnspacing=1.0, fontsize=9.5)
     # c: the share is strength x reach
     x, y = np.array([_ratio(res[n], "reach") for n in names]), np.array([_ratio(res[n], "strength") for n in names])
-    lim = (min(0.1, 0.7 * x.min()), max(3.0, 1.4 * x.max())), (min(0.1, 0.7 * y.min()), max(3.0, 1.4 * y.max()))
+    lim = (0.5 * x.min(), 1.9 * x.max()), (0.65 * y.min(), max(1.6, 1.4 * y.max()))
     grid = np.array(lim[0])
-    for k in (0.1, 0.2, 0.5, 1.0, 2.0):
+    for k in (0.05, 0.1, 0.2, 0.5, 1.0, 2.0):
         c.plot(grid, k / grid, color="black" if k == 1 else "#b9b8b1", lw=1.1 if k == 1 else 0.8, ls=(0, (4, 3)) if k == 1 else "-", zorder=1)
-        at = lim[1][1] * 0.86
-        if lim[0][0] < k / at < lim[0][1]:
-            c.text(k / at, at, f"{100 * k:.0f}%", fontsize=9, ha="center", va="center", color=NOTE, bbox={"fc": "white", "ec": "none", "pad": 0.8})
+        u = max(1.09 * lim[0][0], k / (0.88 * lim[1][1]))                                        # where the line comes in, on the left or at the top
+        if k / u > 1.15 * lim[1][0]:
+            c.text(u, k / u, f"{100 * k:.0f}%", fontsize=9, ha="center", va="center", color=NOTE, bbox={"fc": "white", "ec": "none", "pad": 0.8})
     c.plot(x, y, "o", ms=8, color="black", mec="white", mew=1.1, zorder=4)
-    _names(c, names, x, y)
     c.set(xscale="log", yscale="log", xlim=lim[0], ylim=lim[1])
     ticks = [t for t in (0.1, 0.2, 0.5, 1, 2, 5)]
     for axis in (c.xaxis, c.yaxis):
@@ -263,30 +262,48 @@ def balance(res: dict) -> Path:
     c.set_xlabel("reach: cyclone days ÷ heatwave days", fontsize=10)
     c.set_ylabel("strength: cyclone ÷ heatwave", fontsize=10)
     _bare(c, "both")
+    _names(c, names, x, y)
     _letter(c, "c", "Why: strength times reach gives the share (lines)", -0.31)
     return _save(fig, "fig3_balance")
 
 
 def _names(ax, names: list[str], x: np.ndarray, y: np.ndarray) -> None:
-    """Every name right or left of its point, whichever keeps clear of the names already there."""
-    fig = ax.figure
-    fig.canvas.draw()
-    taken = [ax.transData.transform((u, v)) for u, v in zip(x, y)]
-    boxes = [(a - 9, b - 9, a + 9, b + 9) for a, b in taken]
-    right = ax.get_window_extent().x1
-    for n, u, v in zip(names, x, y):
-        best = None
-        for dx, dy, ha in ((8, 0, "left"), (-8, 0, "right"), (8, 9, "left"), (-8, 9, "right"), (8, -9, "left"), (-8, -9, "right"), (0, 12, "center"), (0, -12, "center")):
-            t = ax.annotate(n, (u, v), xytext=(dx, dy), textcoords="offset points", ha=ha, va="center", fontsize=10, zorder=5)
-            e = t.get_window_extent()
-            hits = sum(e.x0 < q[2] and e.x1 > q[0] and e.y0 < q[3] and e.y1 > q[1] for q in boxes if not (q[0] < ax.transData.transform((u, v))[0] < q[2] and
-                                                                                                             q[1] < ax.transData.transform((u, v))[1] < q[3]))
-            hits += 2 * (e.x1 > right)
+    """A name beside every point. All places are chosen together, so that names keep clear of the points, of each other and of the edge."""
+    ax.figure.canvas.draw()
+    at, edge = ax.transData.transform(np.column_stack([x, y])), ax.get_window_extent()
+    r = 9 * ax.figure.dpi / 100
+    dots = [(u - r, v - r, u + r, v + r) for u, v in at]
+    places = ((8, 0, "left"), (-8, 0, "right"), (8, 9, "left"), (-8, 9, "right"), (8, -9, "left"), (-8, -9, "right"), (0, 13, "center"), (0, -13, "center"))
+
+    def note(k: int, q: tuple, **more):
+        return ax.annotate(names[k], (x[k], y[k]), xytext=q[:2], textcoords="offset points", ha=q[2], va="center", fontsize=10, zorder=3, **more)
+
+    def over(p, q) -> bool:
+        return p[0] < q[2] and p[2] > q[0] and p[1] < q[3] and p[3] > q[1]
+
+    boxes = []
+    for k in range(len(names)):
+        row = []
+        for q in places:
+            t = note(k, q)
+            row.append(t.get_window_extent().extents)
             t.remove()
-            if best is None or hits < best[0]:
-                best = (hits, dx, dy, ha, e)
-        ax.annotate(n, (u, v), xytext=best[1:3], textcoords="offset points", ha=best[3], va="center", fontsize=10, zorder=5)
-        boxes.append((best[4].x0, best[4].y0, best[4].x1, best[4].y1))
+        boxes.append(row)
+    cost = [[10 * sum(over(e, d) for j, d in enumerate(dots) if j != k) + 10 * (e[2] > edge.x1 or e[1] < edge.y0) + 0.1 * i for i, e in enumerate(row)] for k, row in enumerate(boxes)]
+    best = [np.inf, ()]
+
+    def place(chosen: tuple, so_far: float):
+        k = len(chosen)
+        if so_far >= best[0]:
+            return
+        if k == len(names):
+            best[:] = [so_far, chosen]
+            return
+        for i in np.argsort(cost[k]):
+            place((*chosen, int(i)), so_far + cost[k][i] + 10 * sum(over(boxes[k][i], boxes[j][c]) for j, c in enumerate(chosen)))
+    place((), 0.0)
+    for k, i in enumerate(best[1]):
+        note(k, places[i], bbox={"fc": "white", "ec": "none", "pad": 0.8})                          # over the lines, under the points
 
 
 def _ratio(r: dict, what: str) -> float:

@@ -277,6 +277,38 @@ def test_the_backup_slides_say_what_the_checks_found(results_root):
         evidence.facts(results_root)
 
 
+def test_the_slide_on_six_oceans_needs_the_results_of_the_paper(results_root, tmp_path, monkeypatch):
+    from PIL import Image
+
+    from picopast.two_extremes import run, stage, world
+
+    assert evidence.facts(results_root)["six"] is None                          # nothing there: no slide, no error
+    side = {"estimate": 2.0, "lo": 1.0, "hi": 3.0}
+
+    def balance(share, lo, hi, gain=side):
+        return {"loss": side, "gain": gain, "share": {"estimate": share, "lo": lo, "hi": hi}}
+    shares = {"North Indian": (0.25, 0.1, 0.5), "South Indian": (0.8, 0.4, 1.3), "Western Pacific": (0.6, 0.3, 0.9), "North Atlantic": (0.2, 0.1, 0.4)}
+    for kind in (run.RESULTS, run.AS_PLANNED):
+        folder = results_root / "two_extremes" / kind.name
+        folder.mkdir(parents=True)
+        for n in world.BASINS:
+            b = balance(*shares[n]) if n in shares else balance(0.1, -0.1, 0.3, {"estimate": 1.0, "lo": -1.0, "hi": 3.0})
+            (folder / f"{stage.folder(n).name}.json").write_text(json.dumps({"chl": {"main": b, "beta": {"estimate": -0.05}}}))
+        six = balance(0.3, 0.2, 0.5) | {k: balance(*v) for (k, _, _), v in zip(run.HALVES, ((0.6, 0.4, 1.0), (0.2, 0.1, 0.3)))}
+        (folder / "all.json").write_text(json.dumps({"together": {"chl": six}, "verdicts": {"claim_stands": False, "not_below_one": ["a", "b", "c"]}}))
+    N = evidence.facts(results_root)
+    o = N["six"]
+    assert (o["back"], o["least"], o["most"]) == ("30% [20–50%]", ("North Atlantic", "20% [10–40%]"), ("South Indian", "80% [40–130%]"))
+    assert set(o["open"]) == {"South Indian", "South Pacific", "Eastern Pacific"}                        # reaches 100%, or cannot be read
+    Image.new("RGB", (400, 393), "white").save(tmp_path / "fig3_balance.png")
+    monkeypatch.setattr(deck, "PAPER", tmp_path)
+    D = slides.Deck()
+    D.section("Backup")
+    deck.six_oceans(D, N)
+    text = _text(D.save(tmp_path / "one.pptx"))
+    assert "In three of the six, 100% cannot be ruled out" in text and "falls, because three of five oceans" in text and "No journal has seen it" in text
+
+
 def test_the_abstract_keeps_the_limit_and_names_chlorophyll(results_root):
     N = evidence.facts(results_root)
     text = article.abstract(N)

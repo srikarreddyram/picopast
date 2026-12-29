@@ -14,6 +14,7 @@ from picopast.review1.figures import RULER_STEPS, RULER_X
 from picopast.review1.slides import BODY_W, BOTTOM, MARGIN, TOP, Deck, text_height
 
 FIG = Path("docs/reports/figures")
+PAPER = Path("docs/paper/figures")
 COMPARE, FORECAST, STRESS = ("docs/reports/habitat_comparison.md", "docs/reports/habitat_forecast.md",
                              "docs/reports/stress_storms.md")
 GAP = 0.6
@@ -462,7 +463,7 @@ def closing(D: Deck, N: dict, F: dict):
                                      f"**{N['back'].rstrip('%')}** {N['back_ci'].replace('%', '')}."], 28)
     y = s.text(x, y + 1.0, width, [story.meaning(N).split(". ", 1)[1]], 22)
     s.text(x, y + 1.0, width, ["- These are associations, not causes.", "- One phytoplankton group, seen from space since 2012.",
-                               "- Next: does the mixing explain the gain, and does it hold in the South Indian Ocean?"], 19, gap=8)
+                               "- Next: the same question in six oceans and 28 years, for a journal paper."], 19, gap=8)
 
 
 # ---------------------------------------------------------------- backup
@@ -604,6 +605,26 @@ def checks(D: Deck, N: dict, F: dict):
         ("plain", "**PACE's estimate is a model too.** Ship counts are the test against real cells.")])
 
 
+def six_oceans(D: Deck, N: dict):
+    """The question of the journal paper: the same two extremes in six oceans, over 28 years."""
+    o = N["six"]
+    (early, was), (late, now), (low, least), (high, most) = *o["halves"], o["least"], o["most"]
+    s = D.slide("Backup: the same question in six oceans, for the journal paper", (
+        f"This is not part of the sprint. It is the paper we are working on. We asked the same question of six oceans and 28 years, with chlorophyll from "
+        f"satellites instead of our index. In every one of them chlorophyll is lower in heatwaves, by {o['down']}. All six together, cyclones give back "
+        f"{o['back']}.\n\nBefore we opened the other five oceans, we wrote down a rule: our claim that only part comes back falls if the data cannot tell the "
+        f"share from 100% in more than one of the five. It was so in {_words(o['undecided'])}, so by our own rule the claim "
+        f"{'stands' if o['stands'] else 'falls'}. The six together are clear, single oceans are not.\n\nWe also found a mistake in our own plan. What we "
+        f"called normal already held the blooms of the storms, and that hid part of what cyclones give. The first result, {o['planned']}, was public before we "
+        "corrected it, and the paper shows both.\n\nThe paper is a draft. No journal has seen it."),
+        "All numbers: docs/paper/results.md. The rules, with their dates: docs/paper/analysis_plan.md")
+    _beside(s, PAPER / "fig3_balance.png", "Three charts for six oceans: what heatwaves take and cyclones give, the share given back, and strength against reach", [
+        ("storm", f"**All six together:** cyclones give back {o['back']} of the chlorophyll that heatwaves take."),
+        ("plain", f"**It differs:** {least} in the {low}, {most} in the {high}. In {_words(len(o['open']))} of the six, 100% cannot be ruled out."),
+        ("heat", f"**It shifted:** {was} in {early}, but only {now} in {late}."),
+        ("plain", f"**Our own rule:** the claim \"only part comes back\" {'stands' if o['stands'] else 'falls'}, because {_words(o['undecided'])} of five oceans cannot decide it.")], 16)
+
+
 def build(N: dict, F: dict, extra: dict, examples: list[dict], path: Path) -> Path:
     shots = extra.get("shots") or {}
     D = Deck()
@@ -627,4 +648,6 @@ def build(N: dict, F: dict, extra: dict, examples: list[dict], path: Path) -> Pa
     D.section("Backup")
     backup(D, N, F)
     checks(D, N, F)
+    if N["six"]:
+        six_oceans(D, N)
     return D.save(path)

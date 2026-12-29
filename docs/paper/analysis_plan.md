@@ -180,16 +180,17 @@ What was known before: in the North Indian Ocean the mixed layer of the floats i
 
 - **Four measures of each profile:**
   *mixed layer*, the first depth below 10 m where the density is 0.03 kg m⁻³ above that at 10 m (log10);
-  *density step*, density at 200 m minus the mean of 0–20 m (kg m⁻³): the lid;
+  *density step*, density at 200 m (on a line between values no more than 25 m away) minus the mean of 0–20 m (kg m⁻³): the lid;
   *nitrate*, mean of 0–100 m (µmol kg⁻¹, adjusted values with a good mark, no gap above 25 m): the food in the sunlit layer;
   *depth of the nitrate*, the shallowest depth, down to 500 m, where it is above 2 µmol kg⁻¹ (two neighbouring values, so that one bad value cannot
-  pass for it; 0 if it is so at the top).
+  pass for it; 0 if it is so at the top; values from the top 25 m on, no gap above 50 m where it rises).
 - **Method:** the two regressions of Addendum A, nothing changed but the measure. Same floats, periods, storms, comparison water, draws of years
   and wrong years. All six oceans together, and without the North Indian Ocean.
 - **The balance of the lid:** with the same areas and days as before, the share of what heatwaves do to each measure that cyclones undo.
 - **How much of the change in chlorophyll goes with the lid?** Both regressions of the floats' chlorophyll (0–20 m and 0–200 m) once more with two
-  more terms, the density step and the mixed layer of the same float and period, beside the same regressions without them on the same values. Shown
-  is the part of the heatwave step and of the mean lift that disappears, with intervals from the draws of years alone.
+  more terms, the density step and the mixed layer of the same float and period, beside the same regressions without them on the same values. In the
+  regression of the cyclones both also stand as they were before the passage, as the chlorophyll itself does. Shown is the part of the heatwave step
+  and of the mean lift that disappears, with intervals from the draws of years alone.
 - **Predictions:** in a heatwave the mixed layer is thinner, the density step larger, nitrate lower and its depth greater. In the first 24 days
   after a cyclone all four go the other way; over 72 days they still do, but less. Cyclones undo less than heatwaves do, for the mixed layer
   and for the density step. With the lid among the terms, both effects on chlorophyll at 0–20 m are smaller.
@@ -223,6 +224,7 @@ What was known before: in the North Indian Ocean the mixed layer of the floats i
 
 | Date | Change | Reason |
 | --- | --- | --- |
+| 2026-12-29, 09:32, **before any lid value of any float was read** | Details of Addendum C, settled while its code was written (`lid.py`): how far values may lie apart, and that the two terms of the lid enter the regression of the cyclones as they were before the passage too. And one slip in the code of Addendum A: the interval of the first 24 days after a passage had not been widened by the wrong years, as section 6 asks; now it is. The full float results had not been worked out yet | Without the state before, floats in waters that always differ would count as change |
 | 2026-12-29, 09:18, **before any measured value of a float outside the North Indian Ocean was read** | One more secondary question, no verdict: **the lid itself** (Addendum C): mixed layer, density step and nitrate of the same floats through the same two regressions, and how much of the change in chlorophyll goes with them | The paper explains its result with mixing and nutrients but had shown neither below the surface. A referee would ask for it |
 | 2026-12-29, 08:01, **before any value of MODIS-Aqua was opened for this question** | One more check, secondary, no verdict: **the balance from one satellite sensor alone** (Addendum B), beside OC-CCI at the same places and times | A referee would ask whether the answer depends on how OC-CCI joins its satellites |
 | 2026-12-29, 00:23, **before any measured value of a float outside the North Indian Ocean was read** | **The floats use the corrected normal too.** In Addendum A the satellite's normal of the place and time of year is one of the terms of both regressions. It now is the normal of water without the two extremes, as everywhere else. The same regressions with the normal as planned are run beside it for the six oceans together, and both are reported. Nothing else changes: the floats have levels of their own on both sides of the regression, so the fault itself does not arise there, and we expect hardly any difference | One meaning of the word normal in the whole paper |

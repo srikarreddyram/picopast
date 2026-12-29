@@ -3,10 +3,12 @@
 import numpy as np
 import pandas as pd
 import pytest
+import xarray as xr
 
 from picopast import floats
+from picopast.heatwave_depth import rho0
 from picopast.two_extremes import balance as B
-from picopast.two_extremes import stage, water
+from picopast.two_extremes import lid, stage, water
 
 
 def test_the_deep_layer_needs_values_down_to_175_metres():
@@ -43,6 +45,52 @@ def test_a_float_is_a_line_through_the_periods():
     assert z["lat"][0, first + 1] == pytest.approx(11.1) and z["lon"][0, first] % 360 == pytest.approx(0.0, abs=1e-6)       # across Greenwich
     assert np.isnan(z["lat"][0, first + 4])                                                                             # too long a hole
     assert water.cell_of([-39.9, 39.9, 41.0], [0.1, 359.9, 10.0]).tolist() == [0, 319 * 1440 + 1439, -1]
+
+
+def test_the_lid_of_a_profile():
+    p = np.arange(0.0, 301.0, 5.0)
+    t, s = np.where(p <= 40, 28.0, np.maximum(28 - 0.1 * (p - 40), 12.0)), np.full(p.size, 35.0)
+    n = np.where(p <= 80, 0.0, 0.1 * (p - 80))
+    m = lid.measures(p, t, s, n)
+    assert 40 < m["mld"] < 45 and m["step"] == pytest.approx(rho0(35.0, 12.0) - rho0(35.0, 28.0)) and m["no3"] == pytest.approx(5 / 21) and m["cline"] == pytest.approx(100.0)
+    spike = np.where(p == 30, 9.0, n)
+    assert lid.food_depth(p, spike) == pytest.approx(100.0) and lid.food_depth(p, n + 5) == 0.0 and np.isnan(lid.food_depth(p, 0 * n))
+    far, near = (np.where((p > 60) & (p < q), np.nan, n) for q in (115, 105))                                  # 55 m and 45 m without a value where it rises
+    assert np.isnan(lid.food_depth(p, far)) and lid.food_depth(p, near) == pytest.approx(60 + 45 * 2 / 2.5) and np.isnan(lid.food_depth(p[p > 25], n[p > 25]))
+    short = lid.measures(*(v[p <= 170] for v in (p, t, s, n)))
+    assert np.isnan(short["step"]) and short["mld"] == m["mld"] and np.isfinite(lid.measures(*(v[p <= 200] for v in (p, t, s, n)))["step"])
+
+
+def test_a_float_file_gives_its_good_values_in_order(tmp_path):
+    """Three profiles: a good one, turned upside down, with one bad nitrate; one with raw temperature and salt only; one of 1950, before the study."""
+    p = np.arange(0.0, 301.0, 5.0)
+    t, n = np.where(p <= 40, 28.0, np.maximum(28 - 0.1 * (p - 40), 12.0)), np.where(p <= 80, 0.0, 0.1 * (p - 80))
+    late = [float((pd.Timestamp(d) - pd.Timestamp("1950-01-01")).days) for d in ("2015-06-01", "2015-06-11", "1950-06-01")]
+    good, rows = np.full((3, p.size), b"1"), np.ones((3, 1))
+    var = {"PRES": (rows * p)[:, ::-1], "TEMP": (rows * t)[:, ::-1], "PSAL": np.full((3, p.size), 35.0), "NITRATE": np.full((3, p.size), 7.0), "CHLA": np.full((3, p.size), 9.0)}
+    adjusted = {"NITRATE_ADJUSTED": (rows * n)[:, ::-1].copy(), "TEMP_ADJUSTED": var["TEMP"] + 0.0, "PSAL_ADJUSTED": var["PSAL"] + 0.0}
+    adjusted["NITRATE_ADJUSTED"][0, -3], bad = 40.0, good.copy()                                                # 40 at 10 m, marked as bad
+    bad[0, -3] = b"4"
+    for k in adjusted:
+        adjusted[k][1] = np.nan
+    ds = xr.Dataset({k: (("N_PROF", "N_LEVELS"), v) for k, v in (var | adjusted).items()} | {f"{k}_QC": (("N_PROF", "N_LEVELS"), bad if k == "NITRATE_ADJUSTED" else good) for k in var | adjusted}
+                    | {"JULD": ("N_PROF", late), "LATITUDE": ("N_PROF", [10.0, 10.5, 11.0]), "LONGITUDE": ("N_PROF", [-60.0, -60.5, -61.0])})
+    f = tmp_path / "4900001_Sprof.nc"
+    ds.to_netcdf(f)
+    d = lid.read(f)
+    assert d["wmo"].tolist() == ["4900001"] * 2 and d["lon"].tolist() == [300.0, 299.5] and d["time"][0] == pd.Timestamp("2015-06-01")
+    assert d["no3"][0] == pytest.approx(5 / 21) and d["cline"][0] == pytest.approx(100.0) and np.isnan(d["no3"][1])      # no adjusted nitrate, no value
+    assert d["step"][1] == pytest.approx(d["step"][0]) and d["mld"][1] == pytest.approx(d["mld"][0]) and 40 < d["mld"][0] < 45
+    assert water.read_float(f).empty                                                                            # chlorophyll as measured does not count
+
+
+def test_a_sea_that_opens_counts_upwards():
+    days = pd.to_datetime(["2012-01-02", "2012-01-20", "2012-02-05"])
+    z, same = lid.lines(pd.DataFrame({"wmo": "1", "time": days, "lat": 10.0, "lon": 60.0, "chl20": 0.1, "chl200": 0.2, "bbp20": 1e-3, "bbp200": 1e-3,
+                                      "mld": [10.0, 100.0, np.nan], "step": [4.0, 3.0, 2.0], "no3": [0.0, 1.5, np.nan], "cline": [90.0, 60.0, 0.0]}))
+    t = stage.period_of(days)
+    assert z["mld"][0, t[1]] > z["mld"][0, t[0]] and z["step"][0, t].tolist() == [-4, -3, -2] and z["no3"][0, t[1]] == 1.5 and z["cline"][0, t].tolist() == [-90, -60, 0]
+    assert np.isfinite(same["chl20"][0, t[:2]]).all() and np.isnan(same["chl20"][0, t[2]]) and np.isfinite(z["chl20"][0, t[2]])
 
 
 @pytest.fixture(scope="module")
@@ -82,3 +130,19 @@ def test_floats_return_the_known_effects(drifters, monkeypatch):
     S = np.outer([1.0, 3.0, 5.0], np.ones(9)) * 10
     r = water.numbers(e, 400.0, S, 1e4)
     assert r["share"]["estimate"] == pytest.approx(0.45 * 90 / (0.15 * 400), rel=0.2) and r["readable"] and r["loss"]["estimate"] > 0
+
+
+def test_what_goes_with_the_lid(drifters):
+    """Part of both effects runs through the lid: 0.8 x (-0.1 in a heatwave, +0.2 and +0.1 after a storm) beside -0.15, +0.3 and +0.15 of their own."""
+    z, x, near, hot, live = drifters
+    rng, y = np.random.default_rng(4), z["chl20"]
+    closed = -0.1 * np.nan_to_num(x["h"]) + rng.normal(0, 0.15, y.shape) + rng.normal(0, 1.0, (y.shape[0], 1))
+    for up, ring in ((0.2, near["rings"][0]), (0.1, near["rings"][1])):
+        closed = closed + up * (ring >= 0)
+    lines = {"chl20": y + 0.8 * closed, "step": closed, "mld": rng.normal(0, 0.1, y.shape)}
+    alone, beside = (water.effects(lines, x, near, hot, "chl20", live, n_boot=100, more=more, moves=()) for more in ((), lid.TERMS))
+    got = lid.goes_with(alone, beside, np.outer([1.0, 3.0, 5.0], np.ones(9)))
+    assert alone["values"] == beside["values"] and alone["passages"] == beside["passages"]
+    for k, all_of_it in (("beta", -0.23), ("cyclone", 0.69 / 9)):
+        assert got[k]["readable"] and got[k]["alone"]["estimate"] == pytest.approx(all_of_it, rel=0.15) and got[k]["part"]["estimate"] == pytest.approx(0.08 / 0.23, abs=0.1)
+        assert got[k]["part"]["lo"] < got[k]["part"]["estimate"] < got[k]["part"]["hi"]

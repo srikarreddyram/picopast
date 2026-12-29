@@ -281,7 +281,8 @@ def heat_rows(z: dict, x: dict, measure: str, use: np.ndarray, rings: list[np.nd
 
 def lift_rows(z: dict, x: dict, measure: str, use: np.ndarray, lag: int, near: np.ndarray, real: np.ndarray | None = None,
               more: tuple[str, ...] = ()) -> tuple[np.ndarray, np.ndarray, np.ndarray, int]:
-    """Passages (three rings) and storm-free water, followed along each float's path; plus the number of passages. ``more``: as in heat_rows, at t+lag."""
+    """Passages (three rings) and storm-free water, followed along each float's path; plus the number of passages. ``more``: further measures, each
+    as it is at t+lag and, like the value itself, as it was before."""
     y, normal = (x if measure.startswith("sat") else z)[measure], x[f"{MEASURES.get(measure, 'chl')}_normal"]
     F, T = y.shape
     t = np.arange(2, T - lag)
@@ -294,15 +295,19 @@ def lift_rows(z: dict, x: dict, measure: str, use: np.ndarray, lag: int, near: n
     if real is not None:
         free = np.nan_to_num(np.stack([real[:, t + k] for k in range(-2, lag + 1)]), nan=0.0, posinf=np.inf).min(axis=0) > B.FAR_KM
         hit, quiet = hit & free, quiet & free
-    two = np.stack([y[:, t - 1], y[:, t - 2]])
-    n = np.isfinite(two).sum(axis=0)
-    pre = np.where(n > 0, np.nansum(two, axis=0) / np.maximum(n, 1), np.nan)
+
+    def before(v: np.ndarray) -> np.ndarray:
+        two = np.stack([v[:, t - 1], v[:, t - 2]])
+        n = np.isfinite(two).sum(axis=0)
+        return np.where(n > 0, np.nansum(two, axis=0) / np.maximum(n, 1), np.nan)
+
+    pre = before(y)
     change = normal[:, t + lag] - 0.5 * (normal[:, t - 1] + normal[:, t - 2])
     ok = (hit | quiet) & seen & use[:, t] & np.isfinite(y[:, t + lag]) & np.isfinite(pre) & np.isfinite(change) & np.isfinite(x["h"][:, t - 1])
     f, k = np.nonzero(ok)
     r, o, m = ring[f, k], x["ocean"][f, t[k]], x["month"][f, t[k]]
     X = np.column_stack([(r[:, None] == np.arange(3)[None]) & hit[f, k][:, None], pre[f, k], x["h"][f, t[k] - 1], change[f, k], dummies(12 * o + m),
-                         *(z[q][f, t[k] + lag] for q in more)]).astype(float)
+                         *(v for q in more for v in (z[q][f, t[k] + lag], before(z[q])[f, k]))]).astype(float)
     return X, y[f, t[k] + lag], x["year"][f, t[k]], int(hit[f, k].sum())
 
 
@@ -341,9 +346,8 @@ def numbers(e: dict, H: float, S: np.ndarray, waters: float) -> dict:
            "share": {"estimate": float(r[0]), "lo": float(lo), "hi": float(hi)}, "widen": widen, "values": e["values"], "floats": e["floats"],
            "passages": e["passages"], "theta": [[B.summary(e["theta"][:, r, k]) for k in range(B.LAGS)] for r in range(3)]}
     out["readable"] = bool(out["loss"]["lo"] > 0 and out["gain"]["lo"] > 0)
-    early = (e["theta"][:, :, :3] * S[:, :3]).sum(axis=(1, 2)) / S[:, :3].sum()
-    out["cyclone_first_24_days_100km"] = B.summary(e["theta"][:, 0, :3].mean(axis=1))
-    out["cyclone_first_24_days"] = B.summary(early)
+    early, early_moved = ((v[:, :, :3] * S[:, :3]).sum(axis=(1, 2)) / S[:, :3].sum() for v in (e["theta"], e["theta_moved"]))
+    out["cyclone_first_24_days"] = B.summary(early, wrong(early, early_moved))
     return out
 
 

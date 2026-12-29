@@ -36,6 +36,12 @@ def test_the_layers_of_a_profile():
     assert by_day["chl200"] == pytest.approx((9 * 0.2 + 32 * 0.1) / 41, abs=0.002)
 
 
+def test_what_lies_below_the_surface():
+    d = pd.DataFrame({"wmo": ["1", "1", "2", "2"], "chl20": [0.1, 0.2, 0.1, np.nan], "chl200": [0.2, 0.4, 0.8, 0.5], "bbp20": 1e-3, "bbp200": [5e-4, 5e-4, 5e-4, 0.0]})
+    got = water.contrast(d)
+    assert got["chl"] == pytest.approx(4.0) and got["bbp"] == pytest.approx(0.5)                                   # each float counts once: 2 and 8 times
+
+
 def test_a_float_is_a_line_through_the_periods():
     d = pd.DataFrame({"wmo": "1", "time": pd.to_datetime(["2012-01-02", "2012-01-05", "2012-01-20", "2012-06-01"]), "lat": [10.0, 10.2, 12.1, 15.0],
                       "lon": [359.8, 0.2, 2.0, 3.0], "chl20": [0.1, 0.1, 0.4, 0.2], "chl200": np.nan, "bbp20": 1e-3, "bbp200": 1e-3})
@@ -163,6 +169,8 @@ def test_moved_is_not_gone(drifters):
     for k in ("beta", "theta", "heat_moved", "theta_moved"):
         assert np.allclose(column[k], whole[k], atol=1e-6)                                                      # the layers are the column, draw by draw
     assert np.allclose(e["0-20"]["theta"][0][:, 0], 0.3, atol=0.08) and np.allclose(e["100-150"]["theta"][0][:, 0], -0.3, atol=0.04)
+    below = depths.found_below({"beta": np.array([-0.3, -0.2, -0.4])}, {"beta": np.array([0.1, 0.1, 0.1])})
+    assert below["estimate"] == pytest.approx(1 / 3) and 0.25 <= below["lo"] < below["hi"] <= 0.5
     assert np.abs(column["theta"][0][:, :2]).max() < 0.1 and column["beta"][0] == pytest.approx(-0.15, abs=0.02) and abs(e["100-150"]["beta"][0]) < 0.01
 
 

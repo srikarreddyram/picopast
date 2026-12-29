@@ -36,14 +36,23 @@ What showed the fault, and what the correction does to it:
 
 | Ocean | Gain in wrong years, mean: as planned | Corrected | Part of a known lift that came back: as planned | Corrected | Gain scaled by |
 | --- | --- | --- | --- | --- | --- |
-| North Indian | −0.12% (below 0 in 26 of 27) | −0.06% (below 0 in 19 of 27) |  |  | ×1.14 |
-| South Indian | −0.13% (below 0 in 26 of 27) | −0.02% (below 0 in 20 of 27) |  |  | ×1.23 |
-| Western Pacific | −0.24% (below 0 in 27 of 27) | −0.10% (below 0 in 24 of 27) |  |  | ×1.50 |
-| South Pacific | −0.01% (below 0 in 15 of 27) | +0.01% (below 0 in 13 of 27) |  |  | ×1.14 |
-| Eastern Pacific | −0.09% (below 0 in 21 of 27) | 0.00% (below 0 in 12 of 27) |  |  | ×1.69 |
-| North Atlantic | −0.06% (below 0 in 19 of 27) | −0.01% (below 0 in 16 of 27) |  |  | ×1.23 |
+| North Indian | −0.12% (below 0 in 26 of 27) | −0.06% (below 0 in 19 of 27) | 87% | 100% | ×1.14 |
+| South Indian | −0.13% (below 0 in 26 of 27) | −0.02% (below 0 in 20 of 27) | 84% | 97% | ×1.23 |
+| Western Pacific | −0.24% (below 0 in 27 of 27) | −0.10% (below 0 in 24 of 27) | 71% | 95% | ×1.50 |
+| South Pacific | −0.01% (below 0 in 15 of 27) | +0.01% (below 0 in 13 of 27) | 86% | 97% | ×1.14 |
+| Eastern Pacific | −0.09% (below 0 in 21 of 27) | 0.00% (below 0 in 12 of 27) | 68% | 89% | ×1.69 |
+| North Atlantic | −0.06% (below 0 in 19 of 27) | −0.01% (below 0 in 16 of 27) | 82% | 98% | ×1.23 |
 
 The known lift was added to real chlorophyll of a wrong year at the places and times of the real storms (`run known`). The regression with all storms at once does not use the corrected normal; it takes the means of every cell and time of year out of both sides instead.
+
+What is still missing after the correction is the wake of the storm before: where storms follow one another, the water in front of a storm may still be greener than usual, and the regression starts from that state. The same test on top of a perfect normal, on every ninth cell (`run overlap`), shows it:
+
+| Part of a known lift that comes back | North Indian | South Indian | Western Pacific | South Pacific | Eastern Pacific | North Atlantic |
+| --- | --- | --- | --- | --- | --- | --- |
+| from all passages of the study | 100% | 98% | 97% | 98% | 93% | 99% |
+| only from water no storm had touched in the 72 days before | 100% | 100% | 100% | 100% | 100% | 100% |
+
+If the gain of every ocean is divided by the part that came back after the correction, cyclones give back 42% in all six oceans together instead of 40%.
 
 ## 1. The oceans
 
@@ -276,6 +285,120 @@ Share of the study waters in which cyclones give more than heatwaves take: each 
 Written down before: only a minority of the waters.
 
 ![Where](figures/fig7_places.png)
+
+## 9. In the water
+
+BGC-Argo floats: 62 in the North Indian, 58 in the Western Pacific, 61 in the Eastern Pacific, 82 in the North Atlantic, 75 in the South Indian and 44 in the South Pacific.
+
+| Six oceans together | In a heatwave | First 24 days after a passage | Mean of 72 days | Share given back | Floats | Values |
+| --- | --- | --- | --- | --- | --- | --- |
+| Satellite chlorophyll at the floats | −13.6% [−16.3, −9.3] | +8.1% [+4.0, +12.7] | +2.0% [−2.3, +8.4] | cannot be read | 314 | 29,732 |
+| Chlorophyll 0–20 m | −21.1% [−23.9, −16.3] | +14.1% [+7.5, +23.3] | +3.5% [−3.5, +13.6] | cannot be read | 303 | 24,501 |
+| Chlorophyll 0–200 m | −3.4% [−5.6, −0.7] | −0.2% [−3.2, +4.0] | −1.8% [−5.2, +2.9] | cannot be read | 301 | 23,897 |
+| Satellite backscattering at the floats | −2.8% [−4.1, −1.1] | +3.1% [+1.8, +4.9] | +1.7% [+0.1, +4.3] | 85% [6–251%] | 314 | 29,732 |
+| Backscattering 0–20 m (700 nm) | −7.0% [−7.9, −4.2] | −2.4% [−10.7, +3.9] | −4.6% [−11.0, −0.9] | cannot be read | 255 | 19,194 |
+| Backscattering 0–200 m (700 nm) | −2.6% [−3.7, −0.9] | −2.9% [−9.9, +1.5] | −3.1% [−8.5, −0.4] | cannot be read | 255 | 19,192 |
+
+![Floats](figures/fig4_water.png)
+
+| Waters | Measure | In a heatwave | Mean of 72 days after a passage | Share given back | Floats |
+| --- | --- | --- | --- | --- | --- |
+| without the North Indian | Chlorophyll 0–20 m | −16.2% [−20.5, −9.5] | −0.6% [−6.2, +11.5] | cannot be read | 251 |
+| without the North Indian | Chlorophyll 0–200 m | −2.1% [−5.0, +1.9] | −1.6% [−4.5, +4.1] | cannot be read | 250 |
+| without the North Indian | Backscattering 0–20 m (700 nm) | −6.1% [−7.2, −2.4] | −4.7% [−12.1, 0.0] | cannot be read | 229 |
+| without the North Indian | Backscattering 0–200 m (700 nm) | −2.2% [−3.2, 0.0] | −2.5% [−8.9, +1.1] | cannot be read | 229 |
+| North Indian | Chlorophyll 0–20 m | −36.3% [−44.0, −25.7] | +15.1% [−5.2, +47.1] | cannot be read | 53 |
+| North Indian | Chlorophyll 0–200 m | −7.6% [−11.5, −3.0] | −0.8% [−9.6, +8.7] | cannot be read | 52 |
+| North Indian | Backscattering 0–20 m (700 nm) | −13.3% [−16.7, −5.6] | −3.9% [−16.7, +9.2] | cannot be read | 26 |
+| North Indian | Backscattering 0–200 m (700 nm) | −5.7% [−8.4, −2.0] | −5.9% [−14.5, +0.9] | cannot be read | 26 |
+| six oceans, normal as planned | Chlorophyll 0–20 m | −20.9% [−23.8, −15.9] | +3.7% [−3.3, +13.7] | cannot be read | 303 |
+| six oceans, normal as planned | Chlorophyll 0–200 m | −3.4% [−5.5, −0.7] | −1.8% [−5.2, +3.0] | cannot be read | 301 |
+| six oceans, normal as planned | Backscattering 0–20 m (700 nm) | −7.0% [−7.9, −4.2] | −4.6% [−10.9, −0.8] | cannot be read | 255 |
+| six oceans, normal as planned | Backscattering 0–200 m (700 nm) | −2.6% [−3.6, −0.9] | −3.1% [−8.5, −0.4] | cannot be read | 255 |
+
+Over all profiles a cubic metre of 0–200 m holds 1.85 times as much chlorophyll as one of 0–20 m, and 0.85 times as much backscattering (geometric means over the floats): mixing alone raises chlorophyll at the surface and lowers backscattering there.
+
+## 9b. The lid itself
+
+What both extremes do to the layers of the sea, from the same floats and the same two regressions.
+
+| Waters | Measure | Usual, no heatwave | In a heatwave | First 24 days after a passage | Mean of 72 days | Cyclones undo | Floats | Values |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| six oceans | Mixed layer (m; changes in %) | 32.5 | −9.9% [−13.3, −6.6] | +1.1% [−6.3, +6.6] | 0.0% [−6.4, +6.0] | cannot be read | 328 | 27,296 |
+| six oceans | Density step, 0–20 to 200 m (kg m⁻³) | 2.66 | +0.31 [+0.22, +0.34] | −0.06 [−0.11, +0.01] | −0.04 [−0.13, +0.06] | cannot be read | 328 | 27,266 |
+| six oceans | Nitrate, 0–100 m (µmol kg⁻¹) | 2.42 | −0.29 [−0.49, −0.06] | +0.06 [−0.18, +0.23] | +0.02 [−0.30, +0.17] | cannot be read | 182 | 12,626 |
+| six oceans | Depth of the nitrate (m) | 111.9 | +2.8 [+0.4, +6.4] | −1.0 [−3.4, +1.7] | −0.5 [−2.6, +3.6] | cannot be read | 184 | 12,821 |
+| without the North Indian | Mixed layer (m; changes in %) | 32.5 | −9.0% [−12.8, −4.6] | +4.1% [−3.8, +9.3] | +0.6% [−6.2, +8.0] | cannot be read | 274 | 21,024 |
+| without the North Indian | Density step, 0–20 to 200 m (kg m⁻³) | 2.66 | +0.33 [+0.24, +0.36] | −0.06 [−0.10, +0.01] | −0.03 [−0.11, +0.09] | cannot be read | 274 | 20,991 |
+| without the North Indian | Nitrate, 0–100 m (µmol kg⁻¹) | 2.42 | −0.32 [−0.51, −0.06] | +0.06 [−0.19, +0.21] | +0.05 [−0.25, +0.18] | cannot be read | 173 | 12,264 |
+| without the North Indian | Depth of the nitrate (m) | 111.9 | +2.9 [+0.1, +6.4] | −1.1 [−3.4, +1.7] | −0.6 [−2.6, +3.5] | cannot be read | 175 | 12,456 |
+
+Written down before: in a heatwave a thinner mixed layer, a larger density step, less nitrate and nitrate further down; after a cyclone the opposite, more so in the first 24 days; cyclones undo less than heatwaves do, for the mixed layer and the density step.
+
+After a passage, by distance from the track (six oceans; intervals from the draws of years alone):
+
+| Measure | Distance | Days 0–8 | Days 8–16 | Days 16–24 |
+| --- | --- | --- | --- | --- |
+| Mixed layer (changes in %) | 0–100 km | +4.4% [−1.7, +9.4] | −2.6% [−10.0, +2.8] | −5.2% [−13.1, +2.7] |
+| Mixed layer (changes in %) | 100–200 km | +9.6% [+1.5, +16.9] | −0.7% [−12.4, +8.0] | +5.2% [−9.0, +16.7] |
+| Mixed layer (changes in %) | 200–300 km | +8.5% [+4.7, +14.1] | −2.3% [−8.8, +4.4] | −6.0% [−10.5, +0.2] |
+| Density step, 0–20 to 200 m (kg m⁻³) | 0–100 km | −0.12 [−0.17, −0.07] | −0.10 [−0.16, −0.01] | −0.07 [−0.14, +0.03] |
+| Density step, 0–20 to 200 m (kg m⁻³) | 100–200 km | −0.11 [−0.16, −0.06] | −0.05 [−0.07, −0.01] | −0.04 [−0.10, +0.03] |
+| Density step, 0–20 to 200 m (kg m⁻³) | 200–300 km | −0.01 [−0.09, +0.05] | −0.05 [−0.14, +0.03] | 0.00 [−0.09, +0.09] |
+| Nitrate, 0–100 m (µmol kg⁻¹) | 0–100 km | +0.05 [−0.25, +0.17] | +0.16 [−0.29, +0.53] | +0.37 [−0.20, +0.54] |
+| Nitrate, 0–100 m (µmol kg⁻¹) | 100–200 km | +0.13 [0.00, +0.29] | +0.21 [+0.01, +0.41] | +0.07 [−0.28, +0.28] |
+| Nitrate, 0–100 m (µmol kg⁻¹) | 200–300 km | −0.07 [−0.61, +0.23] | −0.27 [−0.75, +0.13] | 0.00 [−0.42, +0.32] |
+| Depth of the nitrate (m) | 0–100 km | −0.6 [−4.7, +1.7] | +2.5 [−2.2, +6.1] | −2.1 [−7.9, +2.4] |
+| Depth of the nitrate (m) | 100–200 km | −1.5 [−4.0, +1.6] | −5.2 [−7.7, −1.8] | −1.6 [−6.7, +2.3] |
+| Depth of the nitrate (m) | 200–300 km | +0.3 [−2.0, +3.2] | 0.0 [−2.6, +3.6] | −1.1 [−3.9, +3.2] |
+
+**How much of the change in chlorophyll goes with the lid?** The regressions of the chlorophyll once more with density step and mixed layer as terms, on the same values:
+
+| Waters | Change | Without the lid | With the lid as a term | Goes with the lid | Values |
+| --- | --- | --- | --- | --- | --- |
+| six oceans | Chlorophyll 0–20 m, in a heatwave | −21.2% [−24.1, −16.3] | −15.6% [−19.8, −10.0] | 28% [19–42%] | 23,990 |
+| six oceans | Chlorophyll 0–20 m, after a passage, mean of 72 days | +3.6% [−1.4, +10.8] | +1.7% [−3.6, +9.1] | cannot be read | 23,990 |
+| six oceans | Chlorophyll 0–200 m, in a heatwave | −3.5% [−5.2, −1.4] | −3.0% [−5.1, −1.0] | 14% [−5 to 41%] | 23,394 |
+| six oceans | Chlorophyll 0–200 m, after a passage, mean of 72 days | −1.7% [−3.6, +0.9] | −2.4% [−4.0, −0.3] | cannot be read | 23,394 |
+| without the North Indian | Chlorophyll 0–20 m, in a heatwave | −16.2% [−20.5, −9.6] | −11.1% [−16.9, −4.1] | 34% [16–59%] | 18,313 |
+| without the North Indian | Chlorophyll 0–20 m, after a passage, mean of 72 days | −0.7% [−5.1, +8.2] | −2.0% [−6.1, +5.9] | cannot be read | 18,313 |
+| without the North Indian | Chlorophyll 0–200 m, in a heatwave | −2.2% [−3.8, 0.0] | −2.3% [−4.3, −0.3] | −2% [−222 to 88%] | 17,957 |
+| without the North Indian | Chlorophyll 0–200 m, after a passage, mean of 72 days | −1.5% [−2.9, +1.3] | −1.9% [−3.2, +0.9] | cannot be read | 17,957 |
+
+Written down before: with the lid among the terms both effects at 0–20 m are smaller.
+
+![The lid](figures/fig8_lid.png)
+
+## 9c. Moved or gone
+
+The same two regressions for seven layers of the upper 200 m, each a part of the float's own usual column, so that the layers add up.
+
+| Waters | Layer | Usual share of the column | In a heatwave: % of the column | % of the layer | First 24 days after a passage: % of the column | % of the layer | Mean of 72 days: % of the column | % of the layer |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| six oceans | 0–20 m | 11% | −2.9% [−3.8, −2.1] | −27.8% [−36.2, −20.3] | +1.1% [−0.2, +3.1] | +10.9% [−2.0, +28.9] | −0.5% [−2.3, +1.6] | −4.7% [−21.9, +15.4] |
+| six oceans | 20–40 m | 13% | −2.5% [−3.4, −1.5] | −19.7% [−27.1, −11.8] | +1.1% [+0.1, +2.6] | +9.0% [+0.7, +20.6] | −0.7% [−2.0, +1.2] | −5.2% [−15.6, +9.1] |
+| six oceans | 40–60 m | 16% | −0.9% [−1.8, +0.3] | −5.7% [−11.2, +2.1] | −0.1% [−1.1, +1.0] | −0.5% [−6.8, +6.5] | −0.3% [−1.4, +1.1] | −2.1% [−8.5, +6.6] |
+| six oceans | 60–80 m | 16% | +0.4% [−0.1, +1.3] | +2.5% [−0.5, +7.8] | −0.9% [−1.8, +0.4] | −5.5% [−11.3, +2.3] | −0.4% [−1.9, +0.9] | −2.8% [−11.7, +5.7] |
+| six oceans | 80–100 m | 15% | +0.6% [0.0, +1.4] | +4.2% [+0.2, +9.5] | −0.4% [−1.2, +0.4] | −2.7% [−8.4, +2.9] | −0.1% [−1.1, +0.8] | −0.4% [−7.5, +5.8] |
+| six oceans | 100–150 m | 27% | +1.1% [+0.3, +1.8] | +3.8% [+1.1, +6.7] | −0.4% [−1.9, +1.3] | −1.3% [−6.8, +4.6] | +0.2% [−1.4, +1.6] | +0.7% [−5.0, +5.7] |
+| six oceans | 150–200 m | 10% | 0.0% [−0.5, +0.4] | +0.3% [−5.3, +4.3] | −0.3% [−1.1, +0.4] | −3.3% [−11.2, +3.6] | 0.0% [−0.8, +0.7] | −0.4% [−8.0, +7.1] |
+| six oceans | **0–60 m** | 39% | −6.3% [−8.3, −3.8] | −16.2% [−21.2, −9.6] | +2.2% [−0.1, +5.5] | +5.6% [−0.2, +14.0] | −1.5% [−4.9, +3.2] | −3.8% [−12.6, +8.1] |
+| six oceans | **60–200 m** | 68% | +2.1% [+1.0, +3.8] | +3.1% [+1.4, +5.6] | −2.0% [−3.9, 0.0] | −2.9% [−5.7, 0.0] | −0.4% [−2.6, +1.5] | −0.5% [−3.9, +2.2] |
+| six oceans | **0–200 m** | 108% | −4.2% [−6.0, −1.9] | −3.9% [−5.5, −1.8] | +0.2% [−2.4, +4.2] | +0.2% [−2.2, +3.9] | −1.8% [−4.9, +2.2] | −1.7% [−4.6, +2.1] |
+| without the North Indian | 0–20 m | 8% | −1.7% [−2.4, −1.0] | −22.6% [−31.5, −13.3] | +0.1% [−0.7, +0.8] | +1.4% [−9.9, +10.5] | −0.2% [−1.0, +0.7] | −2.7% [−12.7, +9.0] |
+| without the North Indian | 20–40 m | 9% | −1.9% [−2.9, −0.9] | −20.9% [−31.9, −9.5] | −0.1% [−1.6, +0.7] | −1.5% [−17.2, +7.2] | −0.8% [−2.0, +0.6] | −8.7% [−22.2, +6.9] |
+| without the North Indian | 40–60 m | 13% | −1.1% [−1.8, 0.0] | −8.9% [−14.6, +0.2] | −0.3% [−1.5, +1.0] | −2.2% [−11.5, +7.9] | −0.7% [−1.8, +1.0] | −5.6% [−14.1, +8.3] |
+| without the North Indian | 60–80 m | 15% | −0.1% [−0.6, +1.0] | −0.3% [−4.2, +6.3] | −0.5% [−1.4, +0.8] | −3.3% [−9.2, +5.2] | −0.4% [−1.6, +1.2] | −2.5% [−10.6, +7.7] |
+| without the North Indian | 80–100 m | 16% | +0.3% [−0.3, +1.3] | +2.1% [−1.6, +7.8] | −0.3% [−1.4, +0.6] | −1.8% [−8.5, +3.9] | +0.2% [−1.1, +1.1] | +0.9% [−6.6, +6.9] |
+| without the North Indian | 100–150 m | 34% | +1.1% [+0.1, +2.1] | +3.2% [+0.2, +6.3] | −0.5% [−2.4, +1.6] | −1.3% [−7.2, +4.8] | +0.3% [−1.7, +2.2] | +0.9% [−5.2, +6.4] |
+| without the North Indian | 150–200 m | 12% | +0.1% [−0.6, +0.6] | +0.7% [−4.9, +4.7] | −0.5% [−1.6, +0.3] | −4.5% [−13.9, +2.4] | −0.2% [−1.3, +0.8] | −1.4% [−11.1, +6.5] |
+| without the North Indian | **0–60 m** | 29% | −4.8% [−6.9, −2.2] | −16.2% [−23.7, −7.5] | −0.3% [−3.3, +2.0] | −1.1% [−11.3, +7.0] | −1.7% [−4.3, +2.1] | −5.8% [−14.8, +7.2] |
+| without the North Indian | **60–200 m** | 77% | +1.4% [+0.2, +3.4] | +1.9% [+0.2, +4.4] | −1.8% [−4.0, +0.3] | −2.3% [−5.2, +0.4] | −0.1% [−2.7, +2.0] | −0.1% [−3.5, +2.6] |
+| without the North Indian | **0–200 m** | 106% | −3.3% [−5.3, −0.5] | −3.1% [−5.0, −0.4] | −2.1% [−5.6, +1.0] | −2.0% [−5.2, +0.9] | −1.8% [−4.9, +2.5] | −1.7% [−4.6, +2.3] |
+
+300 floats, 23,807 values; usual column 25 mg m⁻². Of what heatwaves take above 60 m, 33% [19–51%] is found again between 60 and 200 m (interval from the draws of years alone).
+
+Written down before: in a heatwave every layer down to 80 m loses, most strongly at the top in percent of its own, and below 100 m nothing is clear; in the first 24 days after a cyclone 0–60 m gains and 60–200 m loses.
 
 ## 10. Reach since 1991
 

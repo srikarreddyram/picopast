@@ -154,16 +154,22 @@ def test_a_made_up_ocean_goes_through_every_version(made_up, monkeypatch):
     assert res["variations"]["less the difference 32 days before"]["loss"]["estimate"] == pytest.approx(main["loss"]["estimate"] - dip)
 
 
+def _stormy_half(rng, often: float, T: int = 1288, n: int = 400) -> np.ndarray:
+    """Distances of storms that come in one season to the first 200 cells, each over nine of twenty columns, and never to the others."""
+    near, slot, column = np.full((T, n), np.inf, np.float32), np.arange(T) % 46, np.arange(200) % 20
+    for t in np.flatnonzero((slot > 20) & (slot < 36) & (rng.random(T) < often)):
+        away = np.abs(column - rng.integers(0, 20))
+        km = 65 * np.minimum(away, 20 - away) + rng.uniform(0, 40, 200)
+        near[t, :200] = np.where(km < 500, km, np.inf)
+    return near
+
+
 def test_storms_hidden_in_the_normal_are_found(made_up, monkeypatch):
     """Storms that come every year to one part of the ocean and never to the other. The mean of all years there contains their blooms: the
     plan's method misses a good part of the lift and its wrong years lie below zero; the cleaned normal returns what was put in."""
     monkeypatch.setattr(run, "MEASURES", ("chl",))
     f, rng, T, n = stage.folder("South Indian"), np.random.default_rng(8), 1288, 400
-    near, slot, column = np.full((T, n), np.inf, np.float32), np.arange(T) % 46, np.arange(200) % 20
-    for t in np.flatnonzero((slot > 20) & (slot < 36) & (rng.random(T) < 0.08)):                 # about one a year, each over nine of twenty columns
-        away = np.abs(column - rng.integers(0, 20))
-        km = 65 * np.minimum(away, 20 - away) + rng.uniform(0, 40, 200)
-        near[t, :200] = np.where(km < 500, km, np.inf)
+    near = _stormy_half(rng, 0.08)                                                               # about one storm a year
     a = rng.normal(0, 0.02, (T, n)) + rng.normal(0, 0.1, T)[:, None]
     a = (a + run._effect(B.ring_of(near), run.KNOWN)).astype(np.float32)
     np.save(f / "chl.npy", stage.anomaly(a, stage.normal_of(a)))
@@ -188,6 +194,20 @@ def test_the_known_lift_comes_back(made_up, monkeypatch):
     got = run.known(InOrder())["South Indian"]
     assert np.allclose(got[run.FREE], 1.0, atol=0.03) and max(got[run.PLANNED]) < min(got[run.FREE])
     assert not list((stage.folder("South Indian") / "normal").glob("made*"))
+
+
+def test_what_overlapping_wakes_hide(made_up, monkeypatch):
+    """With a perfect normal all of the lift comes back from water without an older wake, and a little less from all passages."""
+    monkeypatch.setattr(run, "saved", lambda: ["South Indian"])
+    f, rng, T, n = stage.folder("South Indian"), np.random.default_rng(9), 1288, 400
+    a = np.zeros((T, n), np.float32)
+    for t in range(1, T):
+        a[t] = 0.9 * a[t - 1] + rng.normal(0, 0.03, n)                                           # what differs today differs for months
+    for name, x in {"chl": a, "near": _stormy_half(rng, 0.25), "hot": np.zeros((T, n), np.float32)}.items():
+        np.save(f / f"{name}.npy", x)
+    run._ocean.cache_clear()
+    got = run.overlap(step=1)["South Indian"]
+    assert np.allclose(got["untouched water"], 1.0, atol=1e-3) and 0.7 < max(got["all passages"]) < 0.97
 
 
 def test_water_that_differs_before_the_event_is_seen(made_up):

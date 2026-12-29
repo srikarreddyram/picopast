@@ -8,6 +8,7 @@
     python -m picopast.two_extremes.run waters               # size, storms and coverage of each ocean
     python -m picopast.two_extremes.run places               # the balance on the map, after all oceans
     python -m picopast.two_extremes.run known                # does the method return a lift that was put in? every ocean
+    python -m picopast.two_extremes.run overlap              # what is still missing then: storms in the wake of another storm
     python -m picopast.two_extremes.run planned              # all six oceans exactly as planned, before the correction of 28 December 2026
 """
 
@@ -412,6 +413,30 @@ def known(pool) -> dict:
     return out
 
 
+def overlap(step: int = 9) -> dict:
+    """What is still missing after the correction? The known lift on top of a perfect normal, every ninth cell: the part that comes back from
+    all passages of the study, and from passages over water that no storm had touched in the 72 days before."""
+    out, one_draw = {}, np.ones((1, stage.YEARS))
+    for name in saved():
+        d = stage.load(name)
+        pick = slice(0, int(d["inner"]), step)
+        near, h, w, a = np.asarray(d["near"][:, pick]), np.asarray(d["hot"][:, pick]), np.asarray(d["area"][pick]), np.asarray(d["chl"][:, pick])
+        ring = B.ring_of(near)
+        passed = B.exposure(h, ring, w, stage.lengths().astype(float), d["block"])[1].sum(axis=0)
+        lift, out[name] = _effect(ring, KNOWN), {}
+        for kind, untouched in (("all passages", False), ("untouched water", True)):
+            gain = {}
+            for k in NOISE:
+                noise = np.where(np.isfinite(a), np.roll(a, stage.SLOTS * k, axis=0), np.nan)
+                for plus, y in ((0, noise), (1, noise + lift)):
+                    parts = [B.lift_sums(y, h, near, w, d["block"], lag, untouched=untouched) for lag in range(B.LAGS)]
+                    gain[k, plus] = float((lifts(parts, one_draw, len(B.RINGS))[0] * passed).sum())
+            out[name][kind] = [(gain[k, 1] - gain[k, 0]) / float((KNOWN * passed).sum()) for k in NOISE]
+        print(name, out[name], flush=True)
+    (RESULTS / "overlap.json").write_text(json.dumps(out, indent=1))
+    return out
+
+
 def ocean(name: str, pool: ProcessPoolExecutor, normal: str = FREE) -> dict:
     """All regressions of one ocean, side by side, then its numbers."""
     passes, into = (clean(name, pool), RESULTS) if normal == FREE else ({}, AS_PLANNED)
@@ -633,8 +658,8 @@ def main(argv: list[str]) -> int:
     if argv[0] == "history":
         print(json.dumps({k: v for k, v in history()["all"].items() if k.endswith("decade")}, indent=1))
         return 0
-    if argv[0] in ("waters", "places"):
-        print(json.dumps({"waters": waters, "places": places}[argv[0]](), indent=1))
+    if argv[0] in ("waters", "places", "overlap"):
+        print(json.dumps({"waters": waters, "places": places, "overlap": overlap}[argv[0]](), indent=1))
         return 0
     if argv[0] in ("noaa", "aqua"):
         with ProcessPoolExecutor(WORKERS, mp_context=get_context("spawn")) as pool:

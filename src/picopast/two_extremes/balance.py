@@ -156,11 +156,12 @@ def before(a: np.ndarray, t: int) -> np.ndarray:
 
 def lift_sums(y: np.ndarray, h: np.ndarray, near: np.ndarray, w: np.ndarray, block: np.ndarray, lag: int,
               rings=RINGS, barred: np.ndarray | None = None, group: np.ndarray | None = None, by_heat: bool = False,
-              strong: np.ndarray | None = None, means: bool = True) -> dict:
+              strong: np.ndarray | None = None, means: bool = True, untouched: bool = False) -> dict:
     """Value ``lag`` periods after a passage, against water of the same ocean and period without any storm.
 
     ``barred``: running sums of water that may not enter at all (the real storms, when the storms are moved to a wrong year).
-    ``strong``: passages that count; the others are left out, they are not compared with. ``by_heat`` adds heat before x passage."""
+    ``strong``: passages that count; the others are left out, they are not compared with. ``by_heat`` adds heat before x passage.
+    ``untouched``: only passages and water that no storm had touched in the 72 days before."""
     ring, m = ring_of(near, rings), len(rings)
     c300, c500 = running(near < max(rings)), running(near < FAR_KM)
     p, B, T = m + 2 + int(by_heat) + int(not means), int(block.max()) + 1, y.shape[0]
@@ -175,6 +176,9 @@ def lift_sums(y: np.ndarray, h: np.ndarray, near: np.ndarray, w: np.ndarray, blo
         if barred is not None:
             free = barred[t + lag + 1] == barred[t - 2]
             hit, quiet = hit & free, quiet & free
+        if untouched:
+            fresh = c500[t] == c500[max(t - LAGS - 1, 0)]                          # no wake is left in the two periods before either
+            hit, quiet = hit & fresh, quiet & fresh
         if not hit.any():
             continue
         pre = before(y, t)

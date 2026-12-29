@@ -97,7 +97,8 @@ def test_the_lid_is_told_in_natural_numbers(tmp_path, monkeypatch):
     down = {"estimate": -0.3, "lo": -0.5, "hi": -0.1}
     assert R.natural(down, "step") == "+0.30 [+0.10, +0.50]" and R.natural(down, "no3") == "−0.30 [−0.50, −0.10]" and R.natural(down, "cline") == "+0.3 [+0.1, +0.5]"
     assert R.natural({"estimate": -0.05, "lo": -0.08, "hi": -0.02}, "mld") == "−10.9% [−16.8, −4.5]"
-    one = {"beta": down, "cyclone": down, "cyclone_first_24_days": down, "share": {"estimate": 0.4, "lo": 0.1, "hi": 0.8}, "loss": down, "gain": down, "floats": 3, "values": 1200}
+    one = {"beta": down, "cyclone": down, "cyclone_first_24_days": down, "share": {"estimate": 0.4, "lo": 0.1, "hi": 0.8}, "loss": down, "gain": down, "floats": 3, "values": 1200,
+           "theta": [[down] * 9] * 3}
     goes = {y: {k: {"alone": down, "beside": down, "part": {"estimate": 0.2, "lo": 0.1, "hi": 0.3}, "readable": k == "beta"} for k in ("beta", "cyclone")} | {"values": 900} for y in R.L.CHLOROPHYLL}
     lid = {w: {m: one for m in R.LID} | {"goes with the lid": goes} for w in ("six oceans", "without the North Indian")} | {"usual": dict.fromkeys(R.LID, 40.0)}
     monkeypatch.setattr(R.L, "OUT", tmp_path / "lid.json")
@@ -106,6 +107,21 @@ def test_the_lid_is_told_in_natural_numbers(tmp_path, monkeypatch):
     R.L.OUT.write_text(json.dumps(lid))
     text = "\n".join(R._lid(R.Facts(tmp_path)))
     assert "| Density step, 0–20 to 200 m (kg m⁻³) | 40.00 | +0.30 [+0.10, +0.50]" in text and "20% [10–30%]" in text and "cannot be read" in text
+    assert "| Depth of the nitrate (m) | 100–200 km | +0.3 [+0.1, +0.5] |" in text
     monkeypatch.setattr(R.figures, "FIG", tmp_path)
     floats = {"six oceans": {k: one for k in ("sat_chl", "sat_bbp", "chl20", "bbp20", "chl200", "bbp200")}}
-    assert R.figures.water(floats, lid).stat().st_size > 20_000 and R.figures.water(floats).stat().st_size > 10_000
+    assert R.figures.lid(lid).stat().st_size > 10_000 and R.figures.water(floats).stat().st_size > 10_000
+
+
+def test_the_layers_are_told_as_parts_of_the_column(tmp_path, monkeypatch):
+    half = {"estimate": -0.005, "lo": -0.008, "hi": -0.002}
+    assert R.of_column(half) == "−0.5% [−0.8, −0.2]" and R.of_column(half, 0.05) == "−10.0% [−16.0, −4.0]"
+    one = {"beta": half, "cyclone": half, "cyclone_first_24_days": half, "floats": 3, "values": 1200}
+    got = {w: dict.fromkeys((*R.D.LAYERS, *R.D.SUMS), one) | {"usual": dict.fromkeys(R.D.LAYERS, 0.1) | {"column": 24.6}, "found below": {"estimate": 0.33, "lo": 0.2, "hi": 0.5}} for w in ("six oceans", "without the North Indian")}
+    monkeypatch.setattr(R.D, "OUT", tmp_path / "depths.json")
+    assert R.Facts(tmp_path).depths is None
+    R.D.OUT.write_text(json.dumps(got))
+    text = "\n".join(R._depths(R.Facts(tmp_path)))
+    assert "| six oceans | 0–20 m | 10% | −0.5% [−0.8, −0.2] | −5.0% [−8.0, −2.0] |" in text and "| **60–200 m** | 40% | −0.5% [−0.8, −0.2] | −1.2%" in text and "25 mg m⁻²" in text and "33% [20–50%] is found again" in text
+    monkeypatch.setattr(R.figures, "FIG", tmp_path)
+    assert R.figures.water({"six oceans": {k: one for k in ("sat_chl", "sat_bbp", "chl20", "bbp20", "chl200", "bbp200")}}, got).stat().st_size > 20_000

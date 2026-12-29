@@ -13,9 +13,11 @@ from functools import cached_property
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 
 from picopast.habitat_report import minus
 from picopast.two_extremes import balance as B
+from picopast.two_extremes import depths as D
 from picopast.two_extremes import fetch, figures, run, stage, world
 from picopast.two_extremes import lid as L
 from picopast.two_extremes import water as W
@@ -49,6 +51,12 @@ def part(s: dict, digits: int = 0) -> str:
 
 def plain(s: dict, digits: int = 2) -> str:
     return f"{signed(s['estimate'], digits)} [{signed(s['lo'], digits)}, {signed(s['hi'], digits)}]"
+
+
+def of_column(s: dict, whole: float = 1.0, digits: int = 1) -> str:
+    """A part of the usual column, or of ``whole`` of it, in percent: −1.2% [−1.9, −0.4]."""
+    mid, lo, hi = (signed(100 * s[k] / whole, digits) for k in ("estimate", "lo", "hi"))
+    return f"{mid}% [{lo}, {hi}]"
 
 
 def p_of(p: float) -> str:
@@ -108,6 +116,10 @@ class Facts:
         return self._read("known")
 
     @cached_property
+    def overlap(self) -> dict | None:
+        return self._read("overlap")
+
+    @cached_property
     def all(self) -> dict | None:
         return self._read("all")
 
@@ -143,9 +155,19 @@ class Facts:
         return json.loads(f.read_text()) if f.exists() else None
 
     @cached_property
+    def contrast(self) -> dict[str, float]:
+        """What the usual column of the floats holds below the surface, against the surface (``water.contrast``)."""
+        return W.contrast(pd.read_parquet(W.OUT / "profiles.parquet"))
+
+    @cached_property
     def lid(self) -> dict | None:
         """Mixed layer, density step and nitrate of the floats; a sea that opens goes up."""
         return json.loads(L.OUT.read_text()) if L.OUT.exists() else None
+
+    @cached_property
+    def depths(self) -> dict | None:
+        """Seven layers of the upper 200 m and their sums, as parts of the usual column."""
+        return json.loads(D.OUT.read_text()) if D.OUT.exists() else None
 
     def main(self, ocean: str, y: str = "chl") -> dict:
         return self.res[ocean][y]["main"]
@@ -210,6 +232,11 @@ class Facts:
         """The part of a known lift that the method returned, mean of the two records it was added to."""
         return float(np.mean(self.known[ocean][kind]))
 
+    def made_whole(self) -> float:
+        """The share of all oceans together if the gain of every ocean is divided by the part of the known lift that came back there."""
+        gain = sum(self.main(n)["gain"]["estimate"] / self.came_back(n) for n in self.oceans)
+        return gain / sum(self.main(n)["loss"]["estimate"] for n in self.oceans)
+
     def holding(self, test: str, word: str = "holds") -> list[str]:
         return [n for n, v in self.all["verdicts"]["oceans"].items() if v[test]["word"] == word]
 
@@ -241,6 +268,8 @@ def page(f: Facts) -> str:
         out += _floats(f)
     if f.lid:
         out += _lid(f)
+    if f.depths:
+        out += _depths(f)
     if f.history:
         out += _history(f)
     if f.checks:
@@ -293,7 +322,20 @@ def _fault(f: Facts) -> list[str]:
             "What showed the fault, and what the correction does to it:", "",
             table(["Ocean", "Gain in wrong years, mean: as planned", "Corrected", "Part of a known lift that came back: as planned", "Corrected", "Gain scaled by"], why), "",
             "The known lift was added to real chlorophyll of a wrong year at the places and times of the real storms (`run known`). The regression with all storms at once does not use the "
-            "corrected normal; it takes the means of every cell and time of year out of both sides instead.", ""]
+            "corrected normal; it takes the means of every cell and time of year out of both sides instead.", "", *_missing(f)]
+
+
+def _missing(f: Facts) -> list[str]:
+    """Why the known lift does not come back in full everywhere, and what it would change."""
+    if not (f.known and f.overlap):
+        return []
+    part_of = lambda kind: [f"{100 * np.mean(f.overlap[n][kind]):.0f}%" for n in f.oceans]                                       # noqa: E731
+    return ["What is still missing after the correction is the wake of the storm before: where storms follow one another, the water in front of a storm may still be greener than usual, and the "
+            "regression starts from that state. The same test on top of a perfect normal, on every ninth cell (`run overlap`), shows it:", "",
+            table(["Part of a known lift that comes back", *f.oceans],
+                  [["from all passages of the study", *part_of("all passages")], ["only from water no storm had touched in the 72 days before", *part_of("untouched water")]]), "",
+            f"If the gain of every ocean is divided by the part that came back after the correction, cyclones give back {100 * f.made_whole():.0f}% in all six oceans together instead of "
+            f"{100 * f.all['together']['chl']['share']['estimate']:.0f}%.", ""]
 
 
 def _oceans(f: Facts) -> list[str]:
@@ -472,11 +514,16 @@ def _floats(f: Facts) -> list[str]:
         for k in ("chl20", "chl200", "bbp20", "bbp200"):
             q = f.floats[w][k]
             rows.append([w, label[k], change(q["beta"]), change(q["cyclone"]), part(q["share"]) if q["readable"] else "cannot be read", f"{q['floats']:,}"])
-    return [*out, table(["Waters", "Measure", "In a heatwave", "Mean of 72 days after a passage", "Share given back", "Floats"], rows), ""]
+    more = f.contrast
+    return [*out, table(["Waters", "Measure", "In a heatwave", "Mean of 72 days after a passage", "Share given back", "Floats"], rows), "",
+            f"Over all profiles a cubic metre of 0–200 m holds {more['chl']:.2f} times as much chlorophyll as one of 0–20 m, and {more['bbp']:.2f} times as much backscattering (geometric means over the floats): "
+            "mixing alone raises chlorophyll at the surface and lowers backscattering there.", ""]
 
 
 def _lid(f: Facts) -> list[str]:
     q, usual, rows, more = f.lid, f.lid["usual"], [], []
+    near = [[name if m != "mld" else f"{name} (changes in %)", ring, *(natural(q["six oceans"][m]["theta"][r][k], m) for k in range(3))]
+            for m, (name, _) in LID.items() for r, ring in enumerate(figures.RING_NAMES)]
     for which in ("six oceans", "without the North Indian"):
         for m, (name, digits) in LID.items():
             r = q[which][m]
@@ -490,9 +537,29 @@ def _lid(f: Facts) -> list[str]:
             table(["Waters", "Measure", "Usual, no heatwave", "In a heatwave", "First 24 days after a passage", "Mean of 72 days", "Cyclones undo", "Floats", "Values"], rows), "",
             "Written down before: in a heatwave a thinner mixed layer, a larger density step, less nitrate and nitrate further down; after a cyclone the opposite, more so in the "
             "first 24 days; cyclones undo less than heatwaves do, for the mixed layer and the density step.", "",
+            "After a passage, by distance from the track (six oceans; intervals from the draws of years alone):", "",
+            table(["Measure", "Distance", "Days 0–8", "Days 8–16", "Days 16–24"], near), "",
             "**How much of the change in chlorophyll goes with the lid?** The regressions of the chlorophyll once more with density step and mixed layer as terms, on the same values:", "",
             table(["Waters", "Change", "Without the lid", "With the lid as a term", "Goes with the lid", "Values"], more), "",
-            "Written down before: with the lid among the terms both effects at 0–20 m are smaller.", ""]
+            "Written down before: with the lid among the terms both effects at 0–20 m are smaller.", "", "![The lid](figures/fig8_lid.png)", ""]
+
+
+def _depths(f: Facts) -> list[str]:
+    rows = []
+    for which in ("six oceans", "without the North Indian"):
+        q = f.depths[which]
+        for k in (*D.LAYERS, *D.SUMS):
+            own = sum(q["usual"][n] for n in D.SUMS.get(k, (k,)))
+            rows.append([which, f"{'**' if k in D.SUMS else ''}{k.replace('-', '–')} m{'**' if k in D.SUMS else ''}", f"{100 * own:.0f}%",
+                         *(t for e in ("beta", "cyclone_first_24_days", "cyclone") for t in (of_column(q[k][e]), of_column(q[k][e], own)))])
+    q = f.depths["six oceans"]
+    return ["## 9c. Moved or gone", "", "The same two regressions for seven layers of the upper 200 m, each a part of the float's own usual column, so that the layers add up.", "",
+            table(["Waters", "Layer", "Usual share of the column", "In a heatwave: % of the column", "% of the layer", "First 24 days after a passage: % of the column", "% of the layer",
+                   "Mean of 72 days: % of the column", "% of the layer"], rows), "",
+            f"{q['0-20']['floats']:,} floats, {q['0-20']['values']:,} values; usual column {q['usual']['column']:.0f} mg m⁻². Of what heatwaves take above 60 m, {part(q['found below'])} is found again "
+            "between 60 and 200 m (interval from the draws of years alone).", "",
+            "Written down before: in a heatwave every layer down to 80 m loses, most strongly at the top in percent of its own, and below 100 m nothing is clear; in the first 24 days after "
+            "a cyclone 0–60 m gains and 60–200 m loses.", ""]
 
 
 def _history(f: Facts) -> list[str]:

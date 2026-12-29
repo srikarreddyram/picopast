@@ -170,6 +170,16 @@ def profiles(cfg: Config, workers: int = 6, name: str = "profiles", read=read_fl
     return d
 
 
+def contrast(d: pd.DataFrame) -> dict[str, float]:
+    """How many times as much a cubic metre of 0-200 m holds as one of 0-20 m: chlorophyll and scatter, geometric mean over the floats. It tells what
+    mixing alone would do to the surface."""
+    out = {}
+    for y in ("chl", "bbp"):
+        ratio = np.log10(d[f"{y}200"].where(d[f"{y}200"] > 0) / d[f"{y}20"].where(d[f"{y}20"] > 0))
+        out[y] = float(10 ** ratio.groupby(d["wmo"]).mean().mean())
+    return out
+
+
 # ---------------------------------------------------------------- every float as a line through the periods
 
 def paths(d: pd.DataFrame, logs: tuple[str, ...] = LAYERS, plain: tuple[str, ...] = ()) -> dict[str, np.ndarray]:

@@ -61,6 +61,13 @@ def together(e: list[dict]) -> dict:
     return e[0] | {k: np.sum([q[k] for q in e], axis=0) for k in ("beta", "heat_moved", "theta", "theta_moved")}
 
 
+def found_below(up: dict, down: dict) -> dict:
+    """The part of what heatwaves take from the upper layers that is found again below them; from the same draws of years."""
+    part = -down["beta"] / up["beta"]
+    lo, hi = np.percentile(part[1:], [2.5, 97.5])
+    return {"estimate": float(part[0]), "lo": float(lo), "hi": float(hi)}
+
+
 _mine: dict = {}
 
 
@@ -86,7 +93,7 @@ def run(cfg: Config, workers: int = 6) -> dict:
     for w, use in parts.items():
         every = {k: got[k, w] for k in LAYERS} | {name: together([got[k, w] for k in these]) for name, these in SUMS.items()}
         calm = use & (x["h"] == 0)
-        res[w] = {k: water.numbers(e, *areas[w]) for k, e in every.items()}
+        res[w] = {k: water.numbers(e, *areas[w]) for k, e in every.items()} | {"found below": found_below(every["0-60"], every["60-200"])}
         res[w]["usual"] = {k: float(np.nanmean(z[k][calm])) for k in LAYERS} | {"column": float(np.nanmedian(usual[use.any(axis=1)]))}
     OUT.write_text(json.dumps(res, indent=1))
     return res
@@ -94,7 +101,7 @@ def run(cfg: Config, workers: int = 6) -> dict:
 
 if __name__ == "__main__":
     for which, r in run(load_config(None)).items():
-        print(which, "usual", {k: round(v, 3) for k, v in r["usual"].items()})
+        print(which, "usual", {k: round(v, 3) for k, v in r["usual"].items()}, "found below", r["found below"])
         for k in (*LAYERS, *SUMS):
             own = r["usual"].get(k) or sum(r["usual"][q] for q in SUMS[k])
             text = [f"{100 * q['estimate']:+.2f} [{100 * q['lo']:+.2f}, {100 * q['hi']:+.2f}] ({100 * q['estimate'] / own:+.0f}% of its own)"

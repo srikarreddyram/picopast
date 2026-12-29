@@ -34,7 +34,8 @@ def _save(fig, name: str) -> Path:
 
     FIG.mkdir(parents=True, exist_ok=True)
     for kind in ("png", "pdf"):
-        fig.savefig(FIG / f"{name}.{kind}", dpi=300, facecolor="white", bbox_inches="tight", pad_inches=0.05)
+        fig.savefig(FIG / f"{name}.{kind}", dpi=300, facecolor="white", bbox_inches="tight", pad_inches=0.05,
+                    metadata={"CreationDate": None} if kind == "pdf" else None)     # the same picture is the same file
     plt.close(fig)
     return FIG / f"{name}.png"
 
@@ -317,59 +318,84 @@ WATER_ROWS = (("sat", "Satellite, where the floats were"), ("20", "Floats, 0–2
 
 
 #: measure, title, unit, how it moves when the sea opens (1: up), and how a number of the result becomes one of the axis
+IN_WATER = (("beta", "In a heatwave", TAKE), ("cyclone_first_24_days", "Cyclone, first 24 days", GIVE), ("cyclone", "Cyclone, 72 days", GIVE))
 LID_PANELS = (("mld", "Mixed layer", "%", 1, percent), ("step", "Density step", "kg m$^{-3}$", -1, None), ("no3", "Nitrate, 0–100 m", "µmol kg$^{-1}$", 1, None),
               ("cline", "Depth of nitrate", "m", -1, None))
-LID_ROWS = (("beta", "In a heatwave", TAKE), ("cyclone_first_24_days", "Cyclone, first 24 days", GIVE), ("cyclone", "Cyclone, 72 days", GIVE))
 
 
-def water(got: dict, lid: dict | None = None, part: str = "six oceans") -> Path:
-    """(a) heatwaves and (b) cyclones, seen from above and measured by floats near the surface and over the sunlit column; (c-f) what both do to
-    the lid, in natural numbers on axes that always open the sea to the right."""
+def water(got: dict, depths: dict | None = None, part: str = "six oceans") -> Path:
+    """(a-c) Heatwaves and cyclones, seen from above and measured by floats near the surface and over the sunlit column; (d-f) the same by depth: change in percent
+    of the mean chlorophyll of the usual column, so that the area of a bar is what its layer adds to the change of the column."""
+    from picopast.two_extremes.depths import EDGES, LAYERS
+
     plt = _plt()
-    fig = plt.figure(figsize=(7.2, 4.8 if lid else 2.9))
-    high, foot = (0.54, 0.38) if lid else (1.0, 0.0)                                                     # the part of the height the upper row takes
-    place = lambda left, width, low, tall: fig.add_axes((left, low, width, tall))                        # noqa: E731
-    axes = [place(x, 0.315, 1 - high + 0.27 * high, 0.59 * high) for x in (0.31, 0.665)]
-    r = got[part]
-    for ax, key, colour, letter, title in ((axes[0], "beta", TAKE, "a", "In a heatwave"), (axes[1], "cyclone", GIVE, "b", "After a cyclone")):
+    fig = plt.figure(figsize=(7.2, 6.0 if depths else 3.0))
+    low, tall = (0.63, 0.32) if depths else (0.31, 0.58)                                                 # of the upper row
+    left, width, r = (0.295, 0.54, 0.785), 0.205, got[part]
+    upper = [fig.add_axes((x, low, width, tall)) for x in left]
+    for ax, (key, title, colour), letter in zip(upper, IN_WATER, "abc"):
         for i, (layer, _) in enumerate(WATER_ROWS):
             for y, off, filled in (("chl", -0.16, True), ("bbp", 0.16, False)):
                 _dot(ax, r[f"sat_{y}" if layer == "sat" else f"{y}{layer}"][key], i + off, colour, filled)
         ax.axvline(0, color="black", lw=0.8)
-        ax.xaxis.set_major_locator(plt.MaxNLocator(5, steps=[1, 2, 5, 10], integer=True))
+        ax.xaxis.set_major_locator(plt.MaxNLocator(4, steps=[1, 2, 5, 10], integer=True))
         ax.xaxis.set_major_formatter(lambda x, _: minus(f"{x:+.0f}%") if x else "0")
         _letter(ax, letter, title)
-        for filled, text in ((True, "chlorophyll"), (False, "backscattering by particles")):
-            ax.plot([], [], "o", ms=7, color=NOTE if filled else "white", mec="white" if filled else NOTE, mew=1.1 if filled else 1.6, label=text)
-    names = [[t for _, t in WATER_ROWS], []]
-    if lid:
-        for i, (m, title, unit, opens, f) in enumerate(LID_PANELS):
-            ax = place(0.25 + i * 0.2, 0.15, 0.125, foot - 0.15)
-            for j, (key, _, colour) in enumerate(LID_ROWS):
-                q = lid[part][m][key]                                                                     # saved so that a sea that opens goes up
-                _dot(ax, q if opens > 0 else {"estimate": -q["estimate"], "lo": -q["hi"], "hi": -q["lo"]}, j, colour, f=f or float)
-            ax.axvline(0, color="black", lw=0.8)
-            ends = np.abs(ax.get_xlim()).max() * np.array([-1.08, 1.08])
-            ax.set_xlim(ends * opens)
-            ax.xaxis.set_major_locator(plt.MaxNLocator(3, steps=[1, 2, 5, 10], symmetric=True))
-            ax.xaxis.set_major_formatter(lambda x, _: minus(f"{x:+.3g}") if x else "0")
-            ax.set_xlabel(unit, fontsize=10, labelpad=1)
-            ax.tick_params(axis="x", labelsize=9.5)
-            _letter(ax, "cdef"[i], "")
-            ax.annotate(title, (0, 1.02), xycoords="axes fraction", xytext=(12, 1), textcoords="offset points", fontsize=10, va="bottom")
-            axes.append(ax)
-            names.append([t for _, t, _ in LID_ROWS] if i == 0 else [])
-        fig.text(0.25, 0.005, "← lid", fontsize=10, color=NOTE, va="bottom")
-        fig.text(0.975, 0.005, "open sea →", fontsize=10, color=NOTE, va="bottom", ha="right")
-    for ax, t in zip(axes, names):
         _bare(ax, "x")
         ax.spines["left"].set_visible(False)
         ax.tick_params(axis="y", length=0)
-        ax.set_yticks(range(3), t or [""] * 3)
+        ax.set_yticks(range(3), [t for _, t in WATER_ROWS] if ax is upper[0] else [""] * 3)
         ax.set_ylim(2.5, -0.5)
-    h, t = axes[0].get_legend_handles_labels()
-    fig.legend(h, t, frameon=False, loc="lower left", bbox_to_anchor=(0.29, 1 - high - 0.01), ncol=2, handletextpad=0.2, columnspacing=1.2, fontsize=10)
+    for filled, text in ((True, "chlorophyll"), (False, "backscattering by particles")):
+        upper[0].plot([], [], "o", ms=7, color=NOTE if filled else "white", mec="white" if filled else NOTE, mew=1.1 if filled else 1.6, label=text)
+    fig.legend(*upper[0].get_legend_handles_labels(), frameon=False, loc="upper left", bbox_to_anchor=(0.285, low - (0.055 if depths else 0.12)), ncol=2, handletextpad=0.2, columnspacing=1.2, fontsize=10)
+    if depths:
+        top, thick = np.array(EDGES[:-1], float), np.diff(EDGES).astype(float)
+        lower: list = []
+        for x, (key, title, colour), letter in zip(left, IN_WATER, "def"):
+            ax = fig.add_axes((x, 0.1, width, 0.37), **({"sharex": lower[0], "sharey": lower[0]} if lower else {}))
+            mid, lo, hi = (np.array([100 * depths[part][k][key][w] for k in LAYERS]) * EDGES[-1] / thick for w in ("estimate", "lo", "hi"))
+            ax.barh(top + thick / 2, mid, height=thick - 2, color=colour, alpha=0.75, lw=0, zorder=2)
+            ax.hlines(top + thick / 2, lo, hi, color="black", lw=1.1, zorder=3)
+            ax.axvline(0, color="black", lw=0.8, zorder=4)
+            _letter(ax, letter, title)
+            _bare(ax, "x")
+            ax.tick_params(axis="y", labelleft=not lower)
+            lower.append(ax)
+        lower[0].xaxis.set_major_locator(plt.MaxNLocator(4, steps=[1, 2, 5, 10]))
+        lower[0].xaxis.set_major_formatter(lambda x, _: minus(f"{x:+.3g}") if x else "0")
+        lower[0].set_yticks(EDGES, [str(e) for e in EDGES])
+        lower[0].set_ylim(EDGES[-1], 0)
+        lower[0].set_ylabel("Depth (m)")
+        fig.text(left[0] + (left[2] + width - left[0]) / 2, 0.005, "Change by layer, in % of the mean chlorophyll of the usual column", fontsize=11, ha="center", va="bottom")
     return _save(fig, "fig4_water")
+
+
+def lid(got: dict, part: str = "six oceans") -> Path:
+    """What both extremes do to the lid, in natural numbers on axes that always open the sea to the right."""
+    plt = _plt()
+    fig = plt.figure(figsize=(7.2, 1.9))
+    for i, (m, title, unit, opens, f) in enumerate(LID_PANELS):
+        ax = fig.add_axes((0.25 + i * 0.2, 0.36, 0.125, 0.52))
+        for j, (key, _, colour) in enumerate(IN_WATER):
+            q = got[part][m][key]                                                                         # saved so that a sea that opens goes up
+            _dot(ax, q if opens > 0 else {"estimate": -q["estimate"], "lo": -q["hi"], "hi": -q["lo"]}, j, colour, f=f or float)
+        ax.axvline(0, color="black", lw=0.8)
+        ax.set_xlim(np.abs(ax.get_xlim()).max() * np.array([-1.08, 1.08]) * opens)
+        ax.xaxis.set_major_locator(plt.MaxNLocator(3, steps=[1, 2, 5, 10], symmetric=True))
+        ax.xaxis.set_major_formatter(lambda x, _: minus(f"{x:+.3g}") if x else "0")
+        ax.set_xlabel(unit, fontsize=10, labelpad=1)
+        _letter(ax, "abcd"[i], "")
+        ax.annotate(title, (0, 1.02), xycoords="axes fraction", xytext=(12, 1), textcoords="offset points", fontsize=10, va="bottom")
+        _bare(ax, "x")
+        ax.spines["left"].set_visible(False)
+        ax.tick_params(axis="x", labelsize=9.5)
+        ax.tick_params(axis="y", length=0)
+        ax.set_yticks(range(3), [t for _, t, _ in IN_WATER] if i == 0 else [""] * 3)
+        ax.set_ylim(2.5, -0.5)
+    fig.text(0.25, 0.01, "← lid", fontsize=10, color=NOTE, va="bottom")
+    fig.text(0.975, 0.01, "open sea →", fontsize=10, color=NOTE, va="bottom", ha="right")
+    return _save(fig, "fig8_lid")
 
 
 # ---------------------------------------------------------------- 5: since 1982
@@ -557,8 +583,11 @@ def main(rows: list | None = None) -> list[Path]:
         out += [maps(cfg), halves(res, (read("all") or {}).get("together"))]
     if (run.RESULTS / "places.npz").exists():
         out.append(place())
-    if (W.OUT / "water.json").exists():
-        out.append(water(*(json.loads(f.read_text()) for f in (W.OUT / "water.json", W.OUT / "lid.json") if f.exists())))
+    got = {k: json.loads((W.OUT / f"{k}.json").read_text()) for k in ("water", "depths", "lid") if (W.OUT / f"{k}.json").exists()}
+    if "water" in got:
+        out.append(water(got["water"], got.get("depths")))
+    if "lid" in got:
+        out.append(lid(got["lid"]))
     if history:
         out.append(since(history))
     return out

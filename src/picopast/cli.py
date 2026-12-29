@@ -510,6 +510,16 @@ def _model_settings(args):
     print(accuracy_report.report_settings(cfg))
 
 
+def _forecast_deep(args):
+    from picopast import forecast_deep_report
+
+    if not args.report_only:
+        from picopast import forecast_deep
+
+        forecast_deep.run(load_config(args.config))
+    print(forecast_deep_report.report())
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="picopast", description=__doc__)
     p.add_argument("--config", default=None, help="path to picopast.yaml (default: config/)")
@@ -683,6 +693,9 @@ def main(argv=None):
     c = sub.add_parser("model-settings", help="compare the settings of the record's and the forecast's models (pre-registered; about an hour)")
     c.add_argument("--report-only", action="store_true", help="rewrite the report from the saved scores")
     c.set_defaults(func=_model_settings)
+    c = sub.add_parser("forecast-deep", help="compare five networks that see the whole map with the published forecast (pre-registered; hours; needs the `deep` extra)")
+    c.add_argument("--report-only", action="store_true", help="rewrite the report from the saved scores")
+    c.set_defaults(func=_forecast_deep)
     c = sub.add_parser("fetch-copernicus", help="download the ARMOR3D water column (needs a Copernicus Marine login)")
     c.add_argument("items", nargs="*", default=["armor3d_mld", "armor3d_t100", "armor3d_sss"])
     c.add_argument("--dry-run", action="store_true", help="list the files only")

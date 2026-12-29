@@ -270,6 +270,14 @@ def table(done: dict, present: dict) -> list[dict]:
     return sorted(out, key=lambda r: r["score"])
 
 
+def weights(d: dict) -> dict:
+    """How many numbers each candidate learns."""
+    from picopast import networks as N
+
+    m = training_maps(d, F.LEADS[0])
+    return {name: N.size(make(kind, filters, Scale(m["x"], m["names"], inputs_of(kind, use)).names)) for name, (kind, filters, use) in CANDIDATES.items()}
+
+
 # ---------------------------------------------------------------- the final test, once
 
 def verdict(skill: dict) -> str:
@@ -328,6 +336,6 @@ def run(cfg: Config) -> dict:
             final[f"h{lead}"] = final_lead(d, lead, best)
             path.write_text(json.dumps(final, indent=1, default=float))
             print(f"final test, lead {lead}: {best} is {final[f'h{lead}']['verdict']}", flush=True)
-    res = {"choice": rows, "final": final}
+    res = {"choice": rows, "final": final, "weights": weights(d)}
     (OUT / "summary.json").write_text(json.dumps(res, indent=1, default=float))
     return res

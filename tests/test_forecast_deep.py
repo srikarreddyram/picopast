@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 from picopast import forecast_deep as D
+from picopast import forecast_deep_report as R
 from picopast import habitat_forecast as F
 
 
@@ -68,3 +69,40 @@ def test_maps_hold_the_published_models_numbers_and_never_the_future(lead):
     for v in VARS:
         e[v][t[0] - lead + 1:] += 7.0
     np.testing.assert_array_equal(D.maps(e, lead, t[:1], None)["x"], D.maps(d, lead, t[:1], None)["x"])
+
+
+def _result(first: float, second: float, half: float = 0.01) -> dict:
+    """A made-up outcome: the network's Brier skill over the published model at the two leads, with intervals of this half width."""
+    def ci(x, w=half):
+        return {"estimate": x, "lo": x - w, "hi": x + w, "p": 0.5}
+
+    def lead(x):
+        over = {"brier_skill": ci(x), "right_gain": ci(x / 5, 0.002)}
+        level = {k: {"right": ci(0.88), "brier": ci(0.084)} for k in R.MODELS}
+        part = {"cells": 1000, "level": level, "network_over": {k: over for k in ("published", "climatology", "persistence")}, "both_over_published": over}
+        return {"cells": 1000, "passes": [20, 31, 25, 22, 40], **{w: part for w in R.WHERE}, "verdict": D.verdict(over["brier_skill"])}
+    choice = [{"name": n, "score": 0.98 + 0.01 * i, **{h: {"brier": 0.083, "right": 0.88, "ratio": 0.98 + 0.01 * i, "parts_better": 3, "parts": 4, "present_brier": 0.0825,
+                                                          "present_right": 0.88} for h in ("h1", "h2")}} for i, n in enumerate(["U-Net", *[c for c in D.CANDIDATES if c != "U-Net"]])]
+    return {"choice": choice, "final": {"best": "U-Net", "h1": lead(first), "h2": lead(second)}, "weights": {c: 100_000 for c in D.CANDIDATES}}
+
+
+@pytest.mark.parametrize("first, second, said, follows", [
+    (0.02, 0.025, ("is **better** than the published model for the next 8 days", "is **better** than the published model for days 9 to 16", "was right"), "The next version of the forecast should use the network"),
+    (0.02, 0.001, ("is **better**", "shows **no clear difference**", "was right"), "there is one at only one of them"),
+    (0.05, 0.04, ("is **better**", "was wrong"), "The next version of the forecast should use the network"),
+    (-0.03, -0.02, ("is **worse** than the published model for the next 8 days", "was right"), "Seeing the whole map does not help here")])
+def test_the_page_says_what_came_out(first, second, said, follows, tmp_path, monkeypatch):
+    res = _result(first, second)
+    text = "\n".join(R.lines(res))
+    assert all(s in text for s in said) and follows in text and "nan" not in text and "a Brier score 2.0% lower than that of the published settings" in text
+    assert text.count("stay as they are, as the rule says") == 1 and "20, 31, 25, 22 and 40" in text
+    monkeypatch.setattr(R, "PAGE", tmp_path / "page.md")
+    monkeypatch.setattr(R, "_save", lambda fig, name: tmp_path / name)
+    assert R.report(res).read_text().startswith("# Would a deep network")
+
+
+def test_a_test_with_another_network_than_the_chosen_one_stops_the_page():
+    res = _result(0.0, 0.0)
+    res["final"]["best"] = "ConvLSTM"
+    with pytest.raises(ValueError, match="ConvLSTM"):
+        R.lines(res)

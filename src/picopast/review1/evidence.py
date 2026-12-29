@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from picopast import story
+from picopast import second_look, story
 from picopast.explorer.zone_data import days
 from picopast.habitat_report import km2, minus, num, pts
 from picopast.shap_explain import FAMILY
@@ -78,6 +78,7 @@ def facts(root: Path = story.ROOT) -> dict:
         "seas": seas(json.loads((root / story.RULER["elsewhere"][0]).read_text())),
         "six": six_oceans(root / "two_extremes"),
         "networks": networks(root / "accuracy/deep/summary.json"),
+        "twice": second_look.told(root / "second"),
     }
     N["passed"] = sum(r["passes"] for r in N["stress_tests"])
     N["readable"] = sum(r["ratio"] is not None for r in N["counted"])

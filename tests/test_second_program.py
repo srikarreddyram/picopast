@@ -1,0 +1,139 @@
+"""The second program: it stays on its own, its building blocks agree with ours on made-up data, and its results with the published ones."""
+
+import ast
+import importlib.util
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from picopast import mhw, second_look, storms, story
+
+FOLDER = Path(__file__).parent.parent / "scripts/second_program"
+ALLOWED = {"json", "sys", "pathlib", "concurrent", "numpy", "pandas", "xarray", "lightgbm", "balance"}
+
+
+def part(name):
+    sys.path.insert(0, str(FOLDER))
+    try:
+        spec = importlib.util.spec_from_file_location(f"second_{name}", FOLDER / f"{name}.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+    finally:
+        sys.path.remove(str(FOLDER))
+        sys.modules.pop("balance", None)
+    return module
+
+
+def test_it_shares_no_code_with_the_package():
+    files = sorted(FOLDER.glob("*.py"))
+    assert [f.stem for f in files] == ["balance", "forecast", "record", "ships", "stress"]
+    for f in files:
+        for node in ast.walk(ast.parse(f.read_text())):
+            names = [a.name for a in node.names] if isinstance(node, ast.Import) else [node.module] if isinstance(node, ast.ImportFrom) else []
+            assert {n.split(".")[0] for n in names} <= ALLOWED, f"{f.name} imports {names}"
+
+
+def test_both_find_the_same_heatwaves_in_made_up_seas():
+    """Thirty-six years of weather that remembers yesterday, over a season, in six cells."""
+    days = pd.date_range("1991-01-01", "2026-12-31")
+    rng = np.random.default_rng(3)
+    x = np.zeros((len(days), 6))
+    for i in range(1, len(days)):
+        x[i] = 0.93 * x[i - 1] + rng.normal(0, 0.3, 6)
+    t = (28 + 2 * np.sin(2 * np.pi * days.dayofyear.to_numpy() / 365.25)[:, None] + x).astype("float32")
+    B = part("balance")
+    limit, number = B.warm_limit(days, t)
+    theirs = B.spells(t > limit[number - 1])
+    _, thresh = mhw.climatology(t, days)
+    ours = mhw.heatwave_days(t, days, thresh)
+    assert 0.03 < ours.mean() < 0.2
+    assert (ours == theirs).mean() > 0.998
+    np.testing.assert_allclose(limit, thresh, atol=0.03)
+
+
+def test_spells_need_five_days_and_bridge_two():
+    B = part("balance")
+    hot = np.array([1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 1, 1, 1], bool)[:, None]
+    want = np.array([0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 1, 1, 1], bool)[:, None]
+    np.testing.assert_array_equal(B.spells(hot), want)
+    np.testing.assert_array_equal(mhw.event_days(hot), want)
+
+
+def test_both_measure_the_same_distances():
+    B, rng = part("balance"), np.random.default_rng(4)
+    a, b, c, d = rng.uniform(0, 25, 200), rng.uniform(50, 100, 200), rng.uniform(0, 25, 200), rng.uniform(50, 100, 200)
+    np.testing.assert_allclose(B.km(a, b, c, d), storms.haversine_km(a, b, c, d), rtol=1e-3)
+
+
+@pytest.mark.parametrize("name, call", [("stress", "offshore"), ("ships", "far_from_land"), ("record", "far_from_land")])
+def test_the_coast_is_25_km_wide(name, call):
+    water = np.ones((600, 1200), bool)
+    water[300, 600] = False
+    lat = 25 - (np.arange(600) + 0.5) * 25 / 600
+    f = getattr(part(name), call)
+    sea = f(water, lat) if name == "ships" else f(water)
+    i, j = np.nonzero(~sea)
+    away = np.hypot((i - 300) * 25 / 600, (j - 600) * 25 / 600 * np.cos(np.radians(12.5))) * 111.195
+    assert 22 < away.max() < 25.5 and 80 < len(i) < 110                          # a disc of 25 km holds about 93 pixels
+
+
+def test_neighbours_are_averaged_without_the_clouds():
+    F, rng = part("forecast"), np.random.default_rng(5)
+    m = rng.normal(size=(2, 9, 11)).astype("float32")
+    m[rng.random(m.shape) < 0.3] = np.nan
+    for half in (1, 3):
+        got = F.mean_around(m, half)
+        for k, i, j in ((0, 0, 0), (1, 4, 5), (0, 8, 10), (1, 2, 9)):
+            want = np.nanmean(m[k, max(i - half, 0):i + half + 1, max(j - half, 0):j + half + 1])
+            np.testing.assert_allclose(got[k, i, j], want, rtol=1e-4)
+
+
+def test_nothing_is_said_where_it_has_not_been_run(tmp_path):
+    assert second_look.load(tmp_path) is None
+    (tmp_path / "balance.json").write_text("{}")
+    assert second_look.load(tmp_path) is None
+
+
+def test_the_documents_get_both_shares_or_nothing(tmp_path):
+    assert second_look.told(tmp_path) is None
+    for name in ("forecast_1", "forecast_2", "ships", "stress"):
+        (tmp_path / f"{name}.json").write_text("{}")
+    (tmp_path / "balance.json").write_text(json.dumps({"Q4 share given back": [15.4, 4.4, 32.5]}))
+    assert second_look.told(tmp_path) is None                                       # the record from the raw files is missing
+    (tmp_path / "balance_own_record.json").write_text(json.dumps({"Q4 share given back": [16.51, 5.02, 34.3]}))
+    (tmp_path / "record.json").write_text(json.dumps({"correlation with the first record": 0.9977}))
+    assert second_look.told(tmp_path) == {"same": "15% [4–32%]", "own": "17% [5–34%]", "alike": "0.998"}
+
+
+def test_words():
+    assert second_look.worded([-15.13, -17.4, -12.07], 1, True) == "−15.1 [−17.4, −12.1]"
+    assert second_look.worded([88.1], 1, False) == "88.1"
+
+
+@pytest.mark.skipif(second_look.load() is None or not (story.ROOT / "habitat/comparison.json").exists(), reason="needs the results of both programs")
+def test_the_two_programs_agree():
+    rows = second_look.compare(second_look.load(), story.facts()["raw"])
+    assert len(rows) == 23
+    for r in rows:
+        if len(r["first"]) == 3:
+            assert second_look.apart(r) < 0.05, r["what"]                         # the estimates: within a twentieth of the published interval
+        else:
+            assert abs(r["first"][0] - r["second"][0]) < (0.001 if "Brier" in r["what"] else 0.15), r["what"]
+
+
+def test_the_page_follows_the_results(tmp_path, monkeypatch):
+    """With an own record the page says what came out, whatever it is; without one it leaves the part out."""
+    second = second_look.load()
+    if second is None or not (story.ROOT / "habitat/comparison.json").exists():
+        pytest.skip("needs the results of both programs")
+    second = json.loads(json.dumps(second))
+    monkeypatch.setattr(second_look, "REPORT", tmp_path / "page.md")
+    second["balance"]["Q1 heatwaves take"][0] = -9.9
+    page = second_look.report(second).read_text()
+    assert "Hospitable water in heatwaves, points" in page.split("furthest apart in")[1].split(":")[0] and "−9.9" in page
+    second.pop("balance_own_record", None)
+    assert "own record" not in second_look.report(second).read_text().split("## The programs")[0]

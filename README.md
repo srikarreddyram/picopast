@@ -60,6 +60,7 @@ that heatwaves take away?** Definitions, tests and predictions were fixed before
 | --- | --- | --- |
 | 1. The ruler | [trust gate](docs/reports/trust_gate_fallback.md), [reconstruction](docs/reports/reconstruction.md) | [trust gate](docs/trust_gate_preregistration.md) |
 | 1. The ruler, checked again | [confusion matrices](docs/reports/confusion_matrices.md), [newer ship counts](docs/reports/ship_checks_new.md), [more satellites](docs/reports/new_inputs.md), [another sea](docs/reports/other_seas.md), [other settings](docs/reports/model_settings.md) | [accuracy](docs/accuracy_preregistration.md) |
+| All steps, computed twice | [a second program](docs/reports/second_program.md) that shares no code with the first gives the same headline numbers | check of the code, added afterwards |
 | 2–5. Take, give back, balance | [hospitable water](docs/reports/habitat_comparison.md), [maps at 4.6 km](docs/reports/zone_maps.md) | [hospitable water](docs/habitat_preregistration.md) |
 | 2–4. Energy stress | [index](docs/reports/stress_index.md), [storm tests](docs/reports/stress_storms.md), [data audit](docs/reports/stress_data.md) | [stress index](docs/stress_index_preregistration.md) |
 | 4. The bloom (final) | [final test](docs/reports/cyclone_heatwave_final.md), [cloud check](docs/reports/cloud_bias.md) | [cyclones and heatwaves](docs/cyclone_heatwave_preregistration.md) |
@@ -198,6 +199,7 @@ The Copernicus water column needs its own free login and environment; `picopast 
 | `picopast climate`, `climate-maps`, `forecast` | El Niño and Indian Ocean Dipole links; the failed monthly forecast |
 | `picopast fetch-copernicus`, `copernicus-check` | The ARMOR3D water column and its check against Argo floats |
 | `picopast serve`, `zone-explorer-build`, `storm-explorer-build`, `explorer-build` | The app and its data |
+| `picopast second-program` | The headline numbers again, by programs that share no code with this one |
 | `picopast review-docs`, `carbon-test` | Review I documents into `docs/review1/`; one CodeCarbon run (provisional) |
 
 `config/picopast.yaml` is the single place that defines the box, regions, seasons, periods and thresholds.
@@ -221,6 +223,7 @@ src/picopast/
   ingest/, insitu/          downloads from open archives; ship counts
   explorer/                 the Streamlit app and its data builders
   review1/                  generators of the Review I documents
+scripts/second_program/     five programs that compute the headline numbers again, without any code from src/
 docs/
   storyline.md              the story every document follows
   *_preregistration.md      rules committed before each test

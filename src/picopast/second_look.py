@@ -1,0 +1,179 @@
+"""``picopast second-program``: the headline numbers, computed again by programs that share no code with this package.
+
+One slip in the code could move every number of the story. The programs in ``scripts/second_program/`` were therefore written from the text
+of the rules, import nothing from here and start from the raw files. This module only starts them and lays their results beside the
+published ones. ``tests/test_second_program.py`` makes sure that they stay on their own.
+"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from datetime import date
+from pathlib import Path
+
+PROGRAMS = Path("scripts/second_program")
+OUT = Path("data/interim/second")
+REPORT = Path("docs/reports/second_program.md")
+RAW = ("Q1 heatwaves take", "Q2 cyclones give, normal water", "Q3 cyclones give, heatwave water", "Q4 share given back")
+
+
+# ---------------------------------------------------------------- run
+
+def _start(name: str, *args: str) -> subprocess.Popen:
+    return subprocess.Popen([sys.executable, "-W", "ignore", str(PROGRAMS / f"{name}.py"), ".", *args], stdout=subprocess.PIPE, text=True)
+
+
+def _finish(jobs: dict[str, subprocess.Popen]) -> None:
+    for name, job in jobs.items():
+        said = job.communicate()[0]
+        if job.returncode:
+            raise RuntimeError(f"{name} of the second program failed")
+        (OUT / f"{name}.json").write_text(json.dumps(json.loads(said), indent=1))
+
+
+def run(rebuild: bool = True) -> None:
+    """All programs, in groups that keep ten cores busy. ``rebuild``: also make the index record again from the raw satellite files."""
+    OUT.mkdir(parents=True, exist_ok=True)
+    if rebuild:
+        _finish({"record": _start("record", str(OUT / "record.npy"))})
+    group = {"balance": _start("balance"), "forecast_1": _start("forecast", "1"), "forecast_2": _start("forecast", "2")}
+    if (OUT / "record.npy").exists():
+        group["balance_own_record"] = _start("balance", str(OUT / "record.npy"))
+    _finish(group)
+    _finish({"ships": _start("ships")})
+    _finish({"stress": _start("stress")})
+
+
+def load(out: Path = OUT) -> dict | None:
+    """Everything the programs found, or None where they have not been run."""
+    names = ("balance", "forecast_1", "forecast_2", "ships", "stress")
+    if not all((out / f"{n}.json").exists() for n in names):
+        return None
+    return {p.stem: json.loads(p.read_text()) for p in sorted(out.glob("*.json"))}
+
+
+def told(out: Path = OUT) -> dict | None:
+    """For the documents: the share that cyclones give back, by the second program on our record and on its own. None where it has not been run."""
+    r = load(out)
+    if r is None or not {"balance_own_record", "record"} <= set(r):
+        return None
+    same, own = (worded(r[k][RAW[3]], 0, False).replace(" [", "% [").replace(", ", "–").replace("]", "%]") for k in ("balance", "balance_own_record"))
+    return {"same": same, "own": own, "alike": f"{r['record']['correlation with the first record']:.3f}"}
+
+
+# ---------------------------------------------------------------- compare
+
+def _three(d: dict, scale: float = 1.0) -> list[float]:
+    return [scale * d[k] for k in ("effect" if "effect" in d else "estimate" if "estimate" in d else "rho", "lo", "hi")]
+
+
+def compare(second: dict, raw: dict) -> list[dict]:
+    """One row per number: what it is, the published value, the second one. ``raw``: the published results, from ``story.facts``."""
+    z, q4, s, f, g = raw["zone"], raw["zone"]["main"]["Q4"], raw["stress"]["q2"], raw["forecast"], raw["gate"]["groups"]
+    b, ships, st = second["balance"], second["ships"], second["stress"]["Q10 = 2"]
+    days = 365.25
+    rows = [("1. The ruler", "Picoeukaryotes against ship counts, ρ", _three(g["peuk"]["moana_stats"]), ships["picoeukaryotes"]["rho"], 2, False),
+            ("", "*Synechococcus*, ρ", _three(g["syn"]["moana_stats"]), ships["Synechococcus"]["rho"], 2, False),
+            ("", "*Prochlorococcus*, ρ", _three(g["pro"]["moana_stats"]), ships["Prochlorococcus"]["rho"], 2, False)]
+    rows += [(step, text, _three(z["main"][k], 100), b[name], 1, True) for step, text, k, name in (
+        ("2. Heatwaves take", "Hospitable water in heatwaves, points", "Q1", RAW[0]), ("3. Cyclones give back", "After a cyclone, normal water, points", "Q2", RAW[1]),
+        ("", "After a cyclone, heatwave water, points", "Q3", RAW[2]))]
+    rows += [("4. The balance", "Share given back, %", _three(q4["ratio"], 100), b[RAW[3]], 1, False),
+             ("", "Reach of heatwaves on an average day, %", _three(q4["reach"]["heatwave"], 100), b["reach of heatwaves"], 1, False),
+             ("", "Reach of cyclones, %", _three(q4["reach"]["cyclone"], 100), b["reach of cyclones"], 1, False),
+             ("", "Lost on an average day, thousand km²", [-v / days / 1000 for v in (q4["loss"]["estimate"], q4["loss"]["hi"], q4["loss"]["lo"])], [v / 1000 for v in b["lost on an average day, km2"]], 0, False),
+             ("", "Gained on an average day, thousand km²", _three(q4["gain"], 1 / days / 1000), [v / 1000 for v in b["gained on an average day, km2"]], 0, False)]
+    rows += [("Energy stress", "Food supply before a storm, heatwave against normal, ln", _three(s["h1"]["lnS"]), st["H1 supply before a storm, heatwave minus normal (ln)"], 3, True),
+             ("", "Energy stress before a storm, the same, ln", _three(s["h1"]["Q"]), st["stress before a storm, heatwave minus normal (ln)"], 3, True),
+             ("", "Change of energy stress after a storm, ln", _three(s["h2a"]["dQ"]), st["H2 change of stress, storm minus storm-free years (ln)"], 3, True),
+             ("", "Change of food supply after a storm, ln", _three(s["h2a"]["dlnS"]), st["supply in the same comparison (ln)"], 3, True)]
+    for lead, step in ((1, "5. The forecast"), (2, "")):
+        level, mine = f[f"h{lead}"]["levels"], second[f"forecast_{lead}"]
+        ahead = "1–8" if lead == 1 else "9–16"
+        rows += [(step, f"Cells called right, days {ahead}, %", [100 * level["history model"]["right"]["estimate"]], [mine["second program"]["right"]], 1, False),
+                 ("", f"Brier score, days {ahead}", [level["history model"]["brier"]["estimate"]], [mine["second program"]["brier"]], 4, False),
+                 ("", f"The season alone, days {ahead}, %", [100 * level["climatology"]["right"]["estimate"]], [mine["season"]["right"]], 1, False),
+                 ("", f"No change, days {ahead}, %", [100 * level["persistence"]["right"]["estimate"]], [mine["no change"]["right"]], 1, False)]
+    return [{"step": a, "what": w, "first": p, "second": q, "digits": d, "sign": sign} for a, w, p, q, d, sign in rows]
+
+
+def worded(v: list[float], digits: int, sign: bool) -> str:
+    one = lambda x: f"{x:{'+' if sign else ''}.{digits}f}".replace("-", "−")                                       # noqa: E731
+    return one(v[0]) + (f" [{one(v[1])}, {one(v[2])}]" if len(v) == 3 else "")
+
+
+def furthest(rows: list[dict]) -> dict:
+    """The row in which the two estimates are furthest apart, measured by half the width of the published interval."""
+    wide = [r for r in rows if len(r["first"]) == 3]
+    return max(wide, key=lambda r: abs(r["first"][0] - r["second"][0]) / (r["first"][2] - r["first"][1]))
+
+
+def apart(row: dict) -> float:
+    """How far apart the two estimates are, as a share of the published interval."""
+    return abs(row["first"][0] - row["second"][0]) / (row["first"][2] - row["first"][1])
+
+
+# ---------------------------------------------------------------- page
+
+def report(second: dict | None = None, raw: dict | None = None) -> Path:
+    from picopast import story
+
+    second, raw = second or load(), raw or story.facts()["raw"]
+    if second is None:
+        raise FileNotFoundError("run `picopast second-program` first")
+    rows = compare(second, raw)
+    far = furthest(rows)
+    text = [f"""# The headline numbers, computed twice
+
+Generated {date.today()} by `picopast second-program`. Made on 29 December 2026, after the results were known. It is a check of the code, not a new result.
+
+**Why.** One slip in the code could move every number of the story. So five short programs in
+[scripts/second_program/](../../scripts/second_program/) compute the headline numbers again. They were written from the text of the
+[rules](../habitat_preregistration.md), import nothing from the project's own code and find heatwaves, storms, coast and normal values themselves.
+
+**In short**
+
+- **On the same index record the second program gives the published numbers.** Of the results with an interval, the two are furthest apart in "{far['what']}": {worded(far['first'][:1], far['digits'], far['sign'])} and
+  {worded(far['second'][:1], far['digits'], far['sign'])}, which is {100 * apart(far):.0f}% of the width of the published interval."""]
+    own, made = second.get("balance_own_record"), second.get("record")
+    if own and made:
+        text.append(f"""- **All the way from the raw satellite files** it makes its own record with its own trees, too. That record agrees with ours (correlation {made['correlation with the first record']:.3f} over
+  {made['cell-periods in both'] / 1e6:.1f} million values), and cyclones give back {worded(own[RAW[3]], 0, False).replace(' [', '% [')} of what heatwaves take, against {worded(_three(raw['zone']['main']['Q4']['ratio'], 100), 0, False).replace(' [', '% [')} published.""")
+    text.append("""- **What this does not show.** Both programs were written by the same AI system (Claude Code). A slip in the code would show; a wrong idea in the rules, or a fault in the data both read, would not.
+
+## Side by side
+
+Estimates with 95% intervals. The second program draws its intervals with other random numbers.
+
+| Step | What | Published | Second program |
+| --- | --- | --- | --- |""")
+    text += [f"| {r['step']} | {r['what']} | {worded(r['first'], r['digits'], r['sign'])} | {worded(r['second'], r['digits'], r['sign'])} |" for r in rows]
+    if own and made:
+        text.append(f"""
+## With its own record, from the raw files
+
+The second program learned from {made['pixels learned from'] / 1e6:.2f} million pixels of {made['periods learned from']} periods, like the first, then read every map of Suomi NPP since 2012. To save time it reads
+every second pixel in both directions, so each cell of 0.25° rests on 9 pixels instead of 36.
+
+| What | Published | Second program, own record |
+| --- | --- | --- |""")
+        first = [_three(raw["zone"]["main"][k], 100) for k in ("Q1", "Q2", "Q3")] + [_three(raw["zone"]["main"]["Q4"]["ratio"], 100)]
+        text += [f"| {n} | {worded(p, 1, k < 3)} | {worded(own[key], 1, k < 3)} |" for k, (n, p, key) in enumerate(zip(
+            ("Hospitable water in heatwaves, points", "After a cyclone, normal water, points", "After a cyclone, heatwave water, points", "Share given back, %"), first, RAW))]
+    text.append("""
+## The programs
+
+| File | What it computes again | Starts from |
+| --- | --- | --- |
+| `record.py` | the index record, 2012–2026 | colours and sunlight of Suomi NPP, our MOANA maps from PACE |
+| `ships.py` | the check against ship counts | the table of counts, our MOANA maps from PACE |
+| `balance.py` | what heatwaves take, what cyclones give, the share given back | NOAA's daily temperatures, storm tracks, the index record |
+| `stress.py` | energy stress along the storms | chlorophyll and organic carbon of Suomi NPP, temperatures, storm tracks |
+| `forecast.py` | the forecast of hospitable water and its scores | the index record, storm tracks |
+
+Our MOANA maps themselves are checked against NASA's own files in the Atlantic ([notes](../moana_notes.md)). Where the rules leave a detail open, for example where the
+centres of the storm-free circles lie, the second program makes its own choice and marks it "open:" in the code.""")
+    REPORT.write_text("\n".join(text) + "\n")
+    return REPORT

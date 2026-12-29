@@ -25,6 +25,16 @@ def _title() -> str:
             f"decides: {REGISTERED_TITLE}. The record of phytoplankton that the registered title promises is the ruler this work stands on.")
 
 
+def _no_mistake(t: dict | None) -> str:
+    """How the code was checked. ``t``: what the second program found, or None where it has not been run."""
+    second = "" if t is None else (
+        " And five short programs, written from the rules and without any of our code, compute the headline numbers again (docs/reports/second_program.md). On our record "
+        f"they find the same: cyclones give back {t['same']}. When they also make the record again from the raw satellite files, it is {t['own']}. They were written with the same AI "
+        "tool as the first code. A slip in the code would show, a wrong idea in the rules would not.")
+    return ("Nobody can be certain. This is what we did. Every script was read once more line by line, with the AI tool (docs/code_check.md). The tests check each step on made-up data where the answer is known."
+            f"{second}")
+
+
 def _ahead(N: dict) -> list[tuple[str, str]]:
     """Two questions about the forecast that is written down before its days."""
     x = N["live"]
@@ -197,6 +207,7 @@ def questions(N: dict, extra: dict | None = None) -> list[tuple[str, list[tuple[
             ("How do you test it?", (f"Every acceptance criterion has an automated test: {good} of {len(rows)} Sprint 1 test cases pass, and "
                                      f"{n_pass} of {n_all} tests in all. " if rows else "Every acceptance criterion has an automated test. ") +
              "The tests use made-up oceans in which we planted a known effect, so we know what the method must find."),
+            ("How do you know that the code has no mistake?", _no_mistake(N["twice"])),
             ("Why TRL 3?", "The main features work on our own laptop with real data, and the Sprint 1 test cases show it. TRL 4 needs integration tests "
              "and people outside the team. That is for Review II."),
             ("Can we trust that you did not pick the nice results?", "The rules are dated files in the repository, committed before the results. "

@@ -520,6 +520,14 @@ def _forecast_deep(args):
     print(forecast_deep_report.report())
 
 
+def _second_program(args):
+    from picopast import second_look
+
+    if not args.report_only:
+        second_look.run(rebuild=not args.keep_record)
+    print(second_look.report())
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="picopast", description=__doc__)
     p.add_argument("--config", default=None, help="path to picopast.yaml (default: config/)")
@@ -696,6 +704,10 @@ def main(argv=None):
     c = sub.add_parser("forecast-deep", help="compare five networks that see the whole map with the published forecast (pre-registered; hours; needs the `deep` extra)")
     c.add_argument("--report-only", action="store_true", help="rewrite the report from the saved scores")
     c.set_defaults(func=_forecast_deep)
+    c = sub.add_parser("second-program", help="the headline numbers again, by programs that share no code with this one (about twelve minutes)")
+    c.add_argument("--report-only", action="store_true", help="rewrite the page from the saved results")
+    c.add_argument("--keep-record", action="store_true", help="do not build the index record again from the raw files (saves eight minutes)")
+    c.set_defaults(func=_second_program)
     c = sub.add_parser("fetch-copernicus", help="download the ARMOR3D water column (needs a Copernicus Marine login)")
     c.add_argument("items", nargs="*", default=["armor3d_mld", "armor3d_t100", "armor3d_sss"])
     c.add_argument("--dry-run", action="store_true", help="list the files only")

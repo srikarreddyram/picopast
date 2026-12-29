@@ -28,6 +28,18 @@ rule was committed before the comparison.
 - **Rules:** does the code do what the committed rules say? Yes; later additions are marked in the rules' change logs.
 - **Numbers in texts:** does every number come from a result file? The ones typed by hand were replaced or checked.
 
-Reading does not find everything. Three checks do not depend on it: our MOANA code gives NASA's own values (`picopast
-moana-check`), the record is compared with ship counts that no model saw ([new counts](reports/ship_checks_new.md)), and
-forecasts are written down before their days begin ([the coming days](reports/forecast_now.md)).
+Reading does not find everything. Four checks do not depend on it: our MOANA code gives NASA's own values (`picopast
+moana-check`), the record is compared with ship counts that no model saw ([new counts](reports/ship_checks_new.md)),
+forecasts are written down before their days begin ([the coming days](reports/forecast_now.md)), and a second program gives the
+same headline numbers.
+
+## A second program (29 December 2026)
+
+Five short programs in `scripts/second_program/` compute the headline numbers again. They were written from the text of the rules,
+not from our code, and import nothing from it. They read the raw files: NOAA's temperatures, the storm tracks, the colours seen by
+Suomi NPP, the ship counts. Ship counts, heatwaves, cyclones, the balance, energy stress and the forecast all come out as published,
+and with a record that the second program makes itself the share given back is 17% instead of 15%. All numbers side by side:
+[the headline numbers, computed twice](reports/second_program.md).
+
+They were written by the same AI assistant. So this guards against slips in the code. It does not guard against a wrong idea in the
+rules, or against a fault in the data that both programs read.

@@ -346,6 +346,11 @@ def test_panel_answers_cover_the_hard_questions(results_root):
     for word in ("circular", "title", "cause", "explainable", "promise at review 0", "sustainable development", "ship counts come from"):
         assert any(word in q.lower() for q in asked) or word in text.lower(), word
     assert "45 of 45" in text and N["back_ci"] in text
+    question = "How do you know that the code has no mistake?"
+    assert N["twice"] is None and "again" not in next(a for _, items in groups for q, a in items if q == question).split("made-up data")[1]     # not run here: nothing is claimed
+    N["twice"] = {"same": "15% [4–32%]", "own": "17% [5–34%]", "alike": "0.998"}
+    told = next(a for _, items in panel.questions(N) for q, a in items if q == question)
+    assert "cyclones give back 15% [4–32%]" in told and "it is 17% [5–34%]" in told and "same AI tool" in told
 
 
 @pytest.mark.parametrize("one, two, says, never", [

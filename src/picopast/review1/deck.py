@@ -10,6 +10,7 @@ from pathlib import Path
 from picopast import story
 from picopast.meta import BATCH, PROJECT_TITLE, REGISTERED_TITLE, TITLE_STATUS
 from picopast.review1 import content as C
+from picopast.review1 import panel
 from picopast.review1.figures import RULER_STEPS, RULER_X
 from picopast.review1.slides import BODY_W, BOTTOM, MARGIN, TOP, Deck, text_height
 
@@ -504,15 +505,18 @@ def backup(D: Deck, N: dict, F: dict):
         f"Gate F1 asked: does it beat the season and the rule that nothing changes? Yes, at both leads. Gate F2 asked: does today's "
         f"ocean state add skill? No. When we gave the model the true ocean state of the target days, the error fell by "
         f"{N['perfect1']} to {N['perfect2']}. So a real ocean forecast might help a little. Copernicus does not keep its old forecasts, so "
-        "a scheduled job has been saving them since 27 December."), f"Numbers: {FORECAST}")
-    _, y, _, h = s.picture(FIG / "habitat_forecast_skill.png", MARGIN, TOP, BODY_W, 9.8, "Left: share of cells called right by the forecast and "
+        f"a scheduled job has been saving them since 27 December.{_if_asked_about_networks(N['networks'])}"),
+        f"Numbers: {FORECAST}" + (", docs/reports/forecast_deep.md" if N["networks"] else ""))
+    tall = 4.9 if N["networks"] else 4.0                                          # three narrower cards need more height than two
+    _, y, _, h = s.picture(FIG / "habitat_forecast_skill.png", MARGIN, TOP, BODY_W, 13.8 - tall, "Left: share of cells called right by the forecast and "
                            "by simple rules. Right: forecast chance against how often it happened")
     half = (BODY_W - GAP) / 2
-    s.card(MARGIN, y + h + 0.5, half, 4.0, [f"**F1, usable: passes.** Its error (Brier score) is {N['lower1']} lower than the season's for "
-                                            f"the next 8 days and {N['lower2']} for days 9 to 16."], "storm", 17)
-    s.card(MARGIN + half + GAP, y + h + 0.5, half, 4.0, [f"**F2, today's ocean state helps: fails.** Gain {N['ocean1']} and "
-                                                         f"{N['ocean2']}. With the true future ocean state the error falls by "
-                                                         f"{N['perfect1']} to {N['perfect2']}."], "plain", 17)
+    cards = [(f"**F1, usable: passes.** Its error (Brier score) is {N['lower1']} lower than the season's for the next 8 days and {N['lower2']} for days 9 to 16.", "storm"),
+             (f"**F2, today's ocean state helps: fails.** Gain {N['ocean1']} and {N['ocean2']}. With the true future ocean state the error falls by {N['perfect1']} to {N['perfect2']}.", "plain"),
+             *([(_networks_card(N["networks"]), "plain")] if N["networks"] else [])]
+    wide = (BODY_W - GAP * (len(cards) - 1)) / len(cards)
+    for k, (text, tint) in enumerate(cards):
+        s.card(MARGIN + k * (wide + GAP), y + h + 0.5, wide, tall, [text], tint, 17)
 
     s = D.slide("Backup: limits we state ourselves", (
         "Read these before the panel does. If a question starts with \"but\", the answer is probably on this slide."),
@@ -552,6 +556,16 @@ def _unwarmed(N: dict) -> str:
     """The share with heatwaves counted without the warming, for the slide of limits; nothing where that has not been worked out."""
     m = N["witnesses"]["moving"]
     return f"; with heatwaves counted without the warming trend, {m['back']}" if m and m["back"] else ""
+
+
+def _networks_card(n: dict) -> str:
+    """The deep networks beside the two gates, for whatever came out."""
+    said = {("better", "better"): "a gain", ("worse", "worse"): "worse", ("no clear difference",) * 2: "no clear gain"}.get(tuple(n["verdicts"]), "a mixed result")
+    return f"**Deep networks: {said}.** Skill of the best of {n['tried']} over our trees: {n['over'][0]} and {n['over'][1]}."
+
+
+def _if_asked_about_networks(n: dict | None) -> str:
+    return f"\n\nIf asked about deep learning: {panel.tested_networks(n)}" if n else ""
 
 
 def _two_at_once(N: dict) -> str:

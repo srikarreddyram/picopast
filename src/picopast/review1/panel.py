@@ -51,15 +51,17 @@ def _ahead(N: dict) -> list[tuple[str, str]]:
 
 
 def _networks(n: dict | None) -> str:
+    return "We also fixed the settings before the first run, so there was nothing to tune." if n is None else f"And we tested it. {tested_networks(n)}"
+
+
+def tested_networks(n: dict) -> str:
     """What the test of the deep networks said, for whatever came out."""
-    if n is None:
-        return "We also fixed the settings before the first run, so there was nothing to tune."
     said = {"better": "clearly better than the trees", "worse": "clearly worse than the trees", "no clear difference": "neither clearly better nor clearly worse than the trees"}
     one, two = n["verdicts"]
     result = (f"at both leads it is {said[one]}" if one == two else f"for the next 8 days it is {said[one]}, for days 9 to 16 {said[two]}")
     after = ("The published forecast stays, because its rules were fixed before, but the next version should use the network." if (one, two) == ("better", "better")
              else "We had asked for a gain at both leads, so the trees stay." if "better" in (one, two) else "So the simpler model stays.")
-    return (f"And we tested it. We trained {n['tried']} networks that see the whole map, chose the best inside 2012–2019 and scored it once on 2020–2026: {result} "
+    return (f"We trained {n['tried']} networks that see the whole map, chose the best inside 2012–2019 and scored it once on 2020–2026: {result} "
             f"(Brier skill over them {n['over'][0]} and {n['over'][1]}). {after}")
 
 

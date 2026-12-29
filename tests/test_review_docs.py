@@ -378,6 +378,25 @@ def test_the_answer_on_deep_learning_follows_the_test(results_root, one, two, sa
     assert "5 networks" in text and "+0.012 [+0.002, +0.022] and −0.004 [−0.014, +0.006]" in text
 
 
+def test_the_backup_slide_on_the_forecast_shows_the_networks_once_they_are_tested(workshop, tmp_path):
+    from PIL import Image
+
+    N, choices = evidence.facts(), tmp_path / "choices.png"
+    Image.new("RGB", (400, 260), "white").save(choices)
+
+    def text(N) -> str:
+        D = slides.Deck()
+        D.section("Backup")
+        deck.backup(D, N, {"choices": choices})
+        path = D.save(tmp_path / "backup.pptx")
+        assert slides.check(path) == []                                         # three cards fit as well as two
+        return _text(path)
+    assert "Deep networks" not in text(N) and "asked about deep learning" not in text(N)
+    for one, two, head in (("better", "better", "a gain"), ("worse", "worse", "worse"), ("no clear difference", "no clear difference", "no clear gain"), ("better", "worse", "a mixed result")):
+        told = text(N | {"networks": {"tried": 5, "best": "U-Net", "verdicts": [one, two], "over": ["+0.022 [+0.012, +0.032]", "−0.014 [−0.024, −0.004]"], "right": ["88%", "86%"]}})
+        assert f"Deep networks: {head}." in told and "+0.022 [+0.012, +0.032] and −0.014 [−0.024, −0.004]" in told and "If asked about deep learning: We trained 5 networks" in told
+
+
 def test_pictures_that_need_no_satellite_files(results_root, tmp_path):
     N = evidence.facts(results_root)
     made = [figures.choices(tmp_path / "choices.png", N), figures.hundred(tmp_path / "hundred.png", 0.15)]

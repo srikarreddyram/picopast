@@ -428,10 +428,76 @@ heatwave maps made by another team from another temperature product (CoralTemp v
 
 ---
 
+## Part L. Would a deep network that sees the whole map forecast better?
+
+Written on 29 December 2026, 17:28, before PyTorch was installed on the project's Mac and before any network was trained for this
+forecast.
+
+**Why.** The published forecast treats every cell on its own: boosted trees on 24 numbers per cell, two of them
+averages over its neighbours. A convolutional network sees the whole map at once, so it could learn how patches of good water move and spread. Reviewers will ask for this comparison, and we do not know
+the answer.
+
+**What we already know.** The published model was scored on 2020–2026 (88.2% and 86.0% of cells right). A plain logistic regression does as
+well, and so do other tree settings (Part E). No network has seen any of these years. Everything about the networks is therefore chosen
+inside 2012–2019.
+
+### L1. The task
+
+The one of `habitat_preregistration.md`, Part B, unchanged: same cells, target, two leads, truth, climatologies (a training row's own year
+left out), scores, blocks and draws.
+
+### L2. The inputs
+
+The numbers of the published model, from the same function, laid out as maps of 100 × 200 cells. Each input is standardised with its mean
+and standard deviation in the training years. A missing value is 0, and every input that can be missing brings a second map that says where it is
+there. The 3 × 3 and 7 × 7 neighbourhood means are left out, because the network sees the neighbours.
+
+- *History inputs:* index anomaly in the last two periods, last valid anomaly and its age, the two numbers of the normal state, place, sea, season.
+- *All inputs:* the same plus the ocean state and the cyclones.
+
+### L3. The five candidates
+
+| Name | What it is | Inputs |
+| --- | --- | --- |
+| small U-Net | three times down and up again, 16 filters in the first level | history |
+| U-Net | the same with 32 filters | history |
+| U-Net, all inputs | the same with 32 filters | all |
+| ConvLSTM | 32 hidden maps, fed the last four periods one after the other | history |
+| plain network | five convolution layers of 3 × 3, 32 filters | history |
+
+The same for all: cross-entropy over the cells the satellite saw; AdamW (rate 0.001, weight decay 0.01); eight periods per step; at most 60
+passes; one network per lead. In half of the training maps a random rectangle of up to half the height and width is hidden, as a cloud
+would hide it. **When to stop:** each network leaves one of its training years aside and keeps the pass with the lowest cross-entropy there.
+**Several networks, one forecast:** the networks of a candidate leave different years aside, and their probabilities are averaged.
+
+### L4. The choice
+
+Four parts of two whole years inside 2012–2019, each predicted from the other six, as in Part E, three networks per part. A candidate's score is its Brier
+score divided by that of the published settings on the same cells, averaged over both leads. The lowest is *the best network*.
+
+### L5. The final test, once
+
+Five networks of the best kind learn from 2012–2019 and are averaged. They are scored once on 2020–2026 beside the published model, on the same cells. At each
+lead the network is *better* if its Brier skill over the published model has an interval above 0, *worse* if below 0, otherwise there is *no
+clear difference*.
+
+Also reported, without a verdict: both scores against the season and persistence; heatwaves, and 32 days and 300 km around a cyclone; the average of the network and
+the published model.
+
+### L6. What follows
+
+The published forecast, the live series (C7) and the story do not change, whatever comes out. If the network is better at both leads, the report, the
+README and the papers say so, and the next version of the forecast should use it. If it is not, they say that too.
+
+**Expected:** no gain above 3% in the Brier score at either lead, because three very different methods already get the same from these numbers. If there is
+a gain, it should be larger for days 9 to 16, when patches have had time to move.
+
+---
+
 ## Outputs
 
 `docs/reports/zone_maps.md`, `confusion_matrices.md`, `ship_checks_new.md`, `new_inputs.md`, `other_seas.md`,
-`model_settings.md`; for Parts G to K `early_years.md`, `floats.md` and `other_products.md`; each written by a `picopast` command.
+`model_settings.md`; for Parts G to K `early_years.md`, `floats.md` and `other_products.md`; for Part L `forecast_deep.md`; each written by a `picopast` command.
 
 ## Change log
 
@@ -458,3 +524,4 @@ heatwave maps made by another team from another temperature product (CoralTemp v
 | 2026-12-28 | The story's heatwave step against chance, written down **before it was run**. In Part I the interval from redrawing whole years was about half as wide as the spread of the same effect with heatwave dates from wrong years. So the story's tests are worked out again with the heatwave flags of 2012–2026 moved by 1 to 14 years, in a circle: their number and shape stay, only their timing is wrong (days after 14 November 2026 take the flags of 2011). The heatwave step (Q1) should then be 0. *It stands* if the real one is lower than all 14. If the spread (1.96 standard deviations) is wider than the story's own interval, the wider one is given beside it in the story | post hoc check, its reading fixed before the run |
 | 2026-12-28 | Looked at **after** the results, and labelled so on the pages. Part I: the floats' two steps with heatwave dates of 27 wrong years and with 2,000 sets of storm-free moments in place of the storms; the wider intervals that this gives are the ones the story quotes. Part J: why the Copernicus maps rank the stations in the east of our box and our index does not (sea temperature alone; an index learned from more satellites): no answer found. None of them changes a verdict | post hoc |
 | 2026-12-28 | Results of Parts G and H are in (`docs/reports/early_years.md`): the control sees both steps, both steps hold in 1997–2011, and the prediction on the share given back is borne out (49% [14–101%] against about 42% expected). Q3 stays "not enough data" as the rule says | result |
+| 2026-12-29, 17:28 | Part L added: deep networks that see the whole map, against the published forecast. Written before PyTorch was installed and before any network was trained for this forecast. The years 2020–2026 have been scored before, with the published model and its rivals, never with a network | added later, before its results |

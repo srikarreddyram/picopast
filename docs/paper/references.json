@@ -2493,5 +2493,20 @@
   "volume": "616",
   "pages": "29–32",
   "doi": "10.1038/d41586-023-00924-2"
+ },
+ "aqua_data": {
+  "authors": [
+   [
+    "NASA Ocean Biology Processing Group",
+    ""
+   ]
+  ],
+  "year": 2022,
+  "title": "Aqua MODIS Level 3 Mapped Chlorophyll Data, Version R2022.0",
+  "journal": "NASA Ocean Biology Distributed Active Archive Center",
+  "volume": null,
+  "pages": null,
+  "doi": "10.5067/AQUA/MODIS/L3M/CHL/2022",
+  "kind": "dataset"
  }
 }

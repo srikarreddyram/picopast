@@ -96,8 +96,8 @@ def maps(cfg: Config) -> Path:
         cb.set_ticks(steps, labels=[*map(str, steps[:-1]), f"{top}%"])
         cb.ax.tick_params(length=2, labelsize=9)
         cb.outline.set_visible(False)
-    for name, (x, y) in {"North Indian": (75, 2), "South Indian": (80, -3.5), "Western Pacific": (155, 1.5), "South Pacific": (200, -3.5), "Eastern Pacific": (235, 1.5),
-                         "North Atlantic": (325, 1.5)}.items():
+    for name, (x, y) in {"North Indian": (75, 0), "South Indian": (80, -20), "Western Pacific": (155, 0), "South Pacific": (205, -20), "Eastern Pacific": (235, 0),
+                         "North Atlantic": (325, 0)}.items():                                      # the southern names stand in their waters: between the hemispheres there is room for one line
         axes[0].text(x, y, name, ha="center", va="center", fontsize=9, fontstyle="italic")
     return _save(fig, "fig1_where")
 

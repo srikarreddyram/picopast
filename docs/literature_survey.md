@@ -274,3 +274,17 @@ Three web searches and one PubMed search for forecasts of chlorophyll or phytopl
 **Wording that follows.** Forecasting phytoplankton with machine learning is not new, also not in this ocean. What we found limited evidence of, in the literature we reviewed, is a forecast of the *chance* that water is hospitable for one group, with
 every forecast published before its days begin.
 
+
+## Update, 29 December 2026: is the rise of heatwaves the warming itself?
+
+One web search and one PubMed search, made while the story was tested without the warming trend ([report](reports/moving_normal.md)). The abstracts were read (Crossref records), of Oliver 2019 only the title; the full texts were not.
+
+| Work | What it says | What it means for us |
+| --- | --- | --- |
+| Chatterjee et al. 2022, Ocean Science, [10.5194/os-18-639-2022](https://doi.org/10.5194/os-18-639-2022) | The faster and faster growth of heatwave days in the Arabian Sea follows the rapid rise of its mean temperature; storms before the monsoon often end heatwaves there | Our finding for the whole North Indian Ocean agrees with it |
+| Xu et al. 2022, Nature Communications, [10.1038/s41467-022-34934-x](https://doi.org/10.1038/s41467-022-34934-x) | Most of the increase in heatwaves worldwide comes from the rise of the mean, not from larger swings | The same for our six oceans |
+| Oliver 2019, Climate Dynamics, [10.1007/s00382-019-04707-2](https://doi.org/10.1007/s00382-019-04707-2) | "Mean warming not variability drives marine heatwave trends" (title) | The same |
+| Amaya et al. 2023, Nature, [10.1038/d41586-023-00924-2](https://doi.org/10.1038/d41586-023-00924-2); Smith et al. 2025, Progress in Oceanography, [10.1016/j.pocean.2024.103404](https://doi.org/10.1016/j.pocean.2024.103404) | The normal against which heatwaves are counted must be named, because it changes the result | We give the balance with and without the warming |
+
+**Wording that follows.** That heatwaves spread because the sea warms is known and not our finding. What we add is what it means for the balance: with the usual fixed normal cyclones give back 15% of what heatwaves take from the
+hospitable water of the North Indian Ocean, and 32% when the warming trend is taken out first.

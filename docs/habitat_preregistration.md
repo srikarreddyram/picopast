@@ -257,6 +257,25 @@ periods are too few, and the truth here comes from the same satellite as the inp
 The chance that a cell will be hospitable, that is, that the picoeukaryote index will be above its sea's 2012–2019
 median. No cell count, no statement about fish, no warning service.
 
+### C7. The series
+
+Added on 29 December 2026, 14:21, before the second issue existed and before any issue had been scored.
+
+- **One issue for every 8-day period** of NOAA-20, from the period that ends on 31 December 2026 (the second issue of C5) to the one that ends on 24 May
+  2027. With the first issue that makes 20. A background job on the project's Mac makes them (`scripts/forecast_job.py`), with the code as it stood when
+  the job was switched on and the models of C2.
+- **An issue is made only while its second period has not begun.** If NASA's file or the Mac comes too late, there is no issue from that period. Nothing is
+  made afterwards; the gap stays visible in the list.
+- **The score** is the one of C5: share of cells right and Brier score, beside the season and persistence. It uses NASA's near-real-time file until the
+  standard one is out about five weeks later, so a score can still move a little. The forecast itself never changes.
+- **One comparison at the end, fixed now.** Only the forecasts for days 9 to 16 count, because they are always written down before their days begin: 20
+  periods, 1 January to 9 June 2027. Over all cells seen, share right and Brier skill against the season and against persistence, with 95% intervals from 2,000
+  draws of blocks of four periods. *The forecast holds* if both scores beat the season and both intervals exclude 0. With five blocks such an interval is rough, so
+  the number of periods in which the forecast had more cells right than the season stands beside it. With fewer than 12 scored periods there is no verdict.
+- **Expected:** 82 to 88% of cells right, 2 to 4 points more than the season; best in January and February, weakest in April and May, when heatwaves and
+  cyclones come.
+- If the series is stopped earlier, the change log says when and why.
+
 ## Outputs
 
 - `picopast habitat-compare` → `docs/reports/habitat_comparison.md`, `data/interim/habitat/comparison.json`
@@ -275,3 +294,4 @@ median. No cell count, no statement about fish, no warning service.
 | 2026-12-27 | Added after the results were seen, while writing the article: the record without sea temperature had never been scored on its own; only its sibling with sea temperature had. Scored on the same folds (`picopast record-check`): error 38% below the seasonal average on six held-back months and on held-back places; 88% of the held-back months' pixels on the right side of the median, against 80% for the season alone. Nothing in the comparison changes | post-hoc |
 | 2026-12-27 | Added after the results were seen, while comparing the documents with the plan of Review 0: the zone built from chlorophyll in each sea on its own. Reason: 165 of the 181 ship stations behind the picoeukaryote index are in the Arabian Sea, while the balance can be read only in the Bay of Bengal | post-hoc; no verdict changes |
 | 2026-12-28 | Part C added: a forecast for days that have not happened yet, from NOAA-20, because Suomi NPP was switched off on 2 November 2026. Written before any NOAA-20 record without sea temperature existed and before any VIIRS colour or sunlight file of our waters for a day after 29 September 2026 was downloaded | pre-registered |
+| 2026-12-29, 14:21 | C7 added: from the second issue on, one issue for every 8-day period until 24 May 2027, with one comparison at the end. Written before the second issue existed and before any issue had been scored | pre-registered |

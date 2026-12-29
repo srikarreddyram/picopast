@@ -239,6 +239,68 @@ rests on these two record years.
 - **What it means:** if without the two years the loss of the second half is not clearly larger than that of the first, or its share not clearly smaller, the
   paper says that the shift rests on these two years. No verdict.
 
+### Addendum F: hospitable water in six oceans
+
+Written 29 December 2026, 14:21, **before any of these numbers was worked out**. The project this paper comes from asks how much of the sea is
+*hospitable* to phytoplankton and how the two extremes change that. So far this was done for the Arabian Sea and the Bay of Bengal only
+(`docs/reports/habitat_comparison.md`), because the picoeukaryote index behind it covers nothing else. Known from there, 2012–2026: with a zone built
+from chlorophyll instead of the index, a heatwave lowers the chance of hospitable water by 16.0 points [13.3–18.2] and cyclones give back 18% [7–34%];
+both kinds of zone agree on 90% of the cells. Known for all six oceans is the balance in chlorophyll (40% [28–60%] comes back), not the one in area.
+
+- **Hospitable:** the chlorophyll of a cell in a period lies above the median of its ocean, taken over all study waters up to 35° and all periods of
+  1998–2025, each cell counted by its area. So half of what was seen is hospitable. It is a name for the richer half of an ocean's waters and says
+  nothing about the needs of a species.
+- **Value:** 1 or 0, minus the share of time in which the cell is usually hospitable at that time of year (same slots and at least 15 values, as for
+  chlorophyll), corrected for the two extremes in passes like every other measure.
+- **Method:** the main version of the corrected analysis: the same two regressions, rings, lags, draws of years and halves of the record. The 27 wrong
+  years are worked out for this measure itself.
+- **Shown** for each ocean and for all six together: how many points the chance of hospitable water changes in a heatwave and after a passage; how many
+  km² of hospitable water are missing on an average day because of heatwaves, and how many are added by cyclones; the share given back; both halves of
+  the record and the change between them.
+- **One variation:** the richest quarter of each ocean's waters instead of the richer half.
+- **Predictions:** heatwaves take hospitable water in all six oceans, clearly; in the North Indian Ocean the step lies between 10 and 20 points. Cyclones
+  add some in every ocean. For all six together the share given back lies between 25 and 60%, clearly below 100%, and is lower in the second half.
+- **What it means:** if the share lies outside the interval of the share in chlorophyll, the paper says that the balance depends on the yardstick, and
+  gives both. No verdict.
+
+### Addendum G: the timeline of both extremes
+
+Written 29 December 2026, 14:21, **before any of these numbers was worked out**. The paper says how strong each extreme is and how much water it reaches.
+It does not say how fast the loss builds up, how long it stays when the heatwave is over, or whether a cyclone shortens the wait. Known when this was
+written: the course after a cyclone, lag by lag; that water which will be in a heatwave 8 to 32 days later is lower by 1 to 5% already (`results.md`, section
+4b); and that the share given back falls from 40% to 28% if the 72 days after a heatwave are counted too, so something of the loss does stay. The slopes
+behind that last number lie in the saved results and were not looked at. Looked at for this text were the lengths of the heatwaves and nothing else: a third of
+all heatwave days since 1998 belongs to heatwaves of 5 to 15 days, a third to those of 16 to 40 days, a third to longer ones.
+
+- **Days instead of shares.** From the daily sea temperature every day of every cell is given its place in the life of each heatwave near it: 25–32, 17–24,
+  9–16 or 1–8 days before the start; in the heatwave; 1–8, 9–16, … 65–72 days after the end. Each place is one term of the regression of section 5, as the
+  share of an 8-day period's days. A day can be after one heatwave and before the next; then both terms count, as with two storms. Storm history and the
+  mean of the ocean in every period stay as they are. The last four periods of 2025 are left out, because what comes after them is not known.
+- **By length.** Short (5–15 days), medium (16–40) and long (more than 40 days) heatwaves have terms of their own, so that one curve always follows the same
+  heatwaves. In medium ones the first 8 days, the last 8 days and the days between are told apart; in long ones also days 9–16, 17–24 and 25–32.
+- **All heatwaves in one curve** as well, for each ocean: before, during, after.
+- **By how they end.** Heatwaves with a storm within 300 km in the 8-day period of their last day, the one before or the one after, against all others.
+  Without a storm the curve is the terms themselves. With a storm it is the terms plus the usual lift of the storms that this water had, so it shows the
+  state of the water as it is.
+- **The cyclone on the same axis:** the lift averaged over 300 km, from 32 days before the passage to 72 days after, as in the main analysis.
+- **Two measures:** chlorophyll, and the hospitable water of Addendum F.
+- **All six oceans together:** each ocean counts by its heatwave area and days of that length or kind, the same for every step of a curve; for the cyclone by
+  the area and days passed.
+- **Intervals:** 2,000 draws of whole years; the 27 wrong years give one widening factor for each curve and measure.
+- **Read off, by rules fixed here:**
+  *build-up*, the part of the full loss of long heatwaves (from day 33 to the end) that is there in days 1–8, and the first step with at least half of it;
+  *wait*, the first 8-day step after the end in which less than half of the loss is left (against the last 8 days; for short heatwaves and for all in one curve
+  against the whole heatwave), and up to which step the curve stays clearly below zero without a break;
+  *tail*, the loss of the 72 days after the end as a part of the loss during the heatwave;
+  *does a cyclone shorten the wait*, the difference between both kinds of end in every step.
+- **Predictions:** long heatwaves take more per day than short ones, and their loss grows over the first 32 days. At least half of the full loss is there in the
+  first 8 days. After the end less than half of the loss is left within 24 days; after long heatwaves something is still clearly missing 40 days after, and
+  nothing clear at 65–72 days. Where a cyclone passes at the end, less than half of the loss is left within 8 days, the water is clearly greener than without
+  one for the first 24 days, and no clear difference is left in the last 24 of the 72 days. Hospitable water follows the same course.
+- **What it means:** if the loss 25–32 days before the start is more than half as large as in the heatwave, the curve cannot be read as the course of its effect,
+  and the paper says so. If more than half of the loss is left after 72 days, the paper says that the loss outlasts what we can follow. If the two kinds of
+  end do not differ clearly in the first 24 days, it says that cyclones do not shorten the wait. No verdict.
+
 ## 10. Checks before any result is read
 
 1. Made-up data with a known loss, gain and drift: both regressions must return the known values.
@@ -266,6 +328,7 @@ rests on these two record years.
 
 | Date | Change | Reason |
 | --- | --- | --- |
+| 2026-12-29, 14:21, **before any of these numbers was worked out** | Two more secondary questions, no verdict: **hospitable water in six oceans** (Addendum F), the same balance in km² of water richer than its ocean's median; and **the timeline of both extremes** (Addendum G): how fast the loss of a heatwave builds up, how long it stays after the end, and whether a cyclone shortens the wait | The project asks about hospitable water, and the paper had it for no ocean. And the paper gave the size of both effects but not their course in time |
 | 2026-12-29, 10:47, **before any of these numbers was worked out** | One more check, secondary, no verdict: **does one year decide** (Addendum E): the balance without each year in turn, and the second half without the record years 2023 and 2024 | The paper says that the balance has shifted between the halves; a referee would ask whether two years make the difference |
 | 2026-12-29, 10:40, after all results | **Four pixels for 36.** The study reads every third pixel of OC-CCI in both directions. One square of 20° in every ocean is now also read in full at four dates (`check pixels`). The four pixels give the same mean to within 0.1%, and 5% (chlorophyll) or 9% (backscattering) of noise in a single value. Nothing in this check is put beside a heatwave or a storm, and no result changes | A referee would ask what the thinning costs |
 | 2026-12-29, 10:20, after the corrected results of all six oceans | **The test with a known lift, in all six oceans.** The entry of 28 December, 23:59, gives its result for two oceans from a script that was used once. The test is now a step of the code (`run known`): the same lift is added to real chlorophyll of two wrong years at the places and times of the real storms of every ocean, and the gain within 300 km is asked for back. As planned, the method returned 87% of it in the North Indian, 71% in the Western Pacific, 68% in the Eastern Pacific, 82% in the North Atlantic, 84% in the South Indian and 86% in the South Pacific Ocean; after the correction 100, 95, 89, 98, 97 and 97%. So *100% of the known lift* holds for the North Indian Ocean only. *Why:* where storms follow one another, the water in front of a storm still carries the wake of the last one, and the regression starts from that state. A second test shows it (`run overlap`: the same lift on top of a perfect normal, every ninth cell): 93% comes back in the Eastern Pacific and 97 to 100% elsewhere, but 100% in every ocean when only passages over water count that no storm had touched in the 72 days before. The method stays as it is. **Direction:** what is missing makes the gain of the cyclones slightly too small, which favours our claim. Divided by the part that came back, the gain of all six oceans makes up for 42% of the loss instead of 40%, and the paper says so | The number in the entry of 28 December did not hold for every ocean |

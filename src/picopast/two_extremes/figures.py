@@ -155,8 +155,8 @@ def effects(res: dict) -> Path:
     _bare(top, "x")
     top.spines["left"].set_visible(False)
     top.tick_params(axis="y", length=0)
-    _letter(top, "a", "In a heatwave, against other water of the same ocean and week", -0.255)
-    for filled, text in ((True, "chlorophyll"), (False, "light scatter by particles")):
+    _letter(top, "a", "In a heatwave, against other water of the same basin and week", -0.255)
+    for filled, text in ((True, "chlorophyll"), (False, "backscattering by particles")):
         top.plot([], [], "o", ms=7, color=TAKE if filled else "white", mec="white" if filled else TAKE, mew=1.1 if filled else 1.6, label=text)
     top.legend(frameon=False, loc="lower left", bbox_to_anchor=(-0.02, -0.4), ncol=2, handletextpad=0.2, columnspacing=1.2, fontsize=10)
     days = 8 * np.arange(B.LAGS) + 4
@@ -238,7 +238,7 @@ def balance(res: dict) -> Path:
     b.xaxis.set_major_formatter(lambda x, _: f"{x:.0f}%")
     b.set_xlabel("share of the loss that cyclones give back", fontsize=10)
     b.plot([], [], "o", ms=7, color="black", mec="white", label="chlorophyll")
-    b.plot([], [], "o", ms=7, color="white", mec=NOTE, mew=1.6, label="light scatter")
+    b.plot([], [], "o", ms=7, color="white", mec=NOTE, mew=1.6, label="backscattering")
     b.legend(frameon=False, loc="lower right", bbox_to_anchor=(1.03, 0.98), ncol=2, handletextpad=0.2, columnspacing=0.8, fontsize=9.5)
     _letter(b, "b", "", -0.04)
     a.legend(handles=[Patch(color=TAKE, label="heatwaves take"), Patch(color=GIVE, label="cyclones give")], frameon=False, loc="lower left",
@@ -333,7 +333,7 @@ def water(got: dict, part: str = "six oceans") -> Path:
         ax.spines["left"].set_visible(False)
         ax.tick_params(axis="y", length=0)
         _letter(ax, letter, title)
-        for filled, text in ((True, "chlorophyll"), (False, "light scatter by particles")):
+        for filled, text in ((True, "chlorophyll"), (False, "backscattering by particles")):
             ax.plot([], [], "o", ms=7, color=NOTE if filled else "white", mec="white" if filled else NOTE, mew=1.1 if filled else 1.6, label=text)
     axes[0].set_yticks(range(3), [t for _, t in WATER_ROWS])
     axes[0].set_ylim(2.5, -0.5)
@@ -464,7 +464,7 @@ VERSIONS = (("main", "Main analysis"), ("planned", "As planned, before the corre
             ("no period means", "Not compared with other water"), ("to 40 degrees", "Study waters to 40°"),
             ("weighted by normal chlorophyll", "In milligrams of chlorophyll"), ("1998-2011", "1998–2011 only"), ("2012-2025", "2012–2025 only"),
             ("aqua", "One sensor, MODIS-Aqua, 2003–2021*"), ("same", "OC-CCI, same places and times*"),
-            ("bbp", "Light scatter by particles"), ("carbon", "Phytoplankton carbon"))
+            ("bbp", "Backscattering by particles"), ("carbon", "Phytoplankton carbon"))
 
 
 def readable(b: dict) -> bool:

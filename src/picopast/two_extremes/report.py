@@ -289,7 +289,7 @@ def _oceans(f: Facts) -> list[str]:
 
 def _balance(f: Facts) -> list[str]:
     out = ["## 2. Two effects and one balance", "", "![Effects](figures/fig2_effects.png)", "", "![Balance](figures/fig3_balance.png)", ""]
-    for y, name in (("chl", "Chlorophyll"), ("bbp", "Light scatter by particles (443 nm)")):
+    for y, name in (("chl", "Chlorophyll"), ("bbp", "Backscattering by particles (443 nm)")):
         rows = []
         for n in f.oceans:
             m = f.main(n, y)
@@ -312,7 +312,7 @@ def _tests(f: Facts) -> list[str]:
         t = q.all["together"]
         out += [name, "", table(["Ocean", "H1: heatwaves take", "H2: cyclones give", "H3: only part comes back"], rows), "",
                 f"Largest share among the five: {v['largest_share']} (predicted: Western Pacific). All six oceans together: {part(t['chl']['share'])} in chlorophyll" +
-                (f", {part(t['bbp']['share'])} in light scatter." if t["bbp"]["share"]["lo"] > 0 else "; in light scatter it cannot be read."), ""]
+                (f", {part(t['bbp']['share'])} in backscattering." if t["bbp"]["share"]["lo"] > 0 else "; in backscattering it cannot be read."), ""]
     return [*out, "p after Holm's correction over the five oceans inside each column. The North Indian Ocean is where the idea comes from and is not a test.", ""]
 
 
@@ -439,8 +439,8 @@ def _where(f: Facts) -> list[str]:
 
 def _floats(f: Facts) -> list[str]:
     rows = []
-    label = {"sat_chl": "Satellite chlorophyll at the floats", "chl20": "Chlorophyll 0–20 m", "chl200": "Chlorophyll 0–200 m", "sat_bbp": "Satellite scatter at the floats",
-             "bbp20": "Scatter 0–20 m (700 nm)", "bbp200": "Scatter 0–200 m (700 nm)"}
+    label = {"sat_chl": "Satellite chlorophyll at the floats", "chl20": "Chlorophyll 0–20 m", "chl200": "Chlorophyll 0–200 m", "sat_bbp": "Satellite backscattering at the floats",
+             "bbp20": "Backscattering 0–20 m (700 nm)", "bbp200": "Backscattering 0–200 m (700 nm)"}
     for k, name in label.items():
         q = f.floats["six oceans"][k]
         rows.append([name, change(q["beta"]), change(q["cyclone_first_24_days"]), change(q["cyclone"]), part(q["share"]) if q["readable"] else "cannot be read", f"{q['floats']:,}", f"{q['values']:,}"])
@@ -481,7 +481,7 @@ def _check(f: Facts) -> list[str]:
         slopes += [[n if k == 0 else "", f"{r['cells']:,}" if k == 0 else "", name, *(minus(f"{v:.6f}") for v in two)] for k, (name, two) in enumerate(pairs)]
     return ["## 11. The second calculation", "", "Heatwave days, storm distances, anomalies, the correction of the normal and one of each regression were worked out again from the raw files with separate, plain code "
             "(`src/picopast/two_extremes/check.py`). Largest differences from the main code:", "",
-            table(["Ocean", "Cells × periods", "Share of heatwave, strong and cold days", "Storm passages compared", "Chlorophyll anomaly (log10)", "Scatter anomaly (log10)", "Correction of the normal (log10)"], rows), "",
+            table(["Ocean", "Cells × periods", "Share of heatwave, strong and cold days", "Storm passages compared", "Chlorophyll anomaly (log10)", "Backscattering anomaly (log10)", "Correction of the normal (log10)"], rows), "",
             "The two regressions, every ninth cell, in log10:", "", table(["Ocean", "Cells", "Effect", "Plain code", "Main code"], slopes), ""]
 
 

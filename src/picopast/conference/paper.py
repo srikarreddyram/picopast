@@ -46,7 +46,7 @@ SHORT = {
     "Ocean Science": "Ocean Sci.", "Ecology and Evolution": "Ecol. Evol.", "Environmental Research": "Environ. Res.", "Nature Climate Change": "Nat. Climate Change",
     "Environmental Research Letters": "Environ. Res. Lett.", "Journal of Physical Oceanography": "J. Phys. Oceanogr.", "Nature": "Nature",
     "Scandinavian Journal of Statistics": "Scand. J. Statist.", "Monthly Weather Review": "Mon. Weather Rev.", "Remote Sensing": "Remote Sens.",
-    "Journal of Geophysical Research: Oceans": "J. Geophys. Res. Oceans"}
+    "Journal of Geophysical Research: Oceans": "J. Geophys. Res. Oceans", "Ecological Informatics": "Ecol. Inform."}
 
 
 # ---------------------------------------------------------------- references
@@ -66,6 +66,8 @@ def ieee(r: dict) -> str:
         return f"{who}, {year}, “{title},” {r['journal']}{doi}."
     if r.get("kind") == "proceedings":
         return f"{who}, “{title},” in *{r['journal']}*, vol. {r['volume']}, {year}, pp. {r['pages']}."
+    if r.get("kind") == "preprint":
+        return f"{who}, “{title},” {year}, {r['journal']}:{r['doi'].split('.', 2)[-1]}."
     if r["journal"] not in SHORT:
         raise KeyError(f"no short name for the journal {r['journal']}")
     volume, issue = re.fullmatch(r"([^()]*)(?:\((.+)\))?", str(r["volume"])).groups()

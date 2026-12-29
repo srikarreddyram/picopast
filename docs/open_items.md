@@ -46,7 +46,7 @@ The documents in `docs/review1/` are written from the results by `picopast revie
 
 ## The conference paper: the first deadline is 10 January (29 December 2026)
 
-A six-page paper in IEEE's layout is ready as a draft, on Ramachandra's Mac in `docs/paper/draft/conference/` (Word, PDF and an Overleaf package). It is this project: the North Indian
+A seven-page paper in IEEE's layout is ready as a draft, on Ramachandra's Mac in `docs/paper/draft/conference/` (Word, PDF and an Overleaf package). It is this project: the North Indian
 Ocean, the picoeukaryote index, energy stress, the balance and the forecast. The journal paper below is a different study. The guide `BEFORE_SUBMITTING.md` in the same folder has
 the steps, links and fees. These points cannot be decided from the data:
 

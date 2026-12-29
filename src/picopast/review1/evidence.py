@@ -13,6 +13,7 @@ import pandas as pd
 
 from picopast import second_look, story
 from picopast.explorer.zone_data import days
+from picopast.forecast_deep import near_half
 from picopast.habitat_report import km2, minus, num, pts
 from picopast.shap_explain import FAMILY
 from picopast.story import StoryError
@@ -145,6 +146,11 @@ def _map_or_method(c: dict | None) -> str:
     reached = " and ".join("nothing" if c[h]["reached"] is None or c[h]["reached"] <= 0 else _pc(c[h]["reached"]) for h in ("h1", "h2"))
     seen = f"a control network that sees only one cell reached {reached} of the gain at the two leads before 2020"
     reads = {c[h]["reading"] for h in ("h1", "h2")}
+    half = [when for h, when in (("h1", "days 1 to 8"), ("h2", "days 9 to 16")) if near_half(c[h]["reached"])]
+    if half:                                                     # close to the line that the rule draws: say how close, not only on which side
+        return f"{seen[0].upper()}{seen[1:]}. So for {' and '.join(half)} about half of the gain comes from seeing the map and half from the way networks learn" + (
+            "." if len(half) == 2 else ", and for the other days " + {"the map": "seeing the map is what helps.", "not the map": "it is mostly the way they learn.", "not settled": "it is not settled."}[
+                c["h1" if half == ["days 9 to 16"] else "h2"]["reading"]])
     return (f"Seeing the map is what helps: {seen}." if reads == {"the map"} else f"It is mostly the way networks learn that helps, not the map: {seen}." if reads == {"not the map"}
             else f"{seen[0].upper()}{seen[1:]}, so why networks gain is not settled.")
 

@@ -379,7 +379,10 @@ def test_the_answer_on_deep_learning_follows_the_test(results_root, tmp_path, mo
     assert "5 networks" in text and "+0.012 [+0.002, +0.022] and −0.004 [−0.014, +0.006]" in text and "live" not in text
     r = json.loads(f.read_text())
     for reads, reached, words in ((("the map", "the map"), (0.31, -0.1), "Seeing the map is what helps: a control network that sees only one cell reached 31% and nothing of the gain"),
-                                  (("not the map", "not the map"), (0.61, 0.7), "It is mostly the way networks learn that helps, not the map"), (("the map", "not settled"), (0.2, 0.4), "is not settled")):
+                                  (("not the map", "not the map"), (0.61, 0.7), "It is mostly the way networks learn that helps, not the map"), (("the map", "not settled"), (0.2, 0.3), "is not settled"),
+                                  (("the map", "the map"), (-0.4, 0.48), "reached nothing and 48% of the gain at the two leads before 2020. So for days 9 to 16 about half of the gain comes from seeing the map and half from the way "
+                                                                         "networks learn, and for the other days seeing the map is what helps."),
+                                  (("not the map", "not the map"), (0.55, 0.5), "So for days 1 to 8 and days 9 to 16 about half of the gain comes from seeing the map and half from the way networks learn.")):
         f.write_text(json.dumps(r | {"control": {h: {"reading": a, "reached": b} for h, a, b in zip(("h1", "h2"), reads, reached)}}))
         assert words in answer(evidence.facts(results_root))
     f.write_text(json.dumps(r))

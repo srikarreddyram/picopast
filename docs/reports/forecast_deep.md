@@ -8,7 +8,7 @@ Generated 2026-12-29 by `picopast forecast-deep`. Rules: `docs/accuracy_preregis
 
 - **Five networks, compared inside 2012–2019.** The best is the **U-Net**, with a Brier score 3.3% lower than that of the published settings; the last is the ConvLSTM (1.8% lower).
 - **Tested once on 2020–2026.** The average of 5 networks is **better** than the published model for the next 8 days (Brier skill over it +0.036 [+0.023, +0.051]), and is **better** than the published model for days 9 to 16 (Brier skill over it +0.052 [+0.034, +0.070]). We had expected no gain above 3%, and that was wrong.
-- **Is it the map, or the way networks learn?** A control with as many weights per layer that sees only its own cell reaches nothing of the best network's gain over the trees for the next 8 days and 48% for days 9 to 16, inside 2012–2019. At both leads most of the gain comes from seeing the map.
+- **Is it the map, or the way networks learn?** A control with as many weights per layer that sees only its own cell reaches nothing of the best network's gain over the trees for the next 8 days and 48% for days 9 to 16, inside 2012–2019. At both leads most of the gain comes from seeing the map. For days 9 to 16 this is close to the half at which the rule draws its line: there about half of the gain comes from seeing the map and half from the way networks learn.
 - **What follows.** The published forecast and the live series stay as they are, as the rule says. The next version of the forecast should use the network.
 - **The average of the network and the trees** has a Brier skill over the trees of +0.044 [+0.036, +0.053] and +0.047 [+0.037, +0.058] (without a verdict, as the rule says).
 
@@ -40,7 +40,7 @@ Networks do not only see more than the trees, they also learn in another way: se
 | plain network | 0.0814 | −1.3% | 0.0945 | −3.8% |
 | U-Net, the best | 0.0809 | −1.9% | 0.0937 | −4.6% |
 
-The control was behind the best network in 4 and 4 of 4 parts. For the next 8 days: most of the gain comes from seeing the map. For days 9 to 16: most of the gain comes from seeing the map.
+The control was behind the best network in 4 and 4 of 4 parts. For the next 8 days: most of the gain comes from seeing the map. For days 9 to 16: most of the gain comes from seeing the map. For days 9 to 16 this is close to the half at which the rule draws its line: there about half of the gain comes from seeing the map and half from the way networks learn.
 
 ## The one test, 2020–2026
 

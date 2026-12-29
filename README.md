@@ -67,7 +67,7 @@ that heatwaves take away?** Definitions, tests and predictions were fixed before
 | 5. Heatwave endings | [1982–2026](docs/appendix_cyclone_heatwave/heatwave_end.md) | same file |
 | 6. Reach since 1982 | [hospitable water](docs/reports/habitat_comparison.md#has-the-reach-always-been-so-uneven) | descriptive, added afterwards |
 | 5–6. Without the warming | [heatwaves without the warming trend](docs/reports/moving_normal.md): 32% given back instead of 15%, and the reach has not grown | [accuracy](docs/accuracy_preregistration.md), Part M, added afterwards |
-| 7. The forecast | [forecast](docs/reports/habitat_forecast.md); [the coming days](docs/reports/forecast_now.md), written down before they begin | [hospitable water](docs/habitat_preregistration.md), Parts B and C |
+| 7. The forecast | [forecast](docs/reports/habitat_forecast.md); [deep networks beside it](docs/reports/forecast_deep.md); [the coming days](docs/reports/forecast_now.md), written down before they begin, and [the best network on the same days](docs/reports/forecast_beside.md) | [hospitable water](docs/habitat_preregistration.md), Parts B and C; [accuracy](docs/accuracy_preregistration.md), Part L |
 | What failed | [stress model](docs/reports/stress_model.md), [monthly forecast](docs/reports/forecast.md), [harmonisation](docs/reports/harmonisation.md) | one file each in [docs/](docs/) |
 
 ## The ruler: how the phytoplankton record was built and checked
@@ -187,6 +187,7 @@ The Copernicus water column needs its own free login and environment; `picopast 
 | `picopast story`, `headline` | The story (`docs/storyline.md` and the block above) and `results/headline_table.md`, from the result files |
 | `picopast habitat-compare`, `habitat-history` | What heatwaves take and cyclones give back; reach since 1982 |
 | `picopast habitat-forecast` | The gated forecast of hospitable water |
+| `picopast forecast-deep` | Five deep networks that see the whole map, beside the published forecast. Needs the extra `deep` (PyTorch) and about four hours on an Apple M5; finished parts are kept |
 | `picopast forecast-now --fetch` | Downloads NOAA-20's newest files and scores the forecasts. The next one is written every 8 days by `scripts/forecast_job.py` (or by hand with `--new`) |
 | `picopast zone-hd`, `zone-maps` | Hospitable water at the satellite's own 4.6 km, 2012–2026, and maps of events picked by rule |
 | `picopast confusion` | A confusion matrix for every yes-or-no result |
@@ -202,6 +203,7 @@ The Copernicus water column needs its own free login and environment; `picopast 
 | `picopast serve`, `zone-explorer-build`, `storm-explorer-build`, `explorer-build` | The app and its data |
 | `picopast moving-normal` | The story's four tests with heatwaves counted without the warming trend, and against the 30 years before each year |
 | `picopast second-program` | The headline numbers again, by programs that share no code with this one |
+| `picopast forecast-beside` | Scores the best network's live forecasts beside the published ones. The background job writes them, too. Needs the extra `deep` |
 | `picopast release` | The index, hospitable water, heatwaves and cyclones as files for an archive such as Zenodo (`data/release/`), checked against the published numbers. It publishes nothing |
 | `picopast review-docs`, `carbon-test` | Review I documents into `docs/review1/`; one CodeCarbon run (provisional) |
 
@@ -218,6 +220,8 @@ src/picopast/
   story.py, headline.py     the story and the headline table, from the result files
   habitat*.py, zone_*.py    hospitable water: comparison, reach since 1982, forecast, maps at 4.6 km
   forecast_now*.py          the forecast for days that have not happened yet, from NOAA-20
+  networks.py, forecast_deep*.py    deep networks and their one test against the forecast
+  forecast_beside.py        the best network's live forecast, beside the published one
   confusion*.py, ship_checks*.py, tara_check.py, scs_check.py, other_seas.py, model_settings.py    checks of the record
   new_inputs.py, second_record.py    more satellites, and the story on a record made with them
   stress*.py                energy stress: index, storm tests, model

@@ -316,6 +316,11 @@ def control(done: dict, own: dict, present: dict, best: str) -> dict:
     return out
 
 
+def near_half(reached: float | None) -> bool:
+    """Is the control so close to the half at which rule L7 draws its line that the reading alone would say too much?"""
+    return reached is not None and 0.4 <= reached < 0.6
+
+
 def weights(d: dict) -> dict:
     """How many numbers each candidate learns."""
     from picopast import networks as N

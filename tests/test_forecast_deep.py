@@ -134,7 +134,10 @@ def test_the_page_says_how_the_control_was_read():
     assert "At both leads most of the gain comes from seeing the map." in text and "| **own cell only** | 0.0821 | −0.5% | 0.0821 | −0.5% |" in text
     res["control"]["h1"] = res["control"]["h1"] | {"reached": -0.1, "reading": "not settled"}
     text = "\n".join(R.lines(res))
-    assert "reaches nothing of the best network's gain" in text and "For the next 8 days, the parts of 2012–2019 disagree" in text
+    assert "reaches nothing of the best network's gain" in text and "For the next 8 days, the parts of 2012–2019 disagree" in text and "close to the half" not in text
+    res["control"]["h2"] = res["control"]["h2"] | {"reached": 0.48}
+    said = "For days 9 to 16 this is close to the half at which the rule draws its line: there about half of the gain comes from seeing the map and half from the way networks learn."
+    assert "\n".join(R.lines(res)).count(said) == 2
 
 
 def test_a_test_with_another_network_than_the_chosen_one_stops_the_page():

@@ -54,12 +54,20 @@ def of_the_gain(reached: float | None) -> str:
     return "–" if reached is None else "nothing" if reached <= 0 else f"{100 * reached:.0f}%"
 
 
+def only_just(c: dict) -> str:
+    """What stands behind the rule's reading where the control reached about half of the gain."""
+    close = [LEAD[h] if h == 2 else f"the {LEAD[h]}" for h in D.F.LEADS if D.near_half(c[f"h{h}"]["reached"])]
+    if not close:
+        return ""
+    return (f" For {' and '.join(close)} this is close to the half at which the rule draws its line: there about half of the gain comes from seeing the map and half from the way networks learn.")
+
+
 def is_it_the_map(c: dict) -> str:
     """L7 in one paragraph, for whatever came out."""
     one, two = (c[f"h{h}"] for h in D.F.LEADS)
     said = (f"At both leads {READING[one['reading']]}" if one["reading"] == two["reading"] else f"For the {LEAD[1]}, {READING[one['reading']]}; for {LEAD[2]}, {READING[two['reading']]}")
     return (f"- **Is it the map, or the way networks learn?** A control with as many weights per layer that sees only its own cell reaches {of_the_gain(one['reached'])} of the best network's gain over the trees for the {LEAD[1]} "
-            f"and {of_the_gain(two['reached'])} for {LEAD[2]}, inside 2012–2019. {said}.")
+            f"and {of_the_gain(two['reached'])} for {LEAD[2]}, inside 2012–2019. {said}.{only_just(c)}")
 
 
 def plot(res: dict) -> Path:
@@ -138,7 +146,7 @@ def lines(res: dict) -> list[str]:
     for k, name in (("trees", "published settings (trees)"), ("control", "**own cell only**"), ("twin", D.TWIN), ("best", f"{best['name']}, the best")):
         if k != "twin" or best["name"] != D.TWIN:
             L.append(f"| {name} | " + " | ".join(minus(f"{c[h]['brier'][k]:.4f} | " + ("–" if k == "trees" else f"{100 * (c[h]['ratio'][k] - 1):+.1f}%")) for h in ("h1", "h2")) + " |")
-    L += ["", f"The control was behind the best network in {c['h1']['behind_in']} and {c['h2']['behind_in']} of {c['h1']['parts']} parts. For the {LEAD[1]}: {READING[c['h1']['reading']]}. For {LEAD[2]}: {READING[c['h2']['reading']]}.",
+    L += ["", f"The control was behind the best network in {c['h1']['behind_in']} and {c['h2']['behind_in']} of {c['h1']['parts']} parts. For the {LEAD[1]}: {READING[c['h1']['reading']]}. For {LEAD[2]}: {READING[c['h2']['reading']]}.{only_just(c)}",
           "", "## The one test, 2020–2026", "", "| Model | Next 8 days: right | Brier | Days 9 to 16: right | Brier |", "| --- | --- | --- | --- | --- |"]
     for k, name in MODELS.items():
         v = [f[f"h{h}"]["everywhere"]["level"][k] for h in D.F.LEADS]

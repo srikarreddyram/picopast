@@ -13,7 +13,7 @@ import pytest
 from picopast import mhw, moving_normal, moving_normal_report, second_look, storms, story
 
 FOLDER = Path(__file__).parent.parent / "scripts/second_program"
-ALLOWED = {"json", "sys", "pathlib", "concurrent", "numpy", "pandas", "xarray", "lightgbm", "balance"}
+ALLOWED = {"json", "sys", "pathlib", "concurrent", "numpy", "pandas", "xarray", "lightgbm", "balance", "forecast"}
 
 
 def part(name):
@@ -24,13 +24,14 @@ def part(name):
         spec.loader.exec_module(module)
     finally:
         sys.path.remove(str(FOLDER))
-        sys.modules.pop("balance", None)
+        for used in ("balance", "forecast"):
+            sys.modules.pop(used, None)
     return module
 
 
 def test_it_shares_no_code_with_the_package():
     files = sorted(FOLDER.glob("*.py"))
-    assert [f.stem for f in files] == ["balance", "forecast", "record", "ships", "stress"]
+    assert [f.stem for f in files] == ["balance", "forecast", "network", "record", "ships", "stress"]
     for f in files:
         for node in ast.walk(ast.parse(f.read_text())):
             names = [a.name for a in node.names] if isinstance(node, ast.Import) else [node.module] if isinstance(node, ast.ImportFrom) else []
@@ -107,6 +108,29 @@ def test_neighbours_are_averaged_without_the_clouds():
             np.testing.assert_allclose(got[k, i, j], want, rtol=1e-4)
 
 
+def test_the_network_is_scored_where_the_satellite_saw(tmp_path, monkeypatch, capsys):
+    """Made-up chances for made-up water: the scores can be counted by hand, and a missing chance stops the program."""
+    N, rng = part("network"), np.random.default_rng(8)
+    year, slot = np.repeat(np.arange(2012, 2022), 46), np.tile(np.arange(46), 10)
+    zone = (rng.random((460, 5)) < 0.7).astype("float32")
+    zone[rng.random(zone.shape) < 0.2] = np.nan
+    monkeypatch.setattr(N, "truth", lambda root: {"year": year, "slot": slot, "base": year < 2020, "zone": zone, "study": np.arange(5)})
+    y, p = zone[year >= 2020], rng.random((92, 5)).astype("float32")
+    folder = tmp_path / "data/interim/accuracy/deep"
+    folder.mkdir(parents=True)
+    np.savez(folder / "final_h1.npz", chance=p, network="made up")
+    N.main(tmp_path, 1)
+    out, seen = json.loads(capsys.readouterr().out), np.isfinite(y)
+    assert out["cells scored"] == seen.sum() and out["periods"] == 92 and out["network"] == "made up"
+    np.testing.assert_allclose(out["chances"]["brier"], ((p - y)[seen] ** 2).mean(), atol=1e-6)
+    np.testing.assert_allclose(out["chances"]["right"], 100 * ((p >= 0.5) == (y == 1))[seen].mean(), atol=1e-4)
+    assert out["chances"]["brier"] > out["season"]["brier"] and out["skill over season"][2] < 0
+    p[np.nonzero(seen)[0][0], np.nonzero(seen)[1][0]] = np.nan
+    np.savez(folder / "final_h1.npz", chance=p, network="made up")
+    with pytest.raises(SystemExit, match="no chance"):
+        N.main(tmp_path, 1)
+
+
 def test_nothing_is_said_where_it_has_not_been_run(tmp_path):
     assert second_look.load(tmp_path) is None
     (tmp_path / "balance.json").write_text("{}")
@@ -131,9 +155,9 @@ def test_words():
 
 @pytest.mark.skipif(second_look.load() is None or not (story.ROOT / "habitat/comparison.json").exists(), reason="needs the results of both programs")
 def test_the_two_programs_agree():
-    second, flat = second_look.load(), moving_normal_report.load()
-    rows = second_look.compare(second, story.facts()["raw"], flat)
-    assert len(rows) == (28 if "balance_flat" in second and flat else 23)
+    second, flat, deep = second_look.load(), moving_normal_report.load(), second_look.final_test()
+    rows = second_look.compare(second, story.facts()["raw"], flat, deep)
+    assert len(rows) == 23 + 5 * ("balance_flat" in second and bool(flat)) + 6 * ("network_2" in second and bool(deep))
     for r in rows:
         if len(r["first"]) == 3:
             assert second_look.apart(r) < 0.05, r["what"]                         # the estimates: within a twentieth of the published interval
@@ -152,5 +176,12 @@ def test_the_page_follows_the_results(tmp_path, monkeypatch):
     second["balance"]["Q1 heatwaves take"][0] = -9.9
     page = second_look.report(second).read_text()
     assert "Hospitable water in heatwaves, points" in page.split("furthest apart in")[1].split(":")[0] and "−9.9" in page
+    assert ("network.py" in page) == ("network_1" in second and second_look.final_test() is not None)
+    if "network_1" in second:
+        assert "They are the same." in page
+        second["network_1"]["chances"]["brier"] += 0.001
+        assert "They are the same." not in second_look.report(second).read_text()
+    second.pop("network_1", None)
+    assert "deep network" not in second_look.report(second).read_text() and "five short programs" in (tmp_path / "page.md").read_text()
     second.pop("balance_own_record", None)
     assert "own record" not in second_look.report(second).read_text().split("## The programs")[0]

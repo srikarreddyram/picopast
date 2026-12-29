@@ -232,7 +232,7 @@ src/picopast/
   review1/                  generators of the Review I documents
   two_extremes/             the same question in six oceans, 1998–2025 (`docs/paper/`)
   conference/               sets the conference paper in Word and LaTeX, and fills in its live scores
-scripts/second_program/     five programs that compute the headline numbers again, without any code from src/
+scripts/second_program/     six programs that compute the headline numbers again, without any code from src/
 scripts/release/            a short program that goes with the released data and recomputes one published number from it
 docs/
   storyline.md              the story every document follows

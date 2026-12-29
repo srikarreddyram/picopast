@@ -28,7 +28,7 @@ def _title() -> str:
 def _no_mistake(t: dict | None) -> str:
     """How the code was checked. ``t``: what the second program found, or None where it has not been run."""
     second = "" if t is None else (
-        " And five short programs, written from the rules and without any of our code, compute the headline numbers again (docs/reports/second_program.md). On our record "
+        " And six short programs, written from the rules and without any of our code, compute the headline numbers again (docs/reports/second_program.md). On our record "
         f"they find the same: cyclones give back {t['same']}. When they also make the record again from the raw satellite files, it is {t['own']}. They were written with the same AI "
         "tool as the first code. A slip in the code would show, a wrong idea in the rules would not.")
     return ("Nobody can be certain. This is what we did. Every script was read once more line by line, with the AI tool (docs/code_check.md). The tests check each step on made-up data where the answer is known."

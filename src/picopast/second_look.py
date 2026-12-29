@@ -13,6 +13,8 @@ import sys
 from datetime import date
 from pathlib import Path
 
+from picopast import forecast_deep
+
 PROGRAMS = Path("scripts/second_program")
 OUT = Path("data/interim/second")
 REPORT = Path("docs/reports/second_program.md")
@@ -43,7 +45,10 @@ def run(rebuild: bool = True) -> None:
         group["balance_own_record"] = _start("balance", str(OUT / "record.npy"))
     _finish(group)
     _finish({"ships": _start("ships"), "balance_flat": _start("balance", "without-the-trend")})
-    _finish({"stress": _start("stress")})
+    group = {"stress": _start("stress")}
+    if all((forecast_deep.OUT / f"final_h{lead}.npz").exists() for lead in (1, 2)):                     # the chances of the deep network, from its one final test
+        group |= {f"network_{lead}": _start("network", str(lead)) for lead in (1, 2)}
+    _finish(group)
 
 
 def load(out: Path = OUT) -> dict | None:
@@ -52,6 +57,12 @@ def load(out: Path = OUT) -> dict | None:
     if not all((out / f"{n}.json").exists() for n in names):
         return None
     return {p.stem: json.loads(p.read_text()) for p in sorted(out.glob("*.json"))}
+
+
+def final_test() -> dict | None:
+    """The scores of the deep network in its one final test, or None where it has not been run."""
+    f = forecast_deep.OUT / "final.json"
+    return json.loads(f.read_text()) if f.exists() else None
 
 
 def told(out: Path = OUT) -> dict | None:
@@ -81,7 +92,20 @@ def without_the_warming(second: dict, flat: dict | None) -> list[tuple]:
             ("", "Share given back, %", _three(q4["ratio"], 100), b[RAW[3]], 1, False)]
 
 
-def compare(second: dict, raw: dict, flat: dict | None = None) -> list[dict]:
+def of_the_network(second: dict, deep: dict | None) -> list[tuple]:
+    """The scores of the deep network, where both have been run. ``deep``: the results of its final test."""
+    if not deep or not {"network_1", "network_2"} <= set(second):
+        return []
+    rows = []
+    for lead, step, ahead in ((1, "5b. The deep network", "1–8"), (2, "", "9–16")):
+        f, mine = deep[f"h{lead}"]["everywhere"], second[f"network_{lead}"]
+        rows += [(step, f"Cells called right, days {ahead}, %", [100 * f["level"]["network"]["right"]["estimate"]], [mine["chances"]["right"]], 1, False),
+                 ("", f"Brier score, days {ahead}", [f["level"]["network"]["brier"]["estimate"]], [mine["chances"]["brier"]], 4, False),
+                 ("", f"Skill over the season, days {ahead}", _three(f["network_over"]["climatology"]["brier_skill"]), mine["skill over season"], 2, True)]
+    return rows
+
+
+def compare(second: dict, raw: dict, flat: dict | None = None, deep: dict | None = None) -> list[dict]:
     """One row per number: what it is, the published value, the second one. ``raw``: the published results, from ``story.facts``."""
     z, q4, s, f, g = raw["zone"], raw["zone"]["main"]["Q4"], raw["stress"]["q2"], raw["forecast"], raw["gate"]["groups"]
     b, ships, st = second["balance"], second["ships"], second["stress"]["Q10 = 2"]
@@ -109,6 +133,7 @@ def compare(second: dict, raw: dict, flat: dict | None = None) -> list[dict]:
                  ("", f"Brier score, days {ahead}", [level["history model"]["brier"]["estimate"]], [mine["second program"]["brier"]], 4, False),
                  ("", f"The season alone, days {ahead}, %", [100 * level["climatology"]["right"]["estimate"]], [mine["season"]["right"]], 1, False),
                  ("", f"No change, days {ahead}, %", [100 * level["persistence"]["right"]["estimate"]], [mine["no change"]["right"]], 1, False)]
+    rows += of_the_network(second, deep)
     return [{"step": a, "what": w, "first": p, "second": q, "digits": d, "sign": sign} for a, w, p, q, d, sign in rows]
 
 
@@ -136,13 +161,14 @@ def report(second: dict | None = None, raw: dict | None = None) -> Path:
     second, raw = second or load(), raw or story.facts()["raw"]
     if second is None:
         raise FileNotFoundError("run `picopast second-program` first")
-    rows = compare(second, raw, moving_normal_report.load())
-    far = furthest(rows)
+    deep = final_test()
+    rows = compare(second, raw, moving_normal_report.load(), deep)
+    far, network = furthest(rows), bool(of_the_network(second, deep))
     text = [f"""# The headline numbers, computed twice
 
 Generated {date.today()} by `picopast second-program`. Made on 29 December 2026, after the results were known. It is a check of the code, not a new result.
 
-**Why.** One slip in the code could move every number of the story. So five short programs in
+**Why.** One slip in the code could move every number of the story. So {'six' if network else 'five'} short programs in
 [scripts/second_program/](../../scripts/second_program/) compute the headline numbers again. They were written from the text of the
 [rules](../habitat_preregistration.md), import nothing from the project's own code and find heatwaves, storms, coast and normal values themselves.
 
@@ -154,6 +180,10 @@ Generated {date.today()} by `picopast second-program`. Made on 29 December 2026,
     if own and made:
         text.append(f"""- **All the way from the raw satellite files** it makes its own record with its own trees, too. That record agrees with ours (correlation {made['correlation with the first record']:.3f} over
   {made['cell-periods in both'] / 1e6:.1f} million values), and cyclones give back {worded(own[RAW[3]], 0, False).replace(' [', '% [')} of what heatwaves take, against {worded(_three(raw['zone']['main']['Q4']['ratio'], 100), 0, False).replace(' [', '% [')} published.""")
+    if network:
+        same = all(worded(p[:1], d, s) == worded(q[:1], d, s) for _, _, p, q, d, s in of_the_network(second, deep))
+        text.append("- **For the deep network** only the scores are worked out again, from the chances it had stored. "
+                    f"{'They are the same.' if same else 'They are not all the same: see the table.'} The network itself was not trained a second time.")
     text.append("""- **What this does not show.** Both programs were written by the same AI system (Claude Code). A slip in the code would show; a wrong idea in the rules, or a fault in the data both read, would not.
 
 ## Side by side
@@ -184,7 +214,8 @@ every second pixel in both directions, so each cell of 0.25° rests on 9 pixels 
 | `ships.py` | the check against ship counts | the table of counts, our MOANA maps from PACE |
 | `balance.py` | what heatwaves take, what cyclones give, the share given back, with and without the warming trend | NOAA's daily temperatures, storm tracks, the index record |
 | `stress.py` | energy stress along the storms | chlorophyll and organic carbon of Suomi NPP, temperatures, storm tracks |
-| `forecast.py` | the forecast of hospitable water and its scores | the index record, storm tracks |
+| `forecast.py` | the forecast of hospitable water and its scores | the index record, storm tracks |""" + ("""
+| `network.py` | the scores of the deep network, not its training | the chances it stored, the index record |""" if network else "") + """
 
 Our MOANA maps themselves are checked against NASA's own files in the Atlantic ([notes](../moana_notes.md)). Where the rules leave a detail open, for example where the
 centres of the storm-free circles lie, the second program makes its own choice and marks it "open:" in the code.""")

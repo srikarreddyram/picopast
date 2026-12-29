@@ -2,7 +2,7 @@
 
 Generated 2026-12-29 by `picopast second-program`. Made on 29 December 2026, after the results were known. It is a check of the code, not a new result.
 
-**Why.** One slip in the code could move every number of the story. So five short programs in
+**Why.** One slip in the code could move every number of the story. So six short programs in
 [scripts/second_program/](../../scripts/second_program/) compute the headline numbers again. They were written from the text of the
 [rules](../habitat_preregistration.md), import nothing from the project's own code and find heatwaves, storms, coast and normal values themselves.
 
@@ -12,6 +12,7 @@ Generated 2026-12-29 by `picopast second-program`. Made on 29 December 2026, aft
   0.08, which is 2% of the width of the published interval.
 - **All the way from the raw satellite files** it makes its own record with its own trees, too. That record agrees with ours (correlation 0.998 over
   6.3 million values), and cyclones give back 17% [5, 34] of what heatwaves take, against 15% [5, 32] published.
+- **For the deep network** only the scores are worked out again, from the chances it had stored. They are the same. The network itself was not trained a second time.
 - **What this does not show.** Both programs were written by the same AI system (Claude Code). A slip in the code would show; a wrong idea in the rules, or a fault in the data both read, would not.
 
 ## Side by side
@@ -48,6 +49,12 @@ Estimates with 95% intervals. The second program draws its intervals with other 
 |  | Brier score, days 9–16 | 0.0991 | 0.0990 |
 |  | The season alone, days 9–16, % | 83.1 | 83.1 |
 |  | No change, days 9–16, % | 80.6 | 80.6 |
+| 5b. The deep network | Cells called right, days 1–8, % | 88.6 | 88.6 |
+|  | Brier score, days 1–8 | 0.0806 | 0.0806 |
+|  | Skill over the season, days 1–8 | +0.32 [+0.28, +0.37] | +0.32 [+0.28, +0.36] |
+|  | Cells called right, days 9–16, % | 86.6 | 86.6 |
+|  | Brier score, days 9–16 | 0.0943 | 0.0943 |
+|  | Skill over the season, days 9–16 | +0.21 [+0.17, +0.25] | +0.21 [+0.17, +0.25] |
 
 ## With its own record, from the raw files
 
@@ -70,6 +77,7 @@ every second pixel in both directions, so each cell of 0.25° rests on 9 pixels 
 | `balance.py` | what heatwaves take, what cyclones give, the share given back, with and without the warming trend | NOAA's daily temperatures, storm tracks, the index record |
 | `stress.py` | energy stress along the storms | chlorophyll and organic carbon of Suomi NPP, temperatures, storm tracks |
 | `forecast.py` | the forecast of hospitable water and its scores | the index record, storm tracks |
+| `network.py` | the scores of the deep network, not its training | the chances it stored, the index record |
 
 Our MOANA maps themselves are checked against NASA's own files in the Atlantic ([notes](../moana_notes.md)). Where the rules leave a detail open, for example where the
 centres of the storm-free circles lie, the second program makes its own choice and marks it "open:" in the code.

@@ -35,7 +35,8 @@ def mean_around(maps, half):
         return np.where(n > 0.5, box(v) / n, np.nan).astype("float32")
 
 
-def main(root, lead):
+def truth(root):
+    """What the satellite saw: the calendar, the study waters, the index there and whether each cell was hospitable."""
     starts = pd.DatetimeIndex([pd.Timestamp(y, 1, 1) + pd.Timedelta(days=8 * k) for y in range(2012, 2027) for k in range(46)])
     starts = starts[starts <= "2026-09-22"]
     slot, year = (starts.dayofyear.to_numpy() - 1) // 8, starts.year.to_numpy()
@@ -54,20 +55,26 @@ def main(root, lead):
     base = year <= 2019
     middle = np.array([np.nanmedian(index[np.ix_(base, sea == s)]) for s in (0, 1)])[sea]
     zone = np.where(np.isfinite(index), index > middle, np.nan).astype("float32")
+    return {"starts": starts, "slot": slot, "year": year, "base": base, "maps": maps, "lat": lat, "lon": lon, "study": study, "sea": sea, "middle": middle, "zone": zone}
 
-    def usual(values, years, least=6):
-        """Mean of the slot and its two neighbours over the given years: (46, cells)."""
-        out = np.full((46, *values.shape[1:]), np.nan, dtype="float32")
-        for k in range(46):
-            v = values[years & np.isin(slot, [(k - 1) % 46, k, (k + 1) % 46])]
-            n = np.isfinite(v).sum(axis=0)
-            with np.errstate(invalid="ignore", divide="ignore"):
-                out[k] = np.where(n >= least, np.nansum(v, axis=0) / n, np.nan)
-        return out
+
+def usual(values, years, slot, least=6):
+    """Mean of the slot and its two neighbours over the given years: (46, cells)."""
+    out = np.full((46, *values.shape[1:]), np.nan, dtype="float32")
+    for k in range(46):
+        v = values[years & np.isin(slot, [(k - 1) % 46, k, (k + 1) % 46])]
+        n = np.isfinite(v).sum(axis=0)
+        with np.errstate(invalid="ignore", divide="ignore"):
+            out[k] = np.where(n >= least, np.nansum(v, axis=0) / n, np.nan)
+    return out
+
+
+def main(root, lead):
+    starts, slot, year, base, maps, lat, lon, study, sea, middle, zone = truth(root).values()
 
     def rows(targets, years):
         """Inputs and truth for the given target periods; `years`: the years behind every normal value."""
-        F, C = usual(zone, years), usual(maps, years)
+        F, C = usual(zone, years, slot), usual(maps, years, slot)
         flat = C.reshape(46, -1)[:, study]
         wide = maps - C[slot]                                                                    # open: neighbours outside the study waters count too
         three, seven = (mean_around(wide, h).reshape(len(starts), -1)[:, study] for h in (1, 3))

@@ -35,10 +35,11 @@ same headline numbers.
 
 ## A second program (29 December 2026)
 
-Five short programs in `scripts/second_program/` compute the headline numbers again. They were written from the text of the rules,
+Six short programs in `scripts/second_program/` compute the headline numbers again. They were written from the text of the rules,
 not from our code, and import nothing from it. They read the raw files: NOAA's temperatures, the storm tracks, the colours seen by
 Suomi NPP, the ship counts. Ship counts, heatwaves, cyclones, the balance, energy stress and the forecast all come out as published,
-and with a record that the second program makes itself the share given back is 17% instead of 15%. All numbers side by side:
+and with a record that the second program makes itself the share given back is 17% instead of 15%. For the deep network only the
+scores are worked out again, from the chances it had stored, and they are the same; it was not trained a second time. All numbers side by side:
 [the headline numbers, computed twice](reports/second_program.md).
 
 They were written by the same AI assistant. So this guards against slips in the code. It does not guard against a wrong idea in the

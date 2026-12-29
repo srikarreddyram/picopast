@@ -492,6 +492,24 @@ README and the papers say so, and the next version of the forecast should use it
 **Expected:** no gain above 3% in the Brier score at either lead, because three very different methods already get the same from these numbers. If there is
 a gain, it should be larger for days 9 to 16, when patches have had time to move.
 
+### L7. A control: the map, or the way networks learn?
+
+Added on 29 December 2026, 20:35, when the five networks had been compared for days 1 to 8 and the two larger U-Nets partly for days 9 to 16, before the control below was trained and before the final test.
+
+**Why.** Inside 2012–2019 the networks have a lower error than the trees so far. That alone does not show that *seeing the map* helps. Networks also differ from the trees in how they learn: several are averaged, and each stops when a year left aside
+says so. In Part E smaller trees already had a Brier score 1.6% lower than the published settings for days 9 to 16 (0.3 to 0.4% for days 1 to 8), without seeing more.
+
+**The control.** *Own cell only*: five layers like the plain network, 96 numbers wide, so that a layer has as many weights as one of the plain network (96 × 96 = 3 × 3 × 32 × 32). Every cell is treated on its own, also in the normalisation. It
+gets what the trees with history inputs get, the two neighbourhood means included. Everything else is as in L3 and L4: loss, steps, passes, hidden rectangles, years left aside, three networks per part, the same four parts of 2012–2019.
+
+**How it is read, for each lead.** Let the gain of the best network be its Brier score below that of the published settings, over all four parts. If the control reaches less than half of this gain and is worse than the best network in all four parts, *most of the gain comes from seeing the
+map*. If it reaches half or more, *most of the gain does not need the map*. Otherwise the parts disagree, and *the control does not settle it*. If the best network has no gain at a lead, there is nothing to read there. The plain network, the control's
+twin that sees five cells in every direction, stands beside it.
+
+It is not a candidate: it changes neither the choice (L4) nor the final test (L5), and it is not scored on 2020–2026.
+
+**Expected:** the control gains about as much as smaller trees did, so most of the gain comes from the map at both leads.
+
 ---
 
 ## Part M. What if the normal moves with the climate?
@@ -575,3 +593,4 @@ only if both shares lie inside the range of the other choices (7% to 31%) and no
 | 2026-12-29, 19:30 | Part M added: heatwaves against a normal that moves with the climate, and with the warming trend taken out. Written after the story and the paper on six oceans were known, before any such flag was put beside the project's index | added later, before its results |
 | 2026-12-29, 19:32 | Part M, corrected on a made-up warming sea, **before any flag was made from real temperatures**. The expectation written for both versions can only be right for one. The 30 years before a year of 2012 to 2020 are older than 1991–2020 (over 2012–2026 the middle of the moving normal is the year 2003, that of the fixed one 2005), so in a warming sea the moving normal gives about as many heatwave days as the fixed one or somewhat more, not fewer. Only the version with the trend removed leaves the warming out, so that version answers the question; the moving normal shows what the normal used in practice, always the last 30 years, would give. Both are still reported, the readings of M2 and M4 stay as written | correction, before its results |
 | 2026-12-29 | Results of Part M are in (`docs/reports/moving_normal.md`): the control gives every flag and all four numbers of the story back; the claim holds in both versions. With the warming trend removed heatwaves reach 8% of the study waters instead of 18%, and 32% [11–69%] comes back instead of 15% [5–32%]; against the 30 years before each year it is 14% [5–28%]. All of the growth in reach since 1982 goes away with the trend (7.8% in 1982–1996 and in 2012–2026). 32% lies just outside the range of the other choices, so, as M4 says, the sentence that the answer does not hang on one choice is rewritten, and "part of the rise is the warming" becomes "the rise is the warming". The expected numbers were met: 8 to 12% reach, a similar loss, 20 to 40% given back | result |
+| 2026-12-29, 20:35 | Part L: a control added (L7), a network that sees only its own cell, to tell whether the networks gain by seeing the map or by the way they learn. Written before it was trained and before the final test; it changes neither the choice nor the test | added later, before its results |

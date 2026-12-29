@@ -228,9 +228,10 @@ UI_MAP = {
     "The coming days": [
         ("The share of each sea expected to be hospitable, the date the forecast was written down, and its score once the days are over", "US31",
          "results/forecasts"),
-        ("Two linked maps: the forecast, and what is normal for these days or how far the forecast is from it; once the days are over, what the satellite "
-         "saw and where the forecast was wrong", "US31", "forecast_from_*.nc, seen.nc"),
-        ("How often the forecast was right in every 8-day period, against the season: practice periods, and the 20 live ones as they come", "US31", "scores.json"),
+        ("Two linked maps: the forecast, and what is normal for these days, how far the forecast is from it, or what a deep network says about the same days; once "
+         "the days are over, what the satellite saw and where the forecast was wrong", "US31, US33", "forecast_from_*.nc, seen.nc, network/"),
+        ("How often the forecast was right in every 8-day period, against the season and the deep network: practice periods, and the 20 live ones as they come",
+         "US31, US33", "scores.json, network/scores.json"),
         ("A table of every forecast so far", "US31", "scores.json")],
     "Storm Explorer": [
         ("Sidebar: storm list (newest first), variable, Q10", "US8, US9", "points.parquet"),

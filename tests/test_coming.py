@@ -71,6 +71,8 @@ def test_the_page_shows_the_forecast_beside_what_is_normal(folders, monkeypatch)
     tiles = {m.label: m.value for m in at.metric}
     assert tiles["Written down"] == "1 Jan 2023" and tiles["Called right"] == "not yet" and set(cd.SEAS) < set(tiles)
     at.radio(key="coming_second").set_value("difference from normal").run()
+    at.radio(key="coming_second").set_value("what a deep network says").run()
+    assert not at.exception
     at.radio(key="coming_k").set_value(2).run()                                       # days the satellite has seen since
     assert not at.exception and {m.label: m.value for m in at.metric}["Called right"] == "85%"
     assert at.radio(key="coming_second_seen").value == "what the satellite then saw"
@@ -92,6 +94,36 @@ def test_the_running_score_keeps_practice_and_live_apart(folders, tmp_path):
     F.series = {"scored": 0, "periods": 20}                                           # a real series shows all of its periods from the start
     T = F.running()
     assert len(T[T["live"]]) == 20 and T["start"].iloc[-1] == "2027-06-02" and T[T["live"]]["forecast"].isna().all() and T["start"].is_monotonic_increasing
+
+
+def test_the_deep_network_stands_beside_the_forecast(F):
+    for r in F.items:
+        assert r["network"].shape == r["chance"].shape and (np.isfinite(r["network"]) == np.isfinite(r["chance"])).all() and not np.allclose(r["network"], r["chance"], equal_nan=True)
+    T, table = F.running(), F.table()
+    assert T["network"].notna().tolist() == 10 * [True] + [False] and np.allclose((T["network"] - T["forecast"])[:9], 1)
+    assert np.isclose(T["network"].iloc[9], 87) and table["a deep network"].tolist() == ["", "", "87%", "87%"]
+    assert "87.3% and 87.3% right, this forecast 86.0% and 86.0%" in F.record()[-1] and "June 2027" in F.record()[-1]
+
+
+def test_the_page_works_without_a_deep_network(folders, tmp_path, monkeypatch):
+    import shutil
+
+    from streamlit.testing.v1 import AppTest
+
+    folder = tmp_path / "forecasts"
+    shutil.copytree(folders[0], folder)
+    kept = json.loads((folder / "network/scores.json").read_text())
+    kept["issues"] = [r for r in kept["issues"] if r["start"] < "2023"]               # the network's part of the job failed once: the forecast goes out without it
+    (folder / "network/scores.json").write_text(json.dumps(kept))
+    F = cd.Forecasts(folder, folders[1])
+    assert [r["network"] is None for r in F.items] == [True, True, False, False]
+    shutil.rmtree(folder / "network")
+    F = cd.Forecasts(folder, folders[1])
+    assert F.beside is None and F.running()["network"].isna().all() and "a deep network" not in F.table() and "network" not in " ".join(F.record())
+    monkeypatch.setenv("PICOPAST_FORECASTS", str(folder))
+    monkeypatch.setenv("PICOPAST_ZONE_DATA", str(folders[1]))
+    at = AppTest.from_file(str(cd.Path(cd.__file__).with_name("coming_app.py")), default_timeout=60).run()
+    assert not at.exception and "what a deep network says" not in at.radio(key="coming_second").options
 
 
 def test_the_page_says_how_to_make_a_forecast(tmp_path, monkeypatch):

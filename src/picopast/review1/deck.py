@@ -240,8 +240,8 @@ def demo(D: Deck, N: dict, F: dict, shots: dict, examples: list[dict]):
         "Start the app before the review with: picopast serve. It needs no network. If anything fails: picopast serve --demo, which "
         "says DEMO MODE.\n\n1. Hospitable water: choose Amphan in \"Jump to the days after a cyclone\". Read the two maps, then the bar "
         "\"After a cyclone\": the open circle is the same water before it.\n2. Click \"8 days on\" two or three times.\n3. The coming days: "
-        "point at the date on which the forecast was written down.\n4. Storm Explorer: choose Amphan again. The water cools as the storm passes; "
-        "then the energy-stress plot.\n5. Picophytoplankton records: change the group and point at the EXPLORATORY label.\n\nThen invite the "
+        "point at the date on which the forecast was written down. If asked about deep learning: choose \"what a deep network says\" as the "
+        "second map.\n4. Storm Explorer: choose Amphan again. The water cools as the storm passes; then the energy-stress plot.\n5. Picophytoplankton records: change the group and point at the EXPLORATORY label.\n\nThen invite the "
         "panel to name a cyclone or a date."))
     if shots.get("zone_maps"):
         _, y, w, _ = s.picture(shots["zone_maps"], MARGIN, TOP, 20.6, 14.2, "The Hospitable water view after cyclone Amphan: forecast map, "

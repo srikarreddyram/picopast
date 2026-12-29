@@ -25,6 +25,9 @@ SECOND = {                      # what the second map can show: title, field, ra
     "what is normal for these days": ("<b>Normal</b> for these days, 2012–2019", "usual", (0, 100), {"title": "share of the years in which it was hospitable (%)"},
                                       "hospitable in %{z:.0f}% of the years", DIVERGING),
     "difference from normal": ("<b>Difference from normal</b>", "change", (-60, 60), {"title": "points above or below normal"}, "%{z:+.0f} points from normal", DIVERGING)}
+NETWORK = {"what a deep network says": ("<b>A deep network</b> for the same days", "network", (0, 100), {"title": "chance of hospitable water (%)"},
+                                        "deep network: %{z:.0f}%", DIVERGING)}
+VIOLET = "#6b3fa0"               # the deep network's line; orange and blue stay with heatwaves and cyclones
 AFTER = {                       # only for days that the satellite has seen since
     "what the satellite then saw": ("<b>What the satellite then saw</b>", "seen", (0, 1), {"tickvals": [0.25, 0.75], "ticktext": ["not hospitable", "hospitable"]},
                                     "%{customdata}", [[0, TAKE], [0.5, TAKE], [0.5, GIVE], [1, GIVE]]),
@@ -39,12 +42,14 @@ def _load(folder: str, zone: str, stamp: float) -> Forecasts:
 
 
 def maps(F: Forecasts, k: int, second: str) -> go.Figure:
-    """The forecast chance, and beside it what the satellite then saw, what is normal for the same days, or a difference."""
+    """The forecast chance, and beside it what the satellite then saw, what is normal for the same days, a difference, or the deep network's forecast."""
     r = dict(F.items[k])
     r["change"] = r["chance"] - r["usual"]
     if r["seen"] is not None:
         r["wrong"] = np.where(np.isfinite(r["seen"]) & np.isfinite(r["chance"]), (r["chance"] >= 50) != (r["seen"] == 1), np.nan)
-    title, field, (lo, hi), bar, words, colours = (SECOND | AFTER)[second]
+    title, field, (lo, hi), bar, words, colours = (SECOND | NETWORK | AFTER)[second]
+    if field == "network":
+        title += f", written down {pd.Timestamp(r['network_made']):%-d %b %Y}"
     names = np.where(r[field] == 1, *WORDS[field][::-1]) if field in WORDS else None
     fig = make_subplots(rows=1, cols=2, horizontal_spacing=0.035, shared_yaxes=True)
     for col, z, zmin, zmax, more, text, scale in ((1, r["chance"], 0, 100, {"title": "chance of hospitable water (%)"}, "forecast: %{z:.0f}%", DIVERGING),
@@ -56,19 +61,22 @@ def maps(F: Forecasts, k: int, second: str) -> go.Figure:
 
 
 def score_line(F: Forecasts) -> go.Figure | None:
-    """Share right, period by period, for days 9 to 16: the forecast against the season. The live part starts empty."""
+    """Share right, period by period, for days 9 to 16: the forecast against the season and, where there is one, the deep network. The live part starts empty."""
     T = F.running()
     if T.empty:
         return None
     T["day"] = pd.to_datetime(T["start"]) + (pd.to_datetime(T["end"]) - pd.to_datetime(T["start"])) / 2
     T["days"] = [days(a, b) for a, b in zip(T["start"], T["end"])]
     fig = go.Figure()
-    for who, name, line, mark in (("season", "the season alone", GREY, {"color": "white", "line": {"color": GREY, "width": 2}}), ("forecast", "the forecast", "black", {"color": "black"})):
+    lines = [("season", "the season alone", GREY, {"color": "white", "line": {"color": GREY, "width": 2}}), ("network", "a deep network", VIOLET, {"color": VIOLET, "symbol": "diamond"}),
+             ("forecast", "the forecast", "black", {"color": "black"})]
+    for who, name, line, mark in lines if F.beside else (lines[0], lines[2]):
         for live, part in T.groupby("live"):
             fig.add_trace(go.Scatter(x=part["day"], y=part[who], name=name, legendgroup=who, showlegend=bool(live == T["live"].iloc[0]), mode="lines+markers",
                                      line={"color": line, "width": 2}, marker={"size": 9, **mark}, customdata=part["days"],
                                      hovertemplate=f"{name}: %{{y:.0f}}% right<br>%{{customdata}}<extra></extra>"))
-    low = np.nanmin(T[["forecast", "season"]].to_numpy()) if T[["forecast", "season"]].notna().any(axis=None) else 70
+    shown = T[["forecast", "season", "network"]]
+    low = np.nanmin(shown.to_numpy()) if shown.notna().any(axis=None) else 70
     bottom = 5 * np.floor(low / 5) - 5
     live = T[T["live"]]
     if len(live):
@@ -96,7 +104,8 @@ def main() -> None:
         pick = st.radio if len(F.items) <= 6 else st.selectbox                     # a new forecast comes every 8 days until May 2027
         k = pick("Forecast for", range(len(F.items)), format_func=F.label, key="coming_k")
         after = AFTER if F.items[k]["seen"] is not None else {}
-        second = st.radio("Second map shows", [*after, *SECOND], key="coming_second_seen" if after else "coming_second")
+        network = NETWORK if F.items[k]["network"] is not None else {}
+        second = st.radio("Second map shows", [*after, *SECOND, *network], key="coming_second_seen" if after else "coming_second")
 
     st.title("The coming days")
     if F.synthetic:
@@ -113,7 +122,8 @@ def main() -> None:
                + ("" if r["before_it_began"] else "; the first days had begun"), "The date is stored in the file, and the file is in the "
                "project's public repository."),
               ("Called right", f"{100 * s['p']['right']:.0f}%" if s else "not yet",
-               f"the season alone: {100 * s['season']['right']:.0f}%" if s else "the satellite has not seen these days",
+               f"the season alone: {100 * s['season']['right']:.0f}%" + (f"; a deep network: {100 * n['network']['right']:.0f}%" if (n := r["network_score"]) else "")
+               if s else "the satellite has not seen these days",
                "Share of cells called right. 'The season' calls a cell hospitable when it usually is at this time of year.")]
     for col, (name, value, under, more) in zip(st.columns(4), tiles):
         col.metric(name, value, help=more)
@@ -124,7 +134,8 @@ def main() -> None:
     if (fig := score_line(F)) is not None:
         st.subheader("How often is it right?")
         st.markdown("Share of the water called right for days 9 to 16, in every 8-day period. The practice periods were forecast afterwards, by the same model, "
-                    "which had learned from 2012–2019 only. **The live periods are forecast before they begin**, and only these count.")
+                    "which had learned from 2012–2019 only. **The live periods are forecast before they begin**, and only these count."
+                    + (" A deep network forecasts the same days beside it; the two are compared once, when the last period has been seen." if F.beside else ""))
         st.plotly_chart(fig, use_container_width=True, theme=None, key="coming_score")
     left, right = st.columns([3, 2], gap="large")
     with left:

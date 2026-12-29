@@ -28,7 +28,7 @@ HERE = Path("docs/paper/draft/conference")
 #: this copy of the project, and the background job's own copy on this Mac, which is the first to know
 SCORES = (Path("results/forecasts/scores.json"), Path.home() / ".local/share/picopast/forecast_job/project/results/forecasts/scores.json")
 ROWS = 8                                                        # more periods than this are shown month by month
-NUMBER = 6                                                      # its table is Table VI in the paper as it was first set
+NUMBER = 7                                                      # its table is Table VII in the paper as it was first set
 SHOWN = (("p", "forecast"), ("season", "season"), ("stays", "no change"))
 WITH_NETWORK = (("published", "trees"), ("network", "network"), ("season", "season"))
 

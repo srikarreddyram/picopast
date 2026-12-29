@@ -298,7 +298,7 @@ def test_a_paper_that_has_lost_the_frame_gets_the_part_in_a_file_of_its_own(smal
     assert "copy all of it" in capsys.readouterr().out
     boxes = [b for b in Document(str(out)).element.body.iter(qn("w:sdt"))]                    # the frame comes along, so the next refresh finds it
     said = "".join(t.text for t in boxes[0].iter(qn("w:t")))
-    assert len(boxes) == 1 and "three have been scored (Table\u00a0VI)" in said and "TABLE VI" in said
+    assert len(boxes) == 1 and "three have been scored (Table\u00a0VII)" in said and "TABLE VII" in said
     assert L.refresh_word(out, _scores(5)).name == "other_live_part_with_scores.docx"
 
 

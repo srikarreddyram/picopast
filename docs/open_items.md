@@ -65,6 +65,8 @@ the steps, links and fees. These points cannot be decided from the data:
 - **C4. The text.** The authors check every sentence and number, put it in their own words, and write a true sentence on the use of AI, which IEEE asks for.
 - **C5. The live forecasts go in last.** Submit without them. Before the final version is due: `git pull`, then `.venv/bin/python -m picopast.conference.live` with the path of the
   edited paper. It fills in what was scored since 1 January and touches nothing else. With fewer than 12 scored periods the paper gives no verdict (rule C7).
+- **C6. The article for Review I.** `docs/review1/11_Research_Article_Draft_IEEE.docx` is the older and shorter version of this paper. If the guide agrees, hand in the conference paper instead. If the department runs a plagiarism
+  check on either, ask for the setting that does not store the text; otherwise the conference's own check can find it there.
 
 ## The journal paper: what only the authors can do (28 December 2026)
 

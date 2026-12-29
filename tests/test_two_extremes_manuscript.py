@@ -44,7 +44,8 @@ def test_every_reference_of_the_paper_is_complete():
     for k, v in r.all.items():
         assert v["authors"] and v["year"] and v["title"] and v["journal"], k
         assert v["doi"] or k == "holm79", k
-        assert v.get("kind") == "dataset" or (v["volume"] and (v["pages"] or k == "hoge02")), k          # Crossref gives no page for this one
+        online = k == "williams26"                                                                       # October 2026, no volume yet
+        assert v.get("kind") == "dataset" or online or (v["volume"] and (v["pages"] or k == "hoge02")), k    # Crossref gives no page for this one
 
 
 def test_the_file_opens_again_with_its_marks(tmp_path):

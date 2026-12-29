@@ -339,7 +339,7 @@ def water(got: dict, depths: dict | None = None, part: str = "six oceans") -> Pa
                 _dot(ax, r[f"sat_{y}" if layer == "sat" else f"{y}{layer}"][key], i + off, colour, filled)
         ax.axvline(0, color="black", lw=0.8)
         ax.xaxis.set_major_locator(plt.MaxNLocator(4, steps=[1, 2, 5, 10], integer=True))
-        ax.xaxis.set_major_formatter(lambda x, _: minus(f"{x:+.0f}%") if x else "0")
+        ax.xaxis.set_major_formatter(lambda x, _: minus(f"{x:+.0f}") if x else "0")
         _letter(ax, letter, title)
         _bare(ax, "x")
         ax.spines["left"].set_visible(False)
@@ -348,7 +348,9 @@ def water(got: dict, depths: dict | None = None, part: str = "six oceans") -> Pa
         ax.set_ylim(2.5, -0.5)
     for filled, text in ((True, "chlorophyll"), (False, "backscattering by particles")):
         upper[0].plot([], [], "o", ms=7, color=NOTE if filled else "white", mec="white" if filled else NOTE, mew=1.1 if filled else 1.6, label=text)
-    fig.legend(*upper[0].get_legend_handles_labels(), frameon=False, loc="upper left", bbox_to_anchor=(0.285, low - (0.055 if depths else 0.12)), ncol=2, handletextpad=0.2, columnspacing=1.2, fontsize=10)
+    middle, under = left[0] + (left[2] + width - left[0]) / 2, 0.055 if depths else 0.12
+    fig.text(middle, low - under, "Change, in %", fontsize=11, ha="center", va="top")
+    fig.legend(*upper[0].get_legend_handles_labels(), frameon=False, loc="upper left", bbox_to_anchor=(0.0, low - 0.2 * under), handletextpad=0.2, labelspacing=0.3, borderaxespad=0, fontsize=10)
     if depths:
         top, thick = np.array(EDGES[:-1], float), np.diff(EDGES).astype(float)
         lower: list = []
@@ -367,7 +369,7 @@ def water(got: dict, depths: dict | None = None, part: str = "six oceans") -> Pa
         lower[0].set_yticks(EDGES, [str(e) for e in EDGES])
         lower[0].set_ylim(EDGES[-1], 0)
         lower[0].set_ylabel("Depth (m)")
-        fig.text(left[0] + (left[2] + width - left[0]) / 2, 0.005, "Change by layer, in % of the mean chlorophyll of the usual column", fontsize=11, ha="center", va="bottom")
+        fig.text(middle, 0.005, "Change by layer, in % of the mean chlorophyll of the usual column", fontsize=11, ha="center", va="bottom")
     return _save(fig, "fig4_water")
 
 

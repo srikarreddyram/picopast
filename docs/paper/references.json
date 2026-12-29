@@ -2660,5 +2660,85 @@
   "volume": "51",
   "pages": "e2024GL109141",
   "doi": "10.1029/2024GL109141"
+ },
+ "mawren26": {
+  "authors": [
+   [
+    "Mawren",
+    "D."
+   ],
+   [
+    "Araujo",
+    "J."
+   ],
+   [
+    "Le Gendre",
+    "R."
+   ],
+   [
+    "Benthuysen",
+    "J. A."
+   ],
+   [
+    "Ghomsi",
+    "F. E. K."
+   ],
+   [
+    "Saranya",
+    "J. S."
+   ],
+   [
+    "Schaeffer",
+    "A."
+   ]
+  ],
+  "year": 2026,
+  "title": "Gliding through marine heatwaves: subsurface biogeochemical characteristics on the Australian continental shelf",
+  "journal": "Ocean Science",
+  "volume": "22",
+  "pages": "1793–1817",
+  "doi": "10.5194/os-22-1793-2026"
+ },
+ "williams26": {
+  "authors": [
+   [
+    "Williams",
+    "C. A. J."
+   ],
+   [
+    "Scott",
+    "B. E."
+   ],
+   [
+    "Rippeth",
+    "T. P."
+   ],
+   [
+    "Jacobs",
+    "Z. L."
+   ],
+   [
+    "Wihsgott",
+    "J. U."
+   ],
+   [
+    "Palmer",
+    "M. R."
+   ],
+   [
+    "O’Hara Murray",
+    "R."
+   ],
+   [
+    "Hopkins",
+    "J. E."
+   ]
+  ],
+  "year": 2026,
+  "title": "Chlorophyll extremes during a surface marine heatwave in a seasonally stratified shelf sea",
+  "journal": "Communications Earth & Environment",
+  "volume": "",
+  "pages": "",
+  "doi": "10.1038/s43247-026-04118-2"
  }
 }

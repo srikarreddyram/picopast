@@ -214,8 +214,8 @@ def work(at: Path, today: date, fetch: bool = True) -> tuple[str, bool, bool]:
 
 def rehearse(at: Path, fetch: bool = True) -> str:
     """Everything but the last step: is the login there, does the command run, would GitHub take the files? Nothing changes on GitHub."""
+    there = on_github(at)                                                       # first, so that the push below starts from what is there now
     git("push", "-q", "--dry-run", "origin", "origin/main:main", at=at)
-    there = on_github(at)
     take_over(at, there, periods()[newest(date.today())][1])
     compute(at, fetch)
     publish(at, renewed(at), "rehearsal", really=False)

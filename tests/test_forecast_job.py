@@ -145,7 +145,10 @@ def test_after_the_last_forecast_it_scores_and_then_stops(world):
 
 
 def test_a_rehearsal_changes_nothing_on_github(world):
-    hub, copy, _, _ = world
+    hub, copy, desk, _ = world
+    (desk / "docs/slides.txt").write_text("pushed since the job was installed")
+    run(desk, "commit", "-q", "-am", "slides")
+    run(desk, "push", "-q", "origin", "main")
     before = run(hub, "rev-parse", "main")
     assert J.rehearse(copy).startswith("rehearsed: 0 forecasts on GitHub") and run(hub, "rev-parse", "main") == before
     assert not (copy.parent / "publish").exists()

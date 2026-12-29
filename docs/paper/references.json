@@ -2740,5 +2740,31 @@
   "volume": "",
   "pages": "",
   "doi": "10.1038/s43247-026-04118-2"
+ },
+ "vogt22": {
+  "authors": [
+   [
+    "Vogt",
+    "L."
+   ],
+   [
+    "Burger",
+    "F. A."
+   ],
+   [
+    "Griffies",
+    "S. M."
+   ],
+   [
+    "Frölicher",
+    "T. L."
+   ]
+  ],
+  "year": 2022,
+  "title": "Local drivers of marine heatwaves: a global analysis with an Earth system model",
+  "journal": "Frontiers in Climate",
+  "volume": "4",
+  "pages": "847995",
+  "doi": "10.3389/fclim.2022.847995"
  }
 }

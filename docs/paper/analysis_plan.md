@@ -152,6 +152,10 @@ Written 29 December 2026, **before any chlorophyll value of MODIS-Aqua was opene
 into one record. A reader may ask whether the answer comes from the way they are joined. So the balance is worked out once more with one
 satellite sensor and NASA's own algorithm.
 
+What was known before: MODIS-Aqua chlorophyll of 2002 to 2012 in the Indian Ocean north and south of the equator had been used in this
+project for the rise after cyclones, over heatwave water and elsewhere (`docs/cyclone_heatwave_preregistration.md`), and it did rise. What
+heatwaves take had not been worked out from it.
+
 - **Record:** MODIS-Aqua, reprocessing R2022.0, 8-day maps of 9 km, `chlor_a` (https://doi.org/10.5067/AQUA/MODIS/L3M/CHL/2022). Years 2003 to
   2021: the full years in which the satellite crossed the equator at the same time of day. From January 2022 its orbit drifts.
 - **Value of a cell:** mean log10 of its nine pixels, as many as are valid.

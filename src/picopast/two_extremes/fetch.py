@@ -4,12 +4,14 @@ stopped and resumed.
     python -m picopast.two_extremes.fetch sst 1991 2025        # NOAA OISST v2.1, the temperature out of every daily file (0.25 GB a year)
     python -m picopast.two_extremes.fetch colour               # ESA OC-CCI v6.0, 8-day, chlorophyll and backscatter (5 MB a period)
     python -m picopast.two_extremes.fetch noaa 1998 2025       # Coral Reef Watch v1.0.1, daily (0.3 GB a year), for one of the variations
+    python -m picopast.two_extremes.fetch aqua                 # NASA MODIS-Aqua, 8-day, one sensor alone (11 GB; the only one with a login)
 """
 
 from __future__ import annotations
 
 import io
 import sys
+import threading
 import time
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from multiprocessing import get_context
@@ -33,6 +35,7 @@ ROWS, COLS, STEP = (1201, 3118), (1, 8638), 3
 COLOUR = {"chl": "chlor_a", "bbp": "bbp_443"}
 SCALE, SHIFT = 10_000, {"chl": 0.0, "bbp": 2.5}       # log10 values as whole numbers; bbp is moved so that they fit
 MISSING = -32768
+AQUA_YEARS = (2003, 2021)                             # the full years before the orbit of the satellite Aqua began to drift
 
 
 # ---------------------------------------------------------------- sea temperature
@@ -204,13 +207,14 @@ def colour_path(cfg: Config, start: pd.Timestamp) -> Path:
 
 
 def to_cells(v: np.ndarray, shift: float) -> tuple[np.ndarray, np.ndarray]:
-    """Mean log10 of the (up to four) valid pixels of each cell, south to north and 0 to 360, and how many there were."""
-    v = np.asarray(v, float)
+    """Mean log10 of the valid pixels of each cell, of the two by two or three by three that it holds, south to north and 0 to 360, and how
+    many there were."""
+    v, k = np.asarray(v, float), v.shape[0] // world.LAT.size
     with np.errstate(invalid="ignore", divide="ignore"):
         x = np.where((v > 0) & (v < 1e30), np.log10(np.where(v > 0, v, 1.0)), np.nan)
-    four = x.reshape(world.LAT.size, 2, world.LON.size, 2).transpose(0, 2, 1, 3).reshape(world.SHAPE + (4,))
-    n = np.isfinite(four).sum(axis=2)
-    mean = np.where(n > 0, np.nansum(four, axis=2) / np.maximum(n, 1), np.nan) + shift
+    inside = x.reshape(world.LAT.size, k, world.LON.size, k).transpose(0, 2, 1, 3).reshape(world.SHAPE + (k * k,))
+    n = np.isfinite(inside).sum(axis=2)
+    mean = np.where(n > 0, np.nansum(inside, axis=2) / np.maximum(n, 1), np.nan) + shift
     mean, n = (np.roll(a[::-1], world.LON.size // 2, axis=1) for a in (mean, n))        # north-south and -180..180 to 0..360
     whole = np.where(np.isfinite(mean), np.clip(np.round(np.nan_to_num(mean) * SCALE), -32767, 32767), MISSING)
     return whole.astype(np.int16), n.astype(np.uint8)
@@ -273,6 +277,63 @@ def colour(cfg: Config, workers: int = 5) -> list[str]:
         return [e for e in pool.map(lambda t: colour_period(cfg, t, boxes), calendar()) if e]
 
 
+# ---------------------------------------------------------------- one satellite sensor alone
+
+def aqua_path(cfg: Config, start: pd.Timestamp) -> Path:
+    return world.folder(cfg) / "aqua" / f"{start:%Y%m%d}.npz"
+
+
+def aqua_map(content: bytes) -> np.ndarray:
+    """Chlorophyll of one global map of 9 km, 40N to 40S."""
+    with h5py.File(io.BytesIO(content), "r") as f:
+        lat, lon = f["lat"][:], f["lon"][:]
+        rows = np.flatnonzero(np.abs(lat) < 40)
+        if rows.size != 3 * world.LAT.size or lat[0] < lat[-1] or not np.allclose(lon, -180 + (np.arange(3 * world.LON.size) + 0.5) / 12, atol=1e-3):
+            raise ValueError("the grid of the file is not the expected one")
+        return f["chlor_a"][rows[0]:rows[-1] + 1]
+
+
+def aqua(cfg: Config, workers: int = 6) -> list[str]:
+    """MODIS-Aqua chlorophyll of every period of AQUA_YEARS. The maps only pass through the memory; the kept cells stay."""
+    import earthaccess
+
+    from picopast.ingest import cmr, earthdata
+
+    earthdata.login(interactive=False)
+    first, last = AQUA_YEARS
+    found = {pd.Timestamp(g.start[:10]): g.url for g in cmr.granules("MODISA_L3m_CHL", f"{first}-01-01", f"{last}-12-31", "AQUA_MODIS.*.L3m.8D.CHL.chlor_a.9km.nc")}
+    cells, mine = np.flatnonzero(world.kept(cfg)), threading.local()
+
+    def one(start: pd.Timestamp) -> str:
+        out = aqua_path(cfg, start)
+        if out.exists():
+            return ""
+        try:
+            if not hasattr(mine, "web"):
+                mine.web = earthaccess.get_requests_https_session()
+            for attempt in range(5):
+                try:
+                    r = mine.web.get(found[start], timeout=(15, 120))
+                    r.raise_for_status()
+                    break
+                except requests.RequestException:
+                    if attempt == 4:
+                        raise
+                    time.sleep(5 * (attempt + 1))
+            whole, n = to_cells(aqua_map(r.content), SHIFT["chl"])
+            out.parent.mkdir(parents=True, exist_ok=True)
+            part = out.with_name(out.stem + ".part.npz")
+            np.savez_compressed(part, chl=whole.ravel()[cells], n_chl=n.ravel()[cells])
+            part.rename(out)
+            return ""
+        except Exception as e:                  # one lost period must not stop the others; the caller sees the list
+            return f"{start:%Y-%m-%d}: {type(e).__name__} {e}"
+
+    starts = [pd.Timestamp(y, 1, 1) + pd.Timedelta(days=8 * k) for y in range(first, last + 1) for k in range(46)]
+    with ThreadPoolExecutor(workers) as pool:
+        return [e for e in pool.map(one, starts) if e]
+
+
 def main(argv: list[str]) -> int:
     cfg = load_config(None)
     if argv[0] in ("sst", "noaa"):
@@ -281,7 +342,7 @@ def main(argv: list[str]) -> int:
         with ProcessPoolExecutor(int(argv[3]) if len(argv) > 3 else 12, get_context("spawn"), _start, (cells,)) as pool:
             failed = [e for e in (year(cfg, y, pool) for y in range(int(argv[1]), int(argv[2]) + 1)) if e]
     else:
-        failed = colour(cfg, int(argv[1]) if len(argv) > 1 else 5)
+        failed = (aqua if argv[0] == "aqua" else colour)(cfg, int(argv[1]) if len(argv) > 1 else 5)
     print(f"{len(failed)} failed", *failed, sep="\n")
     return 1 if failed else 0
 

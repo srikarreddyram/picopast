@@ -31,6 +31,11 @@ Estimates with 95% intervals. The second program draws its intervals with other 
 |  | Reach of cyclones, % | 3.6 [2.7, 4.6] | 3.6 [2.7, 4.6] |
 |  | Lost on an average day, thousand km² | 163 [100, 231] | 163 [100, 231] |
 |  | Gained on an average day, thousand km² | 25 [9, 37] | 25 [9, 38] |
+| 4b. Without the warming trend | Warming of the sea, °C per decade | 0.20 | 0.20 |
+|  | Hospitable water in heatwaves, points | −16.0 [−18.6, −13.1] | −16.0 [−18.5, −13.2] |
+|  | After a cyclone, heatwave water, points | +24.4 [+8.1, +40.3] | +24.4 [+8.9, +40.6] |
+|  | Reach of heatwaves on an average day, % | 8.1 [5.4, 11.2] | 8.1 [5.4, 11.3] |
+|  | Share given back, % | 31.7 [10.7, 68.7] | 31.7 [10.9, 70.5] |
 | Energy stress | Food supply before a storm, heatwave against normal, ln | −0.116 [−0.189, −0.037] | −0.114 [−0.193, −0.037] |
 |  | Energy stress before a storm, the same, ln | +0.178 [+0.095, +0.255] | +0.175 [+0.094, +0.257] |
 |  | Change of energy stress after a storm, ln | −0.403 [−0.510, −0.289] | −0.404 [−0.511, −0.301] |
@@ -62,7 +67,7 @@ every second pixel in both directions, so each cell of 0.25° rests on 9 pixels 
 | --- | --- | --- |
 | `record.py` | the index record, 2012–2026 | colours and sunlight of Suomi NPP, our MOANA maps from PACE |
 | `ships.py` | the check against ship counts | the table of counts, our MOANA maps from PACE |
-| `balance.py` | what heatwaves take, what cyclones give, the share given back | NOAA's daily temperatures, storm tracks, the index record |
+| `balance.py` | what heatwaves take, what cyclones give, the share given back, with and without the warming trend | NOAA's daily temperatures, storm tracks, the index record |
 | `stress.py` | energy stress along the storms | chlorophyll and organic carbon of Suomi NPP, temperatures, storm tracks |
 | `forecast.py` | the forecast of hospitable water and its scores | the index record, storm tracks |
 

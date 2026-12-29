@@ -42,7 +42,7 @@ def run(rebuild: bool = True) -> None:
     if (OUT / "record.npy").exists():
         group["balance_own_record"] = _start("balance", str(OUT / "record.npy"))
     _finish(group)
-    _finish({"ships": _start("ships")})
+    _finish({"ships": _start("ships"), "balance_flat": _start("balance", "without-the-trend")})
     _finish({"stress": _start("stress")})
 
 
@@ -69,7 +69,19 @@ def _three(d: dict, scale: float = 1.0) -> list[float]:
     return [scale * d[k] for k in ("effect" if "effect" in d else "estimate" if "estimate" in d else "rho", "lo", "hi")]
 
 
-def compare(second: dict, raw: dict) -> list[dict]:
+def without_the_warming(second: dict, flat: dict | None) -> list[tuple]:
+    """The same for heatwaves counted without the warming trend, where both have been run. ``flat``: the results of ``moving_normal``."""
+    b = second.get("balance_flat")
+    if not b or not flat:
+        return []
+    t, q4 = flat["tests"]["flat"], flat["tests"]["flat"]["Q4"]
+    return [("4b. Without the warming trend", "Warming of the sea, °C per decade", [flat["warming"]["per_decade"]], [b["warming, degrees per decade"]], 2, False),
+            ("", "Hospitable water in heatwaves, points", _three(t["Q1"], 100), b[RAW[0]], 1, True), ("", "After a cyclone, heatwave water, points", _three(t["Q3"], 100), b[RAW[2]], 1, True),
+            ("", "Reach of heatwaves on an average day, %", _three(q4["reach"]["heatwave"], 100), b["reach of heatwaves"], 1, False),
+            ("", "Share given back, %", _three(q4["ratio"], 100), b[RAW[3]], 1, False)]
+
+
+def compare(second: dict, raw: dict, flat: dict | None = None) -> list[dict]:
     """One row per number: what it is, the published value, the second one. ``raw``: the published results, from ``story.facts``."""
     z, q4, s, f, g = raw["zone"], raw["zone"]["main"]["Q4"], raw["stress"]["q2"], raw["forecast"], raw["gate"]["groups"]
     b, ships, st = second["balance"], second["ships"], second["stress"]["Q10 = 2"]
@@ -85,6 +97,7 @@ def compare(second: dict, raw: dict) -> list[dict]:
              ("", "Reach of cyclones, %", _three(q4["reach"]["cyclone"], 100), b["reach of cyclones"], 1, False),
              ("", "Lost on an average day, thousand km²", [-v / days / 1000 for v in (q4["loss"]["estimate"], q4["loss"]["hi"], q4["loss"]["lo"])], [v / 1000 for v in b["lost on an average day, km2"]], 0, False),
              ("", "Gained on an average day, thousand km²", _three(q4["gain"], 1 / days / 1000), [v / 1000 for v in b["gained on an average day, km2"]], 0, False)]
+    rows += without_the_warming(second, flat)
     rows += [("Energy stress", "Food supply before a storm, heatwave against normal, ln", _three(s["h1"]["lnS"]), st["H1 supply before a storm, heatwave minus normal (ln)"], 3, True),
              ("", "Energy stress before a storm, the same, ln", _three(s["h1"]["Q"]), st["stress before a storm, heatwave minus normal (ln)"], 3, True),
              ("", "Change of energy stress after a storm, ln", _three(s["h2a"]["dQ"]), st["H2 change of stress, storm minus storm-free years (ln)"], 3, True),
@@ -118,12 +131,12 @@ def apart(row: dict) -> float:
 # ---------------------------------------------------------------- page
 
 def report(second: dict | None = None, raw: dict | None = None) -> Path:
-    from picopast import story
+    from picopast import moving_normal_report, story
 
     second, raw = second or load(), raw or story.facts()["raw"]
     if second is None:
         raise FileNotFoundError("run `picopast second-program` first")
-    rows = compare(second, raw)
+    rows = compare(second, raw, moving_normal_report.load())
     far = furthest(rows)
     text = [f"""# The headline numbers, computed twice
 
@@ -169,7 +182,7 @@ every second pixel in both directions, so each cell of 0.25° rests on 9 pixels 
 | --- | --- | --- |
 | `record.py` | the index record, 2012–2026 | colours and sunlight of Suomi NPP, our MOANA maps from PACE |
 | `ships.py` | the check against ship counts | the table of counts, our MOANA maps from PACE |
-| `balance.py` | what heatwaves take, what cyclones give, the share given back | NOAA's daily temperatures, storm tracks, the index record |
+| `balance.py` | what heatwaves take, what cyclones give, the share given back, with and without the warming trend | NOAA's daily temperatures, storm tracks, the index record |
 | `stress.py` | energy stress along the storms | chlorophyll and organic carbon of Suomi NPP, temperatures, storm tracks |
 | `forecast.py` | the forecast of hospitable water and its scores | the index record, storm tracks |
 

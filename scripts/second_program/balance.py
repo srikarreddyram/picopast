@@ -4,8 +4,10 @@ Written on 29 December 2026 from the text of the rules (docs/habitat_preregistra
 heatwaves in docs/cyclone_heatwave_preregistration.md), not from the code of the project. It imports nothing from picopast and starts from
 the raw files: NOAA's daily temperatures, the storm tracks and the 0.25 degree index record. It finds the heatwaves itself.
 
-    .venv/bin/python scripts/second_program/balance.py FOLDER [RECORD.npy]        FOLDER: the project; RECORD: made by record.py (default: the project's)
+    .venv/bin/python scripts/second_program/balance.py FOLDER [RECORD.npy] [without-the-trend]
 
+FOLDER: the project; RECORD: made by record.py (default: the project's); without-the-trend: the warming of every cell is taken out of its
+temperatures before the heatwaves are found (docs/accuracy_preregistration.md, Part M).
 Where the rules leave a detail open, the choice made here is marked "open:".
 """
 
@@ -30,10 +32,24 @@ def km(lat1, lon1, lat2, lon2):
 
 # ------------------------------------------------------------------ heatwaves, from the daily temperatures
 
-def temperatures(root):
-    parts = [xr.open_dataset(root / f"data/raw/oisst/oisst_v2.1_box_{y}.nc")["sst"] for y in range(1991, 2027)]
+def temperatures(root, first=1991):
+    parts = [xr.open_dataset(root / f"data/raw/oisst/oisst_v2.1_box_{y}.nc")["sst"] for y in range(first, 2027)]
     sst = xr.concat(parts, dim="time")
     return pd.DatetimeIndex(sst.time.values), sst.lat.values, sst.lon.values, sst.values.reshape(sst.sizes["time"], -1)
+
+
+def without_the_trend(days, t):
+    """The temperatures from 1991 on without each cell's warming. The trend is the straight line through the means of the years 1982-2025: in the
+    mean of a whole year the seasons cancel, so no normal is needed first. Changes ``t``. Also gives the warming in degrees per decade."""
+    year = days.year.to_numpy()
+    whole = np.arange(1982, 2026)
+    c = whole - whole.mean()
+    slope = c @ np.stack([t[year == y].mean(axis=0, dtype="float64") for y in whole]) / (c @ c)
+    for y in range(1991, year.max() + 1):
+        now = year == y
+        t[now] -= (((days[now] - pd.Timestamp("2006-01-01")).days.to_numpy() / 365.25)[:, None] * slope).astype("float32")
+    late = year >= 1991
+    return days[late], t[late], 10 * slope
 
 
 def leap_day_number(days):
@@ -93,8 +109,12 @@ def tracks(root):
 
 # ------------------------------------------------------------------ main
 
-def main(root, record=None):
-    days, lat, lon, t = temperatures(root)
+def main(root, *options):
+    flat = "without-the-trend" in options
+    record = next((o for o in options if o.endswith(".npy")), None)
+    days, lat, lon, t = temperatures(root, 1982 if flat else 1991)
+    if flat:
+        days, t, warming = without_the_trend(days, t)
     limit, number = warm_limit(days, t)
     late = np.flatnonzero(days >= "2011-10-01")
     hot = spells(t[late] > limit[number[late] - 1])
@@ -287,6 +307,8 @@ def main(root, record=None):
     used = used[(used.season >= 0)]
     out |= {"study waters, million km2": waters / 1e6, "storms": int(strong.SID.nunique()), "storm points": len(strong),
             "storms on normal water": int(used[used.cl == 0].sid.nunique()), "storms on heatwave water": int(used[used.cl == 1].sid.nunique()), "storm-free discs": len(whole)}
+    if flat:
+        out["warming, degrees per decade"] = float(np.average(warming[ocean & (cell_lat >= 5)], weights=area[ocean & (cell_lat >= 5)]))
     print(json.dumps(out, indent=1))
 
 

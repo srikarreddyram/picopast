@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from picopast import mhw, second_look, storms, story
+from picopast import mhw, moving_normal, moving_normal_report, second_look, storms, story
 
 FOLDER = Path(__file__).parent.parent / "scripts/second_program"
 ALLOWED = {"json", "sys", "pathlib", "concurrent", "numpy", "pandas", "xarray", "lightgbm", "balance"}
@@ -53,6 +53,21 @@ def test_both_find_the_same_heatwaves_in_made_up_seas():
     assert 0.03 < ours.mean() < 0.2
     assert (ours == theirs).mean() > 0.998
     np.testing.assert_allclose(limit, thresh, atol=0.03)
+
+
+def test_both_take_the_same_trend_out():
+    """Four cells that warm by 0, 0.1, 0.2 and 0.4 °C per decade, with seasons and weather."""
+    days = pd.date_range("1982-01-01", "2026-09-30")
+    rng, rate = np.random.default_rng(6), np.array([0, 0.1, 0.2, 0.4])
+    decades = (days - days[0]).days.to_numpy() / 3652.5
+    season = 2 * np.sin(2 * np.pi * days.dayofyear.to_numpy() / 365.25)[:, None]
+    t = (28 + season + decades[:, None] * rate + rng.normal(0, 0.5, (len(days), 4))).astype("float32")
+    late, flat, warming = part("balance").without_the_trend(days, t.copy())
+    np.testing.assert_allclose(warming, rate, atol=0.02)
+    np.testing.assert_allclose(warming, moving_normal.flags(t, days)["slope"], atol=0.002)
+    assert late[0] == pd.Timestamp("1991-01-01") and len(late) == len(flat)
+    left = np.polyfit((late - late[0]).days.to_numpy() / 3652.5, flat - season[-len(late):], 1)[0]
+    np.testing.assert_allclose(left, 0, atol=0.03)
 
 
 def test_spells_need_five_days_and_bridge_two():
@@ -116,13 +131,15 @@ def test_words():
 
 @pytest.mark.skipif(second_look.load() is None or not (story.ROOT / "habitat/comparison.json").exists(), reason="needs the results of both programs")
 def test_the_two_programs_agree():
-    rows = second_look.compare(second_look.load(), story.facts()["raw"])
-    assert len(rows) == 23
+    second, flat = second_look.load(), moving_normal_report.load()
+    rows = second_look.compare(second, story.facts()["raw"], flat)
+    assert len(rows) == (28 if "balance_flat" in second and flat else 23)
     for r in rows:
         if len(r["first"]) == 3:
             assert second_look.apart(r) < 0.05, r["what"]                         # the estimates: within a twentieth of the published interval
         else:
-            assert abs(r["first"][0] - r["second"][0]) < (0.001 if "Brier" in r["what"] else 0.15), r["what"]
+            close = 0.001 if "Brier" in r["what"] else 0.01 if "Warming" in r["what"] else 0.15
+            assert abs(r["first"][0] - r["second"][0]) < close, r["what"]
 
 
 def test_the_page_follows_the_results(tmp_path, monkeypatch):

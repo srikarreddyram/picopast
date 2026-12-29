@@ -14,7 +14,6 @@ REPORT = Path("docs/reports/moving_normal.md")
 FIGURE = "moving_normal.png"
 NAMES = {"fixed": "Fixed normal, 1991–2020 (the story)", "moving": "Moving normal, the 30 years before", "flat": "Warming trend removed"}
 READING = {"holds": "only a part comes back", "open": "open", "falls": "falls"}
-LOWEST, HIGHEST = 0.07, 0.31                    # the range of the 17 other choices, as written in the rule
 
 
 def load(root: Path = Path("data/interim")) -> dict | None:
@@ -25,22 +24,6 @@ def load(root: Path = Path("data/interim")) -> dict | None:
 def back(t: dict) -> str:
     """'15% [5, 32]', or the plain words where the gain is not clear."""
     return share(t["Q4"]) if t["Q4"]["readable"] else "cannot be read"
-
-
-def told(root: Path = Path("data/interim")) -> dict | None:
-    """The numbers for the story, the paper and the panel answers; None where the check has not been run."""
-    r = load(root)
-    if r is None or not r["control"]["tests_same"]:
-        return None
-    out = {"warming": f"{r['warming']['per_decade']:.2f}"}
-    for k, t in r["tests"].items():
-        q = t["Q4"]
-        out[k] = {"back": f"{100 * q['estimate']:.0f}% [{100 * q['lo']:.0f}–{100 * q['hi']:.0f}%]" if q["readable"] else None, "reading": r["verdict"][k],
-                  "q1": pts(t["Q1"]), "q3": pts(t["Q3"]), "reach": f"{100 * q['reach']['heatwave']['estimate']:.0f}%", "strength": f"{abs(100 * q['strength']['heatwave']['estimate']):.0f}",
-                  "times": f"{q['reach']['times']['estimate']:.1f}", "hot_storms": t["counts"]["B"]["storms"],
-                  "inside": bool(q["readable"] and LOWEST <= round(q["estimate"], 2) <= HIGHEST and q["hi"] < 1),
-                  "blocks": [f"{100 * b['heatwave']['estimate']:.1f}%" for b in r["reach"]["sea"][k]["blocks"]]}
-    return out
 
 
 # ---------------------------------------------------------------- figure

@@ -156,8 +156,8 @@ two longer studies, "storms end heatwaves, 1982–2026" and "Argo warm-layer dep
 One app, four views:
 - **Hospitable water:** the story on a map. Pick any 8 days from 2020 on and see the forecast, what the satellite then
   saw, where the heatwaves were and which cyclones passed, next to the balance of what is taken and given back.
-- **The coming days:** the newest forecast with the date it was written down, beside what is normal. Its score appears when the
-  satellite has seen the days. The files are in [results/forecasts/](results/forecasts/) and are never changed.
+- **The coming days:** the newest forecast with the date it was written down, beside what is normal or what a deep network says about
+  the same days. Its score appears when the satellite has seen the days. The files are in [results/forecasts/](results/forecasts/) and are never changed.
 - **Storm Explorer:** one storm at a time. Its track, the sea before and after, energy stress, and the prediction of a
   model that never saw it (labelled with its failed gate).
 - **Picophytoplankton records:** monthly maps of each group, 2012–2026, with intervals and tier labels.
@@ -169,9 +169,13 @@ another laptop, copy `data/products/zone_explorer/`, `storm_explorer/` and `expl
 
 ```bash
 uv venv --python 3.11 .venv
-uv pip install --python .venv/bin/python -e ".[dev,ml,explorer,docs]"
+uv pip install --python .venv/bin/python -r requirements.txt     # the exact versions behind the results
+uv pip install --python .venv/bin/python --no-deps -e .
 .venv/bin/python -m pytest          # all tests run offline
 ```
+
+For the newest versions instead: `uv pip install --python .venv/bin/python -e ".[dev,ml,explorer,docs]"`, and `deep` for the networks (PyTorch).
+On 29 December 2026 a fresh copy of this repository, without any data, passed its tests both ways; the few that need our stored results are skipped there.
 
 NASA downloads need a free Earthdata account. `picopast login` puts the credentials in `~/.netrc`, never in this
 repository.

@@ -25,18 +25,22 @@ dependencies = [
     "scikit-learn>=1.4",
     "openpyxl>=3.1",  # MAREDAT picophytoplankton spreadsheet
     "python-calamine>=0.3",  # the new ship counts come as .xls and .xlsx
+    "matplotlib>=3.8",
+    "pillow>=10",
+    "fsspec>=2024.1",
+    "aiohttp>=3.9",  # reads single chunks of remote files, with fsspec
 ]
 
 [project.optional-dependencies]
-# Weeks 4-6: routes A/B/C, intervals, explanation.
-ml = ["xgboost>=2.0", "lightgbm>=4.3", "shap>=0.45"]
+# Boosted trees; they also give the SHAP values.
+ml = ["lightgbm>=4.3"]
 # The comparison with deep networks (picopast forecast-deep); not in one process with lightgbm on a Mac.
 deep = ["torch>=2.5"]
 # Week 2: mixed-layer depth from GLORYS12.
 copernicus = ["copernicusmarine>=1.3"]
 # Week 7: the PicoPast Explorer (picopast serve).
 explorer = ["streamlit==1.40.2", "plotly==5.24.1"]
-docs = ["python-docx==1.1.2", "python-pptx==1.0.2", "codecarbon==2.8.3", "openpyxl"]
+docs = ["python-docx==1.1.2", "python-pptx==1.0.2", "codecarbon==2.8.3", "lxml>=5", "playwright>=1.49"]
 dev = ["pytest>=8", "ruff>=0.4"]
 
 [project.scripts]

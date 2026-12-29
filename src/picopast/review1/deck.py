@@ -609,12 +609,15 @@ def six_oceans(D: Deck, N: dict):
     """The question of the journal paper: the same two extremes in six oceans, over 28 years."""
     o = N["six"]
     (early, was), (late, now), (low, least), (high, most) = *o["halves"], o["least"], o["most"]
+    below = o["column"] and not o["column"]["gain"]                                 # the sentence is written for no clear gain
+    told = (f"\n\nSatellites see only the surface. Diving robots, called floats, see the loss down to 200 metres: {o['column']['hot']} in a heatwave. In the first 24 days "
+            f"after a cyclone they find no gain there, {o['column']['storm']}. So part of what looks like a gain from space may only have moved up.") if below else ""
     s = D.slide("Backup: the same question in six oceans, for the journal paper", (
         f"This is not part of the sprint. It is the paper we are working on. We asked the same question of six oceans and 28 years, with chlorophyll from "
         f"satellites instead of our index. In every one of them chlorophyll is lower in heatwaves, by {o['down']}. All six together, cyclones give back "
         f"{o['back']}.\n\nBefore we opened the other five oceans, we wrote down a rule: our claim that only part comes back falls if the data cannot tell the "
         f"share from 100% in more than one of the five. It was so in {_words(o['undecided'])}, so by our own rule the claim "
-        f"{'stands' if o['stands'] else 'falls'}. The six together are clear, single oceans are not.\n\nWe also found a mistake in our own plan. What we "
+        f"{'stands' if o['stands'] else 'falls'}. The six together are clear, single oceans are not.{told}\n\nWe also found a mistake in our own plan. What we "
         f"called normal already held the blooms of the storms, and that hid part of what cyclones give. The first result, {o['planned']}, was public before we "
         "corrected it, and the paper shows both.\n\nThe paper is a draft. No journal has seen it."),
         "All numbers: docs/paper/results.md. The rules, with their dates: docs/paper/analysis_plan.md")
@@ -622,6 +625,7 @@ def six_oceans(D: Deck, N: dict):
         ("storm", f"**All six together:** cyclones give back {o['back']} of the chlorophyll that heatwaves take."),
         ("plain", f"**It differs:** {least} in the {low}, {most} in the {high}. In {_words(len(o['open']))} of the six, 100% cannot be ruled out."),
         ("heat", f"**It shifted:** {was} in {early}, but only {now} in {late}."),
+        *([("plain", "**Below the surface:** floats see the loss down to 200 m, but no gain after cyclones.")] if below else []),
         ("plain", f"**Our own rule:** the claim \"only part comes back\" {'stands' if o['stands'] else 'falls'}, because {_words(o['undecided'])} of five oceans cannot decide it.")], 16)
 
 

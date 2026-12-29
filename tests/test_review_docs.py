@@ -307,6 +307,16 @@ def test_the_slide_on_six_oceans_needs_the_results_of_the_paper(results_root, tm
     deck.six_oceans(D, N)
     text = _text(D.save(tmp_path / "one.pptx"))
     assert "In three of the six, 100% cannot be ruled out" in text and "falls, because three of five oceans" in text and "No journal has seen it" in text
+    assert "floats" not in text                                                                          # only once their results are there
+    (results_root / "two_extremes" / "water").mkdir()
+    for lo, said in ((-0.02, True), (0.005, False)):                                                     # the words are for no clear gain
+        deep = {"beta": {"estimate": -0.015, "lo": -0.025, "hi": -0.003}, "cyclone_first_24_days": {"estimate": 0.01, "lo": lo, "hi": 0.03}}
+        (results_root / "two_extremes" / "water" / "water.json").write_text(json.dumps({"six oceans": {"chl200": deep}}))
+        D = slides.Deck()
+        D.section("Backup")
+        deck.six_oceans(D, evidence.facts(results_root))
+        text = _text(D.save(tmp_path / "two.pptx"))
+        assert ("floats see the loss down to 200 m, but no gain" in text) == said and ("−3.4% [−5.6, −0.7] in a heatwave" in text) == said
 
 
 def test_the_abstract_keeps_the_limit_and_names_chlorophyll(results_root):

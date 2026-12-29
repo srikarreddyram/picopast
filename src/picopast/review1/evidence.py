@@ -127,7 +127,7 @@ def six_oceans(folder: Path) -> dict | None:
     """The journal paper's question, asked of six oceans, for one slide. None where its results are not on this machine."""
     from picopast.two_extremes import run
     from picopast.two_extremes.figures import readable
-    from picopast.two_extremes.report import Facts, part
+    from picopast.two_extremes.report import Facts, change, part
 
     f, was = (Facts(folder / d.name) for d in (run.RESULTS, run.AS_PLANNED))
     if not (f.all and was.all):
@@ -135,10 +135,13 @@ def six_oceans(folder: Path) -> dict | None:
     one, all_six = {n: f.main(n) for n in f.oceans}, f.all["together"]["chl"]
     told = sorted((n for n in one if readable(one[n])), key=lambda n: one[n]["share"]["estimate"])
     down = [100 * (1 - 10 ** f.beta(n)["estimate"]) for n in f.oceans]
+    water = folder / "water" / "water.json"
+    column = json.loads(water.read_text())["six oceans"]["chl200"] if water.exists() else None          # floats, 0-200 m
     return {"back": part(all_six["share"]), "planned": part(was.all["together"]["chl"]["share"]), "down": f"{min(down):.0f} to {max(down):.0f}%",
             "least": (told[0], part(one[told[0]]["share"])), "most": (told[-1], part(one[told[-1]]["share"])),
             "open": [n for n in f.oceans if n not in told or one[n]["share"]["hi"] >= 1],
             "halves": [(k.replace("-", "–"), part(all_six[k]["share"])) for k, _, _ in run.HALVES],
+            "column": column and {"hot": change(column["beta"]), "storm": change(column["cyclone_first_24_days"]), "gain": column["cyclone_first_24_days"]["lo"] > 0},
             "stands": was.all["verdicts"]["claim_stands"], "undecided": len(was.all["verdicts"]["not_below_one"])}
 
 

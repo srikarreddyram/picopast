@@ -5,9 +5,9 @@ from every 8-day period of NOAA-20, for the period that is running and for the n
 written down before its days began, so nobody should have to remember it.
 
 It works in its own copy of the project (``~/.local/share/picopast/forecast_job/project``) and never touches the folder that people edit. On
-GitHub it adds one forecast at a time and renews the scores, the page and the figure: four files, one commit, never forced. A forecast that is
-on GitHub is never made again, and a period that was missed is not made up. After the last forecast the job only renews the scores; when every
-day has been seen it removes itself.
+GitHub it adds one forecast at a time and renews what belongs to all of them, the scores, the maps of what the satellite then saw, the page and
+the figure: five files, one commit, never forced. A forecast that is on GitHub is never made again, and a period that was missed is not made up.
+After the last forecast the job only renews the scores; when every day has been seen it removes itself.
 
 The slides and the article are not rebuilt here, because that would overwrite what the team typed into them by hand.
 """
@@ -29,7 +29,7 @@ FIRST_DATA, LAST_DATA = date(2026, 12, 31), date(2027, 5, 24)       # last days 
 GIVE_UP = date(2027, 7, 4)                                          # by then every day has long been seen
 PROJECT = Path.home() / ".local" / "share" / "picopast" / "forecast_job" / "project"
 FORECASTS, SCORES = "results/forecasts", "results/forecasts/scores.json"
-WITH_IT = (SCORES, "docs/reports/forecast_now.md", "docs/reports/figures/forecast_now.png")
+WITH_IT = (SCORES, f"{FORECASTS}/seen.nc", "docs/reports/forecast_now.md", "docs/reports/figures/forecast_now.png")
 MESSAGE = """Live forecast for {ahead}, written down before these days began
 
 Made from NOAA-20's files up to {until} by the background job in
@@ -93,7 +93,7 @@ def git(*args: str, at: Path = PROJECT, ok: tuple[int, ...] = (0,)) -> str:
 def on_github(at: Path) -> set[str]:
     """Every forecast that is on GitHub now."""
     git("fetch", "-q", "origin", "main", at=at)
-    return {f for f in git("ls-tree", "--name-only", "origin/main", "--", f"{FORECASTS}/", at=at).splitlines() if f.endswith(".nc")}
+    return {f for f in git("ls-tree", "--name-only", "origin/main", "--", f"{FORECASTS}/", at=at).splitlines() if "/forecast_from_" in f}
 
 
 def take_over(at: Path, there: set[str], until: date) -> None:
@@ -134,6 +134,11 @@ def publish(at: Path, files: list[str], text: str, really: bool = True) -> str:
 
 
 # ---------------------------------------------------------------- the forecast
+
+def renewed(at: Path) -> list[str]:
+    """What goes with a forecast. Before the first day has been seen there are no maps of it yet."""
+    return [f for f in WITH_IT if (at / f).exists()]
+
 
 def compute(at: Path, fetch: bool = True, tries: int = 3, pause: float = 60) -> None:
     """Run the published command in the job's own copy. NASA's server or the line may fail for a moment, so it is tried again."""
@@ -192,7 +197,7 @@ def work(at: Path, today: date, fetch: bool = True) -> tuple[str, bool, bool]:
             (at / name).rename((at / name).with_suffix(".rejected"))
             raise RuntimeError("the forecast looks wrong and was not published: " + "; ".join(bad))
         running, ahead = map(span, after(until))
-        made = publish(at, [name, *WITH_IT], MESSAGE.format(ahead=ahead, running=running, until=f"{until:%-d %B %Y}"))
+        made = publish(at, [name, *renewed(at)], MESSAGE.format(ahead=ahead, running=running, until=f"{until:%-d %B %Y}"))
         return f"published: the forecast for {ahead}, commit {made[:7]}", True, False
     take_over(at, there, until)                                                 # no more forecasts: only the scores of the last ones are open
     said, (have, ripe) = "", scored(at, until)
@@ -200,7 +205,7 @@ def work(at: Path, today: date, fetch: bool = True) -> tuple[str, bool, bool]:
         compute(at, fetch)
         if scored(at, until)[0] == have:
             return f"NASA's file up to {until} is not out yet; {have} of {ripe} parts are scored", False, False
-        said = f"scores renewed, commit {publish(at, list(WITH_IT), NEW_SCORES.format(until=f'{until:%-d %B %Y}'))[:7]}; "
+        said = f"scores renewed, commit {publish(at, renewed(at), NEW_SCORES.format(until=f'{until:%-d %B %Y}'))[:7]}; "
     have, everything = scored(at)
     if have < everything:
         return f"{said}{have} of {everything} parts are scored, the next file is due from {due:%-d %B} on", bool(said), False
@@ -213,7 +218,7 @@ def rehearse(at: Path, fetch: bool = True) -> str:
     there = on_github(at)
     take_over(at, there, periods()[newest(date.today())][1])
     compute(at, fetch)
-    publish(at, list(WITH_IT), "rehearsal", really=False)
+    publish(at, renewed(at), "rehearsal", really=False)
     done, rows = scored(at)
     return f"rehearsed: {len(there)} forecasts on GitHub, {done} of {rows} parts scored; the files could be pushed"
 

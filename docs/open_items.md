@@ -24,7 +24,7 @@ The documents in `docs/review1/` are written from the results by `picopast revie
 11. **Title slide.** The Review 0 deck also showed the registration numbers and the department. Add them if the Review I template
     asks for them.
 12. **The forecasts make themselves, from 1 January to June 2027.** A background job on Ramachandra's Mac makes a new forecast from every 8-day
-    period of NOAA-20 (rules: `docs/habitat_preregistration.md`, C7) and puts it on GitHub: four files, one commit. The first is due about 9 in the
+    period of NOAA-20 (rules: `docs/habitat_preregistration.md`, C7) and puts it on GitHub: five files, one commit. The first is due about 9 in the
     evening of 1 January, then one every 8 days, the last on 25 May. It looks four times a day, so the Mac has to be on and online for a while at least once in every 8 days. A
     period that was missed cannot be made up. `scripts/forecast_job.sh status` shows what it did, `scripts/forecast_job.sh remove` ends it. **The one for
     9 to 16 January must be on GitHub before 9 January:** the date there is the proof that it was written in advance. If it is not there by 7 January, run

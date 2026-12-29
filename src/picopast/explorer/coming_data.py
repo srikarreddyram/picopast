@@ -1,7 +1,7 @@
 """Data layer of "The coming days": the forecasts that were written down before their days, and their scores.
 
-Reads ``results/forecasts`` (kept in git, written by ``picopast forecast-now``): one ``forecast_from_*.nc`` per issue and
-``scores.json``. The land comes from the "Hospitable water" view's folder. ``synthetic`` makes a small made-up set for the
+Reads ``results/forecasts`` (kept in git, written by ``picopast forecast-now``): one ``forecast_from_*.nc`` per issue,
+``scores.json``, and ``seen.nc`` with what the satellite saw on the days that have been scored. The land comes from the "Hospitable water" view's folder. ``synthetic`` makes a small made-up set for the
 demo and the tests.
 """
 
@@ -15,7 +15,8 @@ import pandas as pd
 import xarray as xr
 
 from picopast.explorer.zone_data import ZoneData, days
-from picopast.habitat import SEAS, sea_of
+from picopast.forecast_now import SERIES
+from picopast.habitat import SEAS, calendar, sea_of
 
 AHEAD = {1: "next 8 days", 2: "days 9 to 16"}
 
@@ -29,11 +30,17 @@ class Forecasts:
         self.synthetic, self.leads, self.series = kept["source"] == "SYNTHETIC", kept["leads"], kept.get("series", {})
         with xr.open_dataset(Path(zone) / "zones.nc", mask_and_scale=False) as z:
             self.lat, self.lon, self.land = z["lat"].values, z["lon"].values, z["land"].values.astype(bool)
+        seen = {}
+        if (folder / "seen.nc").exists():
+            with xr.open_dataset(folder / "seen.nc") as ds:
+                maps = ds["hospitable"].values[:, ds["lat"].values > self.lat.min() - 0.01].astype(np.float32)
+                seen = {str(t)[:10]: np.where(m < 0, np.nan, m) for t, m in zip(ds["start"].values, maps)}
         self.items = []
         for row in kept["issues"]:
             with xr.open_dataset(folder / row["file"]) as ds:
                 j, north = list(ds["lead"].values).index(row["lead"]), ds["lat"].values > self.lat.min() - 0.01
-                self.items.append(row | {"chance": 100 * ds["chance"].values[j][north], "usual": 100 * ds["season"].values[j][north]})
+                self.items.append(row | {"chance": 100 * ds["chance"].values[j][north], "usual": 100 * ds["season"].values[j][north],
+                                         "seen": seen.get(row["start"]) if row["score"] else None})
         self.items.sort(key=lambda r: (r["start"], r["made_at_utc"]), reverse=True)
 
     def label(self, k: int) -> str:
@@ -57,6 +64,19 @@ class Forecasts:
                 f"The season alone gets {pair('tested', 'season')[0]}.",
                 f"**In the {s['periods']} periods after our record ended** ({days(s['from'], s['to'])}) it called {b[0]} and {b[1]} right. The season "
                 f"alone got {pair('after_study', 'season')[0]}."]
+
+    def running(self) -> pd.DataFrame:
+        """Share right for days 9 to 16, period by period: first the periods before the live series, which the same fixed model forecast afterwards, then the
+        periods of the series. The ones that nobody has seen yet are there too, without a number."""
+        live = {r["start"]: r for r in self.items if r["lead"] == 2 and r["before_it_began"]}
+        spans = [(str(a.date()), str(b.date())) for a, b in zip(*calendar(*SERIES))] if self.series else sorted((r["start"], r["end"]) for r in live.values())
+        first = min([a for a, _ in spans], default="9999")
+        rows = [{"start": r["start"], "end": r["end"], "live": False, "forecast": 100 * r["right"], "season": 100 * r["season"]}
+                for r in self.leads["2"]["after_study"].get("by_period", []) if r["start"] < first]
+        for a, b in spans:
+            s = live.get(a, {}).get("score")
+            rows.append({"start": a, "end": b, "live": True, **{k: 100 * s[f]["right"] if s else np.nan for k, f in (("forecast", "p"), ("season", "season"))}})
+        return pd.DataFrame(rows, columns=["start", "end", "live", "forecast", "season"])
 
     def table(self) -> pd.DataFrame:
         """Every forecast with its score, newest days first."""
@@ -83,7 +103,7 @@ def synthetic(out_dir: Path, zone: Path, seed: int = 0) -> Path:
     """Two made-up issues on the grid of the made-up zone set: the older one has been scored, the newer one has not."""
     rng, out_dir, D = np.random.default_rng(seed), Path(out_dir), ZoneData(zone)
     out_dir.mkdir(parents=True, exist_ok=True)
-    sea, rows = np.broadcast_to(sea_of(D.lon), D.cells.shape), []
+    sea, rows, seen = np.broadcast_to(sea_of(D.lon), D.cells.shape), [], []
     for made, until, spans in (("2022-12-20 09:00", "2022-12-18", (("2022-12-19", "2022-12-26"), ("2022-12-27", "2022-12-31"))),
                                ("2023-01-01 09:00", "2022-12-31", (("2023-01-01", "2023-01-08"), ("2023-01-09", "2023-01-16")))):
         usual = np.stack([D.maps(int(D.starts.searchsorted(pd.Timestamp(a) - pd.Timedelta(days=366))))["normal"] / 100 for a, _ in spans])
@@ -98,7 +118,14 @@ def synthetic(out_dir: Path, zone: Path, seed: int = 0) -> Path:
             score = {"cells": 500, "p": {"right": 0.85, "brier": 0.1}, "season": {"right": 0.8, "brier": 0.13}, "stays": {"right": 0.79, "brier": 0.2}}
             rows.append({"file": name, "made_at_utc": made, "data_until": until, "lead": j + 1, "start": a, "end": b,
                          "before_it_began": made[:10] < a, **by, "score": score if a < "2023" else None})
+            if a < "2023":
+                seen.append((a, b, np.where(D.cells & (rng.random(D.cells.shape) > 0.2), rng.random(D.cells.shape) < np.nan_to_num(chance[j]), -1)))
+    xr.Dataset({"hospitable": (("time", "lat", "lon"), np.stack([m for *_, m in seen]).astype(np.int8))},
+               coords={"lat": D.lat, "lon": D.lon, "start": ("time", pd.to_datetime([a for a, *_ in seen])),
+                       "end": ("time", pd.to_datetime([b for _, b, _ in seen]))}).to_netcdf(out_dir / "seen.nc")
+    each = [{"start": str(t.date()), "end": str((t + pd.Timedelta(days=7)).date()), "right": 0.84 + 0.02 * rng.normal(), "season": 0.8}
+            for t in pd.date_range("2022-10-08", periods=9, freq="8D")]
     lead = {"tested": {"periods": 90, "right": {"estimate": 0.86}, "season": {"estimate": 0.8}},
-            "after_study": {"from": "2022-10-08", "to": "2022-12-18", "periods": 9, "right": 0.84, "season": 0.8}}
+            "after_study": {"from": "2022-10-08", "to": "2022-12-18", "periods": 9, "right": 0.84, "season": 0.8, "by_period": each}}
     (out_dir / "scores.json").write_text(json.dumps({"source": "SYNTHETIC", "leads": {"1": lead, "2": lead}, "issues": rows}, indent=1))
     return out_dir

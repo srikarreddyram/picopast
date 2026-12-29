@@ -1,4 +1,4 @@
-"""The background job of the live series: it waits, it checks, it adds four files to GitHub and nothing else, and it knows when to stop."""
+"""The background job of the live series: it waits, it checks, it adds five files to GitHub and nothing else, and it knows when to stop."""
 
 import importlib.util
 import json
@@ -15,6 +15,7 @@ J = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(J)
 
 NEW_YEAR = date(2027, 1, 2)
+SEEN = f"{J.FORECASTS}/seen.nc"
 
 
 def run(at, *args):
@@ -27,7 +28,7 @@ def world(tmp_path, monkeypatch):
     hub, copy, desk = tmp_path / "hub.git", tmp_path / "job" / "project", tmp_path / "colleague"
     subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(hub)], check=True)
     subprocess.run(["git", "clone", "-q", str(hub), str(desk)], check=True, capture_output=True)
-    for f in (*J.WITH_IT, "docs/slides.txt"):
+    for f in (*(f for f in J.WITH_IT if f != SEEN), "docs/slides.txt"):
         (desk / f).parent.mkdir(parents=True, exist_ok=True)
         (desk / f).write_text(json.dumps({"issues": []}) if f == J.SCORES else "old")
     run(desk, "config", "user.name", "Tester")
@@ -54,7 +55,8 @@ def world(tmp_path, monkeypatch):
                 for _, b in J.after(date.fromisoformat(f.stem[-10:]))]
         (at / J.SCORES).write_text(json.dumps({"issues": rows, "until": str(until)}))
         for f in J.WITH_IT[1:]:
-            (at / f).write_text(f"new, data up to {until}")
+            if f != SEEN or any(r["score"] is not None for r in rows):                                       # no day seen, no map of it
+                (at / f).write_text(f"new, data up to {until}")
         (at / "docs/slides.txt").write_text("must not be published")
     monkeypatch.setattr(J, "compute", compute)
     return hub, copy, desk, made
@@ -70,14 +72,14 @@ def test_it_waits_for_january_and_for_nasa(world):
     assert (said, news, over) == ("NASA's file up to 2026-12-31 is not out yet", False, False) and run(hub, "rev-parse", "main") == before
 
 
-def test_it_adds_four_files_on_top_of_what_others_pushed(world):
+def test_it_adds_its_files_on_top_of_what_others_pushed(world):
     hub, copy, desk, made = world
     (desk / "docs/slides.txt").write_text("typed by the team")
     run(desk, "commit", "-q", "-am", "slides")
     run(desk, "push", "-q", "origin", "main")
     said, news, over = J.work(copy, NEW_YEAR)
     assert said.startswith("published: the forecast for 9 to 16 January 2027, commit ") and news and not over
-    assert set(run(hub, "show", "--name-only", "--format=", "main").splitlines()) == {J.name_of(date(2026, 12, 31)), *J.WITH_IT}
+    assert set(run(hub, "show", "--name-only", "--format=", "main").splitlines()) == {J.name_of(date(2026, 12, 31)), *J.WITH_IT} - {SEEN}
     assert run(hub, "show", "main:docs/slides.txt") == "typed by the team" and run(hub, "show", "main:docs/reports/forecast_now.md").startswith("new")
     text = run(hub, "log", "-1", "--format=%B", "main")
     assert text.startswith("Live forecast for 9 to 16 January 2027, written down before") and "up to 31 December 2026" in text and "Co-Authored-By: Claude" in text
@@ -89,6 +91,7 @@ def test_it_adds_four_files_on_top_of_what_others_pushed(world):
     made["until"] = date(2027, 1, 8)
     said, news, _ = J.work(copy, date(2027, 1, 10))
     assert said.startswith("published: the forecast for 17 to 24 January 2027") and len(J.on_github(copy)) == 2
+    assert set(run(hub, "show", "--name-only", "--format=", "main").splitlines()) == {J.name_of(date(2027, 1, 8)), *J.WITH_IT}       # with the map of the first days
 
 
 def test_a_forecast_that_looks_wrong_is_not_published(world):

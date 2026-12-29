@@ -260,6 +260,26 @@ def score_issues(n20: dict) -> list[dict]:
     return rows
 
 
+def keep_seen(n20: dict, rows: list[dict]) -> Path | None:
+    """What the satellite saw on the days of every scored forecast, so that anybody can lay the two maps side by side. It follows NASA's newest
+    file for these days, as the scores do; the forecasts themselves never change."""
+    spans = sorted({(r["start"], r["end"]) for r in rows if r["score"]})
+    if not spans:
+        return None
+    maps = np.full((len(spans), *n20["cells"].shape), -1, np.int8)
+    for m, (start, _) in zip(maps, spans):
+        y = n20["state"][n20["starts"].get_loc(pd.Timestamp(start))]
+        m[n20["cells"]] = np.where(np.isfinite(y), y, -1)
+    ds = xr.Dataset({"hospitable": (("time", "lat", "lon"), maps, {"long_name": "1: the index is above the 2012-2019 median of its sea; 0: it is not; -1: not seen, or not studied"})},
+                    coords={"lat": n20["grid_lat"], "lon": n20["grid_lon"], "start": ("time", pd.to_datetime([a for a, _ in spans])), "end": ("time", pd.to_datetime([b for _, b in spans]))},
+                    attrs={"satellite": "NOAA-20 VIIRS", "rules": "docs/habitat_preregistration.md, Part C"})
+    out = ISSUES / "seen.nc"
+    tmp = out.with_suffix(".part")
+    ds.to_netcdf(tmp, encoding={"hospitable": {"zlib": True, "complevel": 6}})
+    tmp.rename(out)
+    return out
+
+
 def series(rows: list[dict], newest: str) -> dict:
     """C7: the forecasts for days 9 to 16 that were written down before their days, against the season and persistence. Everything is counted
     per cell seen, so the tallies of the periods are all that is needed. The verdict waits for the last period of the series."""
@@ -292,7 +312,9 @@ def publish(res: dict) -> Path:
         S, A = res["stand_in"][f"h{h}"], res["after"][f"h{h}"]
         leads[str(h)] = {"tested": {"periods": S["periods"], "right": right(S["level"]["NOAA-20"]["right"]), "season": right(S["level"]["season"]["right"])},
                          "after_study": {"from": A["by_period"][0]["start"], "to": A["by_period"][-1]["end"], "periods": A["periods"],
-                                         "right": A["all"]["p"]["right"], "season": A["all"]["season"]["right"]}}
+                                         "right": A["all"]["p"]["right"], "season": A["all"]["season"]["right"],
+                                         "by_period": [{"start": r["start"], "end": r["end"], "right": r["p"]["right"], "season": r["season"]["right"]}
+                                                       for r in A["by_period"]]}}
     out = ISSUES / "scores.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({"source": "real", "leads": leads, "series": res["series"], "issues": res["issues"]}, indent=1))
@@ -322,6 +344,7 @@ def run(cfg: Config, new: bool = False) -> dict:
     if passed and new:
         issue(cfg, n20, quick, times, passed)
     res["issues"] = score_issues(n20)
+    keep_seen(n20, res["issues"])
     res["series"] = series(res["issues"], res["newest"])
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "forecast_now.json").write_text(json.dumps(res, indent=1))

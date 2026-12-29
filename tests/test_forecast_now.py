@@ -182,7 +182,24 @@ def test_the_scores_are_kept_beside_the_forecasts(world):
     assert kept["source"] == "real" and [r["start"] for r in kept["issues"]] == ["2026-12-27", "2027-01-01"]
     assert all(r["score"]["cells"] > 0 and 0 < r["expected"][s] < 1 for r in kept["issues"] for s in H.SEAS)
     assert kept["leads"]["1"]["after_study"]["periods"] == 11 and set(kept["leads"]) == {"1", "2"}
+    each = kept["leads"]["2"]["after_study"]["by_period"]
+    assert len(each) == 11 and each[0]["start"] == "2026-09-30" and all(0 < r[k] <= 1 for r in each for k in ("right", "season"))
     assert kept["series"]["made"] == kept["series"]["scored"] == 1 and kept["series"]["right"]["p"] == pytest.approx(kept["issues"][1]["score"]["p"]["right"])
+
+
+def test_the_maps_of_the_days_are_kept_for_scored_forecasts_only(world):
+    now = _upto(world, "2026-12-19")
+    times = world["starts"][world["starts"] <= "2026-12-19"]
+    N.issue(None, now, np.zeros(len(times), bool), times, [1, 2])
+    assert N.keep_seen(now, N.score_issues(now)) is None and not (N.ISSUES / "seen.nc").exists()                       # nothing has been seen
+    rows = N.score_issues(world)
+    with xr.open_dataset(N.keep_seen(world, rows)) as ds, xr.open_dataset(N.ISSUES / rows[0]["file"]) as made:
+        assert [str(t)[:10] for t in ds["start"].values] == ["2026-12-27", "2027-01-01"] and ds["hospitable"].dtype == np.int8
+        for j, r in enumerate(rows):                                                                                   # whoever has the two files gets the score
+            y, p = ds["hospitable"].values[j], made["chance"].values[j]
+            both = (y >= 0) & np.isfinite(p)
+            assert both.sum() == r["score"]["cells"] and ((p >= 0.5) == (y == 1))[both].mean() == pytest.approx(r["score"]["p"]["right"])
+        assert (ds["hospitable"].values[:, ~world["cells"]] == -1).all()
 
 
 def test_the_series_has_an_end(world, monkeypatch):

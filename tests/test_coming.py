@@ -73,6 +73,25 @@ def test_the_page_shows_the_forecast_beside_what_is_normal(folders, monkeypatch)
     at.radio(key="coming_second").set_value("difference from normal").run()
     at.radio(key="coming_k").set_value(2).run()                                       # days the satellite has seen since
     assert not at.exception and {m.label: m.value for m in at.metric}["Called right"] == "85%"
+    assert at.radio(key="coming_second_seen").value == "what the satellite then saw"
+    at.radio(key="coming_second_seen").set_value("where the forecast was wrong").run()
+    assert not at.exception
+
+
+def test_the_forecast_can_be_laid_beside_what_was_seen(F):
+    seen = [r["seen"] is not None for r in F.items]
+    assert seen == [False, False, True, True]
+    r = F.items[2]
+    assert set(np.unique(r["seen"][np.isfinite(r["seen"])])) == {0.0, 1.0} and not np.isfinite(r["seen"][F.land]).any()
+
+
+def test_the_running_score_keeps_practice_and_live_apart(folders, tmp_path):
+    F = cd.Forecasts(*folders)
+    T = F.running()                                                                   # the made-up set: one period was forecast before it began and has been seen
+    assert T["live"].tolist() == 9 * [False] + 2 * [True] and T["forecast"].notna().tolist() == 10 * [True] + [False]
+    F.series = {"scored": 0, "periods": 20}                                           # a real series shows all of its periods from the start
+    T = F.running()
+    assert len(T[T["live"]]) == 20 and T["start"].iloc[-1] == "2027-06-02" and T[T["live"]]["forecast"].isna().all() and T["start"].is_monotonic_increasing
 
 
 def test_the_page_says_how_to_make_a_forecast(tmp_path, monkeypatch):

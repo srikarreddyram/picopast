@@ -210,6 +210,41 @@ def test_what_overlapping_wakes_hide(made_up, monkeypatch):
     assert np.allclose(got["untouched water"], 1.0, atol=1e-3) and 0.7 < max(got["all passages"]) < 0.97
 
 
+def test_years_left_out_one_at_a_time(made_up, monkeypatch):
+    """Heatwaves that take twice as much in 2023 and 2024: without the two the second half gives the plain step back. The shares without a
+    single year are those of a plain sum over the other years."""
+    f, a, years = stage.folder("South Indian") / "chl.npy", np.load(stage.folder("South Indian") / "chl.npy"), stage.blocks(True)
+    x = a - 0.05 * made_up["h"] * np.isin(years, [k - stage.FIRST for k in run.RECORD])[:, None]
+    np.save(f, stage.anomaly(x, stage.normal_of(x)).astype(np.float32))
+    run._ocean.cache_clear()
+    run.clean("South Indian", InOrder(), ("chl",))
+    plan, W = run.plan_of("South Indian", "chl")["main"], run.years_drawn()
+    H, S, waters = run.exposures("South Indian")
+    draws = {}
+    for when, U in (("", W), ("_early", run.years_drawn(0, 14))):
+        got = [run.sums(j) for j in plan]
+        d = B.balance(B.solve(got[0]["A"], got[0]["b"], U)[:, 0], run.lifts(got[1:], U, 3), H, S, U, float(stage.YEARS), waters)["draws"]
+        draws |= {f"{k}{when}": d[k] for k in ("loss", "gain")}
+    np.savez(run.RESULTS / "south_indian_chl.npz", **draws)
+    monkeypatch.setattr(run, "saved", lambda: {"South Indian": {"chl": {"widen": {"heatwave": 1.0, "cyclone": 1.0}}}})
+    r = run.one_year(InOrder())
+    kept = np.array([k for k in range(14, 28) if stage.FIRST + k not in run.RECORD])
+    step = r["all"]["loss"]["estimate"] / H[kept].mean()
+    assert r["all"] == r["South Indian"] and step == pytest.approx(0.05 + 0.02 * 0.3, abs=0.004)
+    g, alone = [run.sums(j) for j in plan], r["one year left out"]
+
+    def plain(k: int, years: range) -> float:
+        u = np.array([float(y in years and y != k) for y in range(stage.YEARS)])
+        return (run.lifts(g[1:], u[None], 3)[0] * np.tensordot(u, S, 1)).sum() / (-B.solve(g[0]["A"], g[0]["b"], u[None])[0, 0] * (u @ H))
+    assert [len(v) for v in alone.values()] == [28, 28] and r["left out"] == [2023, 2024] and (run.RESULTS / "one_year.json").exists()
+    for kind, k, among in (("own half", 3, range(14)), ("own half", 25, range(14, 28)), ("whole record", 25, range(28))):
+        assert alone[kind][k] == pytest.approx(plain(k, among))
+    draws["loss"][0] *= 1.01
+    np.savez(run.RESULTS / "south_indian_chl.npz", **draws)
+    with pytest.raises(ValueError, match="not the data"):
+        run.one_year(InOrder())
+
+
 def test_water_that_differs_before_the_event_is_seen(made_up):
     """A dip of 0.05 in the 8 days before every storm turns up there and only there; so does one of 0.04 in the 8 days before heatwave days."""
     f, one, plan = stage.folder("South Indian") / "chl.npy", np.ones((1, stage.YEARS)), run.plan_of("South Indian", "chl")

@@ -146,6 +146,16 @@ class Facts:
         return {n: c for n in self.oceans if (c := self._read(f"check_{n.lower().replace(' ', '_')}"))}
 
     @cached_property
+    def one_year(self) -> dict | None:
+        """The balance without single years, and the second half without the record years (``run.one_year``)."""
+        return self._read("one_year")
+
+    def alone(self, kind: str, years: range | None = None) -> tuple[tuple[float, int], tuple[float, int]]:
+        """The smallest and the largest share of all six oceans when one year is left out, each with that year."""
+        got = [(s, stage.FIRST + i) for i, s in enumerate(self.one_year["one year left out"][kind]) if years is None or i in years]
+        return min(got), max(got)
+
+    @cached_property
     def pixels(self) -> dict | None:
         """The four satellite pixels of a cell that are read, against all 36 (``check.pixels``)."""
         return self._read("check_pixels")
@@ -498,7 +508,30 @@ def _halves(f: Facts) -> list[str]:
             table(["Ocean", f"Heatwaves, {first}", second, "Change", f"Cyclones, {first}", second, "Change"], rows), "",
             table(["Ocean", f"Share given back, {first}", second, "Change"], moves), "",
             f"Written down before: the loss has grown in every ocean (clearly so in {words(grown)}); the gain has not changed clearly (it has in {words(moved)}); "
-            f"the share is lower in the second half (clearly so in {words(lower)}).", "", "![The two halves](figures/fig6_halves.png)", ""]
+            f"the share is lower in the second half (clearly so in {words(lower)}).", "", "![The two halves](figures/fig6_halves.png)", "", *(_one_year(f) if f.one_year else [])]
+
+
+def _one_year(f: Facts) -> list[str]:
+    """Addendum E: does one year, or do the two record years, decide?"""
+    x, rows, late = f.one_year, [], run.HALVES[1][0].replace("-", "–")
+    left = " and ".join(map(str, x["left out"]))
+    for n in (*f.oceans, "all"):
+        w, c = f.waters_km2(n), x[n]["change"]
+        rows.append(["**All six**" if n == "all" else n, f"{100 * x[n]['hot']:.1f}%", change(f.over_all(f.half(n, 1)["loss"], w, -1), 2), change(f.over_all(x[n]["loss"], w, -1), 2),
+                     change(f.over_all(c["loss"], w, -1), 2), share(f.half(n, 1)), share(x[n]), points(c["share"]) + " points" if "share" in c else "cannot be told"])
+    said = lambda kind, years=None: " to ".join(f"{100 * s:.0f}% (without {y})" for s, y in f.alone(kind, years))                    # noqa: E731
+    halves = "; ".join(f"{k.replace('-', '–')}: {said('own half', range(a, b))}" for k, a, b in run.HALVES)
+    whole, six = f.all["together"]["chl"]["share"]["estimate"], x["all"]
+    far = max(abs(s - whole) for s, _ in f.alone("whole record"))
+    held = lambda yes: "yes" if yes else "no"                                                                                         # noqa: E731
+    gone = [n for n in f.oceans if clear(f.changed(n)["loss"]) > 0 >= clear(x[n]["change"]["loss"])]
+    return ["### Does one year decide?", "", f"The second half again without {left}, the two years with the most heatwave days (Addendum E of the plan). In the south these are the years that begin in July {left}.", "",
+            table(["Ocean", f"Days in a heatwave without {left}", f"Heatwaves, {late}", f"without {left}", f"Change from {run.HALVES[0][0].replace('-', '–')}", f"Share given back, {late}", f"without {left}",
+                   f"Change from {run.HALVES[0][0].replace('-', '–')}"], rows), "",
+            f"One year left out at a time, share of all six oceans together. Whole record: {said('whole record')}; {halves}.", "",
+            f"Written down before: no single year moves the share of the whole record by more than 5 points ({held(far <= 0.05)}, at most {100 * far:.1f}). Without {left} the share of the second half lies between 30 and 45% "
+            f"({held(0.30 <= six['share']['estimate'] <= 0.45)}), and all six oceans together still differ clearly from the first half in loss ({held(clear(six['change']['loss']) > 0)}) and share "
+            f"({held(clear(six['change']['share']) < 0)}). Oceans in which the growth of the loss is no longer clear without them: {words(gone) if gone else 'none'}.", ""]
 
 
 def _where(f: Facts) -> list[str]:

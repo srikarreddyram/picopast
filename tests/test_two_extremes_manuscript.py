@@ -108,6 +108,33 @@ def test_the_second_calculation_is_shown_for_every_ocean_it_was_made_for():
     assert "| All six | 99,973 | −0.02% | 5.3% | +0.02% | 9.1% | 3.6% |" in text and text.count("| 99,973 |") == 7
 
 
+def test_single_years_are_told_with_their_predictions(tmp_path):
+    """The table of addendum E, and what it says about the predictions, for one ocean whose loss grows clearly only with the record years."""
+    size = 100 * R.DAYS                                                                      # so that a loss of 0.01 is 0.01 for every place and day
+    rough = lambda x, by: {"estimate": x * size, "lo": (x - by) * size, "hi": (x + by) * size, "p": 0.01}                      # noqa: E731
+    share = lambda x, by=0.1: {"estimate": x, "lo": x - by, "hi": x + by}                     # noqa: E731
+    half = {"loss": rough(0.02, 0.01), "gain": rough(0.004, 0.001), "share": share(0.2)}
+    less = {"loss": rough(0.01, 0.002), "gain": rough(0.0035, 0.001), "share": share(0.35), "hot": 0.135, "change": {"loss": rough(0.004, 0.005), "share": share(-0.4)}}
+
+    class Small(R.Facts):
+        def __init__(self):
+            self.oceans, self.where = ["North Atlantic"], tmp_path
+            self.all = {"together": {"chl": {"share": share(0.40)}}}
+
+        waters_km2 = lambda self, ocean="all": 100.0                                          # noqa: E731
+        half = lambda self, ocean, k, y="chl": half                                           # noqa: E731
+        changed = lambda self, ocean, y="chl": {"loss": rough(0.01, 0.002)}                   # noqa: E731
+    years = [0.40 + 0.001 * k for k in range(28)]
+    six = {**less, "change": {"loss": rough(0.006, 0.002), "share": share(-0.4)}}
+    f = Small()
+    f.one_year = {"left out": [2023, 2024], "North Atlantic": less, "all": six, "one year left out": {"whole record": years, "own half": years}}
+    assert f.alone("whole record") == ((0.40, 1998), (years[-1], 2025)) and f.alone("own half", range(14, 28))[0] == (years[14], 2012)
+    text = "\n".join(R._one_year(f))
+    assert "| North Atlantic | 13.5% | −4.50% [−6.67, −2.28] | −2.28% [−2.73, −1.83] | −0.92% [−2.05, +0.23] | 20% [10–30%] | 35% [25–45%] | −40 [−50, −30] points |" in text
+    assert "Whole record: 40% (without 1998) to 43% (without 2025)" in text and "(yes, at most 2.7)" in text and "30 and 45% (yes)" in text
+    assert "in loss (yes) and share (yes)" in text and "no longer clear without them: North Atlantic." in text
+
+
 def test_the_lid_is_told_in_natural_numbers(tmp_path, monkeypatch):
     """Saved so that a sea that opens goes up; on the page and in the figure a larger density step is a plus and a thinner mixed layer a minus."""
     down = {"estimate": -0.3, "lo": -0.5, "hi": -0.1}

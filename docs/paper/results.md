@@ -289,6 +289,24 @@ Written down before: the loss has grown in every ocean (clearly so in North Indi
 
 ![The two halves](figures/fig6_halves.png)
 
+### Does one year decide?
+
+The second half again without 2023 and 2024, the two years with the most heatwave days (Addendum E of the plan). In the south these are the years that begin in July 2023 and 2024.
+
+| Ocean | Days in a heatwave without 2023 and 2024 | Heatwaves, 2012–2025 | without 2023 and 2024 | Change from 1998–2011 | Share given back, 2012–2025 | without 2023 and 2024 | Change from 1998–2011 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| North Indian | 12.0% | −4.19% [−6.18, −2.56] | −2.99% [−3.87, −2.05] | −2.10% [−3.10, −1.07] | 18% [7–36%] | 22% [6–49%] | −50 [−104, −7] points |
+| South Indian | 12.4% | −1.50% [−2.25, −0.84] | −1.23% [−2.01, −0.59] | −0.82% [−1.64, −0.11] | 53% [30–104%] | 62% [31–146%] | −81 [−255, +32] points |
+| Western Pacific | 14.4% | −1.62% [−2.06, −1.24] | −1.59% [−2.14, −1.17] | −0.80% [−1.35, −0.26] | 40% [15–73%] | 46% [18–79%] | −71 [−222, +14] points |
+| South Pacific | 13.9% | −1.10% [−1.82, −0.50] | −1.08% [−1.91, −0.38] | −0.53% [−1.45, +0.35] | cannot be read | cannot be read | cannot be told |
+| Eastern Pacific | 15.1% | −1.75% [−2.68, −1.03] | −1.51% [−2.50, −0.77] | −1.02% [−2.03, −0.26] | cannot be read | cannot be read | cannot be told |
+| North Atlantic | 12.6% | −2.54% [−3.87, −1.53] | −1.70% [−2.18, −1.22] | −0.77% [−1.47, +0.04] | cannot be read | cannot be read | cannot be told |
+| **All six** | 13.5% | −1.83% [−2.44, −1.28] | −1.50% [−1.98, −1.05] | −0.87% [−1.39, −0.35] | 26% [17–42%] | 31% [20–51%] | −49 [−94, −17] points |
+
+One year left out at a time, share of all six oceans together. Whole record: 39% (without 2002) to 44% (without 2024); 1998–2011: 76% (without 2003) to 95% (without 2010); 2012–2025: 23% (without 2014) to 28% (without 2024).
+
+Written down before: no single year moves the share of the whole record by more than 5 points (yes, at most 3.6). Without 2023 and 2024 the share of the second half lies between 30 and 45% (yes), and all six oceans together still differ clearly from the first half in loss (yes) and share (yes). Oceans in which the growth of the loss is no longer clear without them: North Atlantic.
+
 ## 8. Where in each ocean?
 
 Share of the study waters in which cyclones give more than heatwaves take: each cell's own heatwave days and passages times the effects of its ocean.

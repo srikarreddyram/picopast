@@ -43,7 +43,7 @@ that heatwaves take away?** Definitions, tests and predictions were fixed before
 - **Only in part, and very unevenly.** Chlorophyll is 7–22% lower in a heatwave, in all six oceans. Cyclones give back 40% [28–60%] of that loss, all six together.
 - **Our prediction did not hold.** We had written that cyclones give back only part of the loss in every single ocean. In three of the six the data do not rule out a full return.
 - **The balance is tipping.** The share given back was 81% [55–124%] in 1998–2011 and 26% [17–42%] in 2012–2025. Heatwave days rose from 5% to 16% of all waters and days; the gain
-  from cyclones did not grow.
+  from cyclones did not grow. Without the two years with the most heatwave days, 2023 and 2024, it is 31% [20–51%], still clearly lower than before.
 - **Below the surface** floats see the heatwave loss over the whole upper 200 m, but no gain there after cyclones. Part of what looks like a gain from space may only have moved up.
 - **A fault in our first method**, found by one of its own tests, had made the gain from cyclones too small (30% [19–48%] instead of 40%). Both results are in
   **[results.md](docs/paper/results.md)**, and the verdicts are those of the first analysis.

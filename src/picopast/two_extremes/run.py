@@ -4,6 +4,7 @@
     python -m picopast.two_extremes.run others               # the five oceans of the tests, then everything that joins them
     python -m picopast.two_extremes.run noaa                 # one more variation: NOAA's own heatwave maps
     python -m picopast.two_extremes.run aqua                 # one satellite sensor alone, beside OC-CCI at the same places and times
+    python -m picopast.two_extremes.run year                 # does one year decide? every year left out in turn, and the record years
     python -m picopast.two_extremes.run history              # reach of both since 1982
     python -m picopast.two_extremes.run waters               # size, storms and coverage of each ocean
     python -m picopast.two_extremes.run places               # the balance on the map, after all oceans
@@ -41,6 +42,7 @@ PASSES, CLOSE = 10, 0.01                                # the second is found in
 KNOWN = np.log10(1 + np.array([15, 15, 6, 4, 3, 2, 1, 1, 1]) / 100) * np.array([1.0, 0.65, 0.4])[:, None]     # a made-up lift, rings x lags
 NOISE = (7, 17)                                         # years by which real chlorophyll is moved to serve as noise around it
 HALVES = (("1998-2011", 0, 14), ("2012-2025", 14, 28))
+RECORD = (2023, 2024)                                   # the hottest years; the check "does one year decide" leaves them out
 SENSOR = (5, 24)                                        # the years of the check with one satellite sensor, 2003 to 2021
 RESULTS = world.OUT / "results"
 AS_PLANNED = world.OUT / "results_as_planned"           # the analysis as it was written before the first result; the verdicts are its own
@@ -541,6 +543,34 @@ def one_sensor(pool: ProcessPoolExecutor) -> dict:
     return again(pool, "one_sensor", ("aqua", "same"), years_drawn(*SENSOR))
 
 
+def one_year(pool) -> dict:
+    """Does one year decide (plan, addendum E)? The main version without each year in turn, for the whole record and for the half that the
+    year belongs to; and the second half without the record years, with its change from the first. The first draw of a set is the estimate."""
+    T, cut, rings, two = stage.YEARS, HALVES[1][1], len(B.RINGS), ("loss", "gain")
+    late, keep = np.arange(T) >= cut, np.array([k for k in range(cut, T) if stage.FIRST + k not in RECORD])
+    fewer = np.zeros((B.N_BOOT + 1, T))
+    fewer[:, keep] = B.weights(keep.size, B.N_BOOT, B.SEED + cut)
+    without = 1.0 - np.eye(T)
+    sets = {"whole record": np.vstack([np.ones(T), without]), "own half": np.vstack([np.ones(T), without * (late[:, None] == late)]), "fewer": fewer}
+    total, out, hot = {k: dict.fromkeys(two, 0.0) for k in ("early", *sets)}, {"left out": list(RECORD)}, 0.0
+    for ocean, r in saved().items():
+        z, widen = np.load(RESULTS / f"{stage.folder(ocean).name}_chl.npz"), tuple(r["chl"]["widen"][k] for k in ("heatwave", "cyclone"))
+        H, S, waters = exposures(ocean)
+        got = list(pool.map(one, [Job(ocean, "heat"), *[Job(ocean, "lift", lag=k) for k in range(B.LAGS)]]))
+        d = {"early": {k: z[f"{k}_early"] for k in two}}
+        for name, W in sets.items():
+            b = B.balance(B.solve(got[0]["A"], got[0]["b"], W)[:, 0], lifts(got[1:], W, rings), H, S, W, float(T), waters, widen if name == "fewer" else (1.0, 1.0))
+            d[name] = b["draws"]
+        if not all(np.isclose(d["whole record"][k][0], z[k][0], rtol=1e-6) for k in two):
+            raise ValueError(f"{ocean}: not the data that the saved results come from")
+        out[ocean] = share_of(d["fewer"]) | {"change": changed(d["early"], d["fewer"]), "hot": b["reach"]["heatwave"]["estimate"]}
+        total, hot = {k: {q: total[k][q] + d[k][q] for q in two} for k in total}, hot + waters * out[ocean]["hot"]
+    out["all"] = share_of(total["fewer"]) | {"change": changed(total["early"], total["fewer"]), "hot": hot / sum(exposures(n)[2] for n in saved())}
+    out["one year left out"] = {k: (total[k]["gain"] / total[k]["loss"])[1:].tolist() for k in ("whole record", "own half")}
+    (RESULTS / "one_year.json").write_text(json.dumps(out, indent=1))
+    return out
+
+
 def history() -> dict:
     """Reach of both extremes in every calendar year since the sea temperature starts, in the study waters of 1998-2025: days in a
     heatwave, and 72 days for every passage within 300 km (one per cell and period), as shares of all days. Days in cold spells beside them."""
@@ -665,6 +695,10 @@ def main(argv: list[str]) -> int:
         with ProcessPoolExecutor(WORKERS, mp_context=get_context("spawn")) as pool:
             for n, r in {"noaa": noaa, "aqua": one_sensor}[argv[0]](pool).items():
                 print(n, *(f"{y}: {part['share']}" for y, part in r.items()), sep="\n  ")
+        return 0
+    if argv[0] == "year":
+        with ProcessPoolExecutor(WORKERS, mp_context=get_context("spawn")) as pool:
+            print(json.dumps(one_year(pool), indent=1))
         return 0
     if argv[0] == "known":
         with ProcessPoolExecutor(WORKERS, mp_context=get_context("spawn")) as pool:

@@ -36,10 +36,11 @@ KEY = re.compile(r"@([a-z]+[0-9]*[a-z_]*[0-9]*)")
 # ---------------------------------------------------------------- references
 
 class References:
-    """Author-year citations. Works of the same authors and year get a, b in the order of their titles, among those cited."""
+    """Author-year citations. Works of the same authors and year get a, b in the order of their titles, among those cited (``among``; all if not given)."""
 
-    def __init__(self, path: Path = REFERENCES):
+    def __init__(self, path: Path = REFERENCES, among: list[str] | None = None):
         self.all = json.loads(path.read_text())
+        self.among = set(self.all if among is None else among)
         self.used: list[str] = []
 
     def names(self, key: str) -> str:
@@ -47,7 +48,7 @@ class References:
         return a[0] if len(a) == 1 else f"{a[0]} and {a[1]}" if len(a) == 2 else f"{a[0]} et al."
 
     def year(self, key: str) -> str:
-        same = sorted((k for k in self.all if self.names(k) == self.names(key) and self.all[k]["year"] == self.all[key]["year"]),
+        same = sorted((k for k in self.among | {key} if self.names(k) == self.names(key) and self.all[k]["year"] == self.all[key]["year"]),
                       key=lambda k: self.all[k]["title"].lower())
         return f"{self.all[key]['year']}{'abcdef'[same.index(key)] if len(same) > 1 else ''}"
 
@@ -120,8 +121,8 @@ def over(top: str, bottom: str) -> str:
 class Paper:
     """A Word file under construction. Figures, tables and equations are numbered in the order they come."""
 
-    def __init__(self, line_numbers: bool = True, prefix: str = ""):
-        self.refs, self.doc, self.prefix = References(), W.base(margins=(2.5, 2.5)), prefix
+    def __init__(self, line_numbers: bool = True, prefix: str = "", cited: list[str] | None = None):
+        self.refs, self.doc, self.prefix = References(among=cited), W.base(margins=(2.5, 2.5)), prefix
         self.count = {"Figure": 0, "Table": 0, "Equation": 0}
         normal = self.doc.styles["Normal"].paragraph_format
         normal.space_after = Pt(8)
@@ -252,7 +253,9 @@ def load_text(path: Path) -> tuple[Callable[[Paper], None], str]:
 
 def main(argv: list[str]) -> int:
     build, prefix = load_text(Path(argv[0]))
-    p = Paper(prefix=prefix)
+    draft = Paper(prefix=prefix)
+    build(draft)                                                                    # shows which works are cited, and so which years need a letter
+    p = Paper(prefix=prefix, cited=draft.refs.used)
     build(p)
     out = p.save(Path(argv[1]))
     print(f"{out}: {p.words():,} words, {len(p.refs.used)} references, {p.count}")

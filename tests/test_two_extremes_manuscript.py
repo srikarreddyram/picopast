@@ -29,6 +29,16 @@ def test_citations_name_the_authors_and_tell_works_of_one_year_apart(refs):
         refs.cite("[@nobody20]")
 
 
+def test_a_year_gets_a_letter_only_if_both_works_are_cited(tmp_path):
+    f, r = tmp_path / "t.py", M.References()
+    assert r.names("hu26arabian") == r.names("hu26tropical") and r.names("fang26") == r.names("fang26shelf")
+    f.write_text("def build(p):\n    p.text('[@hu26arabian; @fang26shelf] and [@hu26tropical].')\n    p.reference_list()\n")
+    assert M.main([str(f), str(tmp_path / "t.docx")]) == 0
+    text = [q.text for q in Document(str(tmp_path / "t.docx")).paragraphs]
+    assert text[0] == "(Hu et al., 2026a; Fang et al., 2026) and (Hu et al., 2026b)."
+    assert sum("(2026)." in q for q in text[1:]) == 1 and sum("(2026a)." in q for q in text[1:]) == sum("(2026b)." in q for q in text[1:]) == 1
+
+
 def test_every_reference_of_the_paper_is_complete():
     r = M.References()
     for k, v in r.all.items():

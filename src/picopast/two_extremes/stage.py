@@ -199,8 +199,10 @@ def one_sensor(cfg: Config) -> dict:
         for k, x in (("aqua", alone), ("same", merged)):
             x = np.where(both, x, np.nan)
             normal = normal_of(x)
-            np.save(out / f"{k}_normal.npy", normal)
-            np.save(out / f"{k}.npy", anomaly(x, normal))
+            for file, v in ((f"{k}_normal", normal), (k, anomaly(x, normal))):                          # whole or not at all: others may be reading the folder
+                with open(out / f"{file}.part", "wb") as f:
+                    np.save(f, v)
+                (out / f"{file}.part").rename(out / f"{file}.npy")
     return info
 
 

@@ -494,10 +494,57 @@ a gain, it should be larger for days 9 to 16, when patches have had time to move
 
 ---
 
+## Part M. What if the normal moves with the climate?
+
+Written on 29 December 2026, 19:30, after the story was known and before any heatwave flag of this kind was put beside the project's index.
+
+**Why.** Our heatwaves are counted against a fixed normal, 1991–2020. The sea warms, so part of the warming shows up as more heatwave days. Others count
+heatwaves against a normal that moves with the climate (Amaya et al. 2023, https://doi.org/10.1038/d41586-023-00924-2; Smith et al. 2025,
+https://doi.org/10.1016/j.pocean.2024.103404). The story says that little
+comes back mostly because heatwaves reach about five times as much water as cyclones, and the reach is what this choice changes. The 17 other choices of the
+comparison do not include it. A reviewer will ask.
+
+**What we already know.** The paper on six oceans made a check of this kind with chlorophyll. In the North Indian Ocean the share given back rose from 28% [15–49%] to 46% [27–74%]
+when each cell's own warming trend was taken out. So this part is not blind: a higher share is expected here too.
+
+### M1. Two other normals
+
+- *Trend removed:* the straight-line trend of each cell's daily temperatures, fitted to the departures from the normal of 1991–2020 over 1982–2025, is taken out of the
+  temperatures. The 90th percentile of 1991–2020 is then worked out again from what is left. (The paper on six oceans fits the trend to 1991–2025.)
+- *Moving normal:* the heatwaves of a year are counted against the normal and the 90th percentile of the 30 years before it, 2012 against 1982–2011 and 2026 against
+  1996–2025. The few days before 2012 that the first storms need take the normal of 2012.
+
+Everything else is as before: 11 days pooled, 31 days smoothed, at least five days, gaps of up to two days bridged. Neither version is the main one; both are reported side by side.
+
+**Control:** with the fixed normal the same code must give the story's own flags and its four numbers back.
+
+### M2. The four tests
+
+The tests of the story with these flags in place of ours, nothing else changed: same record, waters, storms, normal state of the index and draws. For each version:
+
+- *The claim holds* (only a part comes back) if heatwaves still take (Q1 below 0) and the balance is readable, both intervals clear, and the interval of the share ends below 100%.
+- *The claim is open* if the interval of the share includes 100%, or the balance cannot be read.
+- *The claim falls* if the interval lies above 100%.
+
+### M3. Reach
+
+The share of the sea north of 5°N in a heatwave with the trend removed, for the three blocks of 15 years of the history of reach (1982–1996, 1997–2011, 2012–2026), beside that of the
+fixed normal. It says how much of the rise from 2.1% to 17.0% is the warming itself. For the moving normal only 2012–2026 exists. Nothing is tested.
+
+### M4. What follows
+
+The fixed normal stays the main version: it is the usual definition, the tests were planned with it, and algae live in the water as it is, warming included. But whatever comes out, the
+story page and the conference paper give both shares beside the main one, and where the claim is open or falls they say so in the same place. The sentence that the answer does not hang on one choice stays
+only if both shares lie inside the range of the other choices (7% to 31%) and no interval reaches 100%. Otherwise it is rewritten.
+
+**Expected:** heatwaves reach 8 to 12% of the study waters instead of 18%, the loss inside them stays about the same, and 20 to 40% comes back.
+
+---
+
 ## Outputs
 
 `docs/reports/zone_maps.md`, `confusion_matrices.md`, `ship_checks_new.md`, `new_inputs.md`, `other_seas.md`,
-`model_settings.md`; for Parts G to K `early_years.md`, `floats.md` and `other_products.md`; for Part L `forecast_deep.md`; each written by a `picopast` command.
+`model_settings.md`; for Parts G to K `early_years.md`, `floats.md` and `other_products.md`; for Part L `forecast_deep.md`; for Part M `moving_normal.md`; each written by a `picopast` command.
 
 ## Change log
 
@@ -525,3 +572,4 @@ a gain, it should be larger for days 9 to 16, when patches have had time to move
 | 2026-12-28 | Looked at **after** the results, and labelled so on the pages. Part I: the floats' two steps with heatwave dates of 27 wrong years and with 2,000 sets of storm-free moments in place of the storms; the wider intervals that this gives are the ones the story quotes. Part J: why the Copernicus maps rank the stations in the east of our box and our index does not (sea temperature alone; an index learned from more satellites): no answer found. None of them changes a verdict | post hoc |
 | 2026-12-28 | Results of Parts G and H are in (`docs/reports/early_years.md`): the control sees both steps, both steps hold in 1997–2011, and the prediction on the share given back is borne out (49% [14–101%] against about 42% expected). Q3 stays "not enough data" as the rule says | result |
 | 2026-12-29, 17:28 | Part L added: deep networks that see the whole map, against the published forecast. Written before PyTorch was installed and before any network was trained for this forecast. The years 2020–2026 have been scored before, with the published model and its rivals, never with a network | added later, before its results |
+| 2026-12-29, 19:30 | Part M added: heatwaves against a normal that moves with the climate, and with the warming trend taken out. Written after the story and the paper on six oceans were known, before any such flag was put beside the project's index | added later, before its results |

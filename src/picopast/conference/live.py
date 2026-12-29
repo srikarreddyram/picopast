@@ -1,6 +1,7 @@
 """The part of the conference paper that fills itself: how good the live forecasts have been so far.
 
-    python -m picopast.conference.live PAPER.docx       a copy beside it, PAPER_with_scores.docx; everything else in it stays as it is
+    python -m picopast.conference.live PAPER.docx       a copy beside it, PAPER_with_scores.docx; everything else in it stays as it is. A paper that has
+                                                        lost the frame around this part gets PAPER_live_part.docx, to be pasted in by hand
     python -m picopast.conference.live FOLDER/latex     live.tex anew, and the PDF
 
 Without an argument: both, in ``docs/paper/draft/conference``. The rule is Part C7 of ``docs/habitat_preregistration.md``: only forecasts for
@@ -26,6 +27,7 @@ HERE = Path("docs/paper/draft/conference")
 #: this copy of the project, and the background job's own copy on this Mac, which is the first to know
 SCORES = (Path("results/forecasts/scores.json"), Path.home() / ".local/share/picopast/forecast_job/project/results/forecasts/scores.json")
 ROWS = 8                                                        # more periods than this are shown month by month
+NUMBER = 6                                                      # its table is Table VI in the paper as it was first set
 SHOWN = (("p", "forecast"), ("season", "season"), ("stays", "no change"))
 
 
@@ -112,8 +114,10 @@ def _alone(number: int, scores: dict) -> Paper:
 def refresh_word(path: Path, scores: dict) -> Path:
     doc = Document(str(path))
     boxes = [e for e in doc.element.body.iter(qn("w:sdt")) if (tag := e.find(f"{qn('w:sdtPr')}/{qn('w:tag')}")) is not None and tag.get(qn("w:val")) == NAME]
-    if len(boxes) != 1:
-        raise SystemExit(f"{path}: the part with the live scores is there {len(boxes)} times; it must be there once")
+    if not boxes:
+        return part_alone(path, scores)
+    if len(boxes) > 1:
+        raise SystemExit(f"{path}: the part with the live scores is there {len(boxes)} times; delete all but one")
     box = boxes[0]
     number = ROMAN.index(re.search(r"Table (\w+)", box.find(f"{qn('w:sdtPr')}/{qn('w:alias')}").get(qn("w:val"))).group(1))
     body, inside = doc.element.body, box.find(qn("w:sdtContent"))
@@ -126,6 +130,18 @@ def refresh_word(path: Path, scores: dict) -> Path:
     inside.extend(new)
     out = path.with_name(f"{path.stem}_with_scores.docx")
     doc.save(str(out))
+    return out
+
+
+def part_alone(path: Path, scores: dict) -> Path:
+    """The live part in a file of its own, for a paper that has lost the frame around it."""
+    p = Paper({})
+    p.names["tab"] = [f"before-{k}" for k in range(1, NUMBER)]
+    p.live(NAME, TABLE, lambda q: write(q, scores))
+    out = path.with_name(f"{path.stem}_live_part.docx")
+    Word(p).write().save(out)
+    print(f"{path.name} has no frame around the live part any more (another template or Google Docs takes it out). The new text and table stand in {out.name}: "
+          "copy all of it over the old ones, below the heading \"Forecasts Published Before Their Days\", and check the number of the table.")
     return out
 
 

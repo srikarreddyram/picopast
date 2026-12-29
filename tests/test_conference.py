@@ -233,12 +233,28 @@ def _table(path, element):
     return Table(element, Document(str(path)))
 
 
-def test_a_paper_without_the_live_part_is_refused(small, tmp_path):
+def test_a_paper_that_has_lost_the_frame_gets_the_part_in_a_file_of_its_own(small, tmp_path, capsys):
     d = Document()
-    d.add_paragraph("Nothing here.")
+    d.add_paragraph("The paper in another template.")
     d.save(str(tmp_path / "other.docx"))
-    with pytest.raises(SystemExit, match="there 0 times"):
-        L.refresh_word(tmp_path / "other.docx", _scores(1))
+    old = (tmp_path / "other.docx").read_bytes()
+    out = L.refresh_word(tmp_path / "other.docx", _scores(3))
+    assert out.name == "other_live_part.docx" and (tmp_path / "other.docx").read_bytes() == old
+    assert "copy all of it" in capsys.readouterr().out
+    boxes = [b for b in Document(str(out)).element.body.iter(qn("w:sdt"))]                    # the frame comes along, so the next refresh finds it
+    said = "".join(t.text for t in boxes[0].iter(qn("w:t")))
+    assert len(boxes) == 1 and "three have been scored (Table\u00a0VI)" in said and "TABLE VI" in said
+    assert L.refresh_word(out, _scores(5)).name == "other_live_part_with_scores.docx"
+
+
+def test_two_live_parts_are_refused(small, tmp_path):
+    path = P.Word(small(_scores(0))).write().save(tmp_path / "paper.docx")
+    d = Document(str(path))
+    box = d.element.body.find(qn("w:sdt"))
+    box.addnext(copy.deepcopy(box))
+    d.save(str(path))
+    with pytest.raises(SystemExit, match="there 2 times"):
+        L.refresh_word(path, _scores(1))
 
 
 def test_the_latex_refresh_writes_one_file(small, tmp_path, monkeypatch):

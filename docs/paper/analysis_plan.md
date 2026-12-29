@@ -197,6 +197,30 @@ What was known before: in the North Indian Ocean the mixed layer of the floats i
 - **What it means:** if the density step and the nitrate do not change as predicted, the paper says that the floats do not support the picture of the
   lid. If only a small part of the change in chlorophyll goes with the lid, the paper says that too. No verdict.
 
+### Addendum D: moved or gone, layer by layer
+
+Written 29 December 2026, 09:56, **after the results of Addendum A had been seen, before any float value was read by depth**. Known when this was
+written, six oceans together: in heatwaves chlorophyll is 21% lower at 0–20 m and 3.4% lower over 0–200 m, both clearly; in the first 24 days after a
+cyclone it is 14% higher at 0–20 m and unchanged over 0–200 m (−0.2% [−3.2, +4.0]). By the rule of Addendum A the loss is a loss and the gain is
+called mixing. But a percentage of 200 m is a coarse tool: the top 20 m hold only a small part of the chlorophyll of the column, so a gain up there
+that nothing takes away below could hide in the interval of the whole column. The layers in between can show it.
+
+- **Values:** every profile with chlorophyll over 0–200 m as in Addendum A, as the amount (mg m⁻²) in seven layers: 0–20, 20–40, 40–60, 60–80, 80–100,
+  100–150 and 150–200 m. Divided by the usual amount in the whole column of the same float (the median of its periods), so every float counts alike and
+  the layers add up to the column. Periods whose column holds more than five times or less than a fifth of that median are left out (110 of 29,334;
+  counted without looking at heatwaves or storms): there the sensor is fouled or failing.
+- **Method:** the two regressions of Addendum A with two differences. The values are plain shares of the column and not logarithms, because only these
+  add up. And in the regression of the cyclones the state before stands with all seven layers instead of one, so that all layers have the same terms and
+  the sum of the layers is exactly the column. Same floats, storms, comparison water, draws of years and wrong years. All six oceans together, and without
+  the North Indian Ocean.
+- **Shown:** each layer in percent of the usual column, and in percent of what that layer usually holds; the sums of 0–60 m, 60–200 m and 0–200 m; for
+  heatwaves, for the first 24 days after a passage and for the 72 days.
+- **Predictions:** in a heatwave every layer down to 80 m loses, most strongly at the top in percent of its own; below 100 m nothing clear. In the first
+  24 days after a cyclone 0–60 m gains and 60–200 m loses.
+- **What it means:** *cyclones:* if 60–200 m clearly loses while 0–60 m clearly gains, the paper says that cyclones bring chlorophyll up from below. If
+  0–60 m gains and 60–200 m does not clearly lose, it says that the floats cannot tell mixing from growth. *Heatwaves:* if 60–200 m clearly gains, the paper
+  says that part of the loss above has moved down, and how much; if not, that nothing below makes up for it. No verdict.
+
 ## 10. Checks before any result is read
 
 1. Made-up data with a known loss, gain and drift: both regressions must return the known values.
@@ -224,6 +248,7 @@ What was known before: in the North Indian Ocean the mixed layer of the floats i
 
 | Date | Change | Reason |
 | --- | --- | --- |
+| 2026-12-29, 09:56, **after the float results of Addendum A, before any float value was read by depth** | One more secondary question, no verdict: **moved or gone** (Addendum D): the same two effects in seven layers from 0 to 200 m, as parts of the column that add up | The rule of Addendum A calls a gain at the surface without one over 0–200 m mixing. But the column's interval is wider than what the top metres can gain, so that rule alone could call growth mixing |
 | 2026-12-29, 09:32, **before any lid value of any float was read** | Details of Addendum C, settled while its code was written (`lid.py`): how far values may lie apart, and that the two terms of the lid enter the regression of the cyclones as they were before the passage too. And one slip in the code of Addendum A: the interval of the first 24 days after a passage had not been widened by the wrong years, as section 6 asks; now it is. The full float results had not been worked out yet | Without the state before, floats in waters that always differ would count as change |
 | 2026-12-29, 09:18, **before any measured value of a float outside the North Indian Ocean was read** | One more secondary question, no verdict: **the lid itself** (Addendum C): mixed layer, density step and nitrate of the same floats through the same two regressions, and how much of the change in chlorophyll goes with them | The paper explains its result with mixing and nutrients but had shown neither below the surface. A referee would ask for it |
 | 2026-12-29, 08:01, **before any value of MODIS-Aqua was opened for this question** | One more check, secondary, no verdict: **the balance from one satellite sensor alone** (Addendum B), beside OC-CCI at the same places and times | A referee would ask whether the answer depends on how OC-CCI joins its satellites |

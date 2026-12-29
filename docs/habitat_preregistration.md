@@ -276,11 +276,38 @@ Added on 29 December 2026, 14:21, before the second issue existed and before any
   cyclones come.
 - If the series is stopped earlier, the change log says when and why.
 
+### C8. The deep network beside it
+
+Added on 29 December 2026, 20:22, while the networks of `accuracy_preregistration.md`, Part L, were still being compared inside 2012–2019, before their final test on
+2020–2026 was run and before any network had seen a map of NOAA-20. What is known at this moment: inside 2012–2019 every network scored so far had a lower Brier score than the
+published settings, by about 1 to 2% for days 1 to 8 and by about 3 to 5% for days 9 to 16.
+
+**Why.** A test on past years can be run once. After that, only days that have not happened yet are a clean test. If the network wins on the past years, the two should meet on
+new days too.
+
+- **Only if** the final test calls the network *better* for days 9 to 16, **and** the chosen network needs nothing but the index, because the background job prepares nothing
+  else. Otherwise there is no second series, and the page of Part L says why.
+- **One check first**, the one of C3.1: the networks are fed with NOAA-20, the truth comes from Suomi NPP, 1 January 2020 to 22 September 2026. Both leads have to beat the season
+  and persistence on both scores, all four intervals excluding 0. Reported beside it: the published history models, fed in the same way, on the same cells.
+- **What makes the forecast.** The five networks per lead of the final test, unchanged, and the mean of their chances. The same index, cells, thresholds and normal state as in C1. Nothing is trained
+  again.
+- **When.** From the same data and for the same days as the published forecast, stored in the same commit, in `results/forecasts/network/`. The first one is made
+  from the data up to 26 December 2026. It counts only if it is on GitHub before 1 January 2027.
+- **The published forecast stays the forecast of this project**, and C7 stays as it is. If the network's part of the job fails, the published forecast goes out without it. A
+  network forecast that was not stored before its days 9 to 16 began is not made up; the gap stays visible.
+- **One comparison at the end, fixed now.** Days 9 to 16 only, all periods of C7 for which both forecasts exist and the satellite saw something: the network's Brier skill over the published forecast, on
+  the same cells, with a 95% interval from 2,000 draws of blocks of four periods. Above 0 the network is *better*, below 0 *worse*, otherwise there is *no clear difference*.
+  With fewer than 12 scored periods there is no verdict. Beside it stand the share of cells right of both and the number of periods in which the network had the lower
+  Brier score.
+- **Expected:** a Brier score 1 to 5% lower than that of the published forecast. Twenty periods are few for such a small step, so *no clear difference* is the most likely verdict even if
+  the network is a little better.
+
 ## Outputs
 
 - `picopast habitat-compare` → `docs/reports/habitat_comparison.md`, `data/interim/habitat/comparison.json`
 - `picopast habitat-forecast` → `docs/reports/habitat_forecast.md`, `data/interim/habitat/forecast.json`
 - `picopast forecast-now` → `docs/reports/forecast_now.md`, `results/forecasts/` (one file per issue)
+- `picopast forecast-beside` → `docs/reports/forecast_beside.md`, `results/forecasts/network/` (one file per issue), if C8 comes into force
 
 ## Change log
 
@@ -296,3 +323,4 @@ Added on 29 December 2026, 14:21, before the second issue existed and before any
 | 2026-12-28 | Part C added: a forecast for days that have not happened yet, from NOAA-20, because Suomi NPP was switched off on 2 November 2026. Written before any NOAA-20 record without sea temperature existed and before any VIIRS colour or sunlight file of our waters for a day after 29 September 2026 was downloaded | pre-registered |
 | 2026-12-29, 14:21 | C7 added: from the second issue on, one issue for every 8-day period until 24 May 2027, with one comparison at the end. Written before the second issue existed and before any issue had been scored | pre-registered |
 | 2026-12-29, 18:19 | The background job of C7 is switched on again before its first forecast. Its code now also keeps what the satellite saw on the scored days (`results/forecasts/seen.nc`), and `scores.json` lists the months after the study period by period. How a forecast is made and scored, the models and every rule stay as they were; no forecast of the series has been scored yet | clarification, before results |
+| 2026-12-29, 20:22 | C8 added: if the deep network of Part L wins its final test, it forecasts the same days beside the published forecast, with one comparison at the end. Written before that test was run and before any network had seen a map of NOAA-20 | pre-registered |

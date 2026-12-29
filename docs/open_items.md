@@ -30,6 +30,8 @@ The documents in `docs/review1/` are written from the results by `picopast revie
     9 to 16 January must be on GitHub before 9 January:** the date there is the proof that it was written in advance. If it is not there by 7 January, run
     `picopast forecast-now --fetch --new` by hand and push `results/forecasts/`, `docs/reports/forecast_now.md` and its figure. Never edit a forecast
     that is already there.
+    **For the demo on 9 January:** `git pull` that morning or the evening before, then open the page "The coming days" in the app. The days 27 to 31 December should then be scored, and the
+    map of what the satellite saw stands beside the forecast. The days 1 to 8 January will probably not be there yet: the satellite's file comes a day or two after the period.
     The job does **not** touch the slides, because a rebuild would overwrite what you typed into them. To bring the slides up to date: `git pull`, `picopast forecast-now --fetch`,
     `picopast story`, `picopast review-docs`, but only if nobody has edited the files in `docs/review1/` by hand. If `git pull` stops because of local changes
     in `results/forecasts/` or `docs/reports/forecast_now.md`, undo those with `git checkout -- <file>` and pull again: the job's version is the newer one.
@@ -42,7 +44,29 @@ The documents in `docs/review1/` are written from the results by `picopast revie
     Before anyone opens them beside a satellite value, a dated rule goes into `docs/accuracy_preregistration.md`. The Bay of Bengal is
     where our index has almost no ship check.
 
-## The paper: what only the authors can do (28 December 2026)
+## The conference paper: the first deadline is 10 January (29 December 2026)
+
+A six-page paper in IEEE's layout is ready as a draft, on Ramachandra's Mac in `docs/paper/draft/conference/` (Word, PDF and an Overleaf package). It is this project: the North Indian
+Ocean, the picoeukaryote index, energy stress, the balance and the forecast. The journal paper below is a different study. The guide `BEFORE_SUBMITTING.md` in the same folder has
+the steps, links and fees. These points cannot be decided from the data:
+
+- **C1. What counts, and by when.** Ask the department whether "accepted and presented" is enough or whether the paper must be online by May. IEEE papers appear two to three months
+  after a conference.
+- **C2. Which conference.** One at a time; the same paper may not be under review twice. Dates read on the official pages on 29 December 2026:
+
+  | Conference | Paper due | Answer | Final version | Held |
+  | --- | --- | --- | --- | --- |
+  | [IDCCSF 2027](https://ritchennai.org/IDCCSF-2027/), Chennai | 10 January | 25 January | 20 February | 19–20 March |
+  | [RAEEUCCI 2027](https://www.srmist.edu.in/events/raeeucci-2027/), Kattankulathur | 20 January | 5 March | ask | 21–23 April |
+  | [ViTECoN 2027](https://vit.ac.in/conference/ViTECoN-2027/), Vellore | 30 January | 20 February | 7 March | 9–10 April |
+
+  Advice: IDCCSF first. If it says no on 25 January, there are still five days for ViTECoN.
+- **C3. Authors, their order and the guide's written consent**, before the first submission. IDCCSF allows no change afterwards.
+- **C4. The text.** The authors check every sentence and number, put it in their own words, and write a true sentence on the use of AI, which IEEE asks for.
+- **C5. The live forecasts go in last.** Submit without them. Before the final version is due: `git pull`, then `.venv/bin/python -m picopast.conference.live` with the path of the
+  edited paper. It fills in what was scored since 1 January and touches nothing else. With fewer than 12 scored periods the paper gives no verdict (rule C7).
+
+## The journal paper: what only the authors can do (28 December 2026)
 
 The journal paper asks whether cyclones give back what heatwaves take, in six oceans. Plan, steps and results are in `docs/paper/`.
 These points cannot be written from the data:
@@ -84,7 +108,7 @@ These points cannot be written from the data:
   `TITLE_CHOICE` in `src/picopast/meta.py`; then rerun `picopast review-docs`. The guide decides, in the 6–13 January
   window.
 - **D9. Course code.** 21CSP401L (15 credits) or 21CSP402L (10 credits), for the cover pages.
-- **D10. BlueEco / article venue.** Which journal or conference the IEEE draft targets, and whether the BlueEco
+- **D10. BlueEco / article venue.** Which conference the IEEE draft goes to (C2 above), and whether the BlueEco
   minor-project paper is cited or merged.
 - **D11. Carbon tool (same as D2).** `picopast carbon-test` logged one real run of the test suite with CodeCarbon 2.8.3 on
   27 December, labelled provisional. Repeat it with another tool if Review 0 chose one.

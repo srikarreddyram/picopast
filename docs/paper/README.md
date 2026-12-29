@@ -26,7 +26,7 @@ Run from the main folder, in this order. Every download can be stopped and start
 | All six oceans exactly as planned | `picopast.two_extremes.run planned` | under an hour |
 | The corrected analysis, the North Indian Ocean first | `picopast.two_extremes.run "North Indian"`, then `run others` | about an hour |
 | Does the method return a lift that was put in? | `picopast.two_extremes.run known` | minutes |
-| Second calculation with separate code | `picopast.two_extremes.check "North Indian"` | minutes |
+| Second calculation with separate code | `picopast.two_extremes.check "North Indian"`, then `check "South Pacific"` | minutes |
 | Size of the oceans, map, reach since 1982 | `picopast.two_extremes.run waters`, then `places`, then `history` | minutes |
 | NOAA's own heatwave maps | `picopast.two_extremes.fetch noaa 1998 2025`, then `heat noaa`, then `run noaa` | 8 GB to read |
 | One satellite sensor alone | `picopast.two_extremes.fetch aqua`, then `stage aqua`, then `run aqua` | 11 GB to read, 0.5 GB on disk |

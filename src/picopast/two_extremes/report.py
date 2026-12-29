@@ -117,8 +117,9 @@ class Facts:
         return self._read("history")
 
     @cached_property
-    def check(self) -> dict | None:
-        return self._read("check_north_indian")
+    def checks(self) -> dict[str, dict]:
+        """The second calculation, for every ocean it was made for."""
+        return {n: c for n in self.oceans if (c := self._read(f"check_{n.lower().replace(' ', '_')}"))}
 
     @cached_property
     def places(self) -> dict | None:
@@ -223,7 +224,7 @@ def page(f: Facts) -> str:
         out += _floats(f)
     if f.history:
         out += _history(f)
-    if f.check:
+    if f.checks:
         out += _check(f)
     return "\n".join(out).rstrip() + "\n"
 
@@ -468,9 +469,20 @@ def _history(f: Facts) -> list[str]:
 
 
 def _check(f: Facts) -> list[str]:
-    c = f.check
-    return ["## 11. The second calculation", "", "Heatwaves, storm distances, normals and one regression were worked out again from the raw files with separate, plain code "
-            "(`src/picopast/two_extremes/check.py`).", "", "```", json.dumps(c, indent=1, default=float)[:3000], "```", ""]
+    tiny = lambda x: "0" if x == 0 else f"{x:.0e}"                                                          # noqa: E731
+    rows, slopes = [], []
+    for n, c in f.checks.items():
+        i, z, r = c["inputs"], c.get("cleaned_normal", {}), c["regression"]
+        days = max(v for k, v in i.items() if k.startswith("share_of"))
+        rows.append([n, f"{i['cells']} × {i['periods']:,}", tiny(days), f"{i['storm_passages_compared']:,}, of which {i['storm_differences_number']} differ",
+                     *(f"{tiny(i[f'{y}_largest_difference'])}, {i[f'{y}_missing_differs']} gaps differ" for y in ("chl", "bbp")),
+                     tiny(max(v for k, v in z.items() if k.endswith("largest_difference"))) if z else ""])
+        pairs = [("Heatwave step", r["heatwave_step"]), *((f"Lift, ring {k + 1}, after {8 * r['lift_lag']} days", v) for k, v in enumerate(zip(*r["lift"])))]
+        slopes += [[n if k == 0 else "", f"{r['cells']:,}" if k == 0 else "", name, *(minus(f"{v:.6f}") for v in two)] for k, (name, two) in enumerate(pairs)]
+    return ["## 11. The second calculation", "", "Heatwave days, storm distances, anomalies, the correction of the normal and one of each regression were worked out again from the raw files with separate, plain code "
+            "(`src/picopast/two_extremes/check.py`). Largest differences from the main code:", "",
+            table(["Ocean", "Cells × periods", "Share of heatwave, strong and cold days", "Storm passages compared", "Chlorophyll anomaly (log10)", "Scatter anomaly (log10)", "Correction of the normal (log10)"], rows), "",
+            "The two regressions, every ninth cell, in log10:", "", table(["Ocean", "Cells", "Effect", "Plain code", "Main code"], slopes), ""]
 
 
 def main() -> Path:

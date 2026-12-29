@@ -79,3 +79,14 @@ def test_numbers_are_written_with_their_interval():
     assert R.part({"estimate": 0.2, "lo": 0.1, "hi": float("inf")}) == "20% [from 10%, no upper end]"
     assert R.part({"estimate": 0.05, "lo": -0.1, "hi": 0.2}) == "5% [−10 to 20%]"
     assert R.p_of(0.0002) == "< 0.001" and R.words(["a", "b", "c"]) == "a, b and c"
+
+
+def test_the_second_calculation_is_shown_for_every_ocean_it_was_made_for():
+    from types import SimpleNamespace
+
+    one = {"inputs": {"cells": 16, "periods": 1288, "share_of_hot_days_largest_difference": 2.4e-8, "share_of_cold_days_largest_difference": 0.0, "storm_passages_compared": 1416, "storm_differences_number": 0,
+                      "chl_missing_differs": 0, "chl_largest_difference": 1.1e-7, "bbp_missing_differs": 2, "bbp_largest_difference": 0.0},
+           "regression": {"cells": 1051, "heatwave_step": [-0.1077034, -0.1077034], "lift_lag": 2, "lift": [[0.08, 0.05, 0.02], [0.08, 0.05, 0.02]]}}
+    text = "\n".join(R._check(SimpleNamespace(checks={"North Indian": one, "South Pacific": {**one, "cleaned_normal": {"chl_largest_difference": 1.6e-9, "chl_largest_correction": 0.05}}})))
+    assert "| North Indian | 16 × 1,288 | 2e-08 | 1,416, of which 0 differ | 1e-07, 0 gaps differ | 0, 2 gaps differ |  |" in text
+    assert text.count("| South Pacific |") == 2 and "| 2e-09 |" in text and "| Heatwave step | −0.107703 | −0.107703 |" in text and "Lift, ring 3, after 16 days" in text

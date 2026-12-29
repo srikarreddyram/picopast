@@ -97,13 +97,14 @@ def lines(res: dict) -> list[str]:
               "likely not. White: no view, or outside the study waters.", "", "## Every forecast we have made", "",
               "| Made on | Data up to | For | Ahead | Arabian Sea, forecast (normal) | Bay of Bengal, forecast (normal) | Score |",
               "| --- | --- | --- | --- | --- | --- | --- |"]
-        for r in issues:
+        for r in reversed(issues):
             seas = " | ".join(f"{_pc(r['expected'][s])} ({_pc(r['normal'][s])})" for s in H.SEAS)
             began = "" if r["before_it_began"] else ", already running when it was made"
             L.append(f"| {pd.Timestamp(r['made_at_utc']):%-d %b %Y} | {pd.Timestamp(r['data_until']):%-d %b %Y} | {span(r['start'], r['end'])}{began} | "
                      f"{AHEAD[r['lead']]} | {seas} | {_score(r)} |")
     L += ["", "The percentages are the share of the study waters expected to be hospitable (the mean chance over all cells), and in brackets the share that is "
           "normal for these days. A cell counts as called hospitable when its chance is 50% or more; the score is the share of cells called right.", "",
+          *_series(res["series"]),
           "## Can NOAA-20 stand in for Suomi NPP?", "",
           "The recent state comes from NOAA-20, the truth from Suomi NPP. Target periods from January 2020 to September 2026, "
           f"{S['h1']['periods']} of them.", "",
@@ -138,7 +139,8 @@ def lines(res: dict) -> list[str]:
           "2. The picoeukaryote index without sea temperature, from a model trained on NOAA-20 and PACE, on Suomi NPP's scale.",
           "3. The two published forecast models of `habitat_forecast.md`, unchanged. They read the last four periods, the season and the place.",
           "4. Hospitable means the same as everywhere here: above the sea's 2012–2019 median.", "",
-          "To renew it: `picopast forecast-now --fetch`. A new forecast is added when a new 8-day period is complete; old ones stay as they are.", "",
+          "A background job on the project's Mac renews this page and puts it on GitHub (`scripts/forecast_job.sh status` says what it did last). By "
+          "hand, after a `git pull`: `picopast forecast-now --fetch`; it scores the forecasts and leaves the next one to the job.", "",
           "## Limits", "",
           "- It forecasts a satellite index of one phytoplankton group. It says nothing about fish, catches or cell counts, and it is not a warning service.",
           "- The index was checked against ship counts in the Arabian Sea (1993–2005). Counts from the east (2015–2019) did not support it.",
@@ -147,6 +149,28 @@ def lines(res: dict) -> list[str]:
     if res["missing_periods"]:
         L[-1:-1] = [f"- NOAA-20 has no complete file for {len(res['missing_periods'])} periods since 2019: {', '.join(res['missing_periods'])}."]
     return L
+
+
+def _series(s: dict) -> list[str]:
+    """The live series of C7: how far it is, how good it was so far, and at the end the one comparison that was fixed before."""
+    L = ["## The live series", "",
+         f"One forecast is made from every 8-day period until 24 May 2027 (rules: Part C7). What counts are the forecasts for days 9 to 16, because they are "
+         f"written down before their days begin: {s['periods']} periods from 1 January to 9 June 2027. So far {s['made']} "
+         f"{'is' if s['made'] == 1 else 'are'} written down and {s['scored'] or 'none'} {'is' if s['scored'] <= 1 else 'are'} scored."]
+    if s["scored"]:
+        r, b = s["right"], s["brier"]
+        L += ["", "| | Forecast | Season | Persistence |", "| --- | --- | --- | --- |", f"| Cells called right | {_pc(r['p'], 1)} | {_pc(r['season'], 1)} | {_pc(r['stays'], 1)} |",
+              f"| Brier score (0 is perfect) | {b['p']:.3f} | {b['season']:.3f} | {b['stays']:.3f} |", "",
+              f"More cells right than the season in {s['more_right_than_the_season_in']} of {s['scored']} periods."]
+    if s["over"]:
+        v = s.get("versus")
+        word = {True: "**The forecast holds:** it beats the season on both scores", False: "**The forecast does not hold** by the rule: it does not beat the season clearly on "
+                "both scores", None: "**No verdict:** fewer than 12 periods were scored"}[s.get("holds")]
+        L += ["", word + (f". Against the season {pts(v['season']['right_gain'])} points of cells right and a Brier skill of {_num(v['season']['brier_skill'])}; against persistence "
+                          f"{pts(v['stays']['right_gain'])} points and {_num(v['stays']['brier_skill'])}. The intervals come from five blocks of periods and are rough." if v else ".")]
+    else:
+        L += ["", "Whether the forecast holds is decided once, when the last of these periods has been seen."]
+    return [*L, ""]
 
 
 def _num(s: dict) -> str:

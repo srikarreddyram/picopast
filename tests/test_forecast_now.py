@@ -160,9 +160,11 @@ def test_the_page_says_what_was_found(world, monkeypatch, tmp_path):
     S = {f"h{h}": N.stand_in(world, world, h) for h in F.LEADS}
     res = {"stand_in": S, "after": {f"h{h}": N.after_study(now, h) for h in F.LEADS}, "issues": N.score_issues(now), "missing_periods": [],
            "quick_files": {"periods": 7, "cells": 1000, "same_call": 0.981, "enough": True, "difference": -0.01, "from": "2026-09-30", "to": "2026-11-24"}}
+    res["series"] = N.series(res["issues"], "2026-12-26")
     text = "\n".join(NR.lines(res))
     assert "1 to 8 January 2027" in text and "not seen yet" in text and "Experimental" not in text and "30 September to 26 December 2026" in text
     assert res["after"]["h1"]["periods"] == 11 and "NOAA-20" in text and "nan" not in text
+    assert "20 periods from 1 January to 9 June 2027. So far 1 is written down and none is scored." in text and "decided once" in text
     res["quick_files"] |= {"enough": False, "same_call": 0.9}
     S["h1"]["passes"] = False
     worse = "\n".join(NR.lines(res))
@@ -175,7 +177,48 @@ def test_the_scores_are_kept_beside_the_forecasts(world):
     N.issue(None, now, np.zeros(len(times), bool), times, [1, 2])
     res = {"stand_in": {f"h{h}": N.stand_in(world, world, h) for h in F.LEADS}, "after": {f"h{h}": N.after_study(now, h) for h in F.LEADS},
            "issues": N.score_issues(world)}
+    res["series"] = N.series(res["issues"], "2027-01-08")
     kept = json.loads(N.publish(res).read_text())
     assert kept["source"] == "real" and [r["start"] for r in kept["issues"]] == ["2026-12-27", "2027-01-01"]
     assert all(r["score"]["cells"] > 0 and 0 < r["expected"][s] < 1 for r in kept["issues"] for s in H.SEAS)
     assert kept["leads"]["1"]["after_study"]["periods"] == 11 and set(kept["leads"]) == {"1", "2"}
+    assert kept["series"]["made"] == kept["series"]["scored"] == 1 and kept["series"]["right"]["p"] == pytest.approx(kept["issues"][1]["score"]["p"]["right"])
+
+
+def test_the_series_has_an_end(world, monkeypatch):
+    """C7: after the last day of data that the rules name, days are still scored but no forecast is made."""
+    now = _upto(world, "2026-12-19")
+    times = world["starts"][world["starts"] <= "2026-12-19"]
+    monkeypatch.setattr(N, "LAST_ISSUE", "2026-12-25")
+    assert N.issue(None, now, np.zeros(len(times), bool), times, [1, 2]) is None and not N.ISSUES.exists()
+    monkeypatch.setattr(N, "LAST_ISSUE", "2026-12-26")
+    assert N.issue(None, now, np.zeros(len(times), bool), times, [1, 2]).exists()
+    assert str(H.calendar("2027-01-01", "2027-06-09")[1][-1].date()) == N.SERIES[1] and N.LAST_ISSUE == "2026-12-26"
+
+
+def _rows(n: int, better: float, late: int = 0) -> list[dict]:
+    """A series of 20 periods: the forecast calls ``better`` more of the cells right than the season; the first ``late`` ones came too late."""
+    starts, ends = H.calendar(*N.SERIES)
+    rng, rows = np.random.default_rng(4), []
+    for i, (a, b) in enumerate(zip(starts, ends)):
+        season, cells = 0.80 + 0.02 * rng.normal(), int(rng.integers(5000, 9000))
+        tally = {"p": {"right": season + better, "brier": 0.14 - better}, "season": {"right": season, "brier": 0.14}, "stays": {"right": 0.7, "brier": 0.3}}
+        rows += [{"start": str(a.date()), "end": str(b.date()), "lead": lead, "before_it_began": lead == 2 and i >= late,
+                  "score": {"cells": cells, **tally} if i < n else None} for lead in (1, 2)]
+    return rows
+
+
+def test_the_one_comparison_at_the_end_follows_the_rules():
+    early = N.series(_rows(7, 0.04), "2027-02-25")
+    assert (early["periods"], early["made"], early["scored"], early["over"]) == (20, 20, 7, False) and "holds" not in early and early["more_right_than_the_season_in"] == 7
+    good, bad, few = (N.series(_rows(*a), "2027-06-09") for a in ((20, 0.04), (20, -0.01), (11, 0.04)))
+    assert good["holds"] is True and bad["holds"] is False and few["holds"] is None and good["over"]
+    rows = [r for r in _rows(20, 0.04) if r["lead"] == 2]
+    w = np.array([r["score"]["cells"] for r in rows], float)
+    assert good["right"]["p"] == pytest.approx(w @ [r["score"]["p"]["right"] for r in rows] / w.sum())                 # every cell counts once
+    skill = 1 - (w @ [r["score"]["p"]["brier"] for r in rows]) / (w @ [r["score"]["season"]["brier"] for r in rows])
+    assert good["versus"]["season"]["brier_skill"]["estimate"] == pytest.approx(skill) and good["versus"]["season"]["right_gain"]["estimate"] == pytest.approx(0.04)
+    assert N.series(_rows(20, 0.04, late=3), "2027-06-09")["scored"] == 17                                            # what came too late does not count
+    for r, words in ((good, "**The forecast holds:**"), (bad, "**The forecast does not hold**"), (few, "**No verdict:**"), (early, "decided once")):
+        assert words in "\n".join(NR._series(r))
+    assert "nan" not in "\n".join(NR._series(good)) and "7 are scored" in "\n".join(NR._series(early))

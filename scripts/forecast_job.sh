@@ -1,12 +1,14 @@
 #!/bin/zsh
-# The background job that makes the second live forecast and puts it on GitHub (see scripts/forecast_job.py).
-#   scripts/forecast_job.sh install   copy what it needs and switch it on: 1 to 8 January 2027, four times a day until it is done
-#   scripts/forecast_job.sh status    is it on, what did it say
+# The background job that makes a new live forecast every 8 days and puts it on GitHub (see scripts/forecast_job.py).
+#   scripts/forecast_job.sh install   copy what it needs and switch it on: it looks four times a day, from 1 January to June 2027
+#   scripts/forecast_job.sh status    is it on, when did it look last, what has it done
+#   scripts/forecast_job.sh rehearse  try everything out without changing GitHub (one or two minutes)
 #   scripts/forecast_job.sh remove    switch it off and delete its copy of the project
 # Everything lives in ~/.local/share/picopast, because macOS can keep background jobs out of ~/Desktop. The copies are made with
 # "cp -c", which takes no extra disk space.
 set -e
-LABEL=com.picopast.second-forecast
+LABEL=com.picopast.forecast-series
+OLDER=com.picopast.second-forecast                       # the job for January alone that this one replaces
 HOME_DIR=$HOME/.local/share/picopast/forecast_job
 COPY=$HOME_DIR/project
 PLIST=$HOME/Library/LaunchAgents/$LABEL.plist
@@ -19,7 +21,8 @@ case "$1" in
   install)
     if [[ -n $(git -C $HERE status --porcelain -- src config scripts) ]]; then echo "commit src, config and scripts first"; exit 1; fi
     if [[ $(git -C $HERE rev-parse HEAD) != $(git -C $HERE rev-parse origin/main) ]]; then echo "push first: the job starts from GitHub's main"; exit 1; fi
-    launchctl bootout gui/$UID/$LABEL 2>/dev/null || true
+    for l in $LABEL $OLDER; do launchctl bootout gui/$UID/$l 2>/dev/null || true; done
+    rm -f $HOME/Library/LaunchAgents/$OLDER.plist
     rm -rf $HOME_DIR
     mkdir -p $HOME_DIR $HOME/Library/LaunchAgents
     git clone -q $HERE $COPY
@@ -45,9 +48,9 @@ case "$1" in
   <key>RunAtLoad</key><true/>
   <key>StartCalendarInterval</key><array>
 XML
-      for d in 1 2 3 4 5 6 7 8; do for h in 9 13 17 21; do
-        echo "    <dict><key>Month</key><integer>1</integer><key>Day</key><integer>$d</integer><key>Hour</key><integer>$h</integer><key>Minute</key><integer>40</integer></dict>"
-      done; done
+      for h in 9 13 17 21; do
+        echo "    <dict><key>Hour</key><integer>$h</integer><key>Minute</key><integer>40</integer></dict>"
+      done
       cat <<XML
   </array>
   <key>StandardOutPath</key><string>$HOME_DIR/job.log</string>
@@ -57,14 +60,17 @@ XML
     } > $PLIST
     plutil -lint -s $PLIST
     launchctl bootstrap gui/$UID $PLIST
-    echo "installed: it tries at 9:40, 13:40, 17:40 and 21:40 from 1 to 8 January 2027, and at every login, until the forecast is on GitHub" ;;
+    echo "installed: it looks at 9:40, 13:40, 17:40 and 21:40 and at every login, until every forecast up to June 2027 is scored" ;;
   status)
     launchctl print gui/$UID/$LABEL 2>/dev/null | grep -E "state =|last exit code" || echo "not switched on (done, or never installed)"
-    tail -n 5 $HOME_DIR/job.log 2>/dev/null || true ;;
+    echo "last look:"; cat $HOME_DIR/last_look.txt 2>/dev/null || echo "none yet"
+    echo "what it has done:"; tail -n 8 $HOME_DIR/job.log 2>/dev/null || true ;;
+  rehearse)
+    $COPY/.venv/bin/python $HOME_DIR/forecast_job.py --rehearse ;;
   remove)
     launchctl bootout gui/$UID/$LABEL 2>/dev/null || true
     rm -f $PLIST
     rm -rf $HOME_DIR
     echo "job and its copy removed" ;;
-  *) echo "use: $0 install | status | remove"; exit 2 ;;
+  *) echo "use: $0 install | status | rehearse | remove"; exit 2 ;;
 esac

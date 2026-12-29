@@ -46,6 +46,12 @@
    }
   }
  },
+ "series": {
+  "periods": 20,
+  "made": 1,
+  "scored": 0,
+  "over": false
+ },
  "issues": [
   {
    "file": "forecast_from_2026-12-26.nc",

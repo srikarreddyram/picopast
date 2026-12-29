@@ -26,7 +26,7 @@ class Forecasts:
     def __init__(self, folder: Path, zone: Path):
         folder = Path(folder)
         kept = json.loads((folder / "scores.json").read_text())
-        self.synthetic, self.leads = kept["source"] == "SYNTHETIC", kept["leads"]
+        self.synthetic, self.leads, self.series = kept["source"] == "SYNTHETIC", kept["leads"], kept.get("series", {})
         with xr.open_dataset(Path(zone) / "zones.nc", mask_and_scale=False) as z:
             self.lat, self.lon, self.land = z["lat"].values, z["lon"].values, z["land"].values.astype(bool)
         self.items = []
@@ -50,8 +50,10 @@ class Forecasts:
         def pair(what, key):
             return [f"{100 * _middle(self.leads[h][what][key]):.0f}%" for h in ("1", "2")]
         a, b = pair("tested", "right"), pair("after_study", "right")
-        t, s = self.leads["1"]["tested"], self.leads["1"]["after_study"]
-        return [f"**On 2020–2026** ({t['periods']} periods) it called {a[0]} of the water right for the next 8 days and {a[1]} for days 9 to 16. "
+        t, s, live = self.leads["1"]["tested"], self.leads["1"]["after_study"], self.series
+        now = [f"**Live, written down before the days began** ({live['scored']} of {live['periods']} periods so far): {100 * live['right']['p']:.0f}% right. The "
+               f"season alone got {100 * live['right']['season']:.0f}%."] if live.get("scored") else []
+        return [*now, f"**On 2020–2026** ({t['periods']} periods) it called {a[0]} of the water right for the next 8 days and {a[1]} for days 9 to 16. "
                 f"The season alone gets {pair('tested', 'season')[0]}.",
                 f"**In the {s['periods']} periods after our record ended** ({days(s['from'], s['to'])}) it called {b[0]} and {b[1]} right. The season "
                 f"alone got {pair('after_study', 'season')[0]}."]

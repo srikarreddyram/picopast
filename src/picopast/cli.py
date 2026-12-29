@@ -348,7 +348,7 @@ def _forecast_now(args):
     if args.fetch:
         print(forecast_now.fetch(cfg), "NOAA-20 files since the study")
     if not args.report_only:
-        forecast_now.run(cfg)
+        forecast_now.run(cfg, args.new)
     print(forecast_now_report.report())
 
 
@@ -634,6 +634,7 @@ def main(argv=None):
 
     c = sub.add_parser("forecast-now", help="forecast hospitable water for days that have not happened yet, from NOAA-20 (pre-registered)")
     c.add_argument("--fetch", action="store_true", help="first download NOAA-20's newest files (needs the Earthdata login)")
+    c.add_argument("--new", action="store_true", help="also write down the next forecast; the background job does this every 8 days")
     c.add_argument("--report-only", action="store_true", help="only write the page again")
     c.set_defaults(func=_forecast_now)
     c = sub.add_parser("zone-hd", help="the hospitable zone at the satellite's own 4.6 km, 2012-2026 (about ten minutes)")

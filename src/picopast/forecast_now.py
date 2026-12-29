@@ -26,6 +26,9 @@ PRODUCTS = ("viirs_noaa20_rrs", "viirs_noaa20_par", "viirs_noaa20_rrs_nrt", "vii
 STUDY_LAST = pd.Timestamp(H.LAST)            # the record's last period, 22 to 29 September 2026
 AFTER = "2026-09-30"                         # the first day after the study
 SAME_CALL = 0.95
+LAST_ISSUE = "2027-05-24"                    # C7: no forecast is made from data after this day
+SERIES = ("2027-01-01", "2027-06-09")        # the days that the comparison at the end is about: 20 periods
+SERIES_BLOCK, SERIES_MIN = 4, 12             # periods per block, and how many have to be scored for a verdict
 OUT = H.OUT / "now"
 ISSUES = Path("results/forecasts")
 
@@ -201,13 +204,15 @@ def _on_grid(d: dict, f: dict, name: str) -> np.ndarray:
     return g
 
 
-def issue(cfg: Config, n20: dict, kind: np.ndarray, times: pd.DatetimeIndex, leads: list[int]) -> Path:
-    """C5: the forecast from the newest period, written once. An issue that exists is never written again."""
+def issue(cfg: Config, n20: dict, kind: np.ndarray, times: pd.DatetimeIndex, leads: list[int]) -> Path | None:
+    """C5: the forecast from the newest period, written once. An issue that exists is never written again, and the series has an end (C7)."""
     k = int(np.flatnonzero(np.isfinite(n20["state"]).any(axis=1))[-1])
     until = n20["ends"][k]
     out = ISSUES / f"forecast_from_{until:%Y-%m-%d}.nc"
     if out.exists():
         return out
+    if until > pd.Timestamp(LAST_ISSUE):
+        return None
     fields = {n: [] for n in ("p", "season", "stays")}
     for h in leads:
         f = forecast(n20, h, [k + h])
@@ -255,6 +260,29 @@ def score_issues(n20: dict) -> list[dict]:
     return rows
 
 
+def series(rows: list[dict], newest: str) -> dict:
+    """C7: the forecasts for days 9 to 16 that were written down before their days, against the season and persistence. Everything is counted
+    per cell seen, so the tallies of the periods are all that is needed. The verdict waits for the last period of the series."""
+    starts, _ = H.calendar(*SERIES)
+    made = {r["start"]: r["score"] for r in rows if r["lead"] == 2 and r["before_it_began"]}
+    s = {k: np.zeros((len(starts), 3)) for k in ("p", "season", "stays")}
+    for i, t in enumerate(starts):
+        if q := made.get(str(t.date())):
+            for k, v in s.items():
+                v[i] = q["cells"] * np.array([q[k]["brier"], q[k]["right"], 1.0])
+    seen = s["p"][:, 2] > 0
+    out = {"periods": len(starts), "made": sum(str(t.date()) in made for t in starts), "scored": int(seen.sum()), "over": newest >= SERIES[1]}
+    if not seen.any():
+        return out
+    out |= {"right": {k: float(v[:, 1].sum() / v[:, 2].sum()) for k, v in s.items()}, "brier": {k: float(v[:, 0].sum() / v[:, 2].sum()) for k, v in s.items()},
+            "more_right_than_the_season_in": int((s["p"][seen, 1] > s["season"][seen, 1]).sum())}
+    if out["over"]:
+        W = F.block_weights(len(starts), block=SERIES_BLOCK)
+        out["versus"] = {k: F.compare(s["p"], s[k], W) for k in ("season", "stays")}
+        out["holds"] = all(x["lo"] > 0 for x in out["versus"]["season"].values()) if out["scored"] >= SERIES_MIN else None
+    return out
+
+
 def publish(res: dict) -> Path:
     """The scores beside the forecasts, small enough for git: what the app shows, and all that a reader without our data needs."""
     def right(x):
@@ -267,14 +295,15 @@ def publish(res: dict) -> Path:
                                          "right": A["all"]["p"]["right"], "season": A["all"]["season"]["right"]}}
     out = ISSUES / "scores.json"
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps({"source": "real", "leads": leads, "issues": res["issues"]}, indent=1))
+    out.write_text(json.dumps({"source": "real", "leads": leads, "series": res["series"], "issues": res["issues"]}, indent=1))
     return out
 
 
 # ---------------------------------------------------------------- the run
 
-def run(cfg: Config) -> dict:
-    """Both checks, the months after the study, a new issue if there is new data, and the scores of the old ones."""
+def run(cfg: Config, new: bool = False) -> dict:
+    """Both checks, the months after the study, and the scores of every issue. With ``new`` first the next issue, if there is new data: that is
+    the background job's part, so that two copies of the project never write down two forecasts for the same days."""
     maps = index_maps(cfg)
     values, times, quick = choose(maps)
     d = study(cfg, times[-1])
@@ -290,9 +319,10 @@ def run(cfg: Config) -> dict:
            "after": {f"h{h}": after_study(n20, h) for h in F.LEADS}, "thresholds": d["thresholds"],
            "missing_periods": [str(t.date()) for t in d["starts"][first:-2] if t not in set(times)]}
     passed = [h for h in F.LEADS if C[f"h{h}"]["passes"]]
-    if passed:
+    if passed and new:
         issue(cfg, n20, quick, times, passed)
     res["issues"] = score_issues(n20)
+    res["series"] = series(res["issues"], res["newest"])
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "forecast_now.json").write_text(json.dumps(res, indent=1))
     publish(res)

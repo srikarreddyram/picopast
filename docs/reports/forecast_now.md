@@ -2,7 +2,7 @@
 
 *How Marine Heatwaves and Cyclones Reshape Ecosystem Energy Stress and Phytoplankton in the North Indian Ocean*
 
-Generated 2026-12-28 by `picopast forecast-now`. Rules: `docs/habitat_preregistration.md`, Part C, committed before any number here existed.
+Generated 2026-12-29 by `picopast forecast-now`. Rules: `docs/habitat_preregistration.md`, Part C, committed before any number here existed.
 
 **In short**
 
@@ -19,10 +19,16 @@ Left: the forecast chance that the water is hospitable. Right: what is normal fo
 
 | Made on | Data up to | For | Ahead | Arabian Sea, forecast (normal) | Bay of Bengal, forecast (normal) | Score |
 | --- | --- | --- | --- | --- | --- | --- |
-| 28 Dec 2026 | 26 Dec 2026 | 27 to 31 December 2026, already running when it was made | the next 8 days | 73% (78%) | 65% (69%) | not seen yet |
 | 28 Dec 2026 | 26 Dec 2026 | 1 to 8 January 2027 | days 9 to 16 | 76% (79%) | 73% (73%) | not seen yet |
+| 28 Dec 2026 | 26 Dec 2026 | 27 to 31 December 2026, already running when it was made | the next 8 days | 73% (78%) | 65% (69%) | not seen yet |
 
 The percentages are the share of the study waters expected to be hospitable (the mean chance over all cells), and in brackets the share that is normal for these days. A cell counts as called hospitable when its chance is 50% or more; the score is the share of cells called right.
+
+## The live series
+
+One forecast is made from every 8-day period until 24 May 2027 (rules: Part C7). What counts are the forecasts for days 9 to 16, because they are written down before their days begin: 20 periods from 1 January to 9 June 2027. So far 1 is written down and none is scored.
+
+Whether the forecast holds is decided once, when the last of these periods has been seen.
 
 ## Can NOAA-20 stand in for Suomi NPP?
 
@@ -67,7 +73,7 @@ Brier score (0 is perfect): 0.100 and 0.116, against 0.132 for the season.
 3. The two published forecast models of `habitat_forecast.md`, unchanged. They read the last four periods, the season and the place.
 4. Hospitable means the same as everywhere here: above the sea's 2012–2019 median.
 
-To renew it: `picopast forecast-now --fetch`. A new forecast is added when a new 8-day period is complete; old ones stay as they are.
+A background job on the project's Mac renews this page and puts it on GitHub (`scripts/forecast_job.sh status` says what it did last). By hand, after a `git pull`: `picopast forecast-now --fetch`; it scores the forecasts and leaves the next one to the job.
 
 ## Limits
 

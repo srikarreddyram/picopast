@@ -179,7 +179,7 @@ The Copernicus water column needs its own free login and environment; `picopast 
 | `picopast story`, `headline` | The story (`docs/storyline.md` and the block above) and `results/headline_table.md`, from the result files |
 | `picopast habitat-compare`, `habitat-history` | What heatwaves take and cyclones give back; reach since 1982 |
 | `picopast habitat-forecast` | The gated forecast of hospitable water |
-| `picopast forecast-now --fetch` | Downloads NOAA-20's newest files, scores the earlier forecasts, and writes a new one when a new 8-day period is complete |
+| `picopast forecast-now --fetch` | Downloads NOAA-20's newest files and scores the forecasts. The next one is written every 8 days by `scripts/forecast_job.py` (or by hand with `--new`) |
 | `picopast zone-hd`, `zone-maps` | Hospitable water at the satellite's own 4.6 km, 2012–2026, and maps of events picked by rule |
 | `picopast confusion` | A confusion matrix for every yes-or-no result |
 | `picopast ship-checks --fetch`, `other-seas`, `model-settings` | Checks of the record: newer ship counts, another sea, other settings |
@@ -224,7 +224,7 @@ docs/
   open_items.md             decisions and blockers
   code_check.md             what a line-by-line reading of every script found
 results/headline_table.md   built by `picopast headline`
-results/forecasts/          forecasts written down before their days, and their scores
+results/forecasts/          forecasts written down before their days, one every 8 days until 24 May 2027, and their scores
 data/                       not in git; rebuilt from the config
 ```
 

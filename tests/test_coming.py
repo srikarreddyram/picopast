@@ -53,6 +53,10 @@ def test_the_same_days_forecast_twice_are_told_apart(folders, tmp_path):
 def test_the_record_and_the_table_say_what_was_scored(F):                            # AC: scored, whatever the score
     said = " ".join(F.record())
     assert "86% of the water right for the next 8 days" in said and "84%" in said and "8 October to 18 December 2022" in said
+    assert not F.series and "Live" not in said
+    F.series = {"scored": 3, "periods": 20, "right": {"p": 0.87, "season": 0.82}}
+    assert F.record()[0] == "**Live, written down before the days began** (3 of 20 periods so far): 87% right. The season alone got 82%."
+    F.series = {}
     T = F.table()
     assert T["called right"].tolist() == ["not seen yet", "not seen yet", "85%", "85%"] and "normal" in T.columns[3]
 
@@ -77,3 +81,19 @@ def test_the_page_says_how_to_make_a_forecast(tmp_path, monkeypatch):
     monkeypatch.setenv("PICOPAST_FORECASTS", str(tmp_path / "nothing"))
     at = AppTest.from_file(str(cd.Path(cd.__file__).with_name("coming_app.py")), default_timeout=60).run()
     assert not at.exception and "forecast-now --fetch" in at.error[0].value
+
+
+def test_a_long_series_is_picked_from_a_list(folders, tmp_path, monkeypatch):
+    import shutil
+
+    from streamlit.testing.v1 import AppTest
+
+    folder = tmp_path / "forecasts"
+    shutil.copytree(folders[0], folder)
+    kept = json.loads((folder / "scores.json").read_text())
+    (folder / "scores.json").write_text(json.dumps(kept | {"issues": kept["issues"] * 2}))
+    monkeypatch.setenv("PICOPAST_FORECASTS", str(folder))
+    monkeypatch.setenv("PICOPAST_ZONE_DATA", str(folders[1]))
+    at = AppTest.from_file(str(cd.Path(cd.__file__).with_name("coming_app.py")), default_timeout=60).run()
+    at.selectbox(key="coming_k").set_value(5).run()
+    assert not at.exception and {m.label: m.value for m in at.metric}["Called right"] == "85%"

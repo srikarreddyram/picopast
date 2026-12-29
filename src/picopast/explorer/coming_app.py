@@ -54,7 +54,8 @@ def main() -> None:
         return
     F = _load(folder, zone, scores.stat().st_mtime)              # a new forecast shows after a reload of the page
     with st.sidebar:
-        k = st.radio("Forecast for", range(len(F.items)), format_func=F.label, key="coming_k")
+        pick = st.radio if len(F.items) <= 6 else st.selectbox                     # a new forecast comes every 8 days until May 2027
+        k = pick("Forecast for", range(len(F.items)), format_func=F.label, key="coming_k")
         second = st.radio("Second map shows", list(SECOND), key="coming_second")
 
     st.title("The coming days")

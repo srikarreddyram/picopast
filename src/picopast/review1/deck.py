@@ -195,7 +195,7 @@ def coming(D: Deck, N: dict, F: dict):
         f"If asked how good it will be: in the {x['after_n']} periods after our record ended, {x['after_days']}, the same forecast called "
         f"{x['after1']} right for the next 8 days and {x['after2']} for days 9 to 16. The season alone got {x['after_season']}.\n\n"
         "If asked about the satellite: Suomi NPP, which made our record, was switched off on 2 November 2026. We first checked that its sister "
-        "NOAA-20 can stand in.\n\nTeam: before the review run picopast forecast-now --fetch and then picopast review-docs, so that this slide "
+        "NOAA-20 can stand in.\n\nTeam: before the review run git pull, picopast forecast-now --fetch and picopast review-docs, so that this slide "
         "shows the newest forecast."),
         f"Numbers: docs/reports/forecast_now.md. File: results/forecasts/{x['file']}")
     _, y, _, h = s.picture(F["coming"], MARGIN, TOP, BODY_W, 9.1, f"Two maps: the forecast chance of hospitable water for {x['days']}, and what is "

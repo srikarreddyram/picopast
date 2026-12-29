@@ -23,14 +23,16 @@ The documents in `docs/review1/` are written from the results by `picopast revie
     `src/picopast/meta.py` and run `picopast review-docs`.
 11. **Title slide.** The Review 0 deck also showed the registration numbers and the department. Add them if the Review I template
     asks for them.
-12. **The second forecast makes itself, from 1 January 2027 on.** A background job on Ramachandra's Mac waits for NOAA-20's file for 27 to
-    31 December (due about 9 in the evening of 1 January), makes the forecast for 1 to 8 and 9 to 16 January and puts it on GitHub: four
-    files, one commit, then it removes itself. It tries four times a day until 8 January, so the Mac has to be on and online at some point.
-    `scripts/forecast_job.sh status` shows what it did. **It must be on GitHub before 9 January:** the date there is the proof that it was
-    written in advance. If it is not there by 7 January, run `picopast forecast-now --fetch` by hand and push `results/forecasts/`,
-    `docs/reports/forecast_now.md` and its figure. Never edit a forecast that is already there.
-    The job does **not** touch the slides, because a rebuild would overwrite what you typed into them. Afterwards: `git pull`, then
-    `picopast story` and `picopast review-docs`, but only if nobody has edited the files in `docs/review1/` by hand.
+12. **The forecasts make themselves, from 1 January to June 2027.** A background job on Ramachandra's Mac makes a new forecast from every 8-day
+    period of NOAA-20 (rules: `docs/habitat_preregistration.md`, C7) and puts it on GitHub: four files, one commit. The first is due about 9 in the
+    evening of 1 January, then one every 8 days, the last on 25 May. It looks four times a day, so the Mac has to be on and online for a while at least once in every 8 days. A
+    period that was missed cannot be made up. `scripts/forecast_job.sh status` shows what it did, `scripts/forecast_job.sh remove` ends it. **The one for
+    9 to 16 January must be on GitHub before 9 January:** the date there is the proof that it was written in advance. If it is not there by 7 January, run
+    `picopast forecast-now --fetch --new` by hand and push `results/forecasts/`, `docs/reports/forecast_now.md` and its figure. Never edit a forecast
+    that is already there.
+    The job does **not** touch the slides, because a rebuild would overwrite what you typed into them. To bring the slides up to date: `git pull`, `picopast forecast-now --fetch`,
+    `picopast story`, `picopast review-docs`, but only if nobody has edited the files in `docs/review1/` by hand. If `git pull` stops because of local changes
+    in `results/forecasts/` or `docs/reports/forecast_now.md`, undo those with `git checkout -- <file>` and pull again: the job's version is the newer one.
 13. **Suomi NPP is gone.** Its data ended for good on 2 November 2026. The record of 2012–2026 is complete and stays as it is;
     from now on NOAA-20 does the work. The check that it can is in `docs/reports/forecast_now.md`. Say so if the panel asks.
 14. **One download that needs a person with a browser (optional, but it is the best test left).** Surface counts of all three groups in

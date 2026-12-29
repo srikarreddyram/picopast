@@ -9,6 +9,9 @@ GitHub it adds one forecast at a time and renews what belongs to all of them, th
 the figure: five files, one commit, never forced. A forecast that is on GitHub is never made again, and a period that was missed is not made up.
 After the last forecast the job only renews the scores; when every day has been seen it removes itself.
 
+If the rule of Part C8 is in force, the deep network's forecast for the same days follows in a commit of its own, after the published one is safe
+on GitHub. Whatever goes wrong in that step is written in the log and changes nothing else.
+
 The slides and the article are not rebuilt here, because that would overwrite what the team typed into them by hand.
 """
 
@@ -30,6 +33,8 @@ GIVE_UP = date(2027, 7, 4)                                          # by then ev
 PROJECT = Path.home() / ".local" / "share" / "picopast" / "forecast_job" / "project"
 FORECASTS, SCORES = "results/forecasts", "results/forecasts/scores.json"
 WITH_IT = (SCORES, f"{FORECASTS}/seen.nc", "docs/reports/forecast_now.md", "docs/reports/figures/forecast_now.png")
+BESIDE, IN_FORCE = f"{FORECASTS}/network", "data/interim/habitat/now/beside.json"    # Part C8: the network's forecasts, and the check that puts the rule in force
+BESIDE_IT = (f"{BESIDE}/scores.json", "docs/reports/forecast_beside.md")
 MESSAGE = """Live forecast for {ahead}, written down before these days began
 
 Made from NOAA-20's files up to {until} by the background job in
@@ -43,6 +48,14 @@ NEW_SCORES = """Live forecasts: scores renewed after the last forecast
 
 By the background job in scripts/forecast_job.py, from NOAA-20's files up to
 {until}. Rules: docs/habitat_preregistration.md, Part C7.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+"""
+BY_THE_NETWORK = """The deep network's forecast for the same days
+
+Beside the published forecast, from the same data up to {until}. It changes
+nothing there. Rules: docs/habitat_preregistration.md, Part C8. By the
+background job in scripts/forecast_job.py.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 """
@@ -90,18 +103,19 @@ def git(*args: str, at: Path = PROJECT, ok: tuple[int, ...] = (0,)) -> str:
     return r.stdout.strip()
 
 
-def on_github(at: Path) -> set[str]:
+def on_github(at: Path, folder: str = FORECASTS) -> set[str]:
     """Every forecast that is on GitHub now."""
     git("fetch", "-q", "origin", "main", at=at)
-    return {f for f in git("ls-tree", "--name-only", "origin/main", "--", f"{FORECASTS}/", at=at).splitlines() if "/forecast_from_" in f}
+    return {f for f in git("ls-tree", "--name-only", "origin/main", "--", f"{folder}/", at=at).splitlines() if "/forecast_from_" in f}
 
 
-def take_over(at: Path, there: set[str], until: date) -> None:
+def take_over(at: Path, there: set[str], until: date, folder: str = FORECASTS) -> None:
     """The forecasts on GitHub are the ones that count: they replace what the copy holds. One that never got there in time is put aside, so
     that it does not turn up among the scores."""
-    git("checkout", "-q", "origin/main", "--", FORECASTS, at=at)
-    for f in (at / FORECASTS).glob("forecast_from_*.nc"):
-        if f"{FORECASTS}/{f.name}" not in there and f.name != Path(name_of(until)).name:
+    if there or folder == FORECASTS:
+        git("checkout", "-q", "origin/main", "--", folder, at=at)
+    for f in (at / folder).glob("forecast_from_*.nc"):
+        if f"{folder}/{f.name}" not in there and f.name != Path(name_of(until)).name:
             f.rename(f.with_suffix(".late"))
 
 
@@ -212,6 +226,37 @@ def work(at: Path, today: date, fetch: bool = True) -> tuple[str, bool, bool]:
     return f"{said}the series is complete: all {have} parts are scored", True, True
 
 
+def compute_beside(at: Path, limit: float = 900) -> None:
+    """The network's next forecast and the scores of its older ones, in the job's own copy: a process of its own with a time limit."""
+    r = subprocess.run([sys.executable, "-m", "picopast.cli", "forecast-beside", "--new"], cwd=at, capture_output=True, text=True, timeout=limit,
+                       env={**os.environ, "PYTHONPATH": str(at / "src"), "MPLBACKEND": "Agg"})
+    if r.returncode:
+        raise RuntimeError((r.stderr.strip().splitlines() or ["no message"])[-1][:300])
+
+
+def beside(at: Path, today: date, news: bool, really: bool = True) -> str | None:
+    """Part C8, once the look at the published forecast is over: the network's forecast for the same days, if it is not on GitHub yet, and its scores
+    whenever the published ones were renewed. One sentence, or None if there was nothing to do. It never raises."""
+    if not (at / IN_FORCE).exists() or (really and not FIRST_DATA < today <= GIVE_UP):
+        return None
+    try:
+        until = periods()[newest(today)][1]
+        name, there = f"{BESIDE}/{Path(name_of(until)).name}", on_github(at, BESIDE)
+        due = until <= LAST_DATA and name not in there and name_of(until) in on_github(at)
+        if really and not due and not news:
+            return None
+        take_over(at, there, until, BESIDE)
+        compute_beside(at)
+        new = due and (at / name).exists()
+        if new and (bad := problems(at / name, until)):
+            (at / name).rename((at / name).with_suffix(".rejected"))
+            raise RuntimeError("it looks wrong and was not published: " + "; ".join(bad))
+        made = publish(at, [*([name] if new else []), *(f for f in BESIDE_IT if (at / f).exists())], BY_THE_NETWORK.format(until=f"{until:%-d %B %Y}"), really)
+        return f"{'the network forecasts the same days' if new else 'the scores of the network are renewed'}, commit {made[:7]}" if really else "the network's step runs, and its files could be pushed"
+    except Exception as e:
+        return f"the network's step did not finish; the published forecast is not affected: {type(e).__name__}: {str(e)[:300]}"
+
+
 def rehearse(at: Path, fetch: bool = True) -> str:
     """Everything but the last step: is the login there, does the command run, would GitHub take the files? Nothing changes on GitHub."""
     there = on_github(at)                                                       # first, so that the push below starts from what is there now
@@ -242,16 +287,21 @@ def main() -> int:
     ap.add_argument("--rehearse", action="store_true", help="try everything out without changing GitHub")
     ap.add_argument("--no-fetch", action="store_true", help="use the files that are there")
     a = ap.parse_args()
-    today, over = date.today(), False
+    today, over, done = date.today(), False, True
     try:
         said, news, over = (rehearse(a.project, not a.no_fetch), True, False) if a.rehearse else work(a.project, today, not a.no_fetch)
     except Exception as e:                      # offline, server down: the next run tries again
-        said, news = f"not done, will try again: {type(e).__name__}: {str(e)[:400]}", True
+        said, news, done = f"not done, will try again: {type(e).__name__}: {str(e)[:400]}", True, False
         if FIRST_DATA < today <= LAST_DATA + timedelta(days=8) and today == periods()[newest(today)][1] + timedelta(days=8):
             tell("The new forecast is not on GitHub yet, and today is the last day for it. Please keep the Mac online or ask Claude.")
     line = f"{datetime.now():%Y-%m-%d %H:%M} {said}"
     (a.project.parent / "last_look.txt").write_text(line + "\n")
     if news:                                    # the log keeps what happened, not every look
+        print(line, flush=True)
+    if done and (also := beside(a.project, today, news, not a.rehearse)):
+        line = f"{datetime.now():%Y-%m-%d %H:%M} {also}"
+        with (a.project.parent / "last_look.txt").open("a") as f:
+            f.write(line + "\n")
         print(line, flush=True)
     if said.startswith("published") or over:
         tell(said[0].upper() + said[1:].split(", commit")[0])

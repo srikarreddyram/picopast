@@ -43,11 +43,12 @@ def inputs_of(kind: str, use: str) -> list[str]:
     return [*[n for n in names if n not in ("last_anom", "last_age")], *LAGS] if kind == "lstm" else names
 
 
-def maps(d: dict, lead: int, targets: np.ndarray, leave_out: int | None) -> dict:
-    """The published model's rows of these target periods as (period, input, study cell), NaN where there is no row."""
+def maps(d: dict, lead: int, targets: np.ndarray, leave_out: int | None, clim: dict | None = None) -> dict:
+    """The published model's rows of these target periods as (period, input, study cell), NaN where there is no row. `clim` hands in ready
+    climatologies (``forecast_beside``)."""
     slot = stress.slots(d["starts"])
     base = d["base"] & (d["starts"].year != leave_out) if leave_out else d["base"]
-    clim = {n: stress.climatology(d[n], slot, base, H.MIN_CLIM) for n in CLIMATE}
+    clim = clim or {n: stress.climatology(d[n], slot, base, H.MIN_CLIM) for n in CLIMATE}
     r = F.rows(d, lead, targets, leave_out, need_truth=False, clim=clim)
     names = [*r["names"], *LAGS]
     i, c, shape = np.searchsorted(targets, r["target"]), r["cell"], (len(targets), d["index"].shape[1])
@@ -228,13 +229,13 @@ def average(name: str, m: dict, learn_years, x_new: np.ndarray, cells: np.ndarra
     return total / len(passes), passes
 
 
-def stored(path: Path, x: np.ndarray, names: list[str], cells: np.ndarray) -> np.ndarray:
-    """Mean probability of the networks that ``average`` stored, on other maps (their inputs are called `names`)."""
+def stored(path: Path, x: np.ndarray, names: list[str], cells: np.ndarray, on: str | None = None) -> np.ndarray:
+    """Mean probability of the networks that ``average`` stored, on other maps (their inputs are called `names`). `on` names the device."""
     import torch
 
     s = torch.load(path, weights_only=True, map_location="cpu")
     kind, filters, use = CANDIDATES[s["network"]]
-    scale, dev, total = Scale.again(names, inputs_of(kind, use), s["mean"], s["spread"], s["gaps"]), device(), 0.0
+    scale, dev, total = Scale.again(names, inputs_of(kind, use), s["mean"], s["spread"], s["gaps"]), torch.device(on) if on else device(), 0.0
     new = torch.as_tensor(scale(x), device=dev)
     for w in s["weights"]:
         net = make(kind, filters, scale.names)

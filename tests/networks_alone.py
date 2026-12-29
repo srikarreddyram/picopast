@@ -4,12 +4,17 @@ PyTorch and LightGBM crash or hang when they share one. By hand: ``pytest tests/
 import json
 import subprocess
 import sys
+from datetime import date
 
 import numpy as np
+import pandas as pd
 import pytest
 import torch
+import xarray as xr
 
+from picopast import forecast_beside as B
 from picopast import forecast_deep as D
+from picopast import forecast_now as N20
 from picopast import habitat_forecast as F
 from picopast import networks as N
 
@@ -129,3 +134,73 @@ def test_the_final_test_scores_both_models_on_the_same_cells(tmp_path, monkeypat
     (tmp_path / "forecast_h1.json").write_text(json.dumps(known))
     with pytest.raises(AssertionError, match="published score"):
         D.final_lead(d, lead, "plain network")
+
+
+# ---------------------------------------------------------------- the live forecast beside the published one (forecast_beside)
+
+@pytest.fixture
+def live(tmp_path, monkeypatch):
+    """A small sea up to January 2027, two tiny networks per lead stored as the final test stores them, and what was known on 26 December 2026."""
+    from test_forecast_now import _sea, _upto
+
+    d = _sea()
+    for name, value in (("PASSES", 2), ("OUT", tmp_path)):
+        monkeypatch.setattr(D, name, value)
+    monkeypatch.setattr(D, "device", lambda: torch.device("cpu"))
+    monkeypatch.setattr(N20, "ISSUES", tmp_path / "forecasts")
+    for h in F.LEADS:
+        m = D.training_maps(d, h)
+        D.average("plain network", m, np.unique(m["year"]), m["x"][:1], d["cells"], 2, keep=tmp_path / f"networks_h{h}.pt")
+    return d, _upto(d, "2026-12-19"), tmp_path
+
+
+def test_a_live_network_forecast_knows_nothing_after_its_last_day(live):
+    d, known, _ = live
+    k = int(d["starts"].get_loc(pd.Timestamp("2026-12-19")))
+    for h in F.LEADS:
+        assert np.isfinite(d["index"][k + h]).any() and not np.isfinite(known["index"][k + h]).any()
+        a, b = B.chances(d, h, [k + h]), B.chances(known, h, k + h)
+        assert np.array_equal(a, b) and np.isfinite(a).all() and a.shape == (1, d["cells"].sum()) and 0 <= a.min() < a.max() <= 1
+    assert "lightgbm" not in sys.modules
+
+
+def test_the_network_writes_its_forecast_once_and_never_late(live):
+    d, known, folder = live
+    times = d["starts"][d["starts"] <= "2026-12-19"]
+    quick = np.arange(len(times)) == len(times) - 1
+    assert B.issue(known, times, quick, today=date(2027, 1, 1)) is None and not (folder / "forecasts").exists()                       # its days 9 to 16 have begun
+    path = B.issue(known, times, quick, today=date(2026, 12, 31))
+    assert path == folder / "forecasts" / "network" / "forecast_from_2026-12-26.nc"
+    with xr.open_dataset(path) as ds:
+        assert [str(v)[:10] for v in ds["start"].values] == ["2026-12-27", "2027-01-01"] and [str(v)[:10] for v in ds["end"].values] == ["2026-12-31", "2027-01-08"]
+        k = int(d["starts"].get_loc(pd.Timestamp("2026-12-19")))
+        np.testing.assert_allclose(ds["chance"].values[1][d["cells"]], B.chances(known, 2, [k + 2])[0], atol=1e-6)
+        assert np.isnan(ds["chance"].values[:, ~d["cells"]]).all() and ds.attrs["data_until"] == "2026-12-26" and "2026-12-19 (near real time)" in ds.attrs["periods_used"]
+    before = path.read_bytes()
+    assert B.issue(known | {"index": -known["index"]}, times, quick, today=date(2026, 12, 31)) == path and path.read_bytes() == before     # never written again
+    path.unlink()
+    assert B.issue(known, times, quick, today=date(2026, 12, 30)) == path
+
+
+def test_no_network_forecast_after_the_series_has_ended(live, monkeypatch):
+    d, known, folder = live
+    monkeypatch.setattr(N20, "LAST_ISSUE", "2026-12-18")
+    times = d["starts"][d["starts"] <= "2026-12-19"]
+    assert B.issue(known, times, np.zeros(len(times), bool), today=date(2026, 12, 27)) is None and not (folder / "forecasts").exists()
+
+
+def test_the_check_with_the_twin_satellite_scores_every_forecast_on_the_same_cells(live, monkeypatch):
+    d, _, folder = live
+    monkeypatch.setattr(B.H, "OUT", folder)
+    tr = F.training(d, 2)
+    np.savez(folder / "train.npz", X=tr["X"][:, [tr["names"].index(c) for c in F.columns(F.HISTORY)]], y=tr["y"])
+    code = ("import sys, numpy as np, lightgbm as lgb; t = sys.argv[1]; q = np.load(t + '/train.npz')\n"
+            "lgb.train({'objective': 'binary', 'verbosity': -1, 'num_leaves': 7}, lgb.Dataset(q['X'], q['y']), 20).save_model(t + '/zone_history_model_h2.txt')")
+    subprocess.run([sys.executable, "-c", code, str(folder)], check=True)
+    r = B.stand_in(d, d, 2)
+    assert r["periods"] == int(((d["starts"] >= F.TEST_FROM) & (d["starts"] <= N20.STUDY_LAST)).sum())
+    y = d["state"][(d["starts"] >= F.TEST_FROM) & (d["starts"] <= N20.STUDY_LAST)]
+    assert r["cells"] == int(np.isfinite(y).sum()) and set(r["level"]) == set(B.WHO) and set(r["versus"]) == set(B.WHO) - {"network"}
+    n, p = (r["level"][k]["brier"]["estimate"] for k in ("network", "published"))
+    assert r["versus"]["published"]["brier_skill"]["estimate"] == pytest.approx(1 - n / p)
+    assert r["passes"] == all(r["versus"][k][m]["lo"] > 0 for k in ("season", "stays") for m in ("brier_skill", "right_gain"))

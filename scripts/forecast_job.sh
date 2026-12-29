@@ -16,6 +16,7 @@ HERE=${0:A:h:h}
 NEEDED=(data/raw/viirs_noaa20_{rrs,par}{,_nrt} data/raw/oisst/oisst_v2.1_box_2026.nc data/interim/reconstruct/training_{noaa20,snpp}_operational.parquet
   data/interim/climate/cells_peuk_no_sst_snpp.nc data/interim/habitat/now/{cells_noaa20.nc,stand_in.json,forecast_now.json} data/interim/habitat/sst_8D.nc
   data/interim/habitat/zone_history_model_h{1,2}.txt data/interim/storms/storm_table.parquet data/interim/moana/operational/8D/moana_20240305.nc data/raw/cmc_sst/20240303120000-CMC-L4_GHRSST-SSTfnd-CMC0.1deg-GLOB-v02.0-fv03.0.box.nc)
+BESIDE=(data/interim/habitat/now/beside.json data/interim/accuracy/deep/{summary.json,networks_h1.pt,networks_h2.pt})   # the deep network's part, if its rule is in force (Part C8)
 
 case "$1" in
   install)
@@ -34,6 +35,12 @@ case "$1" in
       mkdir -p $COPY/${f:h}
       cp -cR $HERE/$f $COPY/$f
     done
+    if [[ -e $HERE/${BESIDE[1]} ]]; then
+      for f in $BESIDE; do
+        mkdir -p $COPY/${f:h}
+        cp -c $HERE/$f $COPY/$f
+      done
+    fi
     cp $HERE/scripts/forecast_job.py $HOME_DIR/forecast_job.py
     {
       cat <<XML

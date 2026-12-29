@@ -520,6 +520,14 @@ def _forecast_deep(args):
     print(forecast_deep_report.report())
 
 
+def _forecast_beside(args):
+    from picopast import forecast_beside
+
+    if not args.report_only:
+        forecast_beside.run(load_config(args.config), args.new)
+    print(forecast_beside.report())
+
+
 def _moving_normal(args):
     from picopast import moving_normal, moving_normal_report
 
@@ -719,6 +727,10 @@ def main(argv=None):
     c = sub.add_parser("forecast-deep", help="compare five networks that see the whole map with the published forecast (pre-registered; hours; needs the `deep` extra)")
     c.add_argument("--report-only", action="store_true", help="rewrite the report from the saved scores")
     c.set_defaults(func=_forecast_deep)
+    c = sub.add_parser("forecast-beside", help="the deep network's live forecast beside the published one: one check with NOAA-20, then the scores (pre-registered; needs the `deep` extra)")
+    c.add_argument("--new", action="store_true", help="also write down the network's next forecast; the background job does this every 8 days")
+    c.add_argument("--report-only", action="store_true", help="only write the page again")
+    c.set_defaults(func=_forecast_beside)
     c = sub.add_parser("moving-normal", help="the story's tests with heatwaves counted without the warming trend, and against the 30 years before each year (rule written first)")
     c.add_argument("--report-only", action="store_true", help="rewrite the page from the saved results")
     c.set_defaults(func=_moving_normal)

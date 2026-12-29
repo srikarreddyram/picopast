@@ -154,6 +154,100 @@ def test_a_rehearsal_changes_nothing_on_github(world):
     assert not (copy.parent / "publish").exists()
 
 
+@pytest.fixture
+def network(world, monkeypatch):
+    """The rule of Part C8 is in force: the network's step writes a forecast beside the published one, unless it is told to fail."""
+    hub, copy, desk, made = world
+    (copy / J.IN_FORCE).parent.mkdir(parents=True)
+    (copy / J.IN_FORCE).write_text("{}")
+    way = {"chance": 0.6, "error": None, "calls": 0}
+
+    def compute(at):
+        way["calls"] += 1
+        if way["error"]:
+            raise way["error"]
+        new = at / J.BESIDE / Path(J.name_of(made["until"])).name
+        new.parent.mkdir(parents=True, exist_ok=True)
+        if not new.exists():
+            start, end = zip(*J.after(made["until"]))
+            xr.Dataset({"chance": (("lead", "lat", "lon"), np.full((2, 100, 200), way["chance"], np.float32))},
+                       coords={"start": ("lead", np.array(start, "datetime64[ns]")), "end": ("lead", np.array(end, "datetime64[ns]"))},
+                       attrs={"data_until": str(made["until"])}).to_netcdf(new)
+        for f in J.BESIDE_IT:
+            (at / f).parent.mkdir(parents=True, exist_ok=True)
+            (at / f).write_text(f"the network, {made['until']}, look {way['calls']}")
+    monkeypatch.setattr(J, "compute_beside", compute)
+    return way
+
+
+FIRST, BY_IT = date(2026, 12, 31), f"{J.BESIDE}/forecast_from_2026-12-31.nc"
+
+
+def test_the_network_follows_in_a_commit_of_its_own(world, network):
+    hub, copy, _, made = world
+    assert J.beside(copy, NEW_YEAR, False) is None and network["calls"] == 0                                 # the published forecast comes first
+    published = J.work(copy, NEW_YEAR)
+    said = J.beside(copy, NEW_YEAR, published[1])
+    assert said.startswith("the network forecasts the same days, commit ")
+    assert set(run(hub, "show", "--name-only", "--format=", "main").splitlines()) == {BY_IT, *J.BESIDE_IT}
+    assert set(run(hub, "show", "--name-only", "--format=", "main~1").splitlines()) == {J.name_of(FIRST), *J.WITH_IT} - {SEEN}
+    text = run(hub, "log", "-1", "--format=%B", "main")
+    assert "up to 31 December 2026" in text and "Part C8" in text and "Co-Authored-By: Claude" in text
+    assert J.beside(copy, date(2027, 1, 5), J.work(copy, date(2027, 1, 5))[1]) is None and network["calls"] == 1      # never twice
+    assert J.on_github(copy) == {J.name_of(FIRST)} and J.on_github(copy, J.BESIDE) == {BY_IT}                          # the two are never mixed up
+    made["until"] = date(2027, 1, 8)
+    assert J.beside(copy, date(2027, 1, 10), J.work(copy, date(2027, 1, 10))[1]).startswith("the network forecasts") and len(J.on_github(copy, J.BESIDE)) == 2
+
+
+def test_without_the_rule_in_force_the_network_does_nothing(world, network):
+    hub, copy, _, _ = world
+    (copy / J.IN_FORCE).unlink()
+    J.work(copy, NEW_YEAR)
+    assert J.beside(copy, NEW_YEAR, True) is None and J.beside(copy, NEW_YEAR, True, really=False) is None and network["calls"] == 0
+
+
+@pytest.mark.parametrize(("way", "word"), [({"error": RuntimeError("no PyTorch")}, "no PyTorch"), ({"error": subprocess.TimeoutExpired("python", 900)}, "TimeoutExpired"),
+                                           ({"chance": 1.5}, "outside 0 to 1"), ({"chance": np.nan}, "only 0 cells")])
+def test_a_failing_network_never_touches_the_published_forecast_and_is_tried_again(world, network, way, word):
+    hub, copy, _, _ = world
+    network.update(way)
+    news = J.work(copy, NEW_YEAR)[1]
+    before = run(hub, "rev-parse", "main")
+    said = J.beside(copy, NEW_YEAR, news)
+    assert said.startswith("the network's step did not finish; the published forecast is not affected") and word in said
+    assert run(hub, "rev-parse", "main") == before and J.on_github(copy) == {J.name_of(FIRST)} and not J.on_github(copy, J.BESIDE)
+    network.update({"chance": 0.6, "error": None})                                                             # the next look, hours later
+    said, news, _ = J.work(copy, date(2027, 1, 3))
+    assert said.startswith("nothing to do") and J.beside(copy, date(2027, 1, 3), news).startswith("the network forecasts the same days")
+    assert J.on_github(copy, J.BESIDE) == {BY_IT}
+
+
+def test_a_network_forecast_that_never_got_out_is_put_aside(world, network):
+    """Made while the line was down and never pushed: when the next period is over, it is too late for it."""
+    _, copy, _, made = world
+    J.work(copy, NEW_YEAR)
+    J.compute_beside(copy)
+    made["until"] = date(2027, 1, 8)
+    assert J.beside(copy, date(2027, 1, 10), J.work(copy, date(2027, 1, 10))[1]).startswith("the network forecasts")
+    assert J.on_github(copy, J.BESIDE) == {f"{J.BESIDE}/forecast_from_2027-01-08.nc"} and (copy / BY_IT).with_suffix(".late").exists()
+
+
+def test_after_the_last_forecast_the_scores_of_the_network_are_renewed_too(world, network):
+    hub, copy, _, made = world
+    made["until"], day = J.LAST_DATA, J.LAST_DATA + timedelta(days=2)
+    assert J.beside(copy, day, J.work(copy, day)[1]).startswith("the network forecasts")
+    made["until"], day = date(2027, 6, 1), date(2027, 6, 3)
+    assert J.beside(copy, day, J.work(copy, day)[1]).startswith("the scores of the network are renewed")
+    assert set(run(hub, "show", "--name-only", "--format=", "main").splitlines()) == set(J.BESIDE_IT)
+
+
+def test_the_rehearsal_of_the_network_changes_nothing_on_github(world, network):
+    hub, copy, _, made = world
+    made["until"] = J.periods()[J.newest(date.today())][1]
+    before = run(hub, "rev-parse", "main")
+    assert J.beside(copy, date.today(), True, really=False) == "the network's step runs, and its files could be pushed" and run(hub, "rev-parse", "main") == before
+
+
 def test_the_log_keeps_what_happened_and_the_last_look_everything(world, monkeypatch, capsys):
     _, copy, _, _ = world
     class Day(date):
@@ -166,6 +260,25 @@ def test_the_log_keeps_what_happened_and_the_last_look_everything(world, monkeyp
     monkeypatch.setattr(J.sys, "argv", ["forecast_job.py", "--project", str(copy)])
     assert J.main() == 0 and "published" in capsys.readouterr().out and said == ["Published: the forecast for 9 to 16 January 2027"]
     assert J.main() == 0 and capsys.readouterr().out == "" and "nothing to do" in (copy.parent / "last_look.txt").read_text() and len(said) == 1
+
+
+def test_the_log_tells_of_the_network_after_the_published_forecast(world, network, monkeypatch, capsys):
+    hub, copy, _, _ = world
+    class Day(date):
+        @classmethod
+        def today(cls):
+            return cls(2027, 1, 2)
+    monkeypatch.setattr(J, "date", Day)
+    monkeypatch.setattr(J, "tell", lambda text: None)
+    monkeypatch.setattr(J.sys, "argv", ["forecast_job.py", "--project", str(copy)])
+    network["error"] = RuntimeError("out of memory")
+    assert J.main() == 0
+    first, second = capsys.readouterr().out.splitlines()
+    assert "published: the forecast for 9 to 16 January 2027" in first and "did not finish; the published forecast is not affected: RuntimeError: out of memory" in second
+    assert len((copy.parent / "last_look.txt").read_text().splitlines()) == 2
+    monkeypatch.setattr(J, "work", lambda *a: 1 / 0)                                                            # if the look itself fails, the network waits as well
+    calls = network["calls"]
+    assert J.main() == 0 and network["calls"] == calls and "not done, will try again" in capsys.readouterr().out
 
 
 def test_the_days_follow_the_calendar_and_the_rules_of_the_study():

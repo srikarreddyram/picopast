@@ -146,6 +146,24 @@ heatwaves, more after cyclones, both much smaller over 0–100 m than at the sur
   *What it means:* if the loss at the surface is absent over 0–200 m, the paper says that heatwaves move chlorophyll down rather than
   take it away. The same goes for cyclones: a gain at the surface without one over 0–200 m is called mixing, not growth.
 
+### Addendum B: one sensor alone
+
+Written 29 December 2026, **before any chlorophyll value of MODIS-Aqua was opened for this question**. OC-CCI joins several satellites
+into one record. A reader may ask whether the answer comes from the way they are joined. So the balance is worked out once more with one
+satellite sensor and NASA's own algorithm.
+
+- **Record:** MODIS-Aqua, reprocessing R2022.0, 8-day maps of 9 km, `chlor_a` (https://doi.org/10.5067/AQUA/MODIS/L3M/CHL/2022). Years 2003 to
+  2021: the full years in which the satellite crossed the equator at the same time of day. From January 2022 its orbit drifts.
+- **Value of a cell:** mean log10 of its nine pixels, as many as are valid.
+- **Beside it:** OC-CCI in the same years. Both records count only where and when both have a value, so that nothing but the record differs.
+- **Method:** the main version of the corrected analysis and nothing else: the normal from these years, cleaned in passes; the same cells,
+  heatwaves, passages, rings and lags. Years are drawn from the 19 of the record (in the south from July 2003 on); intervals are widened by
+  the factors of the main result.
+- **Shown:** heatwave step, mean lift, loss, gain and share for each ocean and for all six together, for both records. No verdict.
+- **Prediction:** both steps have the same sign in both records in every ocean, and for all six oceans together each share lies inside the
+  interval of the other.
+- **What it means:** if the two disagree, the paper says that the balance depends on the ocean-colour record, and gives both.
+
 ## 10. Checks before any result is read
 
 1. Made-up data with a known loss, gain and drift: both regressions must return the known values.
@@ -173,6 +191,7 @@ heatwaves, more after cyclones, both much smaller over 0–100 m than at the sur
 
 | Date | Change | Reason |
 | --- | --- | --- |
+| 2026-12-29, 08:01, **before any value of MODIS-Aqua was opened for this question** | One more check, secondary, no verdict: **the balance from one satellite sensor alone** (Addendum B), beside OC-CCI at the same places and times | A referee would ask whether the answer depends on how OC-CCI joins its satellites |
 | 2026-12-29, 00:23, **before any measured value of a float outside the North Indian Ocean was read** | **The floats use the corrected normal too.** In Addendum A the satellite's normal of the place and time of year is one of the terms of both regressions. It now is the normal of water without the two extremes, as everywhere else. The same regressions with the normal as planned are run beside it for the six oceans together, and both are reported. Nothing else changes: the floats have levels of their own on both sides of the regression, so the fault itself does not arise there, and we expect hardly any difference | One meaning of the word normal in the whole paper |
 | 2026-12-29, 00:18, **after all six oceans had been seen as planned, before the corrected results of the five test oceans** | Three additions, all secondary, none with a verdict. **(1)** The balance of all six oceans together is worked out in every version of section 8, not only in the main one. **(2)** One more version: the heatwave step **less the difference that was there 32 days before**. In the planned results that difference was clearly below 0 in four of six oceans (−1.5 to −3.4%), against the prediction of close to 0; taking it off gives a smaller loss. **(3)** How warm the water of a heatwave is against its box of 10° × 30°, beside how warm it is against its ocean. The step in chlorophyll had come out much smaller inside boxes in the South Indian, South Pacific and Eastern Pacific Ocean; if the water is also less warm against its box, part of the reason is the smaller contrast. The planned analysis can now be repeated with one command (`run planned`) | (1) One number per version is easier to judge than six. (2) and (3) follow from what the planned results showed; both work against our claim |
 | 2026-12-28, 23:59, **after all six oceans had been seen** | **A fault in the plan, found by its own test, and its correction.** The results exactly as planned were written down and committed first (commit `fd371a7`: the share given back is 30% [19–48%] for all six oceans; the claim falls by the rule of section 7). In them the wrong-year passages did not scatter around zero but below it: in all 27 wrong years in the Western Pacific, in 26 of 27 in the South Indian and the North Indian Ocean. *Why:* the normal of a cell is its mean over all years, so it already contains the blooms of its own storms. Where storms are frequent, storm-free water then lies below its normal, and part of what a storm gives is hidden. *Proof:* a known lift was added to real chlorophyll of a wrong year at the places and times of the real storms. The planned method returned 87% of it in the North Indian Ocean and 64% in the Western Pacific. *Correction:* the normal becomes that of water without the two extremes. What the regressions find (storms out to 500 km, where the comparison water begins, lags 0 to 8, and heatwaves) is averaged over the years in the same way as the normal and taken out of it, and the regressions are repeated until the gain changes by less than 1%. This returned 100% of the known lift. Everything else stays as planned: definitions, regressions, rings, lags, versions, widening. Because the correction scales the gain up, its interval is stretched by the same factor. **Direction:** the fault made the gain of the cyclones too small, which favoured our claim; the correction works against it. Both results will be reported, and the verdicts of section 7 stay those of the planned analysis; the verdicts after the correction are shown beside them. Two rows are added to the other choices: the gain within 500 km instead of 300 (in the Western Pacific the lift does not end at 300 km), and one regression with all storms at once and the means of every cell and time of year taken out of both sides | The wrong-year test of section 6 showed it |

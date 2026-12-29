@@ -107,12 +107,18 @@ def smooth(v: np.ndarray) -> np.ndarray:
     return out
 
 
+def glow(p, t, s, c, day: bool) -> np.ndarray:
+    """Chlorophyll of one profile, not below what the sensor can tell and, by day, without the dimming by the sun."""
+    c = np.where(np.isfinite(c), np.maximum(c, floats.LIMIT), np.nan)
+    if not day:
+        return c
+    mld = floats.mixed_layer(p, t, s)
+    return floats.undo_quenching(p, c, mld) if np.isfinite(mld) else np.full_like(c, np.nan)
+
+
 def layers(p, t, s, c, b, day: bool) -> dict[str, float]:
     """Mean chlorophyll and scatter of 0-20 m and 0-200 m of one profile, sorted by depth, on their own scale."""
-    c = np.where(np.isfinite(c), np.maximum(c, floats.LIMIT), np.nan)
-    if day:
-        mld = floats.mixed_layer(p, t, s)
-        c = floats.undo_quenching(p, c, mld) if np.isfinite(mld) else np.full_like(c, np.nan)
+    c = glow(p, t, s, c, day)
     b, top = smooth(np.where(b > 0, b, np.nan)), p <= floats.SURFACE
     n, m = int((np.isfinite(c) & top).sum()), int((np.isfinite(b) & top).sum())
     return {"chl20": float(np.nanmean(c[top])) if n >= 2 else np.nan, "chl200": floats.upper_mean(p, c, DEEP),
@@ -280,9 +286,9 @@ def heat_rows(z: dict, x: dict, measure: str, use: np.ndarray, rings: list[np.nd
 
 
 def lift_rows(z: dict, x: dict, measure: str, use: np.ndarray, lag: int, near: np.ndarray, real: np.ndarray | None = None,
-              more: tuple[str, ...] = ()) -> tuple[np.ndarray, np.ndarray, np.ndarray, int]:
+              more: tuple[str, ...] = (), state: tuple[str, ...] = ()) -> tuple[np.ndarray, np.ndarray, np.ndarray, int]:
     """Passages (three rings) and storm-free water, followed along each float's path; plus the number of passages. ``more``: further measures, each
-    as it is at t+lag and, like the value itself, as it was before."""
+    as it is at t+lag and, like the value itself, as it was before. ``state``: the measures that stand for the state before, if not the value itself."""
     y, normal = (x if measure.startswith("sat") else z)[measure], x[f"{MEASURES.get(measure, 'chl')}_normal"]
     F, T = y.shape
     t = np.arange(2, T - lag)
@@ -301,19 +307,21 @@ def lift_rows(z: dict, x: dict, measure: str, use: np.ndarray, lag: int, near: n
         n = np.isfinite(two).sum(axis=0)
         return np.where(n > 0, np.nansum(two, axis=0) / np.maximum(n, 1), np.nan)
 
-    pre = before(y)
+    pre = [before(z[q]) for q in state] or [before(y)]
     change = normal[:, t + lag] - 0.5 * (normal[:, t - 1] + normal[:, t - 2])
-    ok = (hit | quiet) & seen & use[:, t] & np.isfinite(y[:, t + lag]) & np.isfinite(pre) & np.isfinite(change) & np.isfinite(x["h"][:, t - 1])
+    ok = (hit | quiet) & seen & use[:, t] & np.isfinite(y[:, t + lag]) & np.isfinite(pre).all(axis=0) & np.isfinite(change) & np.isfinite(x["h"][:, t - 1])
     f, k = np.nonzero(ok)
     r, o, m = ring[f, k], x["ocean"][f, t[k]], x["month"][f, t[k]]
-    X = np.column_stack([(r[:, None] == np.arange(3)[None]) & hit[f, k][:, None], pre[f, k], x["h"][f, t[k] - 1], change[f, k], dummies(12 * o + m),
+    X = np.column_stack([(r[:, None] == np.arange(3)[None]) & hit[f, k][:, None], *(q[f, k] for q in pre), x["h"][f, t[k] - 1], change[f, k], dummies(12 * o + m),
                          *(v for q in more for v in (z[q][f, t[k] + lag], before(z[q])[f, k]))]).astype(float)
     return X, y[f, t[k] + lag], x["year"][f, t[k]], int(hit[f, k].sum())
 
 
-def effects(z: dict, x: dict, near: dict, hot: dict, measure: str, use: np.ndarray, n_boot: int = 0, more: tuple[str, ...] = (), moves: tuple | None = None) -> dict:
+def effects(z: dict, x: dict, near: dict, hot: dict, measure: str, use: np.ndarray, n_boot: int = 0, more: tuple[str, ...] = (), moves: tuple | None = None,
+            state: tuple[str, ...] = ()) -> dict:
     """Both effects of one measure as they are, and 27 times from the wrong year. ``near``: moved years -> distances along the path (its
-    history in the cell under "rings", one array per lag); ``hot``: moved years -> h; ``more``: further measures as terms of both regressions."""
+    history in the cell under "rings", one array per lag); ``hot``: moved years -> h; ``more``: further measures as terms of both regressions;
+    ``state``: see lift_rows."""
     n_boot, moves = n_boot or B.N_BOOT, MOVES if moves is None else moves
     X, y, f, t = heat_rows(z, x, measure, use, near["rings"], hot[0], more)
     year = x["year"][f, t]
@@ -324,10 +332,10 @@ def effects(z: dict, x: dict, near: dict, hot: dict, measure: str, use: np.ndarr
         heat_moved.append(draws(*by_year(X, y, year), 1, 0)[0, 0])
     theta, theta_moved, n = [], [], []
     for lag in range(B.LAGS):
-        X1, y1, year1, hits = lift_rows(z, x, measure, use, lag, near[0], more=more)
+        X1, y1, year1, hits = lift_rows(z, x, measure, use, lag, near[0], more=more, state=state)
         theta.append(draws(*by_year(X1, y1, year1), 3, n_boot))
         n.append(hits)
-        theta_moved.append([draws(*by_year(*lift_rows(z, x, measure, use, lag, near[k], near[0], more)[:3]), 3, 0)[0] for k in moves])
+        theta_moved.append([draws(*by_year(*lift_rows(z, x, measure, use, lag, near[k], near[0], more, state)[:3]), 3, 0)[0] for k in moves])
     return {"beta": beta, "heat_moved": np.array(heat_moved), "theta": np.stack(theta, axis=2), "theta_moved": np.array(theta_moved).reshape(B.LAGS, len(moves), 3).transpose(1, 2, 0),
             "values": int(y.size), "floats": int(np.unique(f).size), "passages": n}
 

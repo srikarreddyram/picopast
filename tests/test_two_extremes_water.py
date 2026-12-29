@@ -8,7 +8,7 @@ import xarray as xr
 from picopast import floats
 from picopast.heatwave_depth import rho0
 from picopast.two_extremes import balance as B
-from picopast.two_extremes import lid, stage, water
+from picopast.two_extremes import depths, lid, stage, water
 
 
 def test_the_deep_layer_needs_values_down_to_175_metres():
@@ -59,6 +59,23 @@ def test_the_lid_of_a_profile():
     assert np.isnan(lid.food_depth(p, far)) and lid.food_depth(p, near) == pytest.approx(60 + 45 * 2 / 2.5) and np.isnan(lid.food_depth(p[p > 25], n[p > 25]))
     short = lid.measures(*(v[p <= 170] for v in (p, t, s, n)))
     assert np.isnan(short["step"]) and short["mld"] == m["mld"] and np.isfinite(lid.measures(*(v[p <= 200] for v in (p, t, s, n)))["step"])
+
+
+def test_the_layers_add_up_to_the_column():
+    p = np.arange(0.0, 251.0, 5.0)
+    c = np.where(p <= 100, 0.1 + 0.002 * p, np.maximum(0.3 - 0.004 * (p - 100), 0.01))
+    got = depths.amounts(p, c)
+    assert got[0] == pytest.approx(20 * 0.12) and got[5] == pytest.approx(50 * 0.2) and got.sum() == pytest.approx(200 * floats.upper_mean(p, c, 200.0), rel=0.02)
+    assert np.isnan(depths.amounts(p[p < 170], c[p < 170])).all() and depths.amounts(p[p >= 10], c[p >= 10])[0] == pytest.approx(10 * 0.12 + 10 * 0.13)
+
+
+def test_each_float_counts_against_its_own_column():
+    days = pd.to_datetime(["2012-01-02", "2012-01-20", "2012-02-05", "2012-03-05"])
+    one = np.array([1.0, 2.0, 1.0, 30.0])                                                                       # the last one: a sensor grown over
+    d = pd.DataFrame([{"wmo": w, "time": t, "lat": 10.0, "lon": 60.0} | dict.fromkeys(depths.LAYERS, much * v) for w, much in (("1", 1.0), ("2", 40.0)) for t, v in zip(days, one)])
+    z, usual = depths.lines(d)
+    t = stage.period_of(days)
+    assert usual.tolist() == pytest.approx([7 * 1.5, 40 * 7 * 1.5]) and np.allclose(z["0-20"][:, t[:3]], np.array([1, 2, 1]) / 10.5) and np.isnan(z["0-20"][:, t[3]]).all()
 
 
 def test_a_float_file_gives_its_good_values_in_order(tmp_path):
@@ -130,6 +147,23 @@ def test_floats_return_the_known_effects(drifters, monkeypatch):
     S = np.outer([1.0, 3.0, 5.0], np.ones(9)) * 10
     r = water.numbers(e, 400.0, S, 1e4)
     assert r["share"]["estimate"] == pytest.approx(0.45 * 90 / (0.15 * 400), rel=0.2) and r["readable"] and r["loss"]["estimate"] > 0
+
+
+def test_moved_is_not_gone(drifters):
+    """A storm carries 0.3, then 0.15 of what is below up to the surface; a heatwave takes 0.15 from the surface and gives nothing to the layer below."""
+    z, x, near, hot, live = drifters
+    rng, y = np.random.default_rng(5), z["chl20"]
+    noise = {k: rng.normal(0, 0.05, y.shape) for k in depths.LAYERS}
+    lifted = sum(up * (near["rings"][lag] >= 0) for lag, up in ((0, 0.3), (1, 0.15)))
+    parts = {k: np.where(np.isfinite(y), v, np.nan) for k, v in noise.items()}
+    parts["0-20"], parts["100-150"] = y + noise["0-20"], parts["100-150"] - lifted
+    e = {k: water.effects(parts, x, near, hot, k, live, n_boot=60, moves=(3,), state=depths.LAYERS) for k in depths.LAYERS}
+    column = depths.together(list(e.values()))
+    whole = water.effects(parts | {"column": sum(parts.values())}, x, near, hot, "column", live, n_boot=60, moves=(3,), state=depths.LAYERS)
+    for k in ("beta", "theta", "heat_moved", "theta_moved"):
+        assert np.allclose(column[k], whole[k], atol=1e-6)                                                      # the layers are the column, draw by draw
+    assert np.allclose(e["0-20"]["theta"][0][:, 0], 0.3, atol=0.08) and np.allclose(e["100-150"]["theta"][0][:, 0], -0.3, atol=0.04)
+    assert np.abs(column["theta"][0][:, :2]).max() < 0.1 and column["beta"][0] == pytest.approx(-0.15, abs=0.02) and abs(e["100-150"]["beta"][0]) < 0.01
 
 
 def test_what_goes_with_the_lid(drifters):

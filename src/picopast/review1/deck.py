@@ -314,7 +314,7 @@ def backlog(D: Deck, N: dict, F: dict):
         "Stacked bars: story points of each epic by sprint", 15)
     late = sorted((int(x[2:]) for x in C.ADDED))
     s.text(MARGIN, 15.6, 17.5, [f"{total} points in all. Priorities and points are proposals; the team confirms them in Planner. US{late[0]} to US{late[-1]} "
-                                "were added on 27 and 28 December, to match what was built."], 15)
+                                "were added from 27 to 29 December, to match what was built."], 15)
     s.card(19.6, TOP, MARGIN + BODY_W - 19.6, 14.2, ["Team: paste the MS Planner board here"], size=18, dashed=True, align="center")
 
 
@@ -329,8 +329,8 @@ def sprint(D: Deck, N: dict, F: dict):
     half = (len(done) + 1) // 2
     w = (BODY_W - 1.0) / 2
     for k, part in enumerate((done[:half], done[half:])):
-        s.table(MARGIN + k * (w + 1.0), TOP + 0.1, [2.1, w - 6.9, 2.3, 2.5], ["ID", "Story", "Points", "Status"],
-                [[x[0], C.SHORT[x[0]], x[7], x[9]] for x in part], 14, pad=0.1)
+        s.table(MARGIN + k * (w + 1.0), TOP - 0.1, [1.9, w - 6.2, 2.1, 2.2], ["ID", "Story", "Points", "Status"],
+                [[x[0], C.SHORT[x[0]], x[7], x[9]] for x in part], 14, pad=0.08)
     s.text(MARGIN, 16.5, BODY_W, [f"{sum(x[7] for x in done)} story points. {sum(len(C.TASKS[x[0]]) for x in done)} tasks, listed per story in "
                                   "the Sprint 1 Backlog. Owners are assigned in MS Planner."], 17)
 

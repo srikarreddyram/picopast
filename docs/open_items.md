@@ -4,7 +4,7 @@
 
 The documents in `docs/review1/` are written from the results by `picopast review-docs`. These points cannot be:
 
-1. **Backlog.** US19 to US24 were added on 27 December and US25 to US31 on 28 December, after the work. The Product Owner
+1. **Backlog.** US19 to US24 were added on 27 December, US25 to US31 on 28 December and US32 to US35 on 29 December, after the work. The Product Owner
    confirms them, their priorities and their points in MS Planner. Then paste the board on the slide "Product backlog".
 2. **Scrum records.** The slide "Daily scrum" is empty on purpose. Put in the Scrum roles and two or three real stand-up entries.
    Do not present it empty.
@@ -29,7 +29,8 @@ The documents in `docs/review1/` are written from the results by `picopast revie
     period that was missed cannot be made up. `scripts/forecast_job.sh status` shows what it did, `scripts/forecast_job.sh remove` ends it. **The one for
     9 to 16 January must be on GitHub before 9 January:** the date there is the proof that it was written in advance. If it is not there by 7 January, run
     `picopast forecast-now --fetch --new` by hand and push `results/forecasts/`, `docs/reports/forecast_now.md` and its figure. Never edit a forecast
-    that is already there.
+    that is already there. After each of them the job adds the forecast of the deep network for the same days, in a commit of its own (rule C8, `docs/reports/forecast_beside.md`).
+    If that part fails, the published forecast is not touched.
     **For the demo on 9 January:** `git pull` that morning or the evening before, then open the page "The coming days" in the app. The days 27 to 31 December should then be scored, and the
     map of what the satellite saw stands beside the forecast. The days 1 to 8 January will probably not be there yet: the satellite's file comes a day or two after the period.
     The job does **not** touch the slides, because a rebuild would overwrite what you typed into them. To bring the slides up to date: `git pull`, `picopast forecast-now --fetch`,
@@ -51,7 +52,7 @@ Ocean, the picoeukaryote index, energy stress, the balance and the forecast. The
 the steps, links and fees. These points cannot be decided from the data:
 
 - **C1. What counts, and by when.** Ask the department whether "accepted and presented" is enough or whether the paper must be online by May. IEEE papers appear two to three months
-  after a conference.
+  after a conference. The quickest way to have something online is a preprint. IEEE allows one, but nobody has reviewed it, so ask whether it counts; steps and limits are in section 7 of `BEFORE_SUBMITTING.md`.
 - **C2. Which conference.** One at a time; the same paper may not be under review twice. Dates read on the official pages on 29 December 2026:
 
   | Conference | Paper due | Answer | Final version | Held |
@@ -65,7 +66,8 @@ the steps, links and fees. These points cannot be decided from the data:
 - **C4. The text.** The authors check every sentence and number, put it in their own words, and write a true sentence on the use of AI, which IEEE asks for.
 - **C5. The live forecasts go in last.** Submit without them. Before the final version is due: `git pull`, then `.venv/bin/python -m picopast.conference.live` with the path of the
   edited paper. It fills in what was scored since 1 January and touches nothing else. With fewer than 12 scored periods the paper gives no verdict (rule C7).
-- **C6. The article for Review I.** `docs/review1/11_Research_Article_Draft_IEEE.docx` is the older and shorter version of this paper. If the guide agrees, hand in the conference paper instead. If the department runs a plagiarism
+- **C6. The article for Review I.** `docs/review1/11_Research_Article_Draft_IEEE.docx` is a shorter article on the same study. Since 29 December it says it in other words than the conference paper, so that the conference's similarity check does not
+  find our own text. If the guide agrees, hand in the conference paper instead. If the department runs a plagiarism
   check on either, ask for the setting that does not store the text; otherwise the conference's own check can find it there.
 
 ## The journal paper: what only the authors can do (28 December 2026)

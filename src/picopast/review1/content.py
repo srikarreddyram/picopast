@@ -7,9 +7,9 @@ team to assign.
 
 from __future__ import annotations
 
-#: Stories written on 27 and 28 December 2026, after the sprint's first commitment. US23 records Sprint 0 work that had no story.
-ADDED = {"US19", "US20", "US21", "US22", "US23", "US24", "US25", "US26", "US27", "US28", "US29", "US30", "US31"}
-ADDED_NOTE = ("US19 to US24 were added on 27 December 2026 and US25 to US31 on 28 December 2026, after the sprint's first commitment, so "
+#: Stories written from 27 to 29 December 2026, after the sprint's first commitment. US23 records Sprint 0 work that had no story.
+ADDED = {f"US{k}" for k in range(19, 36)}
+ADDED_NOTE = ("US19 to US24 were added on 27 December 2026, US25 to US31 on 28 December and US32 to US35 on 29 December, after the sprint's first commitment, so "
               "that the backlog matches what was built. The Product Owner should confirm them in MS Planner.")
 
 # (id, epic, role, want, so_that, acceptance criteria [(ac_id, text, test node)], priority, points, sprint, status)
@@ -181,6 +181,18 @@ STORIES = [
       ("AC31.5", "For days that have been seen, the map of what the satellite saw gives back the published score",
        "tests/test_forecast_now.py::test_the_maps_of_the_days_are_kept_for_scored_forecasts_only")],
      "Must", 8, "Sprint 1", "Done"),
+    ("US33", "E8 Hospitable water", "panel reviewer", "deep networks that see the whole map, compared with the forecast",
+     "I know whether boosted trees were the right choice",
+     [("AC33.1", "The networks get the numbers of the published model, and never the future",
+       "tests/test_forecast_deep.py::test_maps_hold_the_published_models_numbers_and_never_the_future"),
+      ("AC33.2", "The best network is the one with the lowest error against the published settings, over both leads",
+       "tests/test_forecast_deep.py::test_choice_is_the_lowest_error_against_the_published_settings"),
+      ("AC33.3", "The networks learn, stop and forecast as the rules say", "tests/test_forecast_deep.py::test_the_networks_in_a_process_of_their_own"),
+      ("AC33.4", "The best network forecasts the same days live, and both are scored on the same cells",
+       "tests/test_forecast_beside.py::test_both_forecasts_are_scored_on_the_same_cells_and_only_when_the_days_were_seen"),
+      ("AC33.5", "A failing network never touches the published forecast",
+       "tests/test_forecast_job.py::test_a_failing_network_never_touches_the_published_forecast_and_is_tried_again")],
+     "Should", 8, "Sprint 1", "Done"),
     ("US26", "E9 Checks of the record", "panel reviewer", "a confusion matrix for every yes-or-no result",
      "I can see which mistakes each model makes, not only how many",
      [("AC26.1", "Counts and scores agree with a calculation by hand", "tests/test_confusion.py::test_tally_and_scores_by_hand"),
@@ -221,6 +233,24 @@ STORIES = [
       ("AC30.2", "Every kind of model that is compared can be fitted",
        "tests/test_accuracy.py::test_every_kind_of_model_can_be_fitted")],
      "Should", 3, "Sprint 1", "Done"),
+    ("US32", "E9 Checks of the record", "ocean scientist", "the balance worked out again without the slow warming of the sea",
+     "I know how much of the answer is the warming itself",
+     [("AC32.1", "Against the fixed normal the flags are those of the story", "tests/test_moving_normal.py::test_the_fixed_normal_gives_the_flags_of_the_story"),
+      ("AC32.2", "A sea that only warms has more heatwaves against a fixed normal, and not once the trend is out",
+       "tests/test_moving_normal.py::test_a_warming_sea_has_more_heatwaves_only_against_a_fixed_normal"),
+      ("AC32.3", "Whether the claim holds, is open or falls is read as the rule says", "tests/test_moving_normal.py::test_the_reading_follows_the_rule")],
+     "Must", 5, "Sprint 1", "Done"),
+    ("US34", "E9 Checks of the record", "panel reviewer", "the main numbers computed a second time by programs that share no code",
+     "a slip in the code would show",
+     [("AC34.1", "The second programs import nothing from the project", "tests/test_second_program.py::test_it_shares_no_code_with_the_package"),
+      ("AC34.2", "Both find the same heatwaves in made-up seas", "tests/test_second_program.py::test_both_find_the_same_heatwaves_in_made_up_seas"),
+      ("AC34.3", "Both give the same main numbers on the saved results", "tests/test_second_program.py::test_the_two_programs_agree")],
+     "Should", 5, "Sprint 1", "Done"),
+    ("US35", "E6 Reporting", "scientist outside the team", "the record as files with a description and a small example program",
+     "I can use it and check it",
+     [("AC35.1", "The example program finds the project's own number in the files", "tests/test_release.py::test_the_small_program_gives_the_same_loss_as_the_project"),
+      ("AC35.2", "The description says what the index is not", "tests/test_release.py::test_the_readme_says_what_the_index_is_not")],
+     "Could", 3, "Sprint 1", "Done"),
     ("US15", "E6 Reporting", "guide", "every number in a report to come from a script output",
      "nothing is typed in by hand", [("AC15.1", "The headline table is built from the score files",
                                      "tests/test_headline.py")],
@@ -262,7 +292,8 @@ SHORT = {  # one line per story, for tables that must be read at a distance
     "US22": "One story in every document", "US17": "Argo column model, version 2", "US18": "South Indian Ocean replication",
     "US24": "Forecast with real ocean forecasts", "US25": "Maps at 4.6 km", "US26": "Confusion matrices",
     "US27": "Checked against newer ship counts", "US28": "Would more satellites help?", "US29": "Tried in another sea",
-    "US30": "Model settings compared", "US31": "Forecast written down in advance",
+    "US30": "Model settings compared", "US31": "Forecast written down in advance", "US32": "Balance without the warming trend",
+    "US33": "Deep networks against the forecast", "US34": "Main numbers computed twice", "US35": "Data package for others",
 }
 
 TASKS = {  # story -> tasks (Sprint 1 only)
@@ -298,6 +329,11 @@ TASKS = {  # story -> tasks (Sprint 1 only)
     "US29": ["Pre-register the rule", "Download PACE, VIIRS and sea temperature for the South China Sea", "One sea teaches another",
              "Report other_seas.md"],
     "US30": ["Pre-register the comparison", "Record and forecast settings", "One final test", "Report model_settings.md"],
+    "US32": ["Pre-register both other normals", "Heatwave flags for a moving normal and without the trend", "The story's tests with each", "Report moving_normal.md"],
+    "US33": ["Pre-register the choice and the final test", "Five networks and a control inside 2012-2019", "One final test on 2020-2026", "Live forecast beside the published one",
+             "Reports forecast_deep.md and forecast_beside.md"],
+    "US34": ["Second programs from the text of the rules", "Same record, then a record of their own", "Report second_program.md"],
+    "US35": ["Files, description and example program", "Checksums"],
     "US22": ["One set of checked facts", "Storyline and README", "Deck, article and panel answers from the same facts"],
     "US15": ["Headline table script"],
     "US16": ["meta.PROJECT_TITLE", "Guide note on the title"],
@@ -345,6 +381,10 @@ FRS = [  # (id, requirement, stories)
      "beforehand.", "US28, US29, US30"),
     ("FR26", "Store a forecast of the next two 8-day periods with its date, never change it, and score it when the satellite has seen the "
      "days.", "US31"),
+    ("FR27", "Work out the balance again with heatwaves counted against the 30 years before each year, and with the warming trend taken out.", "US32"),
+    ("FR28", "Compare five deep networks on 2012-2019, test the best once on 2020-2026, and let it forecast the coming days beside the published forecast.", "US33"),
+    ("FR29", "Compute the main numbers a second time with programs that share no code, and say where they differ.", "US34"),
+    ("FR30", "Write the record as open files with a description, checksums and a small example program.", "US35"),
 ]
 
 NFRS = [  # (id, category, requirement, measure, stories)

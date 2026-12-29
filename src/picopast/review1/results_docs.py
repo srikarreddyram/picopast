@@ -165,7 +165,7 @@ RETRO = {
     ],
     "poorly": [
         "Three directions failed their gates before the story became clear. That cost time and changed the question mid-sprint.",
-        "The backlog fell behind the work: twelve stories (US19 to US30) were written only on 27 and 28 December.",
+        "The backlog fell behind the work: sixteen stories (US19 to US30 and US32 to US35) were written only from 27 to 29 December.",
         "Task owners and daily stand-ups were not recorded in MS Planner / OneNote as the sprint went on.",
         "Downloads over a slow line took days and met server errors.",
         "Clouds hide many storms, most of all over heatwave water and in the Arabian Sea.",

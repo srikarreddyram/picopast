@@ -1,9 +1,9 @@
 """Puts a manuscript together: text with citation keys, equations, tables and figures become one Word file in the form journals ask for
 (line numbers, wide spacing, author-year citations, a reference list with links).
 
-    python -m picopast.two_extremes.manuscript TEXT.py OUT.docx
+    python -m picopast.two_extremes.manuscript TEXT.py OUT.docx [FIGURES]
 
-TEXT.py defines ``build(p: Paper)`` and takes its numbers from the saved results. The text itself is not in this repository.
+With FIGURES, a folder, every figure is also copied there under its number in the paper, for the upload. TEXT.py defines ``build(p: Paper)`` and takes its numbers from the saved results. The text itself is not in this repository.
 
 Marks inside a text: ``[@key; @key]`` or ``[e.g. @key]`` a citation in brackets, ``@key`` one in the sentence, ``*italic*``, ``**bold**``,
 ``_{sub}`` and ``^{super}``. ``**[Authors: ...]**`` is something the authors must still fill in; it is marked yellow.
@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -124,6 +125,7 @@ class Paper:
     def __init__(self, line_numbers: bool = True, prefix: str = "", cited: list[str] | None = None):
         self.refs, self.doc, self.prefix = References(among=cited), W.base(margins=(2.5, 2.5)), prefix
         self.count = {"Figure": 0, "Table": 0, "Equation": 0}
+        self.pictures: list[Path] = []
         normal = self.doc.styles["Normal"].paragraph_format
         normal.space_after = Pt(8)
         sect = self.doc.sections[0]
@@ -212,6 +214,7 @@ class Paper:
         pic = self.doc.paragraphs[-1]
         pic.alignment, pic.paragraph_format.keep_with_next = WD_ALIGN_PARAGRAPH.CENTER, True
         self._caption("Figure", caption, 14)
+        self.pictures.append(path)
 
     def table(self, header: list[str], rows: list[list], caption: str, widths_cm: list[float] | None = None, size: float = 9.5) -> None:
         """An interval in square brackets goes on a line of its own, so that it is never broken in the middle. A table of up to ten rows stays
@@ -246,6 +249,16 @@ class Paper:
     def save(self, path: Path) -> Path:
         return W.save(self.doc, path)
 
+    def figure_files(self, folder: Path) -> list[Path]:
+        """Every figure as a file of its own, named by its number in the paper: the PDF if there is one. The files in ``figures/`` have
+        numbers from the order in which they were made."""
+        folder.mkdir(parents=True, exist_ok=True)
+        out = []
+        for k, picture in enumerate(self.pictures, 1):
+            best = pdf if (pdf := picture.with_suffix(".pdf")).exists() else picture
+            out.append(Path(shutil.copyfile(best, folder / f"Figure_{self.prefix}{k}{best.suffix}")))
+        return out
+
 
 def load_text(path: Path) -> tuple[Callable[[Paper], None], str]:
     """The text's ``build`` and the letter before its figure and table numbers."""
@@ -261,6 +274,8 @@ def main(argv: list[str]) -> int:
     p = Paper(prefix=prefix, cited=draft.refs.used)
     build(p)
     out = p.save(Path(argv[1]))
+    if len(argv) > 2:
+        p.figure_files(Path(argv[2]))
     print(f"{out}: {p.words():,} words, {len(p.refs.used)} references, {p.count}")
     return 0
 

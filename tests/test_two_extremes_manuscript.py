@@ -83,6 +83,21 @@ def test_a_supplement_numbers_its_tables_with_a_letter(tmp_path):
     assert any(q.text == "Table S1. More." for q in Document(str(tmp_path / "s.docx")).paragraphs)
 
 
+def test_figure_files_carry_the_number_of_the_paper(tmp_path):
+    """Files are named by the order in the paper and not by their own names; the PDF goes first."""
+    from PIL import Image
+
+    for name, colour in (("fig7", "red"), ("fig2", "blue")):
+        Image.new("RGB", (8, 8), colour).save(tmp_path / f"{name}.png")
+    (tmp_path / "fig7.pdf").write_bytes(b"the vector file")
+    p = M.Paper(prefix="S")
+    p.figure(tmp_path / "fig7.png", "The map.")
+    p.figure(tmp_path / "fig2.png", "The effects.")
+    got = p.figure_files(tmp_path / "upload")
+    assert [f.name for f in got] == ["Figure_S1.pdf", "Figure_S2.png"]
+    assert got[0].read_bytes() == b"the vector file" and got[1].read_bytes() == (tmp_path / "fig2.png").read_bytes()
+
+
 def test_numbers_are_written_with_their_interval():
     s = {"estimate": -0.0321, "lo": -0.05, "hi": 0.0}
     assert R.change(s) == "−7.1% [−10.9, 0.0]"

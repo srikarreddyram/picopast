@@ -176,6 +176,10 @@ def questions(N: dict, extra: dict | None = None) -> list[tuple[str, list[tuple[
              f"days ahead the forecast is right for {N['matrices']['forecast']} of the sea. It finds {N['matrices']['found']} of the hospitable water and "
              f"{N['matrices']['found_not']} of the rest, so it does not win by favouring one answer. One matrix is a warning: the energy-stress model is "
              f"{N['matrices']['stress']} right and finds {N['matrices']['stress_found']} of the bad cases. So we never show a share right alone."),
+            ("Does nobody else forecast phytoplankton?", "Others do. A network published in November 2026 (Jiang et al., a preprint) forecasts chlorophyll for most of the ocean up "
+             "to 10 days ahead, and another (Martinez Balbontin et al., 2026) up to six months. For the northern Indian Ocean, Kalhoro et al. (2025) compared five methods; "
+             "boosted trees came out best there too. Ours gives something else: the chance that water is hospitable for one group, up to 16 days ahead, with the forecasts "
+             "for days 9 to 16 stored in public before those days begin."),
             ("How do you make sure it never saw the test years?", "It is trained on 2012–2019 and scored once on 2020–2026. Every normal is "
              "computed from training years only. Automated tests check that no input comes from the forecast days or later."),
             ("Why boosted trees and not deep learning?", "They are strong on tables of this kind, quick to train on a laptop, and we can see which "

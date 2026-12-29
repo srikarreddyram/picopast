@@ -257,3 +257,20 @@ PACE and salinity
 **Could not access:** paywalled full texts (all papers above were judged from abstracts or summaries), Scopus and Web of
 Science. Grey literature seen but not used as evidence: an IMD slide deck (Roxy Koll et al., 2024) stating that about
 90% of North Indian Ocean cyclones in 1980–2020 were preceded by marine heatwaves.
+
+---
+
+## Update, 29 December 2026: who else forecasts phytoplankton?
+
+Three web searches and one PubMed search for forecasts of chlorophyll or phytoplankton made with machine learning. The abstracts were read (arXiv, Crossref and OpenAlex records); the full texts were not.
+
+| Work | What it forecasts | How far ahead | What it means for us |
+| --- | --- | --- | --- |
+| Jiang et al. 2026, preprint, [arXiv:2611.17704](https://arxiv.org/abs/2611.17704) | Daily chlorophyll at 4 km, 60°S to 60°N, with a network that sees maps (ChlCast) | 1 to 10 days | The nearest one: our waters lie inside its map. It gives an amount of chlorophyll, not a chance, and names no group |
+| Martinez Balbontin et al. 2026, Biogeosciences, [10.5194/bg-23-2601-2026](https://doi.org/10.5194/bg-23-2601-2026) | Chlorophyll of nearly the whole ocean from forecasts of the ocean's physics, with a U-Net | up to six months | Works from the ocean state to come; ours works from the recent state |
+| Lakra et al. 2026, preprint, [arXiv:2602.04689](https://arxiv.org/abs/2602.04689) | Phytoplankton biomass from physical predictors; a U-Net did better than a ConvLSTM and others | up to five months | The same families of networks that we compare |
+| Kalhoro et al. 2025, Ecological Informatics, [10.1016/j.ecoinf.2025.103482](https://doi.org/10.1016/j.ecoinf.2025.103482) | Chlorophyll time series of the northern Indian Ocean, 1998–2022; five methods | see the paper | In our ocean boosted trees (XGBoost) came out best, before an LSTM, a random forest, a neural network and support vectors |
+
+**Wording that follows.** Forecasting phytoplankton with machine learning is not new, also not in this ocean. What we found limited evidence of, in the literature we reviewed, is a forecast of the *chance* that water is hospitable for one group, with
+every forecast published before its days begin.
+

@@ -315,8 +315,8 @@ class Word:
         t = self.doc.add_table(rows=1, cols=len(authors))
         for cell, (name, lines) in zip(t.rows[0].cells, authors):
             self._par(name, 11, "center", par=cell.paragraphs[0])
-            for x in lines:
-                self._par(x, 10, "center", par=cell.add_paragraph())
+            for k, x in enumerate(lines, 1):                                    # the space below is in the last line: LibreOffice drops the empty line at a change of columns
+                self._par(x, 10, "center", after=10 * (k == len(lines)), par=cell.add_paragraph())
         self._par("", 8, after=4)
         self._columns(2)
         for head, text, after in (("Abstract", abstract, 4), ("Index Terms", keywords, 2)):

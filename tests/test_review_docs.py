@@ -377,6 +377,12 @@ def test_the_answer_on_deep_learning_follows_the_test(results_root, tmp_path, mo
     text = answer(evidence.facts(results_root))
     assert says in text and never not in text
     assert "5 networks" in text and "+0.012 [+0.002, +0.022] and −0.004 [−0.014, +0.006]" in text and "live" not in text
+    r = json.loads(f.read_text())
+    for reads, reached, words in ((("the map", "the map"), (0.31, -0.1), "Seeing the map is what helps: a control network that sees only one cell reached 31% and nothing of the gain"),
+                                  (("not the map", "not the map"), (0.61, 0.7), "It is mostly the way networks learn that helps, not the map"), (("the map", "not settled"), (0.2, 0.4), "is not settled")):
+        f.write_text(json.dumps(r | {"control": {h: {"reading": a, "reached": b} for h, a, b in zip(("h1", "h2"), reads, reached)}}))
+        assert words in answer(evidence.facts(results_root))
+    f.write_text(json.dumps(r))
     (tmp_path / "scores.json").write_text("{}")
     assert answer(evidence.facts(results_root)) == text + " It also forecasts the same days live now, beside the published one; the two are compared once, in June 2027."
 

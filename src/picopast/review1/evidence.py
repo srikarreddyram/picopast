@@ -135,7 +135,18 @@ def networks(path: Path) -> dict | None:
     return {"tried": len(r["choice"]), "best": r["final"]["best"], "verdicts": [x["verdict"] for x in leads],
             "over": [num(x["everywhere"]["network_over"]["published"]["brier_skill"], 3) for x in leads],
             "right": [_pc(x["everywhere"]["level"]["network"]["right"]["estimate"]) for x in leads],
-            "live": BESIDE.exists()}
+            "why": _map_or_method(r.get("control")), "live": BESIDE.exists()}
+
+
+def _map_or_method(c: dict | None) -> str:
+    """The control of rule L7 in one sentence: do the networks gain by seeing the map or by the way they learn?"""
+    if not c:
+        return ""
+    reached = " and ".join("nothing" if c[h]["reached"] is None or c[h]["reached"] <= 0 else _pc(c[h]["reached"]) for h in ("h1", "h2"))
+    seen = f"a control network that sees only one cell reached {reached} of the gain at the two leads before 2020"
+    reads = {c[h]["reading"] for h in ("h1", "h2")}
+    return (f"Seeing the map is what helps: {seen}." if reads == {"the map"} else f"It is mostly the way networks learn that helps, not the map: {seen}." if reads == {"not the map"}
+            else f"{seen[0].upper()}{seen[1:]}, so why networks gain is not settled.")
 
 
 def six_oceans(folder: Path) -> dict | None:

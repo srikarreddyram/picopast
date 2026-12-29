@@ -559,10 +559,52 @@ only if both shares lie inside the range of the other choices (7% to 31%) and no
 
 ---
 
+## Part N. Does the size of the event matter?
+
+Written on 29 December 2026, 23:44, after the story and Parts A to M were known, and before the index was split by the strength or length of a heatwave, or by the wind, speed or sea level of a storm.
+
+**Why.** The story treats every heatwave alike and every cyclone alike. If the changes are really tied to these events, more of the event should go with more change.
+
+**What we already know, so this is not blind.** In the paper on six oceans strong heatwave days go with a larger loss of chlorophyll in the North Indian Ocean. Wind was among the most
+influential inputs of earlier models of the chlorophyll bloom. In 56 storms, more cooling at 100 m went with more hospitable water (rank correlation −0.32).
+
+### N1. Heatwaves
+
+Record, waters, normal state, storm-free rule and the 0.25° cell-periods are those of the loss (Q4). Only heatwave cell-periods (at least 50% of days) are split, into three groups with
+equal numbers. The cut points come from temperature alone.
+
+- **Strength:** the mean over the period of (temperature minus normal) ÷ (90th percentile minus normal).
+- **Age:** how many days the cell's heatwave has lasted on the last heatwave day of the period, from the daily flags.
+
+*Statistic:* mean zone anomaly in the top third minus the bottom third, within each sea × season (four seasons), averaged with weights a·b/(a + b), where a and b are the two areas. 2,000 draws of whole years.
+
+### N2. Cyclones
+
+One value per storm: the zone change after it minus that of storm-free water of the same class, sea and season (the value already used for the water column). Its rank correlation with, over the storm's own usable discs:
+
+- **Wind:** the strongest wind. **Speed:** the mean speed of travel. **Sea level:** the mean sea level anomaly before the storm (a high one means warm water reaches deep).
+
+2,000 draws of whole storms.
+
+### N3. Reading
+
+Holm correction over the five tests, 5%. *Clear* needs a corrected p below 0.05 and an interval without 0; otherwise "no detectable link", which is not proof of none. All five are reported.
+
+**Expected:** stronger and older heatwaves go with more loss; stronger wind, slower travel and lower sea level go with more gain. With about 56 storms only correlations beyond about 0.35 can be seen, so we expect N2 to stay partly open.
+
+### N4. How far from even? (arithmetic, no test)
+
+One divided by the share given back: how many times more water-days cyclones would have to reach, at the strength they have now, to give back all that heatwaves take. Given for the
+main version and for the one without the warming trend. It is a way to read the share, not a forecast: the strength need not stay the same.
+
+No result here changes the story's four tests.
+
+---
+
 ## Outputs
 
 `docs/reports/zone_maps.md`, `confusion_matrices.md`, `ship_checks_new.md`, `new_inputs.md`, `other_seas.md`,
-`model_settings.md`; for Parts G to K `early_years.md`, `floats.md` and `other_products.md`; for Part L `forecast_deep.md`; for Part M `moving_normal.md`; each written by a `picopast` command.
+`model_settings.md`; for Parts G to K `early_years.md`, `floats.md` and `other_products.md`; for Part L `forecast_deep.md`; for Part M `moving_normal.md`; for Part N `event_size.md`; each written by a `picopast` command.
 
 ## Change log
 
@@ -597,3 +639,4 @@ only if both shares lie inside the range of the other choices (7% to 31%) and no
 | 2026-12-29, 21:28 | Result of L4, noted before the final test gave a number: the best network is the U-Net with history inputs. Inside 2012–2019 its Brier score is 1.9% (days 1 to 8) and 4.6% (days 9 to 16) lower than that of the published settings. All five networks are better than the trees in all four parts at both leads, which is more than we had expected (L6) | result |
 | 2026-12-29, 22:43 | Results of L5 and L7 are in (`docs/reports/forecast_deep.md`). The final test was run once: the U-Net is *better* than the published model at both leads, with a Brier skill over it of +0.036 [+0.023, +0.051] for days 1 to 8 and +0.052 [+0.034, +0.070] for days 9 to 16. We had expected no gain above 3% (L6), and that was wrong. The control that sees only its own cell reaches nothing of the gain for days 1 to 8 and 48% of it for days 9 to 16, and is behind the U-Net in all four parts at both leads, so the reading fixed in L7 is *most of the gain comes from seeing the map* at both. For days 9 to 16 that is close to the line of one half; the page and the papers therefore say that about half of that gain comes from the way networks learn. As L6 says, the published forecast, the live series and the story stay as they are, and the next version of the forecast should use the network | result |
 | 2026-12-29, 23:16 | Looked at **after** the results, and labelled so on the pages. Part I: chlorophyll and light scatter by particles on the same profiles, because fewer floats measure light scatter. Chlorophyll changes by −39% [−44, −26] in heatwaves and light scatter by −8% [−11, −2]. So part of the chlorophyll loss can be less pigment in each cell. The article, the papers and the panel answers now say this. Part L: the network's gain year by year | post hoc; no verdict changes |
+| 2026-12-29, 23:44 | Part N added: does the size of the event matter? Strength and age of heatwaves; wind, speed and sea level of cyclones. Written before the index was split by any of them | added later, before its results |

@@ -45,7 +45,8 @@ SHORT = {
     "Global Biogeochemical Cycles": "Global Biogeochem. Cycles", "Geophysical Research Letters": "Geophys. Res. Lett.", "Optics Express": "Opt. Express",
     "Ocean Science": "Ocean Sci.", "Ecology and Evolution": "Ecol. Evol.", "Environmental Research": "Environ. Res.", "Nature Climate Change": "Nat. Climate Change",
     "Environmental Research Letters": "Environ. Res. Lett.", "Journal of Physical Oceanography": "J. Phys. Oceanogr.", "Nature": "Nature",
-    "Scandinavian Journal of Statistics": "Scand. J. Statist.", "Monthly Weather Review": "Mon. Weather Rev."}
+    "Scandinavian Journal of Statistics": "Scand. J. Statist.", "Monthly Weather Review": "Mon. Weather Rev.", "Remote Sensing": "Remote Sens.",
+    "Journal of Geophysical Research: Oceans": "J. Geophys. Res. Oceans"}
 
 
 # ---------------------------------------------------------------- references

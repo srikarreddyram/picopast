@@ -93,6 +93,14 @@ class Scale:
         self.names = [*use, *[f"{use[j]} there" for j in self.gaps], "sea there"]
         self.normal = use.index("F_target")
 
+    @classmethod
+    def again(cls, names: list[str], use: list[str], mean, spread, gaps) -> Scale:
+        """The same scale from its stored numbers, for maps whose inputs are called `names`."""
+        s = cls.__new__(cls)
+        s.at, s.mean, s.spread, s.gaps, s.normal = [names.index(n) for n in use], np.asarray(mean, float), np.asarray(spread, float), list(gaps), use.index("F_target")
+        s.names = [*use, *[f"{use[j]} there" for j in s.gaps], "sea there"]
+        return s
+
     def __call__(self, x: np.ndarray) -> np.ndarray:
         x = x[:, self.at]
         z = np.nan_to_num((x - self.mean[None, :, None]) / self.spread[None, :, None]).astype(np.float32)
@@ -201,8 +209,8 @@ def aside(years: np.ndarray, members: int) -> list[int]:
     return [int(years[i]) for i in np.unique(np.linspace(0, len(years) - 1, members).round().astype(int))]
 
 
-def average(name: str, m: dict, learn_years, x_new: np.ndarray, cells: np.ndarray, members: int) -> tuple[np.ndarray, list[int]]:
-    """Mean probability of several networks of one candidate on the maps `x_new`, and the pass each one kept."""
+def average(name: str, m: dict, learn_years, x_new: np.ndarray, cells: np.ndarray, members: int, keep: Path | None = None) -> tuple[np.ndarray, list[int]]:
+    """Mean probability of several networks of one candidate on the maps `x_new`, and the pass each one kept. With `keep` the networks are stored."""
     import torch
 
     kind, filters, use = CANDIDATES[name]
@@ -210,11 +218,29 @@ def average(name: str, m: dict, learn_years, x_new: np.ndarray, cells: np.ndarra
     scale = Scale(m["x"][inside], m["names"], inputs_of(kind, use))
     dev = device()
     x, new = torch.as_tensor(scale(m["x"]), device=dev), torch.as_tensor(scale(x_new), device=dev)
-    total, passes = 0.0, []
+    total, passes, nets = 0.0, [], []
     for seed, year in enumerate(aside(learn_years, members)):
         net, at = fit(kind, filters, scale.names, x, m["truth"], np.flatnonzero(inside & (m["year"] != year)), np.flatnonzero(m["year"] == year), cells, seed)
         total, passes = total + predict(net, new, cells), [*passes, at]
+        nets.append({k: v.cpu() for k, v in net.state_dict().items()})
+    if keep:
+        torch.save({"network": name, "mean": scale.mean.tolist(), "spread": scale.spread.tolist(), "gaps": scale.gaps, "passes": passes, "weights": nets}, keep)
     return total / len(passes), passes
+
+
+def stored(path: Path, x: np.ndarray, names: list[str], cells: np.ndarray) -> np.ndarray:
+    """Mean probability of the networks that ``average`` stored, on other maps (their inputs are called `names`)."""
+    import torch
+
+    s = torch.load(path, weights_only=True, map_location="cpu")
+    kind, filters, use = CANDIDATES[s["network"]]
+    scale, dev, total = Scale.again(names, inputs_of(kind, use), s["mean"], s["spread"], s["gaps"]), device(), 0.0
+    new = torch.as_tensor(scale(x), device=dev)
+    for w in s["weights"]:
+        net = make(kind, filters, scale.names)
+        net.load_state_dict(w)
+        total = total + predict(net.to(dev), new, cells)
+    return total / len(s["weights"])
 
 
 # ---------------------------------------------------------------- the choice inside 2012-2019
@@ -300,7 +326,7 @@ def final_lead(d: dict, lead: int, best: str) -> dict:
     new, kept = test_maps(d, lead), OUT / f"final_h{lead}.npz"
     if not kept.exists():                                                       # the chances are stored before they are scored, so that nothing after the training can lose them
         m = training_maps(d, lead)
-        p, passes = average(best, m, np.unique(m["year"]), new["x"], d["cells"], FINAL_MEMBERS)
+        p, passes = average(best, m, np.unique(m["year"]), new["x"], d["cells"], FINAL_MEMBERS, keep=OUT / f"networks_h{lead}.pt")
         np.savez_compressed(kept, chance=p.astype("float32"), passes=passes, network=best)
         del m
     with np.load(kept) as z:

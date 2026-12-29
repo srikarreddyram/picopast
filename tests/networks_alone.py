@@ -117,6 +117,10 @@ def test_the_final_test_scores_both_models_on_the_same_cells(tmp_path, monkeypat
     skill = everywhere["network_over"]["published"]["brier_skill"]
     assert skill["estimate"] == pytest.approx(1 - everywhere["level"]["network"]["brier"]["estimate"] / everywhere["level"]["published"]["brier"]["estimate"])
     assert r["verdict"] == D.verdict(skill) and skill["lo"] <= skill["estimate"] <= skill["hi"]
+    new = D.test_maps(d, lead)                                                               # the stored networks give the same chances again
+    np.testing.assert_allclose(D.stored(tmp_path / "networks_h1.pt", new["x"], new["names"], d["cells"]), np.load(tmp_path / "final_h1.npz")["chance"], atol=1e-6)
+    turned = list(range(len(new["names"])))[::-1]                                            # inputs are found by name, not by place
+    np.testing.assert_allclose(D.stored(tmp_path / "networks_h1.pt", new["x"][:, turned], [new["names"][i] for i in turned], d["cells"]), np.load(tmp_path / "final_h1.npz")["chance"], atol=1e-6)
     monkeypatch.setattr(D, "average", None)                                                  # trained once: from here on the stored chances are used
     assert D.final_lead(d, lead, "plain network") == r
     with pytest.raises(SystemExit, match="holds plain network"):

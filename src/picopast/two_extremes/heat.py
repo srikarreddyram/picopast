@@ -2,6 +2,7 @@
 
     python -m picopast.two_extremes.heat [workers]        # after the sea temperature is on disk; a few minutes
     python -m picopast.two_extremes.heat noaa             # NOAA's own maps, after stage.py
+    python -m picopast.two_extremes.heat days [workers]   # every single day in a heatwave since 1982, for ``timeline``
 
 The definition is the one of ``picopast.mhw`` (Hobday et al. 2016): at least five days above the 90th percentile of 1991-2020 for the
 day of the year. It is worked out twice: as it is, and after each cell's own warming trend is taken out. Beside them stand the days of
@@ -29,6 +30,7 @@ BLOCK = 2500                                        # cells per piece of work: a
 SST = world.OUT / "sst.npy"
 KIND = {"hot": np.uint8, "strong": np.uint8, "cold": np.uint8, "hot_flat": np.uint8, "warm": np.int16, "hot_year": np.uint16, "cold_year": np.uint16}
 OUT = {k: world.OUT / f"{k}.npy" for k in KIND}
+DAYS = world.OUT / "hot_days.npy"
 STRONG = 2.0                                        # category 2: twice the distance from the normal to the threshold
 NO_VALUE = -32768
 
@@ -114,6 +116,27 @@ def gather(cfg: Config, first_year: int) -> pd.DatetimeIndex:
     return pd.DatetimeIndex(np.concatenate(days).astype("datetime64[ns]"))
 
 
+def single_days(job) -> tuple[int, np.ndarray]:
+    """Every day of one piece of cells, 1 in a heatwave and 0 outside, eight days to a byte."""
+    start, stop, days = job
+    time = pd.DatetimeIndex(days)
+    x = np.load(SST, mmap_mode="r")[:, start:stop].astype(np.float32)
+    return start, np.packbits(mhw.event_days(x > normals(x, time)[1][mhw.day_of_year_366(time) - 1]), axis=0)
+
+
+def write_days(cfg: Config, workers: int = 5) -> dict:
+    """The days behind ``hot``, which keeps only their number in each period. In the order of the study cells."""
+    n, days = stage.study(cfg)["cell"].size, gather(cfg, json.loads((world.OUT / "heat.json").read_text())["first_year"])
+    part = DAYS.with_suffix(".part")
+    m = np.lib.format.open_memmap(part, "w+", np.uint8, ((len(days) + 7) // 8, n))
+    with ProcessPoolExecutor(workers, mp_context=get_context("spawn")) as pool:
+        for a, got in pool.map(single_days, [(a, min(a + BLOCK, n), days.values) for a in range(0, n, BLOCK)]):
+            m[:, a:a + got.shape[1]] = got
+    m.flush()
+    part.rename(DAYS)
+    return {"cells": int(n), "days": len(days)}
+
+
 def run(cfg: Config, workers: int = 5) -> dict:
     first = next(y for y in range(1982, 1992) if all(fetch.sst_path(cfg, k).exists() for k in range(y, stage.LAST + 1)))
     days = gather(cfg, first)
@@ -164,4 +187,7 @@ def noaa(cfg: Config) -> dict:
 
 if __name__ == "__main__":
     c = load_config(None)
-    print(noaa(c) if sys.argv[1:] == ["noaa"] else run(c, int(sys.argv[1]) if len(sys.argv) > 1 else 5))
+    if sys.argv[1:2] == ["days"]:
+        print(write_days(c, *map(int, sys.argv[2:3])))
+    else:
+        print(noaa(c) if sys.argv[1:] == ["noaa"] else run(c, int(sys.argv[1]) if len(sys.argv) > 1 else 5))

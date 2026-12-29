@@ -1,6 +1,7 @@
 """The second calculation that the analysis plan asks for: the inputs and one regression again, from the raw files, with separate code.
 
     python -m picopast.two_extremes.check "North Indian"
+    python -m picopast.two_extremes.check timeline "North Indian"
     python -m picopast.two_extremes.check pixels
 
 Nothing of the main code is used here except the places of files and, at the end, the numbers it is compared with. The code is plain and
@@ -39,9 +40,9 @@ def leap_day(day: pd.Timestamp) -> int:
     return pd.Timestamp(2000, day.month, day.day).dayofyear
 
 
-def heatwave_share(sst: pd.Series) -> pd.DataFrame:
-    """Shares of heatwave days and of strong heatwave days per period from a daily series, step by step after Hobday et al. (2016, 2018).
-    With the sign of the series turned round, ``hot`` are the days of cold spells."""
+def heatwaves(sst: pd.Series) -> tuple[list[list[int]], np.ndarray, np.ndarray]:
+    """First day and day after the last of every heatwave of a daily series, step by step after Hobday et al. (2016); and the 90th percentile and
+    the mean of every day of the year."""
     base = sst["1991":"2020"]
     by_day: dict[int, list[float]] = {k: [] for k in range(1, 367)}
     for day, v in base.items():
@@ -68,7 +69,14 @@ def heatwave_share(sst: pd.Series) -> pd.DataFrame:
             joined[-1][1] = b
         else:
             joined.append([a, b])
-    hot = np.zeros(len(above))
+    return joined, line, normal
+
+
+def heatwave_share(sst: pd.Series) -> pd.DataFrame:
+    """Shares of heatwave days and of strong heatwave days (Hobday et al. 2018) per period from a daily series. With the sign of the series
+    turned round, ``hot`` are the days of cold spells."""
+    joined, line, normal = heatwaves(sst)
+    hot = np.zeros(len(sst))
     for a, b in joined:
         hot[a:b] = 1
     twice = np.array([v - normal[leap_day(day) - 1] >= 2 * (line[leap_day(day) - 1] - normal[leap_day(day) - 1]) for day, v in sst.items()])
@@ -252,6 +260,77 @@ def regression(ocean: str, every: int = 9, lag: int = 2) -> dict:
     return out | {"lift_lag": lag, "lift": [lift.tolist(), balance.solve(g["A"], g["b"], np.ones((1, 28)))[0, :3].tolist()], "passages": int((q["ring"] >= 0).sum())}
 
 
+def _step(day: int, a: int, b: int, first: int, last: bool) -> str | None:
+    """Where a day stands in the life of a heatwave from day ``a`` to the day before ``b``, in steps of eight days."""
+    if day < a:
+        return f"before {(a - day - 1) // 8 + 1}" if a - day <= 32 else None
+    if day >= b:
+        return f"after {(day - b) // 8 + 1}" if day - b < 72 else None
+    if last and b - day <= 8:
+        return "last"
+    return f"first {(day - a) // 8 + 1}" if day - a < 8 * first else "during"
+
+
+def course(ocean: str, every: int = 60) -> dict:
+    """The timeline once more for every 60th cell: heatwaves day by day from the sea temperature, a table with one row per cell and period, and
+    ordinary least squares; against the main code on the same cells."""
+    from picopast.two_extremes import balance, heat, run, timeline
+
+    d = stage.load(ocean)
+    pick = slice(0, int(d["inner"]), every)
+    cells, T = np.arange(int(d["inner"]))[pick], d["near"].shape[0]
+    first = json.loads((world.OUT / "heat.json").read_text())
+    days = pd.date_range(f"{first['first_year']}-01-01", periods=first["days"])
+    number = {k: i for i, k in enumerate(dict.fromkeys(label(x) for x in days if START <= x <= END))}
+    period = np.array([number.get(label(x), -1) for x in days])
+    size, start = np.bincount(period[period >= 0]), int(np.flatnonzero(period >= 0)[0])
+    sst = np.load(world.OUT / heat.SST.name, mmap_mode="r")[:, d["index"][cells]]
+    near, w = np.asarray(d["near"][:, pick], float), d["area"][pick].astype(float)
+    y = np.asarray(d["chl"][:, pick], float) + np.tile(np.load(stage.folder(ocean) / "normal" / "chl_free.npz")["own"][:, pick], (T // 46, 1))
+    kinds = {"length": (("short", 0, False), ("medium", 1, True), ("long", 4, True)), "all": (("all", 0, False),), "end": (("without a storm", 0, True), ("with a storm", 0, True))}
+    tables = {way: {} for way in kinds}
+    for j in range(cells.size):
+        runs = heatwaves(pd.Series(sst[:, j].astype(float), index=days))[0]
+        for a, b in runs:
+            if b < start - 80:
+                continue
+            p = (b - 1 - start) // 8 if b - 1 < start else period[b - 1]
+            storm = any(0 <= q < T and near[q, j] < 300 for q in (p - 1, p, p + 1))
+            which = {"length": 0 if b - a <= 15 else 1 if b - a <= 40 else 2, "all": 0, "end": int(storm)}
+            for way, k in which.items():
+                name, told_apart, last = kinds[way][k]
+                for day in range(max(a - 32, start), min(b + 72, len(days))):
+                    if s := _step(day, a, b, told_apart, last):
+                        key = (f"{name}: {s}", period[day], j)
+                        tables[way][key] = tables[way].get(key, 0) + 1 / size[period[day]]
+    base = pd.DataFrame({"t": np.repeat(np.arange(T), cells.size), "c": np.tile(np.arange(cells.size), T), "y": y.ravel()})
+    storms = []
+    for k in range(9):
+        past = np.full(y.shape, np.inf)
+        past[k:] = near[:T - k]
+        for r, (lo, hi) in enumerate(((0, 100), (100, 200), (200, 300))):
+            base[f"s{r}{k}"] = ((past >= lo) & (past < hi)).ravel().astype(float)
+            storms.append(f"s{r}{k}")
+    use = [t for t in range(8, T - 4) if np.isfinite(y[t]).sum() >= balance.MIN_CELLS]
+    had, timeline.MEASURES = timeline.MEASURES, ("chl",)
+    try:
+        ours, one, out = timeline.piece((ocean, pick, use, (0,))), np.ones((1, run.stage.YEARS)), {"cells": int(cells.size)}
+    finally:
+        timeline.MEASURES = had
+    for way, got in tables.items():
+        terms = [f"{name}: {s}" for name, c in timeline.WAYS[way].items() for s in c.steps]
+        rows = base.copy()
+        for term in terms:
+            rows[term] = 0.0
+        for (term, t, j), v in got.items():
+            rows.iat[t * cells.size + j, rows.columns.get_loc(term)] = v
+        rows = rows[rows["t"].isin(use) & rows["y"].notna()].assign(w=lambda q: w[q["c"]])
+        plain = _plain(rows, [*terms, *storms])[:len(terms)]
+        main_code = timeline.solved(ours, way, d["block"], one)["draws"][0, :len(terms), 0]
+        out[way] = {"steps": len(terms), "largest_difference": float(np.abs(plain - main_code).max()), "largest_step": float(np.abs(plain).max())}
+    return out
+
+
 def _plain(q: pd.DataFrame, terms: list[str]) -> np.ndarray:
     """Least squares with a level for every period, by differences from weighted period means."""
     v = q[["y", *terms]].mul(q["w"], axis=0)
@@ -305,5 +384,13 @@ def main(ocean: str) -> dict:
     return out
 
 
+def second_course(ocean: str) -> dict:
+    out = course(ocean)
+    (world.OUT / "results" / f"check_timeline_{ocean.lower().replace(' ', '_')}.json").write_text(json.dumps(out, indent=1))
+    return out
+
+
 if __name__ == "__main__":
-    print(json.dumps(pixels() if sys.argv[1:] == ["pixels"] else main(sys.argv[1] if len(sys.argv) > 1 else "North Indian"), indent=1, default=float))
+    asked = sys.argv[1:] or ["North Indian"]
+    done = pixels() if asked == ["pixels"] else second_course(asked[1]) if asked[0] == "timeline" else main(asked[0])
+    print(json.dumps(done, indent=1, default=float))

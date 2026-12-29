@@ -44,6 +44,7 @@ NOISE = (7, 17)                                         # years by which real ch
 HALVES = (("1998-2011", 0, 14), ("2012-2025", 14, 28))
 RECORD = (2023, 2024)                                   # the hottest years; the check "does one year decide" leaves them out
 SENSOR = (5, 24)                                        # the years of the check with one satellite sensor, 2003 to 2021
+ZONES = {"zone": 0.5, "quarter": 0.75}                  # hospitable water: richer than this share of its ocean (``zones``)
 RESULTS = world.OUT / "results"
 AS_PLANNED = world.OUT / "results_as_planned"           # the analysis as it was written before the first result; the verdicts are its own
 WORKERS = 8
@@ -55,7 +56,7 @@ class Job:
 
     ocean: str
     what: str                                           # "heat", "lift", or "panel": all storms and heatwaves in one regression
-    y: str = "chl"                                      # chl, bbp, carbon, hot (share of heatwave days) or warm (temperature)
+    y: str = "chl"                                      # chl, bbp, carbon, hot (share of heatwave days), warm (temperature), zone or quarter
     lag: int = 0
     moved: int = 0                                      # years by which the heatwaves ("heat") or the storms ("lift") are moved
     rings: tuple[float, ...] = B.RINGS
@@ -101,6 +102,11 @@ def _piece(d: dict, y: str, flat: bool, cells: slice, own: np.ndarray | None = N
         raw = (a.reshape(-1, stage.SLOTS, a.shape[1]) + d["bbp_normal"][:, cells][None]).reshape(a.shape)
         c = CARBON[0] * (10.0**raw - CARBON[1])
         x = np.where(c > 0, np.log10(np.where(c > 0, c, 1.0)), np.nan).astype(np.float32)
+        a = stage.anomaly(x, stage.normal_of(x))
+    elif y in ZONES:                                                               # 1 or 0 against the share of time that is usual there
+        a = np.asarray(d["chl"][:, cells])
+        rich = (a.reshape(-1, stage.SLOTS, a.shape[1]) + d["chl_normal"][:, cells][None]).reshape(a.shape) > d["levels"][list(ZONES).index(y)]
+        x = np.where(np.isfinite(a), rich, np.nan).astype(np.float32)
         a = stage.anomaly(x, stage.normal_of(x))
     else:
         a = np.asarray(d[y][:, cells])

@@ -66,6 +66,16 @@ def test_the_file_opens_again_with_its_marks(tmp_path):
     assert [r.text for r in head] == ["a (10", "6", ")"] and head[1].font.superscript and head[0].font.bold and cell[1].font.subscript
 
 
+def test_a_table_breaks_over_pages_in_an_orderly_way(tmp_path):
+    """The header comes again, no row is split, and a short table is held together."""
+    p = M.Paper()
+    p.table(["a"], [["1"], ["2"]], "Short.")
+    p.table(["a"], [[str(k)] for k in range(11)], "Long.")
+    for t, held in zip(Document(str(p.save(tmp_path / "x.docx"))).tables, ([True, True, False], [True] + 11 * [False]), strict=True):
+        marks = [[len(r._tr.xpath(f"./w:trPr/w:{m}")) for m in ("cantSplit", "tblHeader")] for r in t.rows]
+        assert marks == [[1, 1]] + (len(t.rows) - 1) * [[1, 0]] and [bool(r.cells[0].paragraphs[0].paragraph_format.keep_with_next) for r in t.rows] == held
+
+
 def test_a_supplement_numbers_its_tables_with_a_letter(tmp_path):
     f = tmp_path / "s.py"
     f.write_text("PREFIX = 'S'\ndef build(p):\n    p.table(['a'], [['1']], 'More.')\n")

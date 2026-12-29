@@ -432,7 +432,10 @@ def _sensor(f: Facts) -> list[str]:
     return ["## 5c. One satellite sensor alone", "", f"The main version with the chlorophyll of MODIS-Aqua, {first}–{last}, and with OC-CCI where and when both have a value (Addendum B of the plan).", "",
             table(["Ocean", "In a heatwave: MODIS-Aqua", "OC-CCI", "After a passage, mean of 72 days and 300 km: MODIS-Aqua", "OC-CCI", "Share given back: MODIS-Aqua", "OC-CCI"], rows), "",
             f"Written down before: the same signs in both records (another sign in {words(turned)}), and for all six oceans together each share inside the interval of the other "
-            f"({'so it is' if inside else 'it is not so'}).", ""]
+            f"({'so it is' if inside else 'it is not so'}).", "",
+            "For all six oceans together MODIS-Aqua gives "
+            + " and ".join(f"{a['estimate'] / b['estimate']:.2f} times the {k} of OC-CCI ({'inside' if b['lo'] <= a['estimate'] <= b['hi'] else 'outside'} its interval)"
+                           for k, a, b in ((k, all_six["aqua"][k], all_six["same"][k]) for k in ("loss", "gain"))) + ".", ""]
 
 
 def _strength(f: Facts) -> list[str]:

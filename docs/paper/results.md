@@ -246,6 +246,8 @@ The main version with the chlorophyll of MODIS-Aqua, 2003–2021, and with OC-CC
 
 Written down before: the same signs in both records (another sign in none), and for all six oceans together each share inside the interval of the other (so it is).
 
+For all six oceans together MODIS-Aqua gives 1.13 times the loss of OC-CCI (inside its interval) and 1.35 times the gain of OC-CCI (outside its interval).
+
 ## 6. Smaller questions
 
 | Ocean | Warmer in a heatwave | Coldest after a passage (0–100 km) | Heatwave area ended by storms (million km² × days a year) | Part of the gain that comes from it | Lift if a heatwave came before |

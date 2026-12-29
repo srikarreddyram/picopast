@@ -3,7 +3,7 @@
     python -m picopast.conference.paper TEXT.py FOLDER
 
 TEXT.py defines ``build(p: Paper)`` and takes its numbers from the saved results; the text itself is not in this repository. FOLDER gets
-``paper.docx`` (to edit), ``paper.pdf`` and ``latex/`` with everything that Overleaf or IEEE need.
+``paper.docx`` (to edit), ``paper.pdf``, ``latex/`` and, for Overleaf, the same sources in ``latex.zip``.
 
 Marks inside a text: ``[@key; @key]`` a citation, numbered in the order the works appear; ``<fig:name>``, ``<tab:name>``, ``<eq:name>`` a
 reference to a figure, table or equation; ``*italic*``, ``**bold**``, ``_{sub}``, ``^{super}``, ``$x_{i}$`` simple mathematics, `` `address` ``
@@ -17,6 +17,7 @@ import re
 import shutil
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_COLOR_INDEX, WD_LINE_SPACING, WD_TAB_ALIGNMENT
@@ -548,12 +549,17 @@ class Latex:
 
 
 def typeset(folder: Path) -> dict:
-    """Runs LaTeX. What to know about the result: pages, lines that stick out by more than 2 pt, names that lead nowhere."""
-    run = subprocess.run(["latexmk", "-pdf", "-interaction=nonstopmode", "-halt-on-error", "paper.tex"], cwd=folder, capture_output=True, text=True, errors="replace")
-    log = (folder / "paper.log").read_text(errors="replace")
+    """Runs LaTeX and packs its sources; the PDF and the zip land beside `folder`. What to know about the result: pages, lines that stick out by more than
+    2 pt, names that lead nowhere."""
+    run = subprocess.run(["latexmk", "-pdf", "-interaction=nonstopmode", "-halt-on-error", "-outdir=build", "paper.tex"], cwd=folder, capture_output=True, text=True, errors="replace")
+    log = (folder / "build" / "paper.log").read_text(errors="replace")
     if run.returncode:
         raise SystemExit("LaTeX stopped:\n" + "\n".join(x for x in log.splitlines() if x.startswith("!") or x.startswith("l."))[:2000])
-    return {"pages": int(re.search(r"Output written on paper\.pdf \((\d+) page", log.replace("\n", "")).group(1)),
+    shutil.copyfile(folder / "build" / "paper.pdf", folder.parent / "paper.pdf")
+    with zipfile.ZipFile(folder.with_suffix(".zip"), "w", zipfile.ZIP_DEFLATED) as z:
+        for f in sorted([*folder.glob("*.tex"), *folder.glob("figures/*.pdf")]):
+            z.write(f, f.relative_to(folder))
+    return {"pages": int(re.search(r"Output written on (?:build/)?paper\.pdf \((\d+) page", log.replace("\n", "")).group(1)),
             "sticks out": [f"{w} pt" for w in re.findall(r"Overfull \\hbox \(([\d.]+)pt", log) if float(w) > 2], "undefined": sorted(set(re.findall(r"(?:Reference|Citation) `([^']+)'", log)))}
 
 
@@ -565,7 +571,6 @@ def make(text: Path, folder: Path) -> dict:
     Word(p).write().save(folder / "paper.docx")
     Latex(p, folder / "latex").write()
     about = typeset(folder / "latex")
-    shutil.copyfile(folder / "latex" / "paper.pdf", folder / "paper.pdf")
     return {"words": p.words(), "references": len(p.order), **{k: len(v) for k, v in p.names.items()}, **about}
 
 

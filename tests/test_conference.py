@@ -2,8 +2,9 @@
 
 import copy
 import json
+import shutil
+import zipfile
 
-import numpy as np
 import pytest
 from docx import Document
 from docx.oxml.ns import qn
@@ -244,8 +245,19 @@ def test_the_latex_refresh_writes_one_file(small, tmp_path, monkeypatch):
     folder = tmp_path / "latex"
     P.Latex(small(_scores(0)), folder).write()
     before = {f.name: f.read_bytes() for f in folder.iterdir() if f.is_file()}
-    monkeypatch.setattr(L, "typeset", lambda folder: (folder / "paper.pdf").write_bytes(b"%PDF") and {})
-    L.refresh_latex(folder, _scores(4))
+    monkeypatch.setattr(L, "typeset", lambda folder: {})
+    assert L.refresh_latex(folder, _scores(4)) == tmp_path / "paper.pdf"
     after = {f.name: f.read_bytes() for f in folder.iterdir() if f.is_file() and f.suffix == ".tex"}
     assert after["paper.tex"] == before["paper.tex"] and after["live.tex"] != before["live.tex"] and b"four have been scored" in after["live.tex"]
-    assert (tmp_path / "paper.pdf").exists() and np.isclose(after["live.tex"].count(b"\\\\"), 1 + 4 + 1)
+    assert after["live.tex"].count(b"\\\\") == 1 + 4 + 1                                      # the header, four periods, all of them
+
+
+@pytest.mark.skipif(shutil.which("latexmk") is None, reason="needs LaTeX")
+def test_the_sources_can_be_set_and_are_packed_for_overleaf(small, tmp_path):
+    p = small(_scores(3))
+    p.refs = {k: v | {"title": "Small algae & 5% of the sea_floor"} for k, v in p.refs.items()}
+    P.Latex(p, tmp_path / "latex").write()
+    about = P.typeset(tmp_path / "latex")
+    assert about["pages"] >= 1 and not about["undefined"] and (tmp_path / "paper.pdf").read_bytes()[:4] == b"%PDF"
+    with zipfile.ZipFile(tmp_path / "latex.zip") as z:
+        assert sorted(z.namelist()) == ["figures/map.pdf", "live.tex", "paper.tex"]

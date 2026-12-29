@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import json
 import re
-import shutil
 import sys
 from pathlib import Path
 
@@ -136,7 +135,7 @@ def refresh_latex(folder: Path, scores: dict) -> Path:
         getattr(tex, f"_{kind}")(**b)
     (folder / "live.tex").write_text("\n".join(tex.out).strip() + "\n")
     print(typeset(folder))
-    return Path(shutil.copyfile(folder / "paper.pdf", folder.parent / "paper.pdf"))
+    return folder.parent / "paper.pdf"
 
 
 def main(argv: list[str]) -> int:

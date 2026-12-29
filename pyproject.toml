@@ -30,6 +30,8 @@ dependencies = [
 [project.optional-dependencies]
 # Weeks 4-6: routes A/B/C, intervals, explanation.
 ml = ["xgboost>=2.0", "lightgbm>=4.3", "shap>=0.45"]
+# The comparison with deep networks (picopast forecast-deep); not in one process with lightgbm on a Mac.
+deep = ["torch>=2.5"]
 # Week 2: mixed-layer depth from GLORYS12.
 copernicus = ["copernicusmarine>=1.3"]
 # Week 7: the PicoPast Explorer (picopast serve).

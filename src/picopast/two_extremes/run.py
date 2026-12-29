@@ -3,6 +3,7 @@
     python -m picopast.two_extremes.run "North Indian"       # the ocean the idea comes from; it goes first
     python -m picopast.two_extremes.run others               # the five oceans of the tests, then everything that joins them
     python -m picopast.two_extremes.run noaa                 # one more variation: NOAA's own heatwave maps
+    python -m picopast.two_extremes.run aqua                 # one satellite sensor alone, beside OC-CCI at the same places and times
     python -m picopast.two_extremes.run history              # reach of both since 1982
     python -m picopast.two_extremes.run waters               # size, storms and coverage of each ocean
     python -m picopast.two_extremes.run places               # the balance on the map, after all oceans
@@ -39,6 +40,7 @@ PASSES, CLOSE = 10, 0.01                                # the second is found in
 KNOWN = np.log10(1 + np.array([15, 15, 6, 4, 3, 2, 1, 1, 1]) / 100) * np.array([1.0, 0.65, 0.4])[:, None]     # a made-up lift, rings x lags
 NOISE = (7, 17)                                         # years by which real chlorophyll is moved to serve as noise around it
 HALVES = (("1998-2011", 0, 14), ("2012-2025", 14, 28))
+SENSOR = (5, 24)                                        # the years of the check with one satellite sensor, 2003 to 2021
 RESULTS = world.OUT / "results"
 AS_PLANNED = world.OUT / "results_as_planned"           # the analysis as it was written before the first result; the verdicts are its own
 WORKERS = 8
@@ -479,23 +481,36 @@ def together(res: dict[str, dict], where: Path | None = None) -> dict:
     return out
 
 
-def noaa(pool: ProcessPoolExecutor) -> dict:
-    """The main analysis with NOAA's heatwave maps in place of ours, widened as the main result is."""
-    out, sums_of = {}, {y: {"loss": 0.0, "gain": 0.0} for y in MEASURES}
-    for name, r in saved().items():
-        out[name] = {}
-        for y in MEASURES:
-            jobs = [Job(name, "heat", y, hot="hot_noaa"), *[Job(name, "lift", y, lag=k, hot="hot_noaa") for k in range(B.LAGS)]]
-            got, W = list(pool.map(one, jobs)), years_drawn()
-            widen = tuple(r[y]["widen"][k] for k in ("heatwave", "cyclone"))
+def again(pool, name: str, measures: tuple[str, ...], W: np.ndarray, hot: str = "hot") -> dict:
+    """The main version of the analysis once more with other data, in every ocean and in all six together, widened as the main result is.
+    Measures that the main analysis does not have get their own cleaned normal first. Saved as ``name``.json."""
+    out, sums_of = {}, {y: {"loss": 0.0, "gain": 0.0} for y in measures}
+    for ocean, r in saved().items():
+        new = tuple(y for y in measures if y not in MEASURES)
+        if new:
+            clean(ocean, pool, new)
+        H, S, waters = exposures(ocean, hot=hot)
+        out[ocean] = {}
+        for y in measures:
+            widen = tuple(r["chl" if y in new else y]["widen"][k] for k in ("heatwave", "cyclone"))
+            got = list(pool.map(one, [Job(ocean, "heat", y, hot=hot), *[Job(ocean, "lift", y, lag=k, hot=hot) for k in range(B.LAGS)]]))
             beta = B.solve(got[0]["A"], got[0]["b"], W)[:, 0]
-            H, S, waters = exposures(name, hot="hot_noaa")
             b = B.balance(beta, lifts(got[1:], W, len(B.RINGS)), H, S, W, float(stage.YEARS), waters, widen)
-            out[name][y] = {k: v for k, v in b.items() if k != "draws"} | {"beta": B.summary(beta, widen[0])}
+            out[ocean][y] = {k: v for k, v in b.items() if k != "draws"} | {"beta": B.summary(beta, widen[0])}
             sums_of[y] = {k: v + b["draws"][k] for k, v in sums_of[y].items()}
     out["all"] = {y: share_of(d) for y, d in sums_of.items()}
-    (RESULTS / "noaa.json").write_text(json.dumps(out, indent=1))
+    (RESULTS / f"{name}.json").write_text(json.dumps(out, indent=1))
     return out
+
+
+def noaa(pool: ProcessPoolExecutor) -> dict:
+    """NOAA's heatwave maps in place of ours."""
+    return again(pool, "noaa", MEASURES, years_drawn(), "hot_noaa")
+
+
+def one_sensor(pool: ProcessPoolExecutor) -> dict:
+    """Chlorophyll of MODIS-Aqua alone, and OC-CCI at the same places and times (plan, addendum B)."""
+    return again(pool, "one_sensor", ("aqua", "same"), years_drawn(*SENSOR))
 
 
 def history() -> dict:
@@ -618,10 +633,10 @@ def main(argv: list[str]) -> int:
     if argv[0] in ("waters", "places"):
         print(json.dumps({"waters": waters, "places": places}[argv[0]](), indent=1))
         return 0
-    if argv[0] == "noaa":
+    if argv[0] in ("noaa", "aqua"):
         with ProcessPoolExecutor(WORKERS, mp_context=get_context("spawn")) as pool:
-            for n, r in noaa(pool).items():
-                print(n, r["chl"]["share"])
+            for n, r in {"noaa": noaa, "aqua": one_sensor}[argv[0]](pool).items():
+                print(n, *(f"{y}: {part['share']}" for y, part in r.items()), sep="\n  ")
         return 0
     if argv[0] == "known":
         with ProcessPoolExecutor(WORKERS, mp_context=get_context("spawn")) as pool:

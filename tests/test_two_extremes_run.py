@@ -8,7 +8,7 @@ import pytest
 
 from picopast import mhw
 from picopast.two_extremes import balance as B
-from picopast.two_extremes import heat, run, stage
+from picopast.two_extremes import fetch, heat, run, stage
 
 
 class InOrder:
@@ -350,3 +350,39 @@ def test_noaas_categories_become_cells_and_bits():
     flags = np.random.default_rng(1).random((7, 29)) < 0.4
     pick = np.array([0, 3, 8, 9, 28])
     assert np.array_equal(heat.bits(np.packbits(flags, axis=1), pick), flags[:, pick])
+
+
+def test_four_or_nine_pixels_make_a_cell():
+    for k in (2, 3):
+        v = np.full((k * 320, k * 1440), -32767.0, np.float32)
+        v[:k, :k] = 0.1                                                                        # the north-western corner of the map: 39.875N, 179.875W
+        v[0, 0], v[-1, -1] = np.nan, 10.0
+        whole, n = fetch.to_cells(v, 0.0)
+        assert whole[319, 720] == -10_000 and n[319, 720] == k * k - 1 and whole[0, 719] == 10_000 and n[0, 719] == 1 and (n > 0).sum() == 2
+
+
+def test_one_sensor_alone_gives_the_same_balance(made_up, monkeypatch, tmp_path):
+    """The other sensor reads everything a little higher, sees less, and has noise of its own; the balance must not mind."""
+    rng, name, starts = np.random.default_rng(3), "South Indian", stage.calendar()
+    d = stage.load(name)
+    x = d["chl"] + d["chl_normal"][0, 0] + 0.05 + rng.normal(0, 0.02, d["chl"].shape)
+    x[rng.random(x.shape) < 0.1] = np.nan
+    for i, t in enumerate(starts):
+        if 2003 <= t.year <= 2021:
+            np.savez(tmp_path / f"{t:%Y%m%d}.npz", chl=np.where(np.isfinite(x[i]), np.round(np.nan_to_num(x[i]) * fetch.SCALE), fetch.MISSING).astype(np.int16))
+    monkeypatch.setattr(stage, "study", lambda cfg: {"cell": np.arange(400), "column": np.arange(400)})
+    monkeypatch.setattr(stage.world, "BASINS", {name: stage.world.BASINS[name]})
+    monkeypatch.setattr(fetch, "aqua_path", lambda cfg, t: tmp_path / f"{t:%Y%m%d}.npz")
+    left = stage.one_sensor(None)
+    run._ocean.cache_clear()
+    a, b = (stage.load(name)[k] for k in ("aqua", "same"))
+    years = (starts.year >= 2003) & (starts.year <= 2021)
+    assert left[name] == pytest.approx(0.9, abs=0.01) and np.array_equal(np.isfinite(a), np.isfinite(b)) and not np.isfinite(a[~years]).any()
+    (run.RESULTS / "south_indian.json").write_text('{"chl": {"widen": {"heatwave": 1.0, "cyclone": 1.0}}}')
+    got = run.one_sensor(InOrder())
+    H, S, _ = run.exposures(name)
+    step, y = 0.05 + 0.02 * made_up["strong"].sum() / made_up["h"].sum(), slice(*run.SENSOR)
+    truth = (S[y].sum(axis=0)[:, :3] @ [0.2, 0.1, 0.05]).sum() / (step * H[y].sum())
+    for k in ("aqua", "same"):
+        assert got[name][k]["share"]["estimate"] == pytest.approx(truth, rel=0.15) and got["all"][k]["share"]["estimate"] == pytest.approx(got[name][k]["share"]["estimate"])
+        assert abs(got[name][k]["beta"]["estimate"] + step) < 0.006

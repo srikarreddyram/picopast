@@ -1,11 +1,13 @@
 """What goes into the regressions: the study cells, the calendar, and for every ocean its colour, heatwaves and passages.
 
     python -m picopast.two_extremes.stage            # after heat.py, with the ocean colour on disk; a few minutes
+    python -m picopast.two_extremes.stage aqua       # beside it the chlorophyll of one satellite sensor, for one of the checks
 """
 
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -179,6 +181,29 @@ def build(cfg: Config) -> dict:
     return info
 
 
+def one_sensor(cfg: Config) -> dict:
+    """For the check with one satellite sensor (plan, addendum B): MODIS-Aqua (``aqua``) and OC-CCI (``same``) only where and when both have a
+    value, each against its own normal of these years. Returns the part of OC-CCI's values of these years that is left, per ocean."""
+    s, starts, (first, last) = study(cfg), calendar(), fetch.AQUA_YEARS
+    years, info = (starts.year >= first) & (starts.year <= last), {}
+    whole = np.full((len(starts), s["cell"].size), fetch.MISSING, np.int16)
+    for i in np.flatnonzero(years):
+        with np.load(fetch.aqua_path(cfg, starts[i])) as z:
+            whole[i] = z["chl"][s["column"]]
+    for name in world.BASINS:
+        out = folder(name)
+        alone = log10_of(whole[:, np.load(out / "cells.npz")["index"]], "chl")
+        merged = anomaly(np.load(out / "chl.npy"), -np.load(out / "chl_normal.npy"))                    # the values themselves again
+        both = np.isfinite(alone) & np.isfinite(merged)
+        info[name] = float(both[years].sum() / max(np.isfinite(merged[years]).sum(), 1))
+        for k, x in (("aqua", alone), ("same", merged)):
+            x = np.where(both, x, np.nan)
+            normal = normal_of(x)
+            np.save(out / f"{k}_normal.npy", normal)
+            np.save(out / f"{k}.npy", anomaly(x, normal))
+    return info
+
+
 def load(ocean: str) -> dict[str, np.ndarray]:
     """The arrays of one ocean, read from disk only where they are used. ``inner``: how many cells lie within 35 degrees; they come first."""
     out = {f.stem: np.load(f, mmap_mode="r") for f in folder(ocean).glob("*.npy")}
@@ -186,5 +211,5 @@ def load(ocean: str) -> dict[str, np.ndarray]:
 
 
 if __name__ == "__main__":
-    for k, v in build(load_config(None)).items():
+    for k, v in (one_sensor if sys.argv[1:] == ["aqua"] else build)(load_config(None)).items():
         print(k, v)

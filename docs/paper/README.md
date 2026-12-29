@@ -9,7 +9,7 @@
 | `figures/` | The figures of the paper, drawn by the code |
 | [references.json](references.json) | The literature |
 
-The code is in `src/picopast/two_extremes/`, its tests in `tests/test_two_extremes*.py`. All data are open and need no login.
+The code is in `src/picopast/two_extremes/`, its tests in `tests/test_two_extremes*.py`. All data are open. Only the check with one satellite sensor needs a login, the free one of NASA Earthdata.
 
 ## Steps
 
@@ -29,6 +29,7 @@ Run from the main folder, in this order. Every download can be stopped and start
 | Second calculation with separate code | `picopast.two_extremes.check "North Indian"` | minutes |
 | Size of the oceans, map, reach since 1982 | `picopast.two_extremes.run waters`, then `places`, then `history` | minutes |
 | NOAA's own heatwave maps | `picopast.two_extremes.fetch noaa 1998 2025`, then `heat noaa`, then `run noaa` | 8 GB to read |
+| One satellite sensor alone | `picopast.two_extremes.fetch aqua`, then `stage aqua`, then `run aqua` | 11 GB to read, 0.5 GB on disk |
 | Floats, after the six oceans | `picopast.two_extremes.water fetch`, then `picopast.two_extremes.water` | 2 to 3 GB |
 | All tables and figures | `picopast.two_extremes.report` | 1 minute |
 

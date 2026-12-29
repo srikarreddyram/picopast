@@ -16,7 +16,7 @@ import numpy as np
 
 from picopast.habitat_report import minus
 from picopast.two_extremes import balance as B
-from picopast.two_extremes import figures, run, stage, world
+from picopast.two_extremes import fetch, figures, run, stage, world
 from picopast.two_extremes import water as W
 from picopast.two_extremes.figures import readable
 
@@ -108,6 +108,11 @@ class Facts:
         return self._read("noaa")
 
     @cached_property
+    def sensor(self) -> dict | None:
+        """MODIS-Aqua alone (``aqua``), and OC-CCI at the same places and times (``same``)."""
+        return self._read("one_sensor")
+
+    @cached_property
     def history(self) -> dict | None:
         return self._read("history")
 
@@ -165,8 +170,9 @@ class Facts:
         """The balance of every ocean, and of all six together, in one version of the analysis. Empty if it has not been worked out."""
         if key == "planned":
             return self.planned.shares("main") if self.planned else {}
-        if key == "noaa":
-            return {figures.SIX if n == "all" else n: v["chl"] for n, v in (self.noaa or {}).items()}
+        if key in ("noaa", "aqua", "same"):
+            got, y = (self.noaa, "chl") if key == "noaa" else (self.sensor, key)
+            return {figures.SIX if n == "all" else n: v[y] for n, v in (got or {}).items()}
         y = "bbp" if key in ("bbp", "carbon") else "chl"
         got = {n: self.res[n][y]["main"] if key in ("main", "bbp") else self.res[n][y]["variations"].get(key) for n in self.oceans}
         if self.all:
@@ -208,7 +214,7 @@ def page(f: Facts) -> str:
     out += _oceans(f) + _balance(f)
     if done:
         out += _tests(f)
-    out += _wrong(f) + _before(f) + _versions(f) + _strength(f) + _more(f)
+    out += _wrong(f) + _before(f) + _versions(f) + _strength(f) + (_sensor(f) if f.sensor else []) + _more(f)
     if done:
         out += _halves(f)
     if f.places:
@@ -342,6 +348,23 @@ def _versions(f: Facts) -> list[str]:
     rows = [[name, *(share(got[n]) if n in got else "" for n in names)] for name, got in f.versions()]
     return ["## 5. Other choices", "", "Share given back in every version of the analysis. A star marks what was added after the planned results were known.", "", table(["Version", *names], rows), "",
             "![Versions](figures/figS2_versions.png)", ""]
+
+
+def _sensor(f: Facts) -> list[str]:
+    """One satellite sensor alone beside the joined record, and what became of the prediction."""
+    rows, all_six = [], f.sensor["all"]
+    for n in f.oceans:
+        a, b = f.sensor[n]["aqua"], f.sensor[n]["same"]
+        rows.append([n, *(change(q["beta"]) for q in (a, b)), *(change(q["strength"]["cyclone"]) for q in (a, b)), *(share(q) for q in (a, b))])
+    rows.append(["**All six**", "", "", "", "", *(share(all_six[k]) for k in ("aqua", "same"))])
+    turned = [n for n in f.oceans if any(f.sensor[n]["aqua"][k]["estimate"] * f.sensor[n]["same"][k]["estimate"] < 0 for k in ("beta", "gain"))]
+    s = [all_six[k]["share"] for k in ("aqua", "same")]
+    inside = all(p["lo"] <= q["estimate"] <= p["hi"] for p, q in (s, s[::-1]))
+    first, last = fetch.AQUA_YEARS
+    return ["## 5c. One satellite sensor alone", "", f"The main version with the chlorophyll of MODIS-Aqua, {first}–{last}, and with OC-CCI where and when both have a value (Addendum B of the plan).", "",
+            table(["Ocean", "In a heatwave: MODIS-Aqua", "OC-CCI", "After a passage, mean of 72 days and 300 km: MODIS-Aqua", "OC-CCI", "Share given back: MODIS-Aqua", "OC-CCI"], rows), "",
+            f"Written down before: the same signs in both records (another sign in {words(turned)}), and for all six oceans together each share inside the interval of the other "
+            f"({'so it is' if inside else 'it is not so'}).", ""]
 
 
 def _strength(f: Facts) -> list[str]:

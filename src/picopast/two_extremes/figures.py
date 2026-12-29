@@ -446,6 +446,7 @@ VERSIONS = (("main", "Main analysis"), ("planned", "As planned, before the corre
             ("boxes of 10 by 30 degrees", "Compared inside boxes of 10° × 30°"),
             ("no period means", "Not compared with other water"), ("to 40 degrees", "Study waters to 40°"),
             ("weighted by normal chlorophyll", "In milligrams of chlorophyll"), ("1998-2011", "1998–2011 only"), ("2012-2025", "2012–2025 only"),
+            ("aqua", "One sensor, MODIS-Aqua, 2003–2021*"), ("same", "OC-CCI, same places and times*"),
             ("bbp", "Light scatter by particles"), ("carbon", "Phytoplankton carbon"))
 
 

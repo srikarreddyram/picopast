@@ -103,7 +103,10 @@ These points cannot be written from the data:
 - **D5. Demo laptop.** The app needs three folders that are not in git: `data/products/zone_explorer/` (8 MB),
   `storm_explorer/` (7 MB) and `explorer/` (62 MB). Copy them to the laptop used on 9 January.
   `picopast serve --demo` is the fallback.
-- **D6. Dataset release.** Whether to publish the 2012–2026 record on Zenodo before or after Review I.
+- **D6. Dataset release.** Whether to publish the 2012–2026 record on Zenodo, and when. *Prepared on 29 December:* `picopast release` writes everything into `data/release/` (five files,
+  320 MB: the index on 0.25° with heatwaves and cyclones, the maps at 4.6 km, a README, checksums, and a short program that recomputes a published number from the file). Before it goes out, the team fills in
+  the authors and the licence in its README. Then: sign in at https://zenodo.org, *New upload*, add the five files, type *Dataset*, reserve the DOI, publish. A published record cannot be deleted, only followed by a
+  new version. Its DOI belongs into both papers, under data. The code gets its own DOI when the GitHub repository is connected to Zenodo and a release is made there.
 - **D7. Review II/III dates** from the SRMIST calendar.
 - **D8. Title.** Working title "How Marine Heatwaves and Cyclones Reshape Ecosystem Energy Stress and Phytoplankton in
   the North Indian Ocean" vs the registered one. See `docs/guide_note_title.md`. One constant applies it:

@@ -528,6 +528,13 @@ def _moving_normal(args):
     print(moving_normal_report.write())
 
 
+def _release(args):
+    from picopast import release
+
+    for k, v in release.build(load_config(args.config), fine=not args.without_fine).items():
+        print(f"{k}: {v}")
+
+
 def _second_program(args):
     from picopast import second_look
 
@@ -719,6 +726,9 @@ def main(argv=None):
     c.add_argument("--report-only", action="store_true", help="rewrite the page from the saved results")
     c.add_argument("--keep-record", action="store_true", help="do not build the index record again from the raw files (saves eight minutes)")
     c.set_defaults(func=_second_program)
+    c = sub.add_parser("release", help="the index, hospitable water, heatwaves and cyclones as files for an archive such as Zenodo, checked against the published numbers (publishes nothing)")
+    c.add_argument("--without-fine", action="store_true", help="leave out the 4.6 km file (300 MB)")
+    c.set_defaults(func=_release)
     c = sub.add_parser("fetch-copernicus", help="download the ARMOR3D water column (needs a Copernicus Marine login)")
     c.add_argument("items", nargs="*", default=["armor3d_mld", "armor3d_t100", "armor3d_sss"])
     c.add_argument("--dry-run", action="store_true", help="list the files only")

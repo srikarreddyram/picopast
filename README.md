@@ -202,6 +202,7 @@ The Copernicus water column needs its own free login and environment; `picopast 
 | `picopast serve`, `zone-explorer-build`, `storm-explorer-build`, `explorer-build` | The app and its data |
 | `picopast moving-normal` | The story's four tests with heatwaves counted without the warming trend, and against the 30 years before each year |
 | `picopast second-program` | The headline numbers again, by programs that share no code with this one |
+| `picopast release` | The index, hospitable water, heatwaves and cyclones as files for an archive such as Zenodo (`data/release/`), checked against the published numbers. It publishes nothing |
 | `picopast review-docs`, `carbon-test` | Review I documents into `docs/review1/`; one CodeCarbon run (provisional) |
 
 `config/picopast.yaml` is the single place that defines the box, regions, seasons, periods and thresholds.
@@ -226,6 +227,7 @@ src/picopast/
   explorer/                 the Streamlit app and its data builders
   review1/                  generators of the Review I documents
 scripts/second_program/     five programs that compute the headline numbers again, without any code from src/
+scripts/release/            a short program that goes with the released data and recomputes one published number from it
 docs/
   storyline.md              the story every document follows
   *_preregistration.md      rules committed before each test

@@ -106,7 +106,7 @@ def test_the_final_test_scores_both_models_on_the_same_cells(tmp_path, monkeypat
             "json.dump({'levels': {'full model': {'brier': {'estimate': float(np.mean((m.predict(q['X']) - q['y']) ** 2))}}}}, open(t + '/forecast_h1.json', 'w'))")
     subprocess.run([sys.executable, "-c", code, str(tmp_path)], check=True)
     monkeypatch.setattr(D.H, "OUT", tmp_path)
-    for name, value in (("FINAL_MEMBERS", 2), ("PASSES", 2)):
+    for name, value in (("FINAL_MEMBERS", 2), ("PASSES", 2), ("OUT", tmp_path)):
         monkeypatch.setattr(D, name, value)
     monkeypatch.setattr(D, "device", lambda: torch.device("cpu"))
     r = D.final_lead(d, lead, "plain network")
@@ -117,6 +117,10 @@ def test_the_final_test_scores_both_models_on_the_same_cells(tmp_path, monkeypat
     skill = everywhere["network_over"]["published"]["brier_skill"]
     assert skill["estimate"] == pytest.approx(1 - everywhere["level"]["network"]["brier"]["estimate"] / everywhere["level"]["published"]["brier"]["estimate"])
     assert r["verdict"] == D.verdict(skill) and skill["lo"] <= skill["estimate"] <= skill["hi"]
+    monkeypatch.setattr(D, "average", None)                                                  # trained once: from here on the stored chances are used
+    assert D.final_lead(d, lead, "plain network") == r
+    with pytest.raises(SystemExit, match="holds plain network"):
+        D.final_lead(d, lead, "U-Net")
     known["levels"]["full model"]["brier"]["estimate"] += 0.001                              # another model than the published one is noticed
     (tmp_path / "forecast_h1.json").write_text(json.dumps(known))
     with pytest.raises(AssertionError, match="published score"):

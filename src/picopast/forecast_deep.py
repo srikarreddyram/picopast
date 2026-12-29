@@ -297,9 +297,16 @@ def trees(model: Path, x: np.ndarray) -> np.ndarray:
 
 def final_lead(d: dict, lead: int, best: str) -> dict:
     """The best network against the published model on 2020-2026, on the cells the published model was scored on."""
-    m, new = training_maps(d, lead), test_maps(d, lead)
-    p, passes = average(best, m, np.unique(m["year"]), new["x"], d["cells"], FINAL_MEMBERS)
-    del m
+    new, kept = test_maps(d, lead), OUT / f"final_h{lead}.npz"
+    if not kept.exists():                                                       # the chances are stored before they are scored, so that nothing after the training can lose them
+        m = training_maps(d, lead)
+        p, passes = average(best, m, np.unique(m["year"]), new["x"], d["cells"], FINAL_MEMBERS)
+        np.savez_compressed(kept, chance=p.astype("float32"), passes=passes, network=best)
+        del m
+    with np.load(kept) as z:
+        if str(z["network"]) != best:
+            raise SystemExit(f"{kept} holds {z['network']}, not {best}")
+        p, passes = z["chance"], [int(v) for v in z["passes"]]
     te = F.testing(d, lead)
     published = trees(H.OUT / f"zone_model_h{lead}.txt", te["X"])
     first, n = int(new["target"][0]), len(new["target"])

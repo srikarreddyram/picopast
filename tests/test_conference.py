@@ -11,6 +11,7 @@ from docx.oxml.ns import qn
 from docx.shared import Pt
 from PIL import Image
 
+from picopast import forecast_beside as B
 from picopast import forecast_now as N
 from picopast import habitat as H
 from picopast.conference import live as L
@@ -197,6 +198,60 @@ def test_the_better_informed_scores_are_used(tmp_path):
     assert L.newest([tmp_path / "a", tmp_path / "b", tmp_path / "none"])["series"]["scored"] == 5
     with pytest.raises(SystemExit, match="no scores"):
         L.newest([tmp_path / "none"])
+
+
+def _with_network(n: int, lower: float = 0.005, ended: bool = False, missing=()) -> dict:
+    """The same scores with the deep network beside them, added up by its own code; `missing` periods have no network forecast."""
+    s, rows = _scores(n, ended=ended), []
+    starts = [str(t.date()) for t in H.calendar(*N.SERIES)[0]]
+    for r in s["issues"]:
+        if r["start"] not in [starts[i] for i in missing]:
+            q = r["score"] and {"cells": r["score"]["cells"], "published": r["score"]["p"], "season": r["score"]["season"], "stays": r["score"]["stays"],
+                                "network": {"right": r["score"]["p"]["right"] + lower, "brier": r["score"]["p"]["brier"] - lower}}
+            rows.append(r | {"score": q})
+    return s | {"network": {"check": {"best": "U-Net"}, "series": B.series(rows, "2027-06-30" if ended else "2027-02-20"), "issues": rows}}
+
+
+def test_the_network_stands_beside_the_published_forecast():
+    p = P.Paper({})
+    L.write(p, _with_network(0))
+    assert len(p.blocks) == 2 and "none of its forecasts has been observed" in p.blocks[1][1]["text"]
+    p = P.Paper({})
+    L.write(p, _with_network(3))
+    first, second, (kind, t) = p.blocks[0][1]["text"], p.blocks[1][1]["text"], p.blocks[2]
+    assert first == _written(_scores(3))[0]                                                                    # what is said of the published forecast does not change
+    assert "The U-Net of our comparison" in second and "In the three periods scored it called 89.5% of the cells right, against 89.0% for the published forecast" in second
+    assert "lower one in 3 of 3" in second and "By the rule" not in second
+    assert kind == "table" and t["header"][1:4] == ["Right: trees", "Right: network", "Right: season"] and t["rows"][-1][:3] == ["**All**", "89.0%", "89.5%"]
+    assert t["rows"][0][4:6] == ["0.070", "0.065"] and "no forecast for" not in t["note"]
+    assert "In the one period scored" in _blocks(_with_network(1))[1][1]["text"]
+
+
+def _blocks(scores) -> list:
+    p = P.Paper({})
+    L.write(p, scores)
+    return p.blocks
+
+
+def test_a_network_forecast_that_is_missing_stays_visible():
+    t = _blocks(_with_network(4, missing=(1, 2)))[2][1]
+    assert [r[2] for r in t["rows"]] == ["89.5%", "–", "–", "89.5%", "89.5%"] and "The network has no forecast for two of these periods." in t["note"]
+    months = _blocks(_with_network(13, missing=(0, 1, 2, 3)))[2][1]["rows"]
+    assert [r[0] for r in months] == ["January", "February", "March", "April", "**All**"] and months[0][2] == "–"
+
+
+@pytest.mark.parametrize(("n", "lower", "said"), [(20, 0.005, "the network is better"), (20, -0.005, "the network is worse"), (9, 0.005, "no verdict, because fewer than 12")])
+def test_the_end_of_the_network_series_says_what_its_rule_gives(n, lower, said):
+    assert said in _blocks(_with_network(n, lower, ended=True))[1][1]["text"]
+
+
+def test_the_network_scores_are_read_from_beside_the_others(tmp_path):
+    s = _with_network(2)
+    (tmp_path / "network").mkdir()
+    (tmp_path / "scores.json").write_text(json.dumps({k: v for k, v in s.items() if k != "network"}))
+    assert "network" not in L.newest([tmp_path / "scores.json"])
+    (tmp_path / "network" / "scores.json").write_text(json.dumps(s["network"]))
+    assert L.newest([tmp_path / "scores.json"])["network"]["series"]["scored"] == 2
 
 
 def _outside(path) -> list[str]:

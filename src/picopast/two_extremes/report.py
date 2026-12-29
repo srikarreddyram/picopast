@@ -146,6 +146,11 @@ class Facts:
         return {n: c for n in self.oceans if (c := self._read(f"check_{n.lower().replace(' ', '_')}"))}
 
     @cached_property
+    def pixels(self) -> dict | None:
+        """The four satellite pixels of a cell that are read, against all 36 (``check.pixels``)."""
+        return self._read("check_pixels")
+
+    @cached_property
     def places(self) -> dict | None:
         return self._read("places")
 
@@ -589,7 +594,15 @@ def _check(f: Facts) -> list[str]:
     return ["## 11. The second calculation", "", "Heatwave days, storm distances, anomalies, the correction of the normal and one of each regression were worked out again from the raw files with separate, plain code "
             "(`src/picopast/two_extremes/check.py`). Largest differences from the main code:", "",
             table(["Ocean", "Cells × periods", "Share of heatwave, strong and cold days", "Storm passages compared", "Chlorophyll anomaly (log10)", "Backscattering anomaly (log10)", "Correction of the normal (log10)"], rows), "",
-            "The two regressions, every ninth cell, in log10:", "", table(["Ocean", "Cells", "Effect", "Plain code", "Main code"], slopes), ""]
+            "The two regressions, every ninth cell, in log10:", "", table(["Ocean", "Cells", "Effect", "Plain code", "Main code"], slopes), "", *(_pixels(f.pixels) if f.pixels else [])]
+
+
+def _pixels(t: dict) -> list[str]:
+    said = lambda q: [signed(100 * (10.0 ** q["mean"] - 1), 2) + "%", f"{100 * (10.0 ** q['rms'] - 1):.1f}%"]             # noqa: E731
+    return ["### Four pixels for 36", "", f"The study reads four of the 36 satellite pixels of a cell. In the square of {t['side']}° of every ocean that holds the most study cells all 36 were read as well, "
+            f"for the periods that start on {', '.join(t['dates'])}. Mean of the four against the mean of all valid ones:", "",
+            table(["Ocean", "Values", "Chlorophyll: average difference", "in a single value (root mean square)", "Backscattering: average difference", "in a single value", "Values that only 36 pixels give"],
+                  [["All six" if n == "all" else n, f"{t[n]['chl']['values']:,}", *said(t[n]["chl"]), *said(t[n]["bbp"]), f"{100 * t[n]['chl']['missed']:.1f}%"] for n in (*world.BASINS, "all")]), ""]
 
 
 def main() -> Path:

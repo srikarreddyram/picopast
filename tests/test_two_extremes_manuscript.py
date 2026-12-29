@@ -88,9 +88,14 @@ def test_the_second_calculation_is_shown_for_every_ocean_it_was_made_for():
     one = {"inputs": {"cells": 16, "periods": 1288, "share_of_hot_days_largest_difference": 2.4e-8, "share_of_cold_days_largest_difference": 0.0, "storm_passages_compared": 1416, "storm_differences_number": 0,
                       "chl_missing_differs": 0, "chl_largest_difference": 1.1e-7, "bbp_missing_differs": 2, "bbp_largest_difference": 0.0},
            "regression": {"cells": 1051, "heatwave_step": [-0.1077034, -0.1077034], "lift_lag": 2, "lift": [[0.08, 0.05, 0.02], [0.08, 0.05, 0.02]]}}
-    text = "\n".join(R._check(SimpleNamespace(checks={"North Indian": one, "South Pacific": {**one, "cleaned_normal": {"chl_largest_difference": 1.6e-9, "chl_largest_correction": 0.05}}})))
+    checks = {"North Indian": one, "South Pacific": {**one, "cleaned_normal": {"chl_largest_difference": 1.6e-9, "chl_largest_correction": 0.05}}}
+    text = "\n".join(R._check(SimpleNamespace(checks=checks, pixels=None)))
     assert "| North Indian | 16 × 1,288 | 2e-08 | 1,416, of which 0 differ | 1e-07, 0 gaps differ | 0, 2 gaps differ |  |" in text
     assert text.count("| South Pacific |") == 2 and "| 2e-09 |" in text and "| Heatwave step | −0.107703 | −0.107703 |" in text and "Lift, ring 3, after 16 days" in text
+    assert "Four pixels" not in text
+    seen = {"chl": {"values": 99973, "mean": -0.0001, "rms": 0.0225, "missed": 0.0364}, "bbp": {"values": 99966, "mean": 0.0001, "rms": 0.038, "missed": 0.0364}}
+    text = "\n".join(R._check(SimpleNamespace(checks=checks, pixels={"dates": ["2001-02-10"], "side": 20} | dict.fromkeys((*R.world.BASINS, "all"), seen))))
+    assert "| All six | 99,973 | −0.02% | 5.3% | +0.02% | 9.1% | 3.6% |" in text and text.count("| 99,973 |") == 7
 
 
 def test_the_lid_is_told_in_natural_numbers(tmp_path, monkeypatch):

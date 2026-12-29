@@ -1,9 +1,11 @@
 """The second calculation that the analysis plan asks for: the inputs and one regression again, from the raw files, with separate code.
 
     python -m picopast.two_extremes.check "North Indian"
+    python -m picopast.two_extremes.check pixels
 
 Nothing of the main code is used here except the places of files and, at the end, the numbers it is compared with. The code is plain and
-slow on purpose: single cells, pandas and loops.
+slow on purpose: single cells, pandas and loops. ``pixels`` answers another question: the study reads four of the 36 satellite pixels of a
+cell; do they give the value that all 36 give?
 """
 
 from __future__ import annotations
@@ -11,13 +13,16 @@ from __future__ import annotations
 import json
 import math
 import sys
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from itertools import groupby
 
 import numpy as np
 import pandas as pd
 
 from picopast.config import Config, load_config
-from picopast.two_extremes import world
+from picopast.ingest.occci import subset
+from picopast.two_extremes import fetch, stage, world
 
 CELLS, SEED = 16, 7
 START, END = pd.Timestamp("1998-01-01"), pd.Timestamp("2025-12-31")
@@ -255,6 +260,43 @@ def _plain(q: pd.DataFrame, terms: list[str]) -> np.ndarray:
     return np.linalg.lstsq(z[terms].to_numpy(), z["y"].to_numpy(), rcond=None)[0]
 
 
+def pixels(dates: tuple[str, ...] = ("2001-02-10", "2008-05-16", "2015-08-13", "2022-11-17"), side: int = 20) -> dict:
+    """Do the four pixels that the study reads stand for all 36 of a cell? In every ocean the square of 20 degrees with the most study
+    cells, read in full at four dates: the mean logarithm of the four against that of all valid ones."""
+    jobs = []
+    for name in world.BASINS:
+        d = stage.load(name)
+        lat, lon = np.asarray(d["lat"][:d["inner"]]), np.asarray(d["lon"][:d["inner"]])
+        lon = np.where(lon >= 180, lon - 360, lon)                                 # as on the server
+        boxes = Counter(zip(np.floor(lat / side).tolist(), np.floor(lon / side).tolist()))
+        south, west = (side * k for k in boxes.most_common(1)[0][0])
+        jobs += [(name, pd.Timestamp(t), south, west, lat, lon) for t in dates]
+
+    def one(job):
+        name, start, south, west, lat, lon = job
+        at = (np.arange(24 * side) + 0.5) / 24
+        got = subset(start, tuple(fetch.COLOUR.values()), south + side - at, west + at)
+        r, c = np.floor((south + side - lat) * 4).astype(int), np.floor((lon - west) * 4).astype(int)
+        inside, rows = (r >= 0) & (r < 4 * side) & (c >= 0) & (c < 4 * side), []
+        for y, field in fetch.COLOUR.items():
+            v = np.asarray(got[field], float)
+            x = np.log10(np.where((v > 0) & (v < 1e30), v, np.nan)).reshape(4 * side, 6, 4 * side, 6).transpose(0, 2, 1, 3)[r[inside], c[inside]]
+            few, every = x[:, 1::3, 1::3].reshape(len(x), -1), x.reshape(len(x), -1)          # the same four as in fetch.py
+            seen, all_seen = np.isfinite(few).any(axis=1), np.isfinite(every).any(axis=1)
+            rows.append({"ocean": name, "y": y, "cells": len(x), "seen": int(seen.sum()), "seen_by_36": int(all_seen.sum()),
+                         "apart": np.nanmean(few[seen], axis=1) - np.nanmean(every[seen], axis=1)})
+        return rows
+
+    with ThreadPoolExecutor(4) as pool:
+        t = pd.DataFrame([r for rows in pool.map(one, jobs) for r in rows])
+    out = {"dates": list(dates), "side": side}
+    for (y, name), q in [*((k, q) for k, q in t.groupby(["y", "ocean"])), *(((y, "all"), q) for y, q in t.groupby("y"))]:
+        e = np.concatenate(q["apart"].to_list())
+        out.setdefault(name, {})[y] = {"values": int(e.size), "mean": float(e.mean()), "rms": float(np.sqrt((e**2).mean())), "missed": float(1 - q["seen"].sum() / q["seen_by_36"].sum())}
+    (world.OUT / "results" / "check_pixels.json").write_text(json.dumps(out, indent=1))
+    return out
+
+
 def main(ocean: str) -> dict:
     out = {"ocean": ocean, "inputs": inputs(load_config(None), ocean), "cleaned_normal": cleaned(ocean), "regression": regression(ocean)}
     f = world.OUT / "results" / f"check_{ocean.lower().replace(' ', '_')}.json"
@@ -264,4 +306,4 @@ def main(ocean: str) -> dict:
 
 
 if __name__ == "__main__":
-    print(json.dumps(main(sys.argv[1] if len(sys.argv) > 1 else "North Indian"), indent=1, default=float))
+    print(json.dumps(pixels() if sys.argv[1:] == ["pixels"] else main(sys.argv[1] if len(sys.argv) > 1 else "North Indian"), indent=1, default=float))

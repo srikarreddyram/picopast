@@ -187,6 +187,7 @@ Share given back in every version of the analysis. A star marks what was added a
 | Less the difference 32 days before* | 29% [16–49%] | 115% [71–207%] | 75% [36–139%] | cannot be read | 49% [6–108%] | 25% [7–52%] | 50% [34–76%] |
 | Strong heatwaves only | 251% [114–712%] | 975% [517–2165%] | 747% [338–1708%] | cannot be read | 420% [55–1517%] | 144% [43–390%] | 378% [234–702%] |
 | Heatwaves without the warming trend | 46% [27–74%] | 128% [83–210%] | 93% [45–172%] | cannot be read | 57% [8–131%] | 34% [10–56%] | 64% [47–88%] |
+| NOAA's heatwave maps | 20% [11–35%] | 43% [27–78%] | 40% [20–75%] | cannot be read | 25% [4–56%] | 15% [5–27%] | 27% [19–40%] |
 | Same place, same year | 29% [16–51%] | 109% [69–183%] | 71% [35–132%] | cannot be read | 49% [6–112%] | 27% [8–58%] | 51% [35–78%] |
 | Against neither hot nor cold spells | 28% [16–50%] | 77% [48–139%] | 68% [33–129%] | cannot be read | 38% [5–87%] | 22% [6–42%] | 42% [29–64%] |
 | Trend in chlorophyll removed | 27% [14–48%] | 72% [46–127%] | 53% [21–108%] | cannot be read | cannot be read | 19% [4–37%] | 36% [24–55%] |
@@ -197,6 +198,8 @@ Share given back in every version of the analysis. A star marks what was added a
 | In milligrams of chlorophyll | 24% [13–42%] | 55% [34–99%] | 63% [29–120%] | cannot be read | 39% [4–94%] | 17% [4–31%] | 33% [22–50%] |
 | 1998–2011 only | 72% [41–122%] | 144% [74–317%] | 117% [38–264%] | cannot be read | cannot be read | 56% [39–91%] | 81% [55–124%] |
 | 2012–2025 only | 18% [7–36%] | 53% [30–104%] | 40% [15–73%] | cannot be read | cannot be read | cannot be read | 26% [17–42%] |
+| One sensor, MODIS-Aqua, 2003–2021* | 41% [19–76%] | 69% [41–139%] | 100% [47–196%] | 31% [10–99%] | 44% [4–115%] | 39% [16–63%] | 56% [37–89%] |
+| OC-CCI, same places and times* | 44% [18–83%] | 56% [33–117%] | 83% [34–176%] | 26% [1–96%] | cannot be read | 32% [9–53%] | 47% [30–77%] |
 | Backscattering by particles | 42% [20–74%] | 39% [8–83%] | 81% [11–173%] | cannot be read | cannot be read | cannot be read | 44% [26–64%] |
 | Phytoplankton carbon | 43% [21–77%] | 39% [6–86%] | 85% [13–177%] | cannot be read | cannot be read | cannot be read | 47% [27–68%] |
 
@@ -226,6 +229,22 @@ Written down before: the step is larger on strong days (clearly so in North Indi
 | **All six** |  |  | 55% [35–86%] | 151% [120–200%] | 22% [13–37%] | −129 [−178, −94] points |
 
 Written down before: cold spells raise chlorophyll in every ocean (clearly so in North Indian, South Indian, Western Pacific, South Pacific, Eastern Pacific and North Atlantic), give back more than cyclones (in North Indian, South Pacific, Eastern Pacific and North Atlantic), and give back less in the second half (clearly so in North Indian, South Indian, Western Pacific, South Pacific, Eastern Pacific and North Atlantic). Heatwaves and cold spells are compared here with water in neither.
+
+## 5c. One satellite sensor alone
+
+The main version with the chlorophyll of MODIS-Aqua, 2003–2021, and with OC-CCI where and when both have a value (Addendum B of the plan).
+
+| Ocean | In a heatwave: MODIS-Aqua | OC-CCI | After a passage, mean of 72 days and 300 km: MODIS-Aqua | OC-CCI | Share given back: MODIS-Aqua | OC-CCI |
+| --- | --- | --- | --- | --- | --- | --- |
+| North Indian | −19.2% [−22.2, −16.7] | −18.9% [−22.1, −15.8] | +9.5% [+4.8, +14.1] | +9.9% [+4.7, +15.1] | 41% [19–76%] | 44% [18–83%] |
+| South Indian | −9.1% [−12.3, −5.6] | −8.6% [−12.1, −5.0] | +5.7% [+4.1, +7.4] | +4.3% [+3.0, +5.7] | 69% [41–139%] | 56% [33–117%] |
+| Western Pacific | −13.4% [−15.5, −11.3] | −11.0% [−12.7, −9.3] | +4.6% [+2.7, +7.0] | +3.1% [+1.5, +5.0] | 100% [47–196%] | 83% [34–176%] |
+| South Pacific | −9.7% [−15.0, −4.2] | −7.0% [−11.2, −2.7] | +4.2% [+1.6, +6.8] | +2.4% [0.0, +4.7] | 31% [10–99%] | 26% [1–96%] |
+| Eastern Pacific | −10.8% [−15.9, −6.4] | −9.7% [−14.5, −5.6] | +2.9% [+0.3, +6.1] | +2.2% [−0.3, +5.4] | 44% [4–115%] | cannot be read |
+| North Atlantic | −13.4% [−16.3, −10.6] | −13.3% [−16.1, −10.5] | +3.1% [+1.2, +4.7] | +2.6% [+0.7, +4.1] | 39% [16–63%] | 32% [9–53%] |
+| **All six** |  |  |  |  | 56% [37–89%] | 47% [30–77%] |
+
+Written down before: the same signs in both records (another sign in none), and for all six oceans together each share inside the interval of the other (so it is).
 
 ## 6. Smaller questions
 
@@ -424,13 +443,32 @@ Heatwave days, storm distances, anomalies, the correction of the normal and one 
 
 | Ocean | Cells × periods | Share of heatwave, strong and cold days | Storm passages compared | Chlorophyll anomaly (log10) | Backscattering anomaly (log10) | Correction of the normal (log10) |
 | --- | --- | --- | --- | --- | --- | --- |
-| North Indian | 16 × 1,288 | 2e-08 | 416, of which 0 differ | 1e-07, 0 gaps differ | 3e-07, 0 gaps differ |  |
+| North Indian | 16 × 1,288 | 2e-08 | 416, of which 0 differ | 1e-07, 0 gaps differ | 3e-07, 0 gaps differ | 2e-09 |
+| South Pacific | 16 × 1,288 | 2e-08 | 302, of which 0 differ | 1e-07, 0 gaps differ | 3e-07, 0 gaps differ | 5e-10 |
 
 The two regressions, every ninth cell, in log10:
 
 | Ocean | Cells | Effect | Plain code | Main code |
 | --- | --- | --- | --- | --- |
-| North Indian | 1,051 | Heatwave step | −0.107703 | −0.107703 |
-|  |  | Lift, ring 1, after 16 days | 0.079669 | 0.079669 |
-|  |  | Lift, ring 2, after 16 days | 0.050193 | 0.050193 |
-|  |  | Lift, ring 3, after 16 days | 0.027591 | 0.027591 |
+| North Indian | 1,051 | Heatwave step | −0.109922 | −0.109922 |
+|  |  | Lift, ring 1, after 16 days | 0.090153 | 0.090153 |
+|  |  | Lift, ring 2, after 16 days | 0.058886 | 0.058886 |
+|  |  | Lift, ring 3, after 16 days | 0.034413 | 0.034413 |
+| South Pacific | 3,532 | Heatwave step | −0.033110 | −0.033110 |
+|  |  | Lift, ring 1, after 16 days | 0.009933 | 0.009933 |
+|  |  | Lift, ring 2, after 16 days | 0.006471 | 0.006471 |
+|  |  | Lift, ring 3, after 16 days | 0.005219 | 0.005219 |
+
+### Four pixels for 36
+
+The study reads four of the 36 satellite pixels of a cell. In the square of 20° of every ocean that holds the most study cells all 36 were read as well, for the periods that start on 2001-02-10, 2008-05-16, 2015-08-13, 2022-11-17. Mean of the four against the mean of all valid ones:
+
+| Ocean | Values | Chlorophyll: average difference | in a single value (root mean square) | Backscattering: average difference | in a single value | Values that only 36 pixels give |
+| --- | --- | --- | --- | --- | --- | --- |
+| North Indian | 11,819 | +0.01% | 6.6% | −0.05% | 6.4% | 5.3% |
+| Western Pacific | 17,083 | −0.03% | 5.4% | +0.02% | 9.2% | 4.1% |
+| Eastern Pacific | 17,578 | −0.05% | 5.1% | −0.09% | 8.8% | 2.3% |
+| North Atlantic | 18,817 | +0.02% | 5.2% | −0.01% | 8.3% | 1.2% |
+| South Indian | 17,327 | −0.03% | 5.2% | +0.05% | 9.3% | 5.2% |
+| South Pacific | 17,349 | −0.06% | 4.7% | −0.04% | 11.6% | 4.4% |
+| All six | 99,973 | −0.02% | 5.3% | −0.02% | 9.2% | 3.6% |

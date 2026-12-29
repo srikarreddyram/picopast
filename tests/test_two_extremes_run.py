@@ -355,6 +355,31 @@ def test_the_second_calculation_agrees_on_made_up_series(made_up, monkeypatch, t
     assert np.allclose(*q["lift"], atol=1e-6) and max(np.subtract(q["lift"][0], r["lift"][0])) > 0.001
 
 
+def test_the_four_pixels_of_a_cell_are_held_against_all_36(monkeypatch, tmp_path):
+    """The answer of the server is made up from its own global grid, so the test also shows that the four are the ones that ``fetch`` reads."""
+    from picopast.two_extremes import check, fetch, world
+
+    lat, lon = (q.ravel() for q in np.meshgrid(np.arange(10.125, 12, 0.25), np.arange(200.125, 203, 0.25), indexing="ij"))
+    monkeypatch.setattr(stage, "load", lambda name: {"lat": np.r_[lat, -30.125], "lon": np.r_[lon, 20.125], "inner": lat.size + 1})
+    monkeypatch.setattr(world, "OUT", tmp_path)
+    (tmp_path / "results").mkdir()
+
+    def answer(start, names, north_to_south, west_to_east):
+        row, col = np.rint((90 - north_to_south) * 24 - 0.5).astype(int), np.rint((west_to_east + 180) * 24 - 0.5).astype(int)
+        read = ((row - fetch.ROWS[0]) % fetch.STEP == 0)[:, None] & ((col - fetch.COLS[0]) % fetch.STEP == 0)
+        cell = 0.01 * (row // 6)[:, None] + 0.02 * (col // 6)
+        gap = read & (np.floor(west_to_east * 4) == -160 * 4)                                      # one of twelve columns of cells
+        return {"chlor_a": np.where(gap, 9.97e36, 10**cell).astype(np.float32), "bbp_443": (10 ** (cell + 0.1 * read)).astype(np.float32)}
+
+    monkeypatch.setattr(check, "subset", answer)
+    got = check.pixels(dates=("2001-02-10", "2008-05-16"))
+    six = got["all"]
+    assert set(got) == {"dates", "side", "all", *world.BASINS} and six["bbp"]["values"] == 6 * 2 * lat.size
+    assert abs(six["chl"]["mean"]) < 1e-6 and six["chl"]["rms"] < 1e-5 and abs(six["chl"]["missed"] - 1 / 12) < 1e-9
+    assert abs(six["bbp"]["mean"] - 0.1 * 32 / 36) < 1e-5 and six["bbp"]["missed"] == 0
+    assert (tmp_path / "results" / "check_pixels.json").exists()
+
+
 def test_noaas_categories_become_cells_and_bits():
     from picopast.two_extremes import fetch
 

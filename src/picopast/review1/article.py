@@ -196,46 +196,47 @@ def _abroad(N: dict) -> str:
 
 
 def abstract(N: dict) -> str:
-    return (f"A marine heatwave puts a warm layer on the sea and keeps nutrients below; a cyclone breaks that layer. The North "
-            f"Indian Ocean gets both, but their effects on phytoplankton are mostly studied apart. We compare "
-            f"them on one measure: the area of *hospitable water*, where a satellite index of picoeukaryotes, very small "
-            f"phytoplankton, is above its 2012–2019 median. The index follows estimates from NASA's PACE mission that agree in "
+    m = N["witnesses"]["moving"]
+    flat = f"; without the sea's warming trend it is {m['back']}" if m else ""
+    return (f"Marine heatwaves cover the sea with warm water and cut phytoplankton off from the nutrients below; cyclones bring nutrients up "
+            f"again. Both happen in the North Indian Ocean but are mostly studied one at a time. We compare them by *hospitable water*: the area "
+            f"where a satellite index of picoeukaryotes, very small phytoplankton, exceeds its 2012–2019 median. "
+            f"The index follows estimates from NASA's PACE mission that agree in "
             f"pattern with ship counts of 1993–2005, mostly from the Arabian Sea; {N['ship_new_n']} newer stations in the east "
             f"{'agree with it too' if N['ship_new_holds'] else 'do not support it'}, and its colour rule "
-            f"{_abroad(N)}. An older satellite carries it back to 2012. In heatwave "
-            f"water, {N['take']} percentage points less of the sea is hospitable. After a cyclone the share rises by "
-            f"{N['give_normal']} points over normal water and {N['give_hot']} over heatwave water, compared with similar water "
-            f"without a cyclone, and we found no difference between the two. Yet cyclones give back only {N['back']} "
-            f"{N['back_ci']} of what heatwaves take, mostly because heatwaves reach about {N['times']} times as much water. In "
-            f"{N['blocks'][0]['years']} the two reached about the same share of the sea. A forecast from the recent state and the "
-            f"season is right for {N['right1']} of the sea 8 days ahead, against {N['season']} for the season alone, and is "
-            f"weakest after cyclones. The main tests and their pass marks were fixed before the results were computed. These are "
-            f"associations, not causes.")
+            f"{_abroad(N)}. An older satellite carries it back to 2012. The hospitable share is {N['take']} percentage points lower in heatwave "
+            f"water than in normal water. Behind a cyclone it goes up by {N['give_normal']} points in normal water and {N['give_hot']} in heatwave "
+            f"water, measured against similar water without a cyclone; we found no difference between the two. Over the whole sea, "
+            f"cyclones return only {N['back']} {N['back_ci']} of the loss, mostly because heatwaves now reach about {N['times']} times as "
+            f"much water{flat}. A forecast from the recent state and the season calls "
+            f"{N['right1']} of the sea right 8 days ahead; the season alone gets {N['season']}. It does worst behind cyclones. We fixed the main "
+            f"tests and pass marks before computing any result. This shows association, not cause.")
 
 
 def introduction(P: Paper):
     P.head("Introduction")
     P.body(
-        "A marine heatwave is a spell of at least five days in which the sea surface is warmer than 90% of past values for that "
-        "place and date [@hobday]. Heatwaves have become longer and more frequent [@oliver]. Warm surface water floats on the "
-        "colder water below and weakens the mixing that lifts nutrients into the light. Hot extremes and low chlorophyll often "
-        "occur together [@legrix21, @legrix22], also in the North Indian Ocean [@krishnapriya].",
-        "A tropical cyclone does the opposite. Its wind stirs the upper ocean and lifts cold, nutrient-rich water. Phytoplankton "
-        "blooms follow many storms in the nutrient-poor North Indian Ocean [@kuttippurath], and cyclones can suppress heatwaves "
-        "by cooling the sea [@pun]. In May 2020 one storm, Amphan, crossed a heatwave in the Bay of Bengal [@rathore].",
-        f"So the two events pull in opposite directions. {story.QUESTION} In the literature we reviewed we found limited evidence on "
-        "this question. Le Grix et al. [@legrix21] already mapped hot and low-chlorophyll extremes together. We add cyclones, "
-        "one measure for both events, and the balance between them. This paper presents:")
+        "The usual definition of a marine heatwave asks for five days or more with a sea surface above the 90th percentile for the place "
+        "and the date [@hobday]. Over the past century such events have grown longer and more frequent [@oliver]. Warm water is light. It "
+        "stays on top, mixing weakens, and fewer nutrients come up to where there is light. Satellites often see little chlorophyll where "
+        "the sea is unusually hot [@legrix21, @legrix22], and the North Indian Ocean is no exception [@krishnapriya].",
+        "Tropical cyclones work the other way. Their wind stirs the upper ocean and brings up cold water with nutrients in it. After many "
+        "storms, satellites see phytoplankton bloom in the parts of the North Indian Ocean that are poorest in nutrients [@kuttippurath]. "
+        "By cooling the surface, a cyclone can also suppress a heatwave [@pun]. The Bay of Bengal saw both at once in May 2020, when "
+        "cyclone Amphan passed over a heatwave [@rathore].",
+        f"So the two events pull in opposite directions. {story.QUESTION} We found limited evidence on this question in the literature that "
+        "we reviewed. Le Grix et al. [@legrix21] already mapped hot and low-chlorophyll extremes together. We add cyclones, "
+        "one measure for both events, and the balance between them. We contribute:")
     P.points([
-        "a satellite record of picoeukaryotes for 2012–2026, checked against four sets of counts made on ships;",
-        "a comparison of heatwaves and cyclones on one measure, and the share of the loss that cyclones give back;",
-        "the reach of both events since 1982;",
-        "a forecast of hospitable water up to 16 days ahead, tested on years it never saw and then written down before its days."])
+        "a satellite record of picoeukaryotes, 2012–2026, held against four sets of ship counts;",
+        "heatwaves and cyclones compared with one measure, and how much of the heatwaves' loss the cyclones make good;",
+        "how much water each event has reached since 1982;",
+        "a forecast of hospitable water for the next 16 days, tested on years it never saw and then written down before its days."])
 
 
 def data(P: Paper):
     P.head("Data")
-    P.body("The study box is 0–25°N, 50–100°E. Table I lists the data. All of them are open.")
+    P.body("We work between 0° and 25°N and between 50° and 100°E. Every data set in Table I can be downloaded by anyone.")
     P.table("Data sources", ["Data", "Source", "Used for"], [
         ["Very small phytoplankton, 2024–", "PACE satellite, MOANA algorithm [@werdell, @lange]", "Target of the record"],
         ["Ocean colour, 2012–", "VIIRS on SNPP, 8-day, 4 km [@obpg]", "The record; chlorophyll-a, particulate organic carbon"],
@@ -253,42 +254,45 @@ def methods(P: Paper, N: dict):
     P.head("Methods")
     P.subhead("A record of very small phytoplankton")
     P.body(
-        "The MOANA algorithm [@lange] estimates three groups from PACE data: *Prochlorococcus*, *Synechococcus* and picoeukaryotes. "
-        "It was built on Atlantic data, so we first tested it in our region. We compared the PACE-era mean of each month with "
-        "surface counts made on ships in the same place and month of 1993–2005. We accepted a group only if the 95% interval of its "
-        "rank correlation, from resampling whole cruises, lay above zero, with at least 30 stations. This tests where and when values are high or low. It "
-        "cannot test today's values, because the counts are twenty years older. A second check, added later with its own rule fixed in advance, "
+        "MOANA [@lange] turns the colours seen by PACE into estimates of three groups: *Prochlorococcus*, *Synechococcus* and picoeukaryotes. "
+        "It was made with Atlantic data, so before anything else we tested it in our own region. We took counts from ships, 1993–2005, and "
+        "set beside each the mean of all PACE maps for its place and calendar month. To pass, a group needed 30 stations or more and a rank "
+        "correlation whose 95% interval, found by redrawing whole cruises, lay above zero. Twenty years separate the counts from the maps. "
+        "The test can therefore say whether a map is high and low in the right places and months, but nothing about the values of "
+        "today. A second check, added later with its own rule fixed in advance, "
         f"uses counts from the record's own years: {N['ship_new_n']} stations of {N['ship_new_cruises']} cruises, 2015–2019, ranked inside each cruise. "
         "A third leaves our region. A model that sees only the five colours and sunlight learns from PACE in our two seas and then ranks the open-ocean stations of "
         f"a voyage through the Pacific, beside satellite chlorophyll at the same stations. A model of the same kind, on the merged colours of OC-CCI, "
         f"ranks the stations of {N['south_cruises']} cruises in the South China Sea, inside each cruise.",
-        "For the accepted group we trained gradient-boosted trees [@lgbm] on the 8-day periods since March 2024 that both "
-        "satellites saw. The inputs are VIIRS reflectances and their ratios, light, position and season; the target is the PACE "
-        f"estimate. Applied to all VIIRS data, the model gives {N['periods']} maps from January 2012 to September 2026. Sea "
-        "temperature is not an input, so a heatwave cannot lower the index by construction. The result is a relative index, not a "
-        "cell count.")
+        "The group that passed got a model of its own: gradient-boosted trees [@lgbm], trained on all 8-day periods since March 2024 in which "
+        "both satellites saw the sea. They read VIIRS reflectances and ratios of them, light, position and season, and learn to give the PACE "
+        f"estimate. Run over the whole VIIRS archive, they make {N['periods']} maps from January 2012 to September 2026. Sea temperature is "
+        "left out on purpose. With it, the model itself could turn heat into a lower index, and the comparison below would be circular. "
+        "What comes out is a relative index. It does not count cells.")
     P.subhead("Hospitable water")
     P.body(
-        "On a 0.25° grid, water is *hospitable* where the index is above the 2012–2019 median of its sea (Arabian Sea or Bay of "
-        "Bengal). The median leaves as much room for a loss as for a gain. From each cell's state (1 or 0) we subtract how "
-        "often that cell was hospitable at that time of year in 2012–2019. Averages of this difference are changes in percentage "
-        f"points of area. The study waters are the {N['waters']} of sea north of 5°N and within 300 km of a cyclone track.")
+        "We call a 0.25° cell *hospitable* when its index lies above a fixed line: the median of all values of 2012–2019 in the same sea, "
+        "the Arabian Sea or the Bay of Bengal. A line in the middle can be crossed as easily downwards as upwards. A cell scores 1 or 0, and "
+        "from this we take away how often the same cell was hospitable at this time of year in 2012–2019. Averaged over an area, these "
+        "differences are changes in percentage points. Our study waters are the part of the box north of 5°N that lies no more than 300 km from "
+        f"some cyclone track, {N['waters']} in all.")
     P.subhead("Heatwaves and cyclones")
     P.body(
-        "Heatwaves follow [@hobday] against a fixed 1991–2020 normal. Cyclones are storms with winds of at least 34 kt, at least "
-        "50 km from land. Water counts as reached by a cyclone within 150 km of its track, for 64 days.")
+        "We find heatwaves with the definition of [@hobday]; the normal is that of 1991–2020 and stays the same for all years. A storm counts "
+        "as a cyclone when its wind is 34 kt or stronger and its centre is 50 km or more from land. It reaches all water up to 150 km from "
+        "its track, and we let the reach last 64 days.")
     P.subhead("The comparison")
     P.body(
-        "We compare circles of 150 km radius. Test Q1 is the level in heatwave water minus the level in normal water, both without a "
-        "cyclone. Tests Q2 (normal water) and Q3 (heatwave water) are the change from the last 8-day period before a cyclone to "
-        "the first two after it, minus the change in water of the same kind, sea and season with no cyclone within 500 km. "
-        "Intervals (95%) come from resampling whole calendar years, so that everything in a year moves together. The p-values are "
-        "corrected for four tests (Holm). As a placebo, we moved every cyclone to the same dates in other years.")
+        "The unit is a circle of 150 km radius. Q1 asks how far the level in heatwave water is from that in normal water when no cyclone is "
+        "near. Q2 and Q3 ask what a cyclone changes, in normal water and in heatwave water: we take the first two 8-day periods after it, "
+        "subtract the last one before it, and subtract the change of similar water (same kind, sea and season) that had no cyclone within "
+        "500 km. For the 95% intervals we redraw whole calendar years, since weeks of one year are not independent of each other. Holm's "
+        "method corrects the p-values for four tests. As a placebo, every cyclone was also put on the same dates of other years.")
     P.subhead("The balance")
     P.body(
-        "Test Q4 is the share given back: the hospitable area-days gained in the 64 days after cyclones, divided by the hospitable "
-        "area-days lost in heatwaves. Both are a strength times a reach: how much the water changes where the event happens, and how "
-        "much water the event covers.")
+        "Q4 sets gain against loss. We add up the hospitable area-days that appear in the 64 days after cyclones and divide them by those "
+        "that disappear in heatwaves. Each of the two sums is a strength (how much the water changes where the event is) times a reach (how "
+        "much water the event covers).")
     P.subhead("Energy stress")
     P.body(
         "A second measure asks whether food keeps up with need. Energy demand grows with temperature: ln D = (T′/10) ln Q10, with "
@@ -298,19 +302,19 @@ def methods(P: Paper, N: dict):
         "each compared with the same place in years without a storm. The index is a hypothesis about ecosystems. We measured no animals.")
     P.subhead("The forecast")
     P.body(
-        "At the end of an 8-day period we predict which cells will be hospitable in the next period and in the one after. "
-        "Gradient-boosted trees with fixed settings are trained on 2012–2019 and scored once on 2020–2026. The inputs are the "
-        "recent index, the normal state, place and season, the ocean state (temperature at the surface and at 100 m, heatwaves, "
-        "mixed layer, salinity) and recent cyclones. Gate F1 asks whether the forecast beats both the season and the rule that "
+        "When an 8-day period ends, we predict for each cell whether it will be hospitable in the next one and in the one after that. "
+        "Gradient-boosted trees with fixed settings learn from 2012–2019 and are scored once, on 2020–2026. They know how the index was "
+        "lately, what is normal, the place, the season, which cyclones came by, and the state of the ocean: heatwaves, salinity, the mixed "
+        "layer, and temperature at 100 m and at the surface. To pass gate F1, the forecast must beat the season as well as the rule that "
         "nothing changes. Gate F2 asks whether the ocean state and cyclones add skill.",
         "Suomi NPP, the satellite of the record, was switched off on 2 November 2026. To go on, we make the index from its sister NOAA-20 on the "
         "same scale and keep the models. A rule fixed in advance asks whether the forecast from NOAA-20 still beats the season and persistence on "
         "2020–2026. We then score every 8-day period after the end of the record, and we store forecasts before their days begin.")
     P.subhead("Rules fixed in advance")
     P.body(
-        "For each analysis, the questions, thresholds, tests and gates were committed to the project's version history before the "
-        "results were computed. The signs of Q1 to Q3 were expected, because earlier work on the same record had pointed that way; "
-        "their size on one scale, the balance and the forecast were new. Checks that we added later are marked *post-hoc* below.")
+        "Questions, thresholds, tests and gates of every analysis went into the project's version history first; the results were computed "
+        "afterwards. The signs of Q1 to Q3 were no surprise, because earlier work on the same record had pointed that way. New were "
+        "their size on one scale, the balance and the forecast. *Post-hoc* marks the checks that we added later.")
 
 
 def _elsewhere(N: dict) -> str:
@@ -329,6 +333,15 @@ def _newer(N: dict) -> str:
     control = (f"Satellite chlorophyll does not rank the ships' own chlorophyll there either ({num(_interval(same, 'rho'), 2, sign=False)}, {same['n']} "
                "stations). " if same["lo"] <= 0 else "")
     return f"{story.newer_ships(N)} {poor}{control}{_elsewhere(N)}"
+
+
+def _both_changed(N: dict) -> str:
+    """The one pair of choices under which all of it could come back."""
+    m = N["witnesses"]["moving"]
+    if not m or not m["bay"] or not m["bay_open"]:
+        return ""
+    return (f" Two changes at once can open the question again: in the Bay of Bengal alone, with the warming trend taken out, the share is {m['bay']} "
+            "(post-hoc).")
 
 
 def _second(N: dict) -> str:
@@ -355,20 +368,19 @@ def results(P: Paper, N: dict, F: dict):
         f"{_newer(N)}"
         f"*Synechococcus* ({g['syn']['moana_stats']['rho']:.2f}) and *Prochlorococcus* "
         f"({g['pro']['moana_stats']['rho']:.2f}) do not pass, so we do not use them here. On six months that the record's model never "
-        f"saw, its error is {months['better']} below that of the seasonal average, and it puts {months['side']} of the pixels on the "
-        f"right side of the median; the season alone gets {months['side_season']} (post-hoc). On places it never saw, the error is "
+        f"saw, it errs {months['better']} less than the seasonal average does. It calls {months['side']} of the pixels correctly as above or "
+        f"below the median, where the season alone manages {months['side_season']} (post-hoc). On places it never saw, the error is "
         f"{places['better']} lower. The truth in this test is the PACE estimate (Fig. 1).")
     P.figure(F["ruler"], "How the record was made. Left to right: mean PACE estimate; rank agreement with ship counts for three groups, "
              "with 95% intervals; the index averaged over the study box; hospitable water in one 8-day period.")
     P.subhead("Heatwaves take, cyclones give back")
     tests = {r[0]: r for r in N["zone_tests"]}
     P.body(
-        f"In heatwave water, {N['take']} points less of the sea is hospitable (Table II, Fig. 2). After a cyclone the share rises by "
-        f"{N['give_normal']} points over normal water and by {N['give_hot']} over heatwave water. The gain is clear for "
-        f"{N['lasts_normal']} days over normal water and {N['lasts_hot']} days over heatwave water. The placebo shows "
-        f"{N['placebo_normal']} and {N['placebo_hot']} points: where no cyclone passed, nothing changed. The water column fits this "
-        f"picture. The mixed layer is {N['thinner']} thinner in heatwaves, and after a cyclone the water at 100 m is "
-        f"{N['colder']} colder.")
+        f"The hospitable share is {N['take']} points lower in heatwave water than in normal water (Table II, Fig. 2). Behind a cyclone it goes "
+        f"up, by {N['give_normal']} points where the water was normal and by {N['give_hot']} where it was in a heatwave. This gain can be told "
+        f"from zero for {N['lasts_normal']} days in normal water and for {N['lasts_hot']} days in heatwave water. In the placebo, where no "
+        f"cyclone passed, nothing happens: {N['placebo_normal']} and {N['placebo_hot']} points. The water column agrees. In heatwaves "
+        f"the mixed layer loses {N['thinner']}, and behind a cyclone the sea at 100 m is colder by {N['colder']}.")
     P.table("Hospitable water: the four tests", ["Test", "What is compared", "Estimate [95%]", "p"], [
         ["Q1", "Level: heatwave minus normal water (points)", tests["Q1"][2], tests["Q1"][3]],
         ["Q2", "Change after a cyclone, normal water (points)", tests["Q2"][2], tests["Q2"][3]],
@@ -378,10 +390,10 @@ def results(P: Paper, N: dict, F: dict):
     P.figure(FIG / "habitat_conditions.png", "Change in hospitable water, with 95% intervals, in all study waters and in each sea. "
              "Heatwave: level against normal water. Cyclone: change against similar water without a cyclone.")
     P.body(
-        f"Energy stress agrees (Table III). Before a storm, supply is {N['supply_down'][0]} {N['supply_down'][1]} lower in heatwave "
-        f"water and stress is {N['stress_up'][0]} {N['stress_up'][1]} higher. A storm lowers stress by {N['relief'][0]} "
-        f"{N['relief'][1]} compared with storm-free years, mostly because supply rises by {N['supply_up'][0]}. Of the places relieved "
-        f"in the first 8 days, {N['h3']} are still relieved 8 days later.")
+        f"The energy index says the same (Table III). Just before a storm, heatwave water has {N['supply_down'][0]} {N['supply_down'][1]} less "
+        f"supply than normal water and {N['stress_up'][0]} {N['stress_up'][1]} more stress. The storm then brings stress down by "
+        f"{N['relief'][0]} {N['relief'][1]} against years without a storm, and most of that comes from supply, which goes up by "
+        f"{N['supply_up'][0]}. Where the first 8 days brought relief, {N['h3']} of the places still have it 8 days later.")
     P.table("Energy stress: the four tests", ["Test", "What it asks", "Estimate [95%]", "p", "Passes"], [
         [r["id"], r["text"], r["estimate"], r["p"], "yes" if r["passes"] else "no"] for r in N["stress_tests"]],
         [0.85, 2.85, 3.15, 0.85, 0.9], note="Natural logs, Q10 = 2 (H3: a share). *Passes* means that it passes for Q10 = 2 and for Q10 = 3.")
@@ -390,32 +402,33 @@ def results(P: Paper, N: dict, F: dict):
         f"Three tests looked for a difference, and none found one: {N['interaction']} points in hospitable water, {N['h2b']} in the "
         f"relief of stress, and {N['bloom']} log10 (99% interval) in the chlorophyll bloom after {N['bloom_storms']} storms of the "
         f"whole Indian Ocean. Only the bloom test is precise enough to rule out a meaningful effect: {N['bloom_pct'][0]} "
-        f"{N['bloom_pct'][1]}. Heatwave water that a cyclone hits goes from {N['before']} points below normal to {N['after']} points "
-        "above it.")
+        f"{N['bloom_pct'][1]}. When a cyclone crosses heatwave water, the water moves from {N['before']} points under its normal state to "
+        f"{N['after']} points over it.")
     P.subhead("Yet only a small part comes back")
     P.body(
-        f"Cyclones give back {N['back']} {N['back_ci']} of the hospitable water that heatwaves take (Fig. 3). On an average day "
-        f"heatwaves remove {N['lost_km2']} km² of it and cyclones add {N['gained_km2']} km². Strength differs less than reach: a heatwave "
-        f"takes {_size(N['strength_heat'])} points where it happens and a cyclone, averaged over 64 days, adds "
-        f"{_size(N['strength_cyclone'])}. But on an average day {N['reach_heat']} of the study waters is in a "
-        f"heatwave and {N['reach_cyclone']} has had a cyclone in the past 64 days, a ratio of {N['times_ci']}.")
+        f"Over all study waters, cyclones return {N['back']} {N['back_ci']} of what is lost in heatwaves (Fig. 3). In area, the average day has "
+        f"a loss of {N['lost_km2']} km² and a gain of {N['gained_km2']} km². Strength explains little of this gap: where it happens, a heatwave "
+        f"changes the share by {_size(N['strength_heat'])} points, and a cyclone by {_size(N['strength_cyclone'])}, averaged over its 64 days. "
+        f"Reach explains most of it. Heatwaves hold {N['reach_heat']} of the study waters on the average day, and {N['reach_cyclone']} "
+        f"lie within reach of a cyclone of the past 64 days. The ratio is {N['times_ci']}.")
     P.figure(FIG / "habitat_balance.png", "Strength, reach and balance of heatwaves and cyclones, with 95% intervals. The balance is "
              "the area of hospitable water taken or given on an average day.")
     P.body(
-        f"No choice brings all of it back, but some move the number (Fig. 4). We changed the distance, the time window, the threshold, the heatwaves, the satellite "
-        f"record and the way of counting. The share given back runs from {N['lowest']} to {N['highest']}, and no interval reaches "
-        f"100%; the highest ends at {N['highest_end']}. Another {len(N['counted']) - N['readable']} cases cannot be read, because there "
-        f"the gain alone is not clearly above zero. One of them is the Arabian Sea alone, which has few cyclones.{_second(N)}",
+        f"How much comes back depends on our choices, but under none of them is it everything (Fig. 4). We varied one thing at a time: distance "
+        f"and time window, the threshold, what counts as a heatwave, the satellite record, and how cells are counted. The share lies anywhere "
+        f"from {N['lowest']} to {N['highest']}; the upper ends of the intervals stop at {N['highest_end']}, short of 100%. In "
+        f"{len(N['counted']) - N['readable']} more cases there is nothing to divide, since even the gain cannot be told from zero. The Arabian Sea on "
+        f"its own, with its few cyclones, is such a case.{_both_changed(N)}{_second(N)}",
         f"The heat itself tells the same story. Heatwave water under a cyclone is {N['ends_times_ci']} times as likely to leave the "
         f"heatwave that day. But cyclones account for only {N['ends_share']} of all heatwave endings in the North Indian Ocean since 1982.")
     P.figure(F["choices"], "Share of the lost hospitable water that cyclones give back, with 95% intervals, under every choice we tried. "
              "The cell-by-cell counts, the cyclone-season run and the same-year run are post-hoc.", 16.0)
     P.subhead("The gap in reach is recent")
     P.body(
-        f"In {first['years']}, heatwaves and cyclones reached about the same share of the sea on an average day: "
-        f"{first['heat']} and {first['cyclone']} (Fig. 5; descriptive, post-hoc). This counts all sea in the box north of 5°N, because "
-        f"the study waters were chosen by recent storm tracks. In {last['years']} heatwaves reach {last['heat']} "
-        f"and cyclones {last['cyclone']}. {story.rise(N)} {story.without_warming(N)}" + story.look_back(N))
+        f"The two events have not always been so unequal. On the average day of {first['years']} they reached nearly equal shares of the sea: "
+        f"{first['heat']} and {first['cyclone']} (Fig. 5; descriptive, post-hoc). Here we count all sea north of 5°N in the box, since recent "
+        f"storm tracks had defined the study waters. By {last['years']}, heatwaves have risen to {last['heat']}, while cyclones stay at "
+        f"{last['cyclone']}. {story.rise(N)} {story.without_warming(N)}" + story.look_back(N))
     P.figure(FIG / "habitat_reach_history.png", "Share of the sea in a heatwave, and share within 64 days of a cyclone, on an average "
              "day of each year. Thick lines are means of 15 years.", 13.5)
     P.subhead("Hospitable water can be forecast")
@@ -426,7 +439,7 @@ def results(P: Paper, N: dict, F: dict):
         f"On {N['tested_cells']} cell-periods of 2020–2026 the forecast passes gate F1 at both leads (Table IV, Fig. 6). Its Brier skill "
         f"against the season is {N['better1']} for the next 8 days and {N['better2']} for days 9 to 16. It fails gate F2: the ocean "
         f"state and cyclones add {N['ocean1']} and {N['ocean2']}. So the forecast rests on the recent state and the season. It is "
-        f"weakest where a cyclone has just passed: {N['right_storm']} right, against {N['right_quiet']} in quiet water. When the model "
+        f"weakest behind a cyclone, with {N['right_storm']} of the cells right; in quiet water it is {N['right_quiet']}. When the model "
         f"was given the true ocean state of the target days, the error fell by {N['perfect1']} and {N['perfect2']}. A real ocean "
         "forecast could therefore help a little.")
     P.table("Share of cells called right, 2020–2026", ["", "Next 8 days", "Days 9 to 16"], [
@@ -436,9 +449,10 @@ def results(P: Paper, N: dict, F: dict):
              "well-covered periods it is the one with the middle score.", 16.5)
     x = N["live"]
     P.body(
-        f"The forecast also holds on NOAA-20: {x['right1_ci']} and {x['right2_ci']} of the cells right on 2020–2026, as with Suomi NPP. In the "
-        f"{x['after_n']} periods after the record ended ({x['after_days']}), it called {x['after1']} and {x['after2']} right, against "
-        f"{x['after_season']} for the season alone (descriptive; here NOAA-20 is both input and truth). {story.ahead(N)}".rstrip())
+        f"The forecast keeps working with NOAA-20. On 2020–2026 it calls {x['right1_ci']} of the cells right for the next 8 days and "
+        f"{x['right2_ci']} for days 9 to 16, as it does with Suomi NPP. Another {x['after_n']} periods have passed since the record ended "
+        f"({x['after_days']}). There the forecast was right for {x['after1']} and {x['after2']} of the cells and the season alone for "
+        f"{x['after_season']} (descriptive; here NOAA-20 is both input and truth). {story.ahead(N)}".rstrip())
     P.subhead("What did not work")
     P.body(
         f"Four other attempts failed gates fixed in advance. A model that predicts energy stress after a storm did not clearly beat the "
@@ -450,13 +464,14 @@ def results(P: Paper, N: dict, F: dict):
 def discussion(P: Paper, N: dict):
     P.head("Discussion")
     P.body(
-        f"{story.meaning(N)} This agrees with earlier work and adds the scale. Blooms after storms [@kuttippurath] and heatwaves "
-        "ended by cyclones [@pun] are strong local effects. Seen over the whole sea they are small, because few places are touched at "
-        f"any time, while heatwaves now cover {N['blocks'][-1]['heat_only']} of it on an average day. Cyclones are deadly on land. Nothing here is an argument for more of them.",
-        "The results have limits. They are associations: weak winds or El Niño can bring both a heatwave and poorer water. One group is "
-        f"measured, by satellite, at the surface. Its hospitable zone agrees with a zone built from chlorophyll in "
-        f"{N['same_as_chlorophyll']} of cases, so the result is as much about greener water as about one group. The support from ship counts "
-        f"comes from the Arabian Sea; {'the newer check adds the east' if N['ship_new_holds'] else 'the newer check in the east does not add to it'}. "
+        f"{story.meaning(N)} Earlier studies saw the strong local side of this: blooms behind storms [@kuttippurath], and heatwaves that a "
+        "cyclone put an end to [@pun]. What we add is how much it comes to over the whole sea, and that is little. At any moment only a few "
+        f"places lie behind a cyclone, while {N['blocks'][-1]['heat_only']} of the sea is in a heatwave on the average day of "
+        f"{N['blocks'][-1]['years']}. Cyclones are deadly on land. Nothing here is an argument for more of them.",
+        "What we show are associations. Weak winds, or an El Niño, may bring a heatwave and poor water together. We see one group, from space, "
+        f"at the surface only. In {N['same_as_chlorophyll']} of cases its hospitable zone is also the one that chlorophyll would give, so the "
+        f"result can just as well be read as one about greener water. Ship counts back the index in the Arabian Sea; "
+        f"{'the newer check adds the east' if N['ship_new_holds'] else 'the newer check in the east does not add to that'}. "
         + f"In other waters the colour rule does {story.against_chlorophyll(N)}. "
         + ("That is weak evidence that the index knows more than chlorophyll. " if N["pacific_adds"] or N["south_adds"] else
            "So the counts do not show that the index knows more than chlorophyll. ") + "For the Bay of Bengal, a zone built from chlorophyll, which does not need that check, gives a share of "
@@ -472,13 +487,15 @@ def discussion(P: Paper, N: dict):
 def conclusion(P: Paper, N: dict):
     P.head("Conclusion")
     P.body(
-        f"Can cyclones undo what marine heatwaves do to phytoplankton in the North Indian Ocean? {story.answer(N)} Next we will test whether a mixing model started from Argo float profiles explains the gain, "
+        f"We asked whether cyclones make up for marine heatwaves in the North Indian Ocean. {story.answer(N)} Next we will test whether a mixing "
+        "model started from Argo float profiles explains the gain, "
         "whether the result holds in the South Indian Ocean, and whether real ocean forecasts improve the forecast after cyclones.")
     P.head("Data and code", numbered=False)
-    P.body(f"Code, rules fixed in advance and all reports: {CODE}. The data are open at the sources in Table I.")
+    P.body(f"Code, rules and reports are public: {CODE}. Table I names the open source of each data set.")
     P.head("Acknowledgment", numbered=False)
-    P.body("We thank NASA, NOAA, the IBTrACS team, the Copernicus Marine Service, the Argo programme, and the cruise teams whose counts are "
-           "open in PANGAEA, BCO-DMO and the authors' own archives, among them the Tara Pacific expedition. *[Team, before submission: IEEE asks authors to disclose here any text, figures or code made "
+    P.body("This work stands on open data from NASA, NOAA, the IBTrACS team, the Copernicus Marine Service and the Argo programme, and on counts "
+           "that cruise teams have put into PANGAEA, BCO-DMO and their own archives, among them the Tara Pacific expedition. "
+           "*[Team, before submission: IEEE asks authors to disclose here any text, figures or code made "
            "with AI tools. Add funding, if any.]*")
 
 

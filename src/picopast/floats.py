@@ -404,6 +404,13 @@ def read(heat: dict, storm: dict) -> dict:
     return out
 
 
+def same_profiles(d: pd.DataFrame, events: pd.DataFrame) -> dict:
+    """Chlorophyll and light scatter only where one profile has both, so that different floats cannot make the difference between them. Added after the results."""
+    both = np.isfinite(d["chl20"]) & np.isfinite(d["bbp20"])
+    q = d.assign(chl20=d["chl20"].where(both), bbp20=d["bbp20"].where(both))
+    return {"heatwaves": {m: heat_effect(q, m) for m in ("chl20", "bbp20")}, "cyclones": {m: storm_effect(q, events, m) for m in ("chl20", "bbp20")}}
+
+
 def run(cfg: Config) -> dict:
     d = surroundings(cfg, profiles(cfg))
     pts = H.primary_points(cfg)
@@ -421,7 +428,7 @@ def run(cfg: Config) -> dict:
     res = {"profiles": len(d), "floats": int(d["wmo"].nunique()), "first": f"{d['time'].min():%Y-%m-%d}", "last": f"{d['time'].max():%Y-%m-%d}",
            "with_value": {m: int(np.isfinite(d[m]).sum()) for m in MEASURES}, "day_share": float(d["day"].mean()),
            "heatwaves": heat, "heatwaves_by_sea": {m: heat_effect(d, m, by_sea=True) for m in ("chl20", "chl100", "bbp20", "sat_chl")},
-           "cyclones": storm, "reading": read(heat["chl20"], storm["chl20"]), "beside": beside, "chance": chance,
+           "cyclones": storm, "reading": read(heat["chl20"], storm["chl20"]), "beside": beside, "chance": chance, "same_profiles": same_profiles(d, near),
            "ranks": {"values": inside_floats(d, False), "departures": inside_floats(d, True)}}
     OUT.mkdir(parents=True, exist_ok=True)
     d.to_parquet(OUT / "profiles_beside.parquet", index=False)

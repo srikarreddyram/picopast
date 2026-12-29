@@ -54,6 +54,17 @@ def effect(measure: str, s: dict) -> str:
     return plain(s, 1) if measure == "mld" else plain(s, 2) if measure == "sat_index" else pc(s)
 
 
+def pigment(same: dict | None) -> list[str]:
+    """Is it other floats that see less change in the light scatter? Both measures on the same profiles."""
+    if not same:
+        return []
+    h, c = same["heatwaves"], same["cyclones"]
+    smaller = h["chl20"]["hi"] < h["bbp20"]["lo"] and c["bbp20"]["hi"] < c["chl20"]["lo"]
+    return [f"- **Fewer cells, or less chlorophyll in each?** Fewer floats measure light scatter than chlorophyll. On the profiles that have both, chlorophyll changes by {pc(h['chl20'])} in heatwaves and light scatter by "
+            f"{pc(h['bbp20'])} ({h['bbp20']['floats']} floats); after cyclones by {pc(c['chl20'])} and {pc(c['bbp20'])} ({c['bbp20']['storms']} storms, {c['bbp20']['floats']} floats). "
+            + ("So light scatter changes clearly less, and part of both changes can be pigment and not the number of cells." if smaller else "The two cannot be told apart in both cases.")]
+
+
 def rank(s: dict) -> str:
     return minus(f"{s['estimate']:.2f} [{s['lo']:.2f}, {s['hi']:.2f}]")
 
@@ -150,7 +161,8 @@ def write(cfg: Config, res: dict | None = None) -> Path:
           f"It is {mean} on average, and the single years run from {low} to {high}. The real one, {pc(h['chl20'], False)}, lies outside all of them.",
           f"- **Random storm-free moments in place of the storms**, {k['cyclones']['draws']:,} times: the largest change is {up}. The real one is {pc(c['chl20'], False)}.",
           f"- **The honest interval is wider.** The spread of these runs gives {pc(k['heatwaves']['interval'])} for heatwaves and {pc(k['cyclones']['interval'])} for cyclones. "
-          "The direction does not change; the size is less certain than the tables say.", "",
+          "The direction does not change; the size is less certain than the tables say.",
+          *pigment(res.get("same_profiles")), "",
           "## 4. Does our index rank the water as the floats do?", "",
           f"Inside each float with at least {MIN_PROFILES} matched profiles: does the index of that place and week rank the profiles as the float's own chlorophyll does? Satellite chlorophyll is the rival.", "",
           "| What is ranked | Our index, ρ | Satellite chlorophyll, ρ | Difference | Right side of the float's middle value: index | Satellite chlorophyll |", "| --- | --- | --- | --- | --- | --- |"]

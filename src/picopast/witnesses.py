@@ -43,8 +43,17 @@ def floats(r: dict) -> dict:
     c, h = r["cyclones"], r["heatwaves"]
     return {"heat": size(r["chance"]["heatwaves"]["interval"]), "storm": size(r["chance"]["cyclones"]["interval"]),
             "deep_loss": size(h["chl100"]), "deep_gain": size(c["chl100"]), "deep_clear": c["chl100"]["lo"] > 0,
-            "floats": h["chl20"]["floats"], "storms": c["chl20"]["storms"],
+            "floats": h["chl20"]["floats"], "storms": c["chl20"]["storms"], "scatter": _scatter(h, c) if (same := r.get("same_profiles")) is None or _scatter(same["heatwaves"], same["cyclones"]) else None,
             "agree": {k: r["reading"][k]["reading"] == "the floats agree" for k in ("heatwaves", "cyclones")}}
+
+
+def _scatter(h: dict, c: dict) -> list[str] | None:
+    """The change in light scatter by particles in heatwaves and after cyclones, where it is clearly smaller than that in chlorophyll both times: a sign
+    that part of the change is pigment inside the cells. None otherwise."""
+    if "bbp20" not in h or "bbp20" not in c:
+        return None
+    smaller = h["chl20"]["hi"] < h["bbp20"]["lo"] and c["bbp20"]["hi"] < c["chl20"]["lo"]
+    return [size(h["bbp20"]), size(c["bbp20"])] if smaller else None
 
 
 def others(r: dict) -> dict:
@@ -110,8 +119,9 @@ def tell(w: dict) -> list[Witness]:
     out = []
     if f := w["floats"]:
         a = f["agree"]
+        paler = f" Light scatter by particles falls by only {f['scatter'][0]}, so part of it can be less pigment in each cell and not fewer cells." if f["scatter"] else ""
         out += [Witness("Do instruments in the water see that heatwaves take?",
-                        (f"Yes. {f['floats']} floats measure {f['heat']} less chlorophyll near the surface in heatwave water." if a["heatwaves"] else
+                        (f"Yes. {f['floats']} floats measure {f['heat']} less chlorophyll near the surface in heatwave water.{paler}" if a["heatwaves"] else
                          f"Not clearly: {f['floats']} floats, a change of {f['heat']} in chlorophyll near the surface."), FILES["floats"][1]),
                 Witness("And that cyclones give?",
                         (f"Yes. In the 17 days after a storm they measure {f['storm']} more near the surface ({f['storms']} storms). " if a["cyclones"] else

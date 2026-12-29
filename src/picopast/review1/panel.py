@@ -66,6 +66,16 @@ def tested_networks(n: dict) -> str:
             f"(Brier skill over them {n['over'][0]} and {n['over'][1]}). {n['why'] + ' ' if n.get('why') else ''}{after}")
 
 
+def _paler(N: dict) -> list[tuple[str, str]]:
+    """Fewer algae, or less pigment in each? Only where the floats have measured both."""
+    f = N["witnesses"]["floats"]
+    if not f or not f["scatter"]:
+        return []
+    return [("Are there fewer algae in a heatwave, or is there less pigment in each cell?", f"Perhaps both. Cells in warm, bright, poor water hold less chlorophyll. Floats measure two things: in heatwaves "
+             f"chlorophyll near the surface falls by {f['heat']}, light scatter by particles by only {f['scatter'][0]}. After cyclones they rise by {f['storm']} and {f['scatter'][1]}. So part of "
+             "both changes can be pigment and not the number of cells. That is one more reason why we speak of hospitable water and of an index, not of a count of algae.")]
+
+
 def _warming(N: dict, first: dict, last: dict) -> str:
     """How much of the reach of heatwaves is the warming, and what is left of the balance without it."""
     said = (f"In {first['years']} heatwaves reached {first['heat_only']} of the sea on an average day, in {last['years']} {last['heat_only']}. "
@@ -144,6 +154,7 @@ def questions(N: dict, extra: dict | None = None) -> list[tuple[str, list[tuple[
              "adds is a statement about one group, checked against counts of that group. "
              + ("There is some evidence that the index knows more than chlorophyll, and no proof." if N["pacific_adds"] or N["south_adds"] else
                 "It is not a proof that the index knows more than chlorophyll.")),
+            *_paler(N),
             ("Why is the middle value the limit for \"hospitable\"?", "It leaves the same room for a loss as for a gain. A higher limit would "
              f"favour gains. With the top 40% of the index the share given back is {back('Hospitable means the top 40% of the index')}, with "
              f"the top 25% it is {back('Hospitable means the top 25%')}."),

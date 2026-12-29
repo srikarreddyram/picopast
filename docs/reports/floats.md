@@ -1,6 +1,6 @@
 # Do instruments in the water see the same two steps?
 
-Generated 2026-12-28 by `picopast floats`. Rules: `docs/accuracy_preregistration.md`, Part I, committed before any measured value was split by heatwave or storm.
+Generated 2026-12-29 by `picopast floats`. Rules: `docs/accuracy_preregistration.md`, Part I, committed before any measured value was split by heatwave or storm.
 
 Satellites see the surface from above. BGC-Argo floats drift in the Arabian Sea and the Bay of Bengal and measure chlorophyll from the surface down, every 1 to 10 days. They check the *direction and size* of the two steps of the story in the water itself.
 
@@ -55,6 +55,7 @@ Looked at after the verdict, as a check on it.
 - **Heatwave dates from the wrong year.** Each profile got the heatwave state of its place and day in 27 other years. That effect should be zero. It is −1% on average, and the single years run from −17% to +23%. The real one, −34%, lies outside all of them.
 - **Random storm-free moments in place of the storms**, 2,000 times: the largest change is +50%. The real one is +105%.
 - **The honest interval is wider.** The spread of these runs gives −34% [−45, −20] for heatwaves and +105% [+63, +158] for cyclones. The direction does not change; the size is less certain than the tables say.
+- **Fewer cells, or less chlorophyll in each?** Fewer floats measure light scatter than chlorophyll. On the profiles that have both, chlorophyll changes by −39% [−44, −26] in heatwaves and light scatter by −8% [−11, −2] (29 floats); after cyclones by +176% [+92, +322] and +29% [+12, +52] (19 storms, 11 floats). So light scatter changes clearly less, and part of both changes can be pigment and not the number of cells.
 
 ## 4. Does our index rank the water as the floats do?
 

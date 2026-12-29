@@ -69,15 +69,34 @@ def test_heatwave_effect_is_found_although_floats_differ():
     assert abs(F.heat_effect(made_up(0.0), "chl20", n_boot=50)["estimate"]) < 0.01
 
 
-def test_cyclone_effect_is_the_change_beyond_the_calm_one():
-    d = made_up(0.0)
-    d["sat_chl_usual"] = 0.0
+def with_storms(d: pd.DataFrame) -> pd.DataFrame:
+    """Eighteen storms that raise chlorophyll by 0.3 for 18 days; written into ``d``."""
     storms = pd.DataFrame([{"sid": f"s{i}", "wmo": str(i % 6), "d0": np.datetime64(f"201{4 + i % 5}-0{3 + i % 6}-10"), "sea": H.SEAS[0] if i % 2 else H.SEAS[1]} for i in range(18)])
     storms["season"] = [str(H.four_seasons([pd.Timestamp(x).month])[0]) for x in storms["d0"]]
     for s in storms.itertuples():
         after = (d["wmo"] == s.wmo) & (d["time"] > s.d0) & (d["time"] <= s.d0 + np.timedelta64(18, "D"))
         d.loc[after, "chl20"] += 0.3
         d.loc[(d["wmo"] == s.wmo) & ((d["time"] - s.d0).abs() < pd.Timedelta(days=40)), "calm"] = False
+    return storms
+
+
+def test_two_measures_are_compared_on_the_same_profiles():
+    """Light scatter from half of the floats, changing a third as much: chlorophyll is taken from the same half."""
+    d = made_up()
+    d["sat_chl_usual"] = 0.0
+    storms = with_storms(d)
+    d["bbp20"] = (0.3 * d["chl20"]).where(d["wmo"].isin(["0", "1", "2"]))
+    r, every = F.same_profiles(d, storms), F.heat_effect(d, "chl20", n_boot=20)
+    h, c = r["heatwaves"], r["cyclones"]
+    assert h["chl20"]["floats"] == h["bbp20"]["floats"] == 3 and every["floats"] == 6 and h["chl20"]["profiles_normal"] == h["bbp20"]["profiles_normal"]
+    assert h["bbp20"]["estimate"] == pytest.approx(0.3 * h["chl20"]["estimate"]) and c["bbp20"]["estimate"] == pytest.approx(0.3 * c["chl20"]["estimate"])
+    assert c["chl20"]["storms"] == c["bbp20"]["storms"] < 18
+
+
+def test_cyclone_effect_is_the_change_beyond_the_calm_one():
+    d = made_up(0.0)
+    d["sat_chl_usual"] = 0.0
+    storms = with_storms(d)
     r = F.storm_effect(d, storms, "chl20", n_boot=200)
     assert r["storms"] == 18 and r["estimate"] == pytest.approx(0.3, abs=0.06) and r["lo"] > 0.15
     chance = F.calm_moments(d, storms, 300)

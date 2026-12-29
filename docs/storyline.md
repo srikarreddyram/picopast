@@ -68,7 +68,7 @@ The steps rest on one satellite record and on our own heatwave dates. These chec
 
 | We asked | Answer |
 | --- | --- |
-| Do instruments in the water see that heatwaves take? | [Yes. 77 floats measure 34% [20–45%] less chlorophyll near the surface in heatwave water.](reports/floats.md) |
+| Do instruments in the water see that heatwaves take? | [Yes. 77 floats measure 34% [20–45%] less chlorophyll near the surface in heatwave water. Light scatter by particles falls by only 8% [2–11%], so part of it can be less pigment in each cell and not fewer cells.](reports/floats.md) |
 | And that cyclones give? | [Yes. In the 17 days after a storm they measure 105% [63–158%] more near the surface (24 storms). The whole upper 100 m gains 20% [7–35%], so it is not only stirred up.](reports/floats.md) |
 | Does it hang on our own heatwave dates? | [No. With NOAA's own heatwave maps the loss is −15.3 [−17.2, −12.4] points, and cyclones give back 11% [4–23%]. The two maps give the same answer for 87% of all places and days.](reports/other_products.md) |
 | And if the warming of the sea is not counted as heatwaves? | [Then heatwaves reach 8% of these waters on an average day instead of 18%, and cyclones give back 32% [11–69%]: still only a part. Against a normal that always takes the last 30 years it is 14% [5–28%].](reports/moving_normal.md) |

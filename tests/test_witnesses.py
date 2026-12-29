@@ -22,6 +22,22 @@ def floats(agree=True, deep=0.02):
             "chance": {"heatwaves": {"interval": ci(DOWN, -0.4, -0.1)}, "cyclones": {"interval": ci(UP, 0.1, 0.5)}}}
 
 
+def test_floats_say_when_part_of_it_can_be_pigment():
+    """Light scatter by particles changes clearly less than chlorophyll, both times: said. In only one of the two, or not measured: silent."""
+    r = floats()
+    assert witnesses.floats(r)["scatter"] is None and "pigment" not in witnesses.tell({**dict.fromkeys(witnesses.FILES), "floats": witnesses.floats(r)})[0].answer
+    r["heatwaves"]["bbp20"], r["cyclones"]["bbp20"] = ci(-0.04, -0.06, -0.01), ci(0.1, 0.05, 0.15)
+    f = witnesses.floats(r)
+    assert f["scatter"] == ["9% [2–13%]", "26% [12–41%]"]
+    assert "falls by only 9% [2–13%], so part of it can be less pigment in each cell" in witnesses.tell({**dict.fromkeys(witnesses.FILES), "floats": f})[0].answer
+    r["same_profiles"] = {"heatwaves": {"chl20": ci(-0.05, -0.1, 0.0), "bbp20": ci(-0.04, -0.06, -0.01)}, "cyclones": {"chl20": r["cyclones"]["chl20"], "bbp20": r["cyclones"]["bbp20"]}}
+    assert witnesses.floats(r)["scatter"] is None                                 # on the same profiles the two change alike: other floats made the difference
+    r["same_profiles"]["heatwaves"]["chl20"] = ci(-0.2, -0.3, -0.1)
+    assert witnesses.floats(r)["scatter"] == f["scatter"]
+    r["cyclones"]["bbp20"] = ci(0.25, 0.1, 0.4)
+    assert witnesses.floats(r)["scatter"] is None
+
+
 def others(holds=True):
     def check(reading, ours, *theirs):
         return {"n": 50, "ours": ci(ours, 0, 1), "GREEN": ci(theirs[0], 0, 1), "PICO": ci(theirs[1], 0, 1), "reading": reading}

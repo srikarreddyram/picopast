@@ -461,6 +461,15 @@ def results(P: Paper, N: dict, F: dict):
         "not pass the ship check.")
 
 
+def _paler(N: dict) -> str:
+    """Colour alone cannot tell fewer cells from paler ones; the floats can, in part. Empty where they have not measured both."""
+    f = N["witnesses"]["floats"]
+    if not f or not f["scatter"]:
+        return ""
+    return (f"Nor can colour alone tell fewer cells from paler ones. Drifting floats hint at some of each: in heatwaves the light scattered by particles drops by {f['scatter'][0]}, "
+            f"chlorophyll by {f['heat']}. ")
+
+
 def discussion(P: Paper, N: dict):
     P.head("Discussion")
     P.body(
@@ -470,7 +479,7 @@ def discussion(P: Paper, N: dict):
         f"{N['blocks'][-1]['years']}. Cyclones are deadly on land. Nothing here is an argument for more of them.",
         "What we show are associations. Weak winds, or an El Niño, may bring a heatwave and poor water together. We see one group, from space, "
         f"at the surface only. In {N['same_as_chlorophyll']} of cases its hospitable zone is also the one that chlorophyll would give, so the "
-        f"result can just as well be read as one about greener water. Ship counts back the index in the Arabian Sea; "
+        f"result can just as well be read as one about greener water. {_paler(N)}Ship counts back the index in the Arabian Sea; "
         f"{'the newer check adds the east' if N['ship_new_holds'] else 'the newer check in the east does not add to that'}. "
         + f"In other waters the colour rule does {story.against_chlorophyll(N)}. "
         + ("That is weak evidence that the index knows more than chlorophyll. " if N["pacific_adds"] or N["south_adds"] else

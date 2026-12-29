@@ -56,7 +56,7 @@ def heatwaves(sst: pd.Series) -> tuple[list[list[int]], np.ndarray, np.ndarray]:
     for a in (mean90, usual):
         a[60] = (a[59] + a[61]) / 2
     line, normal = (pd.Series([a[k] for k in range(1, 367)] * 3).rolling(31, center=True).mean().iloc[366:732].to_numpy() for a in (mean90, usual))
-    above = [v > line[leap_day(day) - 1] for day, v in sst.items()]
+    above = [v - line[leap_day(day) - 1] > 1e-6 for day, v in sst.items()]               # a day exactly on the line is not above it, whatever the rounding says
     runs, at = [], 0
     for state, g in groupby(above):
         n = len(list(g))
@@ -288,9 +288,13 @@ def course(ocean: str, every: int = 60) -> dict:
     near, w = np.asarray(d["near"][:, pick], float), d["area"][pick].astype(float)
     y = np.asarray(d["chl"][:, pick], float) + np.tile(np.load(stage.folder(ocean) / "normal" / "chl_free.npz")["own"][:, pick], (T // 46, 1))
     kinds = {"length": (("short", 0, False), ("medium", 1, True), ("long", 4, True)), "all": (("all", 0, False),), "end": (("without a storm", 0, True), ("with a storm", 0, True))}
-    tables = {way: {} for way in kinds}
+    tables, counted, other = {way: {} for way in kinds}, timeline.heatwave_days(d["index"][cells]), 0
     for j in range(cells.size):
         runs = heatwaves(pd.Series(sst[:, j].astype(float), index=days))[0]
+        hot = np.zeros(len(days), bool)
+        for a, b in runs:
+            hot[a:b] = True
+        other += int((hot != counted[:, j]).sum())                                  # a day exactly on the line: rounding decides in the main code
         for a, b in runs:
             if b < start - 80:
                 continue
@@ -314,7 +318,7 @@ def course(ocean: str, every: int = 60) -> dict:
     use = [t for t in range(8, T - 4) if np.isfinite(y[t]).sum() >= balance.MIN_CELLS]
     had, timeline.MEASURES = timeline.MEASURES, ("chl",)
     try:
-        ours, one, out = timeline.piece((ocean, pick, use, (0,))), np.ones((1, run.stage.YEARS)), {"cells": int(cells.size)}
+        ours, one, out = timeline.piece((ocean, pick, use, (0, 5))), np.ones((1, run.stage.YEARS)), {"cells": int(cells.size), "days": int(cells.size * len(days)), "days_counted_differently": other}   # 5: any wrong year
     finally:
         timeline.MEASURES = had
     for way, got in tables.items():

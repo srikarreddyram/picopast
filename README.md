@@ -41,6 +41,10 @@ that heatwaves take away?** Definitions, tests and predictions were fixed before
 **[docs/paper/](docs/paper/README.md)**.
 
 - **Only in part, and very unevenly.** Chlorophyll is 7–22% lower in a heatwave, in all six oceans. Cyclones give back 40% [28–60%] of that loss, all six together.
+- **The loss lasts as long as the heat, the gain outlasts the storm.** Nine tenths of the loss of a long heatwave are there in its first 8 days, and most of it is gone 8 days after its end. What a cyclone gives fades over
+  ten weeks. Where a cyclone passes at the end of a heatwave, chlorophyll in the next 8 days is 9% higher than in other water; where none passes, 2% lower.
+- **Counted in hospitable water**, the richer half of each ocean: on an average day heatwaves take 0.89 million km² of it and cyclones add 0.52 million, which is 59% [38–92%].
+  In the North Indian Ocean alone it is 32% [16–61%], and 19% [6–42%] since 2012. The 15% of the story above are for its two seas, 2012–2026, and for the picoeukaryote index.
 - **Our prediction did not hold.** We had written that cyclones give back only part of the loss in every single ocean. In three of the six the data do not rule out a full return.
 - **The balance is tipping.** The share given back was 81% [55–124%] in 1998–2011 and 26% [17–42%] in 2012–2025. Heatwave days rose from 5% to 16% of all waters and days; the gain
   from cyclones did not grow. Without the two years with the most heatwave days, 2023 and 2024, it is 31% [20–51%], still clearly lower than before.

@@ -202,6 +202,8 @@ Share given back in every version of the analysis. A star marks what was added a
 | OC-CCI, same places and times* | 44% [18–83%] | 56% [33–117%] | 83% [34–176%] | 26% [1–96%] | cannot be read | 32% [9–53%] | 47% [30–77%] |
 | Backscattering by particles | 42% [20–74%] | 39% [8–83%] | 81% [11–173%] | cannot be read | cannot be read | cannot be read | 44% [26–64%] |
 | Phytoplankton carbon | 43% [21–77%] | 39% [6–86%] | 85% [13–177%] | cannot be read | cannot be read | cannot be read | 47% [27–68%] |
+| Hospitable water, richer half* | 32% [16–61%] | 95% [56–187%] | 94% [28–217%] | cannot be read | cannot be read | 44% [22–83%] | 59% [38–92%] |
+| Hospitable water, richest quarter* | 28% [14–49%] | 43% [23–78%] | 61% [24–120%] | 30% [0–98%] | cannot be read | cannot be read | 37% [19–64%] |
 
 ![Versions](figures/figS2_versions.png)
 
@@ -457,7 +459,195 @@ Trends are Theil–Sen slopes with 95% intervals.
 
 ![Since 1982](figures/fig5_since_1982.png)
 
-## 11. The second calculation
+## 11. Hospitable water
+
+The same balance once more, counted in km² (Addendum F of the plan). Water is called hospitable when its chlorophyll lies above the median of its ocean, so half of what was seen is hospitable. It is a name for the richer half and says nothing about the needs of a species.
+
+| Ocean | Usually hospitable (million km²) | Chlorophyll above (mg m⁻³) | In a heatwave (points) | After a passage, mean of 72 days and 300 km (points) | Heatwaves take (1,000 km² on an average day) | Cyclones add | Share given back | Share in chlorophyll |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| North Indian | 3.6 (51%) | 0.209 | −15.7 [−17.5, −13.4] | +6.5 [+3.6, +9.2] | −116 [−174, −69] | +38 [+21, +52] | **32% [16–61%]** | 28% [15–49%] |
+| South Indian | 13.0 (50%) | 0.093 | −5.9 [−7.7, −3.7] | +4.5 [+2.9, +6.1] | −158 [−243, −82] | +150 [+97, +208] | **95% [56–187%]** | 73% [46–130%] |
+| Western Pacific | 10.5 (52%) | 0.058 | −8.5 [−10.1, −7.0] | +3.2 [+1.1, +5.5] | −180 [−239, −126] | +170 [+56, +308] | **94% [28–217%]** | 65% [31–122%] |
+| South Pacific | 11.3 (50%) | 0.069 | −5.6 [−8.0, −2.9] | +1.3 [−0.7, +3.1] | −137 [−227, −62] | +24 [−13, +59] | **cannot be read** | cannot be read |
+| Eastern Pacific | 11.6 (51%) | 0.080 | −6.0 [−8.3, −3.8] | +1.7 [−0.6, +3.7] | −122 [−186, −70] | +63 [−23, +147] | **cannot be read** | 37% [5–83%] |
+| North Atlantic | 10.4 (52%) | 0.086 | −7.2 [−8.9, −5.7] | +2.4 [+1.4, +3.5] | −179 [−268, −105] | +78 [+43, +119] | **44% [22–83%]** | 21% [6–39%] |
+| **All six** | 60.4 (51%) |  |  |  | −892 [−1195, −617] | +522 [+387, +668] | **59% [38–92%]** | 40% [28–60%] |
+
+The two halves of the record, and the richest quarter of the waters instead of the richer half:
+
+| Ocean | Heatwaves take, 1998–2011 | 2012–2025 | Cyclones add, 1998–2011 | 2012–2025 | Share given back, 1998–2011 | 2012–2025 | Change | Share, richest quarter |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| North Indian | −41 [−59, −26] | −191 [−288, −113] | +39 [+22, +57] | +37 [+13, +62] | 96% [50–173%] | 19% [6–42%] | −77 [−153, −25] points | 28% [14–49%] |
+| South Indian | −63 [−118, −22] | −254 [−401, −128] | +119 [+58, +199] | +180 [+99, +270] | 188% [84–579%] | 71% [34–159%] | −117 [−505, +11] points | 43% [23–78%] |
+| Western Pacific | −109 [−160, −69] | −253 [−347, −171] | +227 [+48, +442] | +115 [+10, +217] | 208% [37–554%] | 45% [4–106%] | −163 [−521, +16] points | 61% [24–120%] |
+| South Pacific | −80 [−159, −13] | −195 [−344, −66] | +11 [−31, +55] | +35 [−23, +93] | cannot be read | cannot be read | cannot be told | 30% [0–98%] |
+| Eastern Pacific | −50 [−77, −25] | −194 [−305, −102] | +35 [−61, +128] | +90 [−52, +215] | cannot be read | cannot be read | cannot be told | cannot be read |
+| North Atlantic | −104 [−194, −45] | −251 [−413, −142] | +118 [+66, +177] | +43 [+7, +79] | 114% [65–229%] | 17% [2–40%] | −97 [−210, −42] points | cannot be read |
+| **All six** | −447 [−681, −271] | −1338 [−1815, −920] | +549 [+372, +740] | +499 [+317, +691] | 123% [65–246%] | 37% [22–64%] | −86 [−209, −24] points | 37% [19–64%] |
+
+Written down before: heatwaves take hospitable water in all six oceans, clearly (yes); in the North Indian Ocean the step lies between 10 and 20 points (yes, −15.7); cyclones add some in every ocean (yes; clearly so in North Indian, South Indian, Western Pacific and North Atlantic); for all six together the share lies between 25 and 60% (yes, 59%), clearly below 100% (yes), and is lower in the second half (yes).
+
+The rule for the paper: does the share lie outside the interval of the share in chlorophyll, 40% [28–60%]? No: 58.5% against an upper end of 59.8%.
+
+![Hospitable water](figures/fig9_zones.png)
+
+## 12. The timeline
+
+How the loss builds up and how long it stays (Addendum G of the plan). Every day has its place in the life of each heatwave near it; every place is one term of the heatwave regression. All six oceans together, each counting by its heatwave area and days.
+
+**Chlorophyll, by the length of the heatwave**
+
+| When | Short (5–15 days) | Medium (16–40) | Long (more than 40) | All in one curve |
+| --- | --- | --- | --- | --- |
+| 25–32 days before the start | −2.5% [−3.1, −1.8] | −2.6% [−3.7, −1.4] | −3.7% [−6.1, −1.2] | −2.5% [−3.1, −1.7] |
+| 17–24 days before the start | −2.4% [−3.0, −1.9] | −2.6% [−3.6, −1.6] | −3.7% [−5.6, −1.8] | −2.3% [−2.9, −1.7] |
+| 9–16 days before the start | −3.0% [−3.6, −2.5] | −3.9% [−5.1, −2.7] | −5.5% [−7.4, −3.4] | −3.0% [−3.7, −2.4] |
+| 1–8 days before the start | −4.2% [−4.7, −3.8] | −5.4% [−6.3, −4.4] | −7.4% [−9.4, −5.5] | −4.2% [−4.8, −3.6] |
+| days 1–8 of the heatwave |  | −9.5% [−10.6, −8.5] | −12.4% [−14.6, −10.3] |  |
+| days 9–16 of the heatwave |  |  | −13.2% [−15.3, −11.2] |  |
+| days 17–24 of the heatwave |  |  | −13.3% [−15.3, −11.4] |  |
+| days 25–32 of the heatwave |  |  | −12.6% [−14.5, −10.6] |  |
+| in the heatwave (medium, long: the days between) | −8.0% [−8.5, −7.4] | −10.1% [−11.2, −9.1] | −15.0% [−17.7, −12.8] | −10.2% [−11.3, −9.1] |
+| its last 8 days |  | −7.5% [−8.2, −6.8] | −8.5% [−9.8, −7.3] |  |
+| 1–8 days after the end | −2.2% [−2.7, −1.8] | −1.3% [−2.0, −0.6] | −3.4% [−4.8, −1.9] | −1.5% [−2.0, −1.0] |
+| 9–16 days after the end | −1.2% [−1.6, −0.8] | −1.3% [−2.0, −0.5] | −3.4% [−4.8, −1.9] | −1.3% [−1.8, −0.8] |
+| 17–24 days after the end | −1.3% [−1.7, −0.8] | −1.4% [−2.0, −0.7] | −3.6% [−4.9, −2.4] | −1.3% [−1.7, −0.8] |
+| 25–32 days after the end | −1.3% [−1.7, −0.9] | −1.5% [−2.1, −0.8] | −3.2% [−4.7, −2.0] | −1.3% [−1.7, −0.9] |
+| 33–40 days after the end | −1.3% [−1.7, −0.8] | −1.3% [−1.9, −0.7] | −3.2% [−4.7, −1.9] | −1.3% [−1.7, −0.8] |
+| 41–48 days after the end | −1.1% [−1.5, −0.7] | −1.4% [−2.0, −0.7] | −2.8% [−4.3, −1.7] | −1.2% [−1.6, −0.8] |
+| 49–56 days after the end | −1.0% [−1.4, −0.7] | −1.4% [−2.2, −0.6] | −2.4% [−4.2, −1.0] | −1.2% [−1.6, −0.7] |
+| 57–64 days after the end | −1.1% [−1.5, −0.7] | −1.3% [−1.9, −0.6] | −2.2% [−3.8, −1.0] | −1.1% [−1.6, −0.7] |
+| 65–72 days after the end | −1.5% [−2.0, −1.0] | −1.6% [−2.3, −1.0] | −2.4% [−4.5, −0.8] | −1.5% [−2.1, −1.1] |
+
+**Chlorophyll, by how the heatwave ends**
+
+| When | No storm at the end | A storm at the end | Difference |
+| --- | --- | --- | --- |
+| 25–32 days before the start | −2.5% [−3.2, −1.8] | −0.1% [−1.7, +1.8] | +2.6% [+1.1, +4.5] |
+| 17–24 days before the start | −2.4% [−3.1, −1.8] | +0.1% [−1.1, +1.4] | +2.7% [+1.6, +3.9] |
+| 9–16 days before the start | −3.5% [−4.3, −2.8] | −0.7% [−1.9, +0.8] | +3.0% [+1.9, +4.5] |
+| 1–8 days before the start | −4.6% [−5.2, −3.9] | −1.3% [−2.8, +0.3] | +3.7% [+2.3, +5.2] |
+| in the heatwave, before its last 8 days | −12.1% [−13.4, −10.8] | −8.0% [−10.6, −4.3] | +4.9% [+2.4, +8.7] |
+| its last 8 days | −7.6% [−8.1, −7.0] | −3.5% [−5.0, −2.0] | +4.6% [+3.4, +6.0] |
+| 1–8 days after the end | −2.4% [−3.0, −1.9] | +8.7% [+7.7, +9.9] | +11.5% [+10.6, +12.6] |
+| 9–16 days after the end | −1.2% [−1.7, −0.7] | +6.6% [+5.6, +7.8] | +7.9% [+6.9, +9.1] |
+| 17–24 days after the end | −1.4% [−1.8, −0.9] | +4.4% [+3.5, +5.5] | +5.9% [+5.1, +7.0] |
+| 25–32 days after the end | −1.4% [−1.8, −0.9] | +3.3% [+2.5, +4.3] | +4.7% [+4.0, +5.7] |
+| 33–40 days after the end | −1.3% [−1.7, −0.8] | +2.5% [+1.7, +3.5] | +3.9% [+3.1, +4.9] |
+| 41–48 days after the end | −1.2% [−1.6, −0.8] | +2.4% [+1.4, +3.5] | +3.7% [+2.7, +4.7] |
+| 49–56 days after the end | −1.2% [−1.7, −0.7] | +2.5% [+1.4, +3.6] | +3.7% [+2.8, +4.6] |
+| 57–64 days after the end | −1.2% [−1.6, −0.7] | +1.8% [+0.9, +2.7] | +3.0% [+2.2, +3.9] |
+| 65–72 days after the end | −1.6% [−2.2, −1.1] | +1.8% [+0.8, +2.9] | +3.5% [+2.3, +4.7] |
+
+**Hospitable water, in points, by the length of the heatwave**
+
+| When | Short (5–15 days) | Medium (16–40) | Long (more than 40) | All in one curve |
+| --- | --- | --- | --- | --- |
+| 25–32 days before the start | −1.7 [−2.2, −1.0] | −1.9 [−3.0, −0.9] | −2.7 [−4.8, −1.0] | −1.6 [−2.3, −0.9] |
+| 17–24 days before the start | −1.7 [−2.2, −1.1] | −2.0 [−2.9, −1.1] | −2.8 [−4.4, −1.4] | −1.6 [−2.2, −1.0] |
+| 9–16 days before the start | −2.0 [−2.4, −1.5] | −2.9 [−3.9, −1.9] | −4.1 [−5.8, −2.7] | −2.0 [−2.5, −1.4] |
+| 1–8 days before the start | −2.7 [−3.0, −2.3] | −3.7 [−4.6, −2.9] | −5.3 [−7.0, −3.8] | −2.6 [−3.1, −2.2] |
+| days 1–8 of the heatwave |  | −6.2 [−7.2, −5.3] | −8.5 [−10.8, −6.7] |  |
+| days 9–16 of the heatwave |  |  | −8.8 [−10.8, −6.8] |  |
+| days 17–24 of the heatwave |  |  | −8.6 [−10.4, −6.7] |  |
+| days 25–32 of the heatwave |  |  | −7.8 [−9.3, −5.7] |  |
+| in the heatwave (medium, long: the days between) | −4.7 [−5.2, −4.3] | −6.2 [−7.2, −5.1] | −10.5 [−12.7, −7.9] | −6.5 [−7.5, −5.2] |
+| its last 8 days |  | −4.1 [−4.8, −3.3] | −4.1 [−5.5, −2.5] |  |
+| 1–8 days after the end | −0.9 [−1.3, −0.5] | −0.2 [−0.8, +0.4] | −1.3 [−2.4, 0.0] | −0.3 [−0.7, +0.1] |
+| 9–16 days after the end | −0.5 [−0.9, −0.2] | −0.6 [−1.3, +0.1] | −1.7 [−3.0, −0.2] | −0.6 [−1.0, −0.2] |
+| 17–24 days after the end | −0.7 [−1.0, −0.4] | −0.8 [−1.4, −0.2] | −2.4 [−3.2, −1.2] | −0.7 [−1.0, −0.4] |
+| 25–32 days after the end | −0.7 [−1.0, −0.4] | −1.1 [−1.6, −0.5] | −2.3 [−3.2, −1.1] | −0.8 [−1.1, −0.4] |
+| 33–40 days after the end | −0.8 [−1.0, −0.5] | −0.9 [−1.5, −0.3] | −2.4 [−3.6, −1.2] | −0.8 [−1.1, −0.5] |
+| 41–48 days after the end | −0.7 [−1.0, −0.4] | −1.2 [−1.8, −0.4] | −2.2 [−3.2, −1.1] | −0.8 [−1.2, −0.5] |
+| 49–56 days after the end | −0.7 [−1.0, −0.3] | −1.3 [−1.9, −0.4] | −2.3 [−3.3, −1.2] | −0.8 [−1.3, −0.3] |
+| 57–64 days after the end | −0.8 [−1.1, −0.4] | −1.2 [−1.8, −0.5] | −2.0 [−3.0, −1.1] | −0.9 [−1.2, −0.5] |
+| 65–72 days after the end | −1.1 [−1.4, −0.7] | −1.7 [−2.3, −1.0] | −2.2 [−3.2, −1.1] | −1.2 [−1.6, −0.8] |
+
+**Hospitable water, in points, by how the heatwave ends**
+
+| When | No storm at the end | A storm at the end | Difference |
+| --- | --- | --- | --- |
+| 25–32 days before the start | −1.6 [−2.3, −1.0] | 0.0 [−1.1, +1.1] | +1.7 [+0.7, +2.8] |
+| 17–24 days before the start | −1.7 [−2.2, −1.1] | 0.0 [−0.7, +0.7] | +1.7 [+1.0, +2.4] |
+| 9–16 days before the start | −2.4 [−3.0, −1.7] | −0.4 [−1.3, +0.6] | +2.0 [+1.1, +2.9] |
+| 1–8 days before the start | −2.9 [−3.4, −2.5] | −0.9 [−2.0, +0.2] | +2.1 [+1.1, +3.2] |
+| in the heatwave, before its last 8 days | −8.2 [−9.4, −6.6] | −5.1 [−6.4, −2.7] | +3.2 [+2.0, +5.2] |
+| its last 8 days | −4.2 [−4.7, −3.6] | −1.3 [−2.4, −0.2] | +3.0 [+2.0, +4.0] |
+| 1–8 days after the end | −1.0 [−1.4, −0.6] | +6.6 [+5.5, +7.6] | +7.5 [+6.6, +8.4] |
+| 9–16 days after the end | −0.5 [−0.9, −0.1] | +5.2 [+4.2, +6.3] | +5.7 [+4.8, +6.6] |
+| 17–24 days after the end | −0.8 [−1.1, −0.4] | +3.6 [+2.6, +4.7] | +4.4 [+3.4, +5.4] |
+| 25–32 days after the end | −0.8 [−1.1, −0.5] | +2.9 [+2.1, +3.7] | +3.6 [+3.0, +4.4] |
+| 33–40 days after the end | −0.8 [−1.1, −0.5] | +2.5 [+1.6, +3.4] | +3.3 [+2.4, +4.1] |
+| 41–48 days after the end | −0.9 [−1.2, −0.5] | +2.1 [+1.3, +3.0] | +3.0 [+2.2, +3.7] |
+| 49–56 days after the end | −0.9 [−1.3, −0.4] | +2.2 [+1.3, +3.0] | +3.0 [+2.3, +3.7] |
+| 57–64 days after the end | −0.9 [−1.2, −0.5] | +1.4 [+0.5, +2.4] | +2.3 [+1.5, +3.1] |
+| 65–72 days after the end | −1.2 [−1.7, −0.8] | +1.4 [+0.1, +2.7] | +2.6 [+1.4, +3.8] |
+
+**The cyclone on the same axis**, mean over 300 km:
+
+| Passage | Chlorophyll | Hospitable water (points) |
+| --- | --- | --- |
+| 25–32 days before | −0.2% [−0.6, +0.2] | −0.2 [−0.9, +0.5] |
+| 17–24 days before | −0.2% [−0.8, +0.4] | −0.2 [−1.2, +0.8] |
+| 9–16 days before | +0.3% [−0.5, +1.1] | 0.0 [−1.2, +1.2] |
+| 1–8 days before | −0.1% [−1.0, +0.8] | 0.0 [−1.2, +1.3] |
+| 0–7 days after | +8.5% [+7.7, +9.3] | +6.5 [+5.7, +7.3] |
+| 8–15 days after | +8.7% [+7.8, +9.6] | +6.6 [+5.6, +7.6] |
+| 16–23 days after | +3.6% [+2.9, +4.3] | +3.0 [+2.2, +3.7] |
+| 24–31 days after | +2.5% [+1.8, +3.3] | +2.3 [+1.7, +3.1] |
+| 32–39 days after | +1.9% [+1.1, +2.7] | +1.8 [+0.9, +2.8] |
+| 40–47 days after | +1.7% [+0.8, +2.6] | +1.7 [+0.8, +2.6] |
+| 48–55 days after | +1.4% [+0.4, +2.3] | +1.6 [+0.6, +2.6] |
+| 56–63 days after | +1.1% [+0.2, +1.9] | +1.3 [+0.3, +2.2] |
+| 64–71 days after | +1.1% [+0.2, +2.0] | +1.2 [+0.1, +2.2] |
+
+**Read off by the rules of the plan**
+
+| Measure | Heatwaves | In the heatwave, all days | Less than half of the loss left within (days) | Clearly below zero for | Loss of the 72 days after, part of the loss during (below 0: a gain) | Loss 25–32 days before, part of the loss during |
+| --- | --- | --- | --- | --- | --- | --- |
+| Chlorophyll | Short (5–15 days) | −8.0% [−8.5, −7.4] | 8 [8–8] | 72 days | 143% [106–177%] | 30% [23–36%] |
+|  | Medium (16–40) | −9.0% [−9.9, −8.1] | 8 [8–8] | 72 days | 45% [28–59%] | 27% [16–38%] |
+|  | Long (more than 40) | −13.4% [−15.3, −11.7] | 8 [8–16] | 72 days | 20% [12–27%] | 26% [9–41%] |
+|  | All in one curve | −10.2% [−11.3, −9.1] | 8 [8–8] | 72 days | 55% [40–70%] | 23% [17–28%] |
+|  | No storm at the end | −10.1% [−10.9, −9.1] | 8 [8–8] | 72 days | 62% [46–77%] | 24% [18–29%] |
+|  | A storm at the end | −6.1% [−7.9, −3.5] | 8 [8–8] | not at all | −259% [−514 to −177%] | 1% [−44 to 23%] |
+| Hospitable water | Short (5–15 days) | −4.7 [−5.2, −4.3] | 8 [8–8] | 72 days | 144% [95–185%] | 35% [23–45%] |
+|  | Medium (16–40) | −5.5 [−6.3, −4.7] | 8 [8–8] | not at all | 54% [26–74%] | 34% [17–50%] |
+|  | Long (more than 40) | −8.9 [−10.6, −6.9] | 8 [8–8] | not at all | 22% [13–31%] | 30% [12–52%] |
+|  | All in one curve | −6.5 [−7.5, −5.2] | 8 [8–8] | not at all | 54% [34–72%] | 25% [15–35%] |
+|  | No storm at the end | −6.3 [−7.2, −5.3] | 8 [8–8] | 72 days | 63% [41–81%] | 26% [16–35%] |
+|  | A storm at the end | −3.4 [−4.5, −1.8] | 8 [8–8] | not at all | −397% [−778 to −272%] | −1% [−54 to 26%] |
+
+Long heatwaves: how the loss builds up.
+
+| Measure | Full loss, from day 33 on | There in the first 8 days | Half there within (days) | Days 25–32 less days 1–8 |
+| --- | --- | --- | --- | --- |
+| Chlorophyll | −13.8% [−16.2, −11.9] | 89% [73–104%] | 8 [8–8] | +0.2% [−0.8, +1.0] |
+| Hospitable water | −9.3 [−11.2, −7.0] | 92% [81–120%] | 8 [8–8] | −0.8 [−2.7, +0.4] |
+
+Ocean by ocean, chlorophyll, all heatwaves in one curve:
+
+| Ocean | 25–32 days before | In the heatwave | 1–8 days after | 17–24 days after | 65–72 days after | Less than half left within (days) | Loss of the 72 days after, part of the loss during | With less without a storm, 1–8 days after | 17–24 days after |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| North Indian | −0.4% [−2.0, +1.1] | −21.8% [−24.0, −18.7] | −5.2% [−6.9, −3.6] | −2.1% [−3.5, −0.8] | −2.3% [−3.4, −1.2] | 8 [8–8] | 53% [26–86%] | +29.6% [+20.6, +39.0] | +14.5% [+8.2, +19.3] |
+| South Indian | −2.8% [−4.7, −0.9] | −8.1% [−10.8, −4.5] | −0.6% [−1.9, +0.7] | −1.1% [−2.5, +0.2] | −1.7% [−2.9, −0.5] | 8 [8–8] | 69% [9–113%] | +13.7% [+11.4, +16.5] | +7.3% [+4.7, +10.0] |
+| Western Pacific | −1.7% [−2.5, −0.9] | −10.2% [−11.6, −9.0] | −1.7% [−2.2, −1.1] | −1.0% [−1.5, −0.5] | −0.4% [−1.2, +0.2] | 8 [8–8] | 37% [17–57%] | +9.5% [+7.6, +11.4] | +5.0% [+3.7, +6.3] |
+| South Pacific | −1.7% [−2.9, −0.3] | −6.7% [−8.5, −5.0] | −0.4% [−1.4, +0.6] | −0.7% [−1.5, +0.2] | −0.8% [−1.9, +0.4] | 8 [8–8] | 39% [−25 to 88%] | +7.8% [+5.2, +10.5] | +4.2% [+1.4, +7.0] |
+| Eastern Pacific | −4.1% [−5.2, −3.0] | −10.2% [−13.4, −6.9] | −2.3% [−3.4, −1.1] | −2.4% [−3.2, −1.4] | −3.2% [−4.7, −2.0] | 8 [8–8] | 95% [65–133%] | +12.1% [+7.7, +16.2] | +7.2% [+4.4, +10.7] |
+| North Atlantic | −2.7% [−4.3, −1.3] | −12.4% [−14.7, −9.7] | −1.7% [−3.0, −0.4] | −1.0% [−1.9, −0.1] | −1.5% [−2.9, −0.1] | 8 [8–8] | 38% [15–63%] | +9.2% [+7.0, +11.8] | +3.5% [+1.7, +5.7] |
+
+**Written down before, and what came of it**
+
+- **Chlorophyll.** Long heatwaves take more per day than short ones (yes). Their loss grows over the first 32 days (no; in every step: no). At least half of the full loss is there in the first 8 days (yes). Less than half is left within 24 days after the end (yes). After long ones something is clearly missing 40 days after (yes), and nothing is clear at 65–72 days (no). With a storm at the end less than half is left within 8 days (yes); the water is clearly greener than without one in each of the first three steps (yes: yes, yes, yes); no clear difference is left in the last 24 of the 72 days (no).
+  The rules for reading: a loss 25–32 days before of more than half of the loss in the heatwave (no, at most 30%); more than half left after 72 days (no); no clear difference between the two kinds of end in the first 24 days (no).
+- **Hospitable water.** Long heatwaves take more per day than short ones (yes). Their loss grows over the first 32 days (no; in every step: no). At least half of the full loss is there in the first 8 days (yes). Less than half is left within 24 days after the end (yes). After long ones something is clearly missing 40 days after (yes), and nothing is clear at 65–72 days (no). With a storm at the end less than half is left within 8 days (yes); the water is clearly greener than without one in each of the first three steps (yes: yes, yes, yes); no clear difference is left in the last 24 of the 72 days (no).
+  The rules for reading: a loss 25–32 days before of more than half of the loss in the heatwave (no, at most 35%); more than half left after 72 days (no); no clear difference between the two kinds of end in the first 24 days (no).
+
+![The timeline](figures/fig10_course.png)
+
+The same for hospitable water: ![The timeline of hospitable water](figures/figS3_course_zone.png)
+
+## 13. The second calculation
 
 Heatwave days, storm distances, anomalies, the correction of the normal and one of each regression were worked out again from the raw files with separate, plain code (`src/picopast/two_extremes/check.py`). Largest differences from the main code:
 
@@ -478,6 +668,17 @@ The two regressions, every ninth cell, in log10:
 |  |  | Lift, ring 1, after 16 days | 0.009933 | 0.009933 |
 |  |  | Lift, ring 2, after 16 days | 0.006471 | 0.006471 |
 |  |  | Lift, ring 3, after 16 days | 0.005219 | 0.005219 |
+
+The timeline, every 60th cell: heatwaves followed day by day in a plain loop, ordinary least squares on a table with one row per cell and period. 8 of the 11,056,848 days compared are counted differently: the temperature is stored in hundredths of a degree and can lie exactly on the threshold; the plain code then says not above it, in the main code rounding decides.
+
+| Ocean | Cells | Curves | Steps | Largest difference from the main code (log10) | Largest step (log10) |
+| --- | --- | --- | --- | --- | --- |
+| North Indian | 158 | by length | 49 | 6e-10 | 0.202 |
+|  |  | all in one curve | 14 | 2e-10 | 0.108 |
+|  |  | by how they end | 30 | 6e-10 | 0.134 |
+| South Pacific | 530 | by length | 49 | 7e-05 | 0.048 |
+|  |  | all in one curve | 14 | 1e-05 | 0.031 |
+|  |  | by how they end | 30 | 1e-05 | 0.038 |
 
 ### Four pixels for 36
 

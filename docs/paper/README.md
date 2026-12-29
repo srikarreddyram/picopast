@@ -32,6 +32,9 @@ Run from the main folder, in this order. Every download can be stopped and start
 | NOAA's own heatwave maps | `picopast.two_extremes.fetch noaa 1998 2025`, then `heat noaa`, then `run noaa` | 8 GB to read |
 | One satellite sensor alone | `picopast.two_extremes.fetch aqua`, then `stage aqua`, then `run aqua` | 11 GB to read, 0.5 GB on disk |
 | Does one year decide? | `picopast.two_extremes.run year` | under a minute |
+| Hospitable water in six oceans | `picopast.two_extremes.zones` | a quarter of an hour |
+| The timeline: how the loss builds up and fades, with and without a cyclone at the end | `picopast.two_extremes.heat days`, then `picopast.two_extremes.timeline` | a quarter of an hour |
+| Second calculation of the timeline with separate code | `picopast.two_extremes.check timeline "North Indian"`, then `check timeline "South Pacific"` | 1 minute each |
 | Floats, after the six oceans | `picopast.two_extremes.water fetch`, then `picopast.two_extremes.water` | 2 to 3 GB |
 | Mixed layer, density step and nitrate of the floats | `picopast.two_extremes.lid` | minutes |
 | Moved or gone: chlorophyll of the floats, layer by layer | `picopast.two_extremes.depths` | minutes |

@@ -46,7 +46,7 @@ def part(s: dict, digits: int = 0) -> str:
     mid, lo, hi = (100 * s[k] for k in ("estimate", "lo", "hi"))
     if not np.isfinite(hi):
         return f"{mid:.{digits}f}% [from {lo:.{digits}f}%, no upper end]"
-    return f"{minus(f'{mid:.{digits}f}')}% [{minus(f'{lo:.{digits}f}')}{'–' if lo >= 0 else ' to '}{hi:.{digits}f}%]"
+    return f"{minus(f'{mid:.{digits}f}')}% [{minus(f'{lo:.{digits}f}')}{'–' if lo >= 0 else ' to '}{minus(f'{hi:.{digits}f}')}%]"
 
 
 def plain(s: dict, digits: int = 2) -> str:
@@ -184,6 +184,21 @@ class Facts:
         """Seven layers of the upper 200 m and their sums, as parts of the usual column."""
         return json.loads(D.OUT.read_text()) if D.OUT.exists() else None
 
+    @cached_property
+    def zones(self) -> dict | None:
+        """The balance in km2 of hospitable water, on an average day (``zones``)."""
+        return self._read("zones")
+
+    @cached_property
+    def timeline(self) -> dict | None:
+        """The course of both extremes in steps of 8 days (``timeline``); chlorophyll in log10 units, hospitable water in shares."""
+        return self._read("timeline")
+
+    @cached_property
+    def second_course(self) -> dict[str, dict]:
+        """The timeline worked out again with plain code, for every ocean it was made for (``check timeline``)."""
+        return {n: c for n in self.oceans if (c := self._read(f"check_timeline_{n.lower().replace(' ', '_')}"))}
+
     def main(self, ocean: str, y: str = "chl") -> dict:
         return self.res[ocean][y]["main"]
 
@@ -225,6 +240,9 @@ class Facts:
         """The balance of every ocean, and of all six together, in one version of the analysis. Empty if it has not been worked out."""
         if key == "planned":
             return self.planned.shares("main") if self.planned else {}
+        if key in ("zone", "quarter"):
+            got = {n: v if key == "zone" else v["richest quarter"] for n, v in (self.zones or {}).items()}
+            return {figures.SIX if n == "all" else n: v for n, v in got.items()}
         if key in ("noaa", "aqua", "same"):
             got, y = (self.noaa, "chl") if key == "noaa" else (self.sensor, key)
             return {figures.SIX if n == "all" else n: v[y] for n, v in (got or {}).items()}
@@ -287,6 +305,10 @@ def page(f: Facts) -> str:
         out += _depths(f)
     if f.history:
         out += _history(f)
+    if f.zones:
+        out += _zones(f)
+    if f.timeline:
+        out += _timeline(f)
     if f.checks:
         out += _check(f)
     return "\n".join(out).rstrip() + "\n"
@@ -616,6 +638,116 @@ def _history(f: Facts) -> list[str]:
             "Trends are Theil–Sen slopes with 95% intervals.", "", "![Since 1982](figures/fig5_since_1982.png)", ""]
 
 
+def km2(s: dict, sign: int = 1, unit: float = 1e3, digits: int = 0) -> str:
+    """An area on an average day, in thousands of km2: −116 [−174, −69]."""
+    lo, hi = sorted((sign * s["lo"] / unit, sign * s["hi"] / unit))
+    return plain({"estimate": sign * s["estimate"] / unit, "lo": lo, "hi": hi}, digits)
+
+
+def held(yes: bool) -> str:
+    return "yes" if yes else "no"
+
+
+def _zones(f: Facts) -> list[str]:
+    """Addendum F: the same balance, counted in km2 of hospitable water."""
+    z, rows, two, both = f.zones, [], [], f.shares("main")
+    first, second = (k for k, _, _ in run.HALVES)
+    for n in (*f.oceans, "all"):
+        r, name, whole = z[n], "**All six**" if n == "all" else n, sum(z[o]["waters_km2"] for o in f.oceans)
+        own = [f"{z['all']['usual_km2'] / 1e6:.1f} ({100 * z['all']['usual_km2'] / whole:.0f}%)", "", "", ""] if n == "all" else [
+            f"{r['usual'] * r['waters_km2'] / 1e6:.1f} ({100 * r['usual']:.0f}%)", f"{r['level']:.3f}", points(r["beta"], 1), points(r["strength"]["cyclone"], 1)]
+        rows.append([name, *own, km2(r["loss"], -1), km2(r["gain"]), f"**{share(r)}**", share(both[figures.SIX if n == "all" else n])])
+        c = r["change"]
+        two.append([name, km2(r[first]["loss"], -1), km2(r[second]["loss"], -1), km2(r[first]["gain"]), km2(r[second]["gain"]), share(r[first]), share(r[second]),
+                    points(c["share"]) + " points" if "share" in c else "cannot be told", share(r["richest quarter"])])
+    six, chl, home = z["all"], both[figures.SIX]["share"], z[run.HOME]["beta"]["estimate"]
+    mid = six["share"]["estimate"]
+    return ["## 11. Hospitable water", "", "The same balance once more, counted in km² (Addendum F of the plan). Water is called hospitable when its chlorophyll lies above the median of its ocean, so half of what was seen is "
+            "hospitable. It is a name for the richer half and says nothing about the needs of a species.", "",
+            table(["Ocean", "Usually hospitable (million km²)", "Chlorophyll above (mg m⁻³)", "In a heatwave (points)", "After a passage, mean of 72 days and 300 km (points)", "Heatwaves take (1,000 km² on an average day)",
+                   "Cyclones add", "Share given back", "Share in chlorophyll"], rows), "",
+            "The two halves of the record, and the richest quarter of the waters instead of the richer half:", "",
+            table(["Ocean", f"Heatwaves take, {first.replace('-', '–')}", second.replace("-", "–"), f"Cyclones add, {first.replace('-', '–')}", second.replace("-", "–"), f"Share given back, {first.replace('-', '–')}",
+                   second.replace("-", "–"), "Change", "Share, richest quarter"], two), "",
+            f"Written down before: heatwaves take hospitable water in all six oceans, clearly ({held(all(clear(z[n]['beta']) < 0 for n in f.oceans))}); in the North Indian Ocean the step lies between 10 and 20 points "
+            f"({held(-0.2 <= home <= -0.1)}, {signed(100 * home)}); cyclones add some in every ocean ({held(all(z[n]['gain']['estimate'] > 0 for n in f.oceans))}; clearly so in "
+            f"{words([n for n in f.oceans if clear(z[n]['gain']) > 0])}); for all six together the share lies between 25 and 60% ({held(0.25 <= mid <= 0.6)}, {100 * mid:.0f}%), clearly below 100% ({held(six['share']['hi'] < 1)}), "
+            f"and is lower in the second half ({held(six['change'].get('share', {'hi': 1})['hi'] < 0)}).", "",
+            f"The rule for the paper: does the share lie outside the interval of the share in chlorophyll, {part(chl)}? {held(not chl['lo'] <= mid <= chl['hi']).capitalize()}: {100 * mid:.1f}% against an upper end of "
+            f"{100 * chl['hi']:.1f}%.", "", "![Hospitable water](figures/fig9_zones.png)", ""]
+
+
+def when(step: str, told: bool = False) -> str:
+    """A step of the timeline in words. ``told``: the first or last days of the heatwave have steps of their own."""
+    kind, _, k = step.partition(" ")
+    days = f"{8 * int(k) - 7}–{8 * int(k)}" if k else ""
+    return {"before": f"{days} days before the start", "first": f"days {days} of the heatwave", "during": "the days between" if told else "in the heatwave", "last": "its last 8 days",
+            "after": f"{days} days after the end"}[kind]
+
+
+def waited(s: dict, last: int = 9) -> str:
+    """The step in which something has happened, as days: 8 [8–16]; beyond the last step: more than 72."""
+    say = lambda k: f"{8 * int(round(k))}" if k <= last else f"more than {8 * last}"                       # noqa: E731
+    return f"{say(s['estimate'])} [{say(s['lo'])}–{say(s['hi'])}]"
+
+
+def _timeline(f: Facts) -> list[str]:
+    """Addendum G: the course of both extremes in steps of 8 days."""
+    t = f.timeline
+    lengths, ends = ("short", "medium", "long", "all"), ("without a storm", "with a storm")
+    title = {"short": "Short (5–15 days)", "medium": "Medium (16–40)", "long": "Long (more than 40)", "all": "All in one curve", "without a storm": "No storm at the end", "with a storm": "A storm at the end"}
+    write = {"chl": change, "zone": lambda s: points(s, 1)}
+    order = ["before 4", "before 3", "before 2", "before 1", "first 1", "first 2", "first 3", "first 4", "during", "last", *(f"after {k}" for k in range(1, 10))]
+    name = {"during": "in the heatwave (medium, long: the days between)"}
+    out = ["## 12. The timeline", "", "How the loss builds up and how long it stays (Addendum G of the plan). Every day has its place in the life of each heatwave near it; every place is one term of the heatwave regression. All six oceans together, "
+           "each counting by its heatwave area and days.", ""]
+    for y, what in (("chl", "Chlorophyll"), ("zone", "Hospitable water, in points")):
+        c, w = t["all"][y], write[y]
+        out += [f"**{what}, by the length of the heatwave**", "", table(["When", *(title[k] for k in lengths)], [[name.get(s, when(s)), *(w(c[k]["steps"][s]) if s in c[k]["steps"] else "" for k in lengths)] for s in order]), ""]
+        rows = [[name.get(s, when(s)) if s != "during" else "in the heatwave, before its last 8 days", *(w(c[k]["steps"][s]) for k in (*ends, "difference"))] for s in order if s in c[ends[0]]["steps"]]
+        out += [f"**{what}, by how the heatwave ends**", "", table(["When", *(title[k] for k in ends), "Difference"], rows), ""]
+    lift = t["cyclone"]["all"]
+    rows = [[f"{8 * k - 7}–{8 * k} days before", *(write[y](lift[y]["before"][4 - k]) for y in write)] for k in range(4, 0, -1)]
+    rows += [[f"{8 * k}–{8 * k + 7} days after", *(write[y](lift[y]["after"][k]) for y in write)] for k in range(9)]
+    out += ["**The cyclone on the same axis**, mean over 300 km:", "", table(["Passage", "Chlorophyll", "Hospitable water (points)"], rows), "", "**Read off by the rules of the plan**", ""]
+    rows = []
+    for y, what in (("chl", "Chlorophyll"), ("zone", "Hospitable water")):
+        for k in (*lengths, *ends):
+            r = t["all"][y][k]
+            rows.append([what if k == lengths[0] else "", title[k], write[y](r["in the heatwave"]), waited(r["half gone"]), f"{8 * r['clearly below for']} days" if r["clearly below for"] else "not at all", part(r["tail"]), part(r["before"])])
+    out += [table(["Measure", "Heatwaves", "In the heatwave, all days", "Less than half of the loss left within (days)", "Clearly below zero for", "Loss of the 72 days after, part of the loss during (below 0: a gain)", "Loss 25–32 days before, part of the loss during"], rows), ""]
+    rows = [[what, write[y](q["full"]), part(q["first 8 days"]), waited(q["half there"], 4), write[y](q["growth"])] for y, what in (("chl", "Chlorophyll"), ("zone", "Hospitable water")) for q in (t["all"][y]["long"],)]
+    out += ["Long heatwaves: how the loss builds up.", "", table(["Measure", "Full loss, from day 33 on", "There in the first 8 days", "Half there within (days)", "Days 25–32 less days 1–8"], rows), ""]
+    rows = []
+    for n in f.oceans:
+        c, d = t[n]["chl"]["all"], t[n]["chl"]["difference"]["steps"]
+        rows.append([n, *(change(c["steps"][s]) for s in ("before 4", "during", "after 1", "after 3", "after 9")), waited(c["half gone"]), part(c["tail"]), change(d["after 1"]), change(d["after 3"])])
+    out += ["Ocean by ocean, chlorophyll, all heatwaves in one curve:", "", table(["Ocean", "25–32 days before", "In the heatwave", "1–8 days after", "17–24 days after", "65–72 days after", "Less than half left within (days)",
+                                                                                       "Loss of the 72 days after, part of the loss during", "With less without a storm, 1–8 days after", "17–24 days after"], rows), ""]
+    return [*out, *_foretold(f), "![The timeline](figures/fig10_course.png)", "", "The same for hospitable water: ![The timeline of hospitable water](figures/figS3_course_zone.png)", ""]
+
+
+def _foretold(f: Facts) -> list[str]:
+    """What was written down before for the timeline, line by line, and what the rules for reading it say."""
+    out = []
+    for y, what in (("chl", "Chlorophyll"), ("zone", "Hospitable water")):
+        c = f.timeline["all"][y]
+        long, after, late = c["long"], c["with a storm"], c["difference"]["steps"]
+        s, inside = long["steps"], {k: c[k]["in the heatwave"]["estimate"] for k in ("short", "long")}
+        grows = all(s[f"first {k + 1}"]["estimate"] < s[f"first {k}"]["estimate"] for k in (1, 2, 3))
+        out.append(f"- **{what}.** Long heatwaves take more per day than short ones ({held(inside['long'] < inside['short'])}). Their loss grows over the first 32 days "
+                   f"({held(clear(long['growth']) < 0)}; in every step: {held(grows)}). At least half of the full loss is there in the first 8 days ({held(long['first 8 days']['estimate'] >= 0.5)}). "
+                   f"Less than half is left within 24 days after the end ({held(all(c[k]['half gone']['estimate'] <= 3 for k in ('short', 'medium', 'long', 'all')))}). After long ones something is clearly missing 40 days after "
+                   f"({held(clear(s['after 5']) < 0)}), and nothing is clear at 65–72 days ({held(not clear(s['after 9']))}). With a storm at the end less than half is left within 8 days ({held(after['half gone']['estimate'] <= 1)}); "
+                   f"the water is clearly greener than without one in each of the first three steps ({held(all(clear(late[f'after {k}']) > 0 for k in (1, 2, 3)))}: "
+                   f"{', '.join(held(clear(late[f'after {k}']) > 0) for k in (1, 2, 3))}); no clear difference is left in the last 24 of the 72 days ({held(not any(clear(late[f'after {k}']) for k in (7, 8, 9)))}).")
+        early = max(c[k]["before"]["estimate"] for k in ("short", "medium", "long", "all"))
+        left = [k for k in ("short", "medium", "long", "all", "without a storm", "with a storm") if c[k]["half gone"]["estimate"] > 9]
+        out.append(f"  The rules for reading: a loss 25–32 days before of more than half of the loss in the heatwave ({held(early > 0.5)}, at most {100 * early:.0f}%); more than half left after 72 days "
+                   f"({words(left) if left else 'no'}); no clear difference between the two kinds of end in the first 24 days ({held(not any(clear(late[f'after {k}']) for k in (1, 2, 3)))}).")
+    return ["**Written down before, and what came of it**", "", *out, ""]
+
+
 def _check(f: Facts) -> list[str]:
     tiny = lambda x: "0" if x == 0 else f"{x:.0e}"                                                          # noqa: E731
     rows, slopes = [], []
@@ -627,10 +759,20 @@ def _check(f: Facts) -> list[str]:
                      tiny(max(v for k, v in z.items() if k.endswith("largest_difference"))) if z else ""])
         pairs = [("Heatwave step", r["heatwave_step"]), *((f"Lift, ring {k + 1}, after {8 * r['lift_lag']} days", v) for k, v in enumerate(zip(*r["lift"])))]
         slopes += [[n if k == 0 else "", f"{r['cells']:,}" if k == 0 else "", name, *(minus(f"{v:.6f}") for v in two)] for k, (name, two) in enumerate(pairs)]
-    return ["## 11. The second calculation", "", "Heatwave days, storm distances, anomalies, the correction of the normal and one of each regression were worked out again from the raw files with separate, plain code "
+    return ["## 13. The second calculation", "", "Heatwave days, storm distances, anomalies, the correction of the normal and one of each regression were worked out again from the raw files with separate, plain code "
             "(`src/picopast/two_extremes/check.py`). Largest differences from the main code:", "",
             table(["Ocean", "Cells × periods", "Share of heatwave, strong and cold days", "Storm passages compared", "Chlorophyll anomaly (log10)", "Backscattering anomaly (log10)", "Correction of the normal (log10)"], rows), "",
-            "The two regressions, every ninth cell, in log10:", "", table(["Ocean", "Cells", "Effect", "Plain code", "Main code"], slopes), "", *(_pixels(f.pixels) if f.pixels else [])]
+            "The two regressions, every ninth cell, in log10:", "", table(["Ocean", "Cells", "Effect", "Plain code", "Main code"], slopes), "", *(_course_again(f) if f.second_course else []),
+            *(_pixels(f.pixels) if f.pixels else [])]
+
+
+def _course_again(f: Facts) -> list[str]:
+    rows = [[n if way == "length" else "", f"{c['cells']}" if way == "length" else "", {"length": "by length", "all": "all in one curve", "end": "by how they end"}[way], f"{c[way]['steps']}", f"{c[way]['largest_difference']:.0e}",
+             f"{c[way]['largest_step']:.3f}"] for n, c in f.second_course.items() for way in ("length", "all", "end")]
+    days, other = (sum(c[k] for c in f.second_course.values()) for k in ("days", "days_counted_differently"))
+    return ["The timeline, every 60th cell: heatwaves followed day by day in a plain loop, ordinary least squares on a table with one row per cell and period. "
+            f"{other} of the {days:,} days compared are counted differently: the temperature is stored in hundredths of a degree and can lie exactly on the threshold; the plain code then says not above it, in the main code rounding decides.", "",
+            table(["Ocean", "Cells", "Curves", "Steps", "Largest difference from the main code (log10)", "Largest step (log10)"], rows), ""]
 
 
 def _pixels(t: dict) -> list[str]:

@@ -104,6 +104,7 @@ def test_numbers_are_written_with_their_interval():
     assert R.part({"estimate": 0.234, "lo": 0.151, "hi": 0.349}) == "23% [15–35%]"
     assert R.part({"estimate": 0.2, "lo": 0.1, "hi": float("inf")}) == "20% [from 10%, no upper end]"
     assert R.part({"estimate": 0.05, "lo": -0.1, "hi": 0.2}) == "5% [−10 to 20%]"
+    assert R.part({"estimate": -2.59, "lo": -5.14, "hi": -1.77}) == "−259% [−514 to −177%]"
     assert R.p_of(0.0002) == "< 0.001" and R.words(["a", "b", "c"]) == "a, b and c"
 
 
@@ -114,12 +115,15 @@ def test_the_second_calculation_is_shown_for_every_ocean_it_was_made_for():
                       "chl_missing_differs": 0, "chl_largest_difference": 1.1e-7, "bbp_missing_differs": 2, "bbp_largest_difference": 0.0},
            "regression": {"cells": 1051, "heatwave_step": [-0.1077034, -0.1077034], "lift_lag": 2, "lift": [[0.08, 0.05, 0.02], [0.08, 0.05, 0.02]]}}
     checks = {"North Indian": one, "South Pacific": {**one, "cleaned_normal": {"chl_largest_difference": 1.6e-9, "chl_largest_correction": 0.05}}}
-    text = "\n".join(R._check(SimpleNamespace(checks=checks, pixels=None)))
+    text = "\n".join(R._check(SimpleNamespace(checks=checks, pixels=None, second_course={})))
     assert "| North Indian | 16 × 1,288 | 2e-08 | 1,416, of which 0 differ | 1e-07, 0 gaps differ | 0, 2 gaps differ |  |" in text
     assert text.count("| South Pacific |") == 2 and "| 2e-09 |" in text and "| Heatwave step | −0.107703 | −0.107703 |" in text and "Lift, ring 3, after 16 days" in text
     assert "Four pixels" not in text
     seen = {"chl": {"values": 99973, "mean": -0.0001, "rms": 0.0225, "missed": 0.0364}, "bbp": {"values": 99966, "mean": 0.0001, "rms": 0.038, "missed": 0.0364}}
-    text = "\n".join(R._check(SimpleNamespace(checks=checks, pixels={"dates": ["2001-02-10"], "side": 20} | dict.fromkeys((*R.world.BASINS, "all"), seen))))
+    again = {"North Indian": {"cells": 158, "days": 2539218, "days_counted_differently": 3} | {way: {"steps": 14, "largest_difference": 2.6e-7, "largest_step": 0.108} for way in ("length", "all", "end")}}
+    text = "\n".join(R._check(SimpleNamespace(checks=checks, pixels={"dates": ["2001-02-10"], "side": 20} | dict.fromkeys((*R.world.BASINS, "all"), seen), second_course=again)))
+    assert "| North Indian | 158 | by length | 14 | 3e-07 | 0.108 |" in text and "|  |  | by how they end | 14 |" in text
+    assert "3 of the 2,539,218 days compared are counted differently" in text
     assert "| All six | 99,973 | −0.02% | 5.3% | +0.02% | 9.1% | 3.6% |" in text and text.count("| 99,973 |") == 7
 
 
@@ -183,3 +187,70 @@ def test_the_layers_are_told_as_parts_of_the_column(tmp_path, monkeypatch):
     assert "| six oceans | 0–20 m | 10% | −0.5% [−0.8, −0.2] | −5.0% [−8.0, −2.0] |" in text and "| **60–200 m** | 40% | −0.5% [−0.8, −0.2] | −1.2%" in text and "25 mg m⁻²" in text and "33% [20–50%] is found again" in text
     monkeypatch.setattr(R.figures, "FIG", tmp_path)
     assert R.figures.water({"six oceans": {k: one for k in ("sat_chl", "sat_bbp", "chl20", "bbp20", "chl200", "bbp200")}}, got).stat().st_size > 20_000
+
+
+def _about(x, by=0.001):
+    return {"estimate": x, "lo": x - by, "hi": x + by, "p": 0.01}
+
+
+def test_hospitable_water_is_told_with_its_predictions(tmp_path):
+    share = lambda x, by=0.1: {"estimate": x, "lo": x - by, "hi": x + by}                     # noqa: E731
+    half = {"loss": _about(50e3, 5e3), "gain": _about(40e3, 5e3), "share": share(0.8), "readable": True}
+    one = {**half, "beta": _about(-0.157, 0.02), "strength": {"cyclone": _about(0.02, 0.005)}, "level": 0.209, "waters_km2": 7e6, "usual": 0.51, "1998-2011": half,
+           "2012-2025": half, "change": {"loss": _about(10e3, 5e3), "gain": _about(0, 5e3), "share": share(-0.4)}, "richest quarter": half}
+    weak = {**one, "gain": _about(1e3, 5e3)}                                                  # not clearly above 0
+    six = {**half, "loss": _about(892e3, 9e3), "gain": _about(522e3, 9e3), "share": share(0.584, 0.2), "1998-2011": half, "2012-2025": half, "change": {"share": share(-0.4)}, "richest quarter": half,
+           "usual_km2": 21e6}
+
+    class Small(R.Facts):
+        def __init__(self):
+            self.oceans, self.where = list(R.figures.ORDER), tmp_path
+
+        def shares(self, key):
+            return {n: {**half, "share": share(0.4, 0.2)} for n in (*self.oceans, R.figures.SIX)} if key == "main" else super().shares(key)
+    f = Small()
+    f.zones = dict.fromkeys(f.oceans, one) | {"South Pacific": weak, "all": six}
+    text = "\n".join(R._zones(f))
+    assert "| North Indian | 3.6 (51%) | 0.209 | −15.7 [−17.7, −13.7] | +2.0 [+1.5, +2.5] | −50 [−55, −45] | +40 [+35, +45] | **80% [70–90%]** | 40% [20–60%] |" in text
+    assert "| South Pacific |" in text and text.count("cannot be read") == 1 and "| **All six** | 21.0 (50%) |  |  |  | −892 [−901, −883] | +522 [+513, +531] | **58% [38–78%]** |" in text
+    assert "oceans, clearly (yes); in the North Indian Ocean the step lies between 10 and 20 points (yes, −15.7)" in text
+    assert "in every ocean (yes; clearly so in North Indian, South Indian, Western Pacific, Eastern Pacific and North Atlantic)" in text
+    assert "between 25 and 60% (yes, 58%), clearly below 100% (yes), and is lower in the second half (yes)" in text and "No: 58.4% against an upper end of 60.0%" in text
+    assert f.shares("zone")[R.figures.SIX] is six and f.shares("quarter")["North Indian"] is half
+
+
+def _course(steps, inside=-0.05, after=-0.02, before=-0.01):
+    """A made-up curve: so much in the heatwave, half as much with every step after it."""
+    value = lambda k: before if k.startswith("before") else after * 0.5 ** (int(k.split()[1]) - 1) if k.startswith("after") else inside                              # noqa: E731
+    return {"steps": {k: _about(value(k)) for k in steps}, "widen": 1.2, "days": dict.fromkeys(steps, 1.0), "in the heatwave": _about(inside), "half gone": _about(1, 0), "before": _about(before / inside),
+            "tail": _about(0.8), "clearly below for": 5}
+
+
+def test_the_timeline_is_told_step_by_step(tmp_path, monkeypatch):
+    from picopast.two_extremes import timeline as T
+
+    assert R.when("before 4") == "25–32 days before the start" and R.when("after 1") == "1–8 days after the end" and R.when("first 2") == "days 9–16 of the heatwave"
+    assert R.waited({"estimate": 1, "lo": 1, "hi": 3}) == "8 [8–24]" and R.waited({"estimate": 10, "lo": 8, "hi": 10}) == "more than 72 [64–more than 72]" and R.waited({"estimate": 5, "lo": 1, "hi": 5}, 4) == "more than 32 [8–more than 32]"
+    curves = {k: _course(c.steps, -0.04 if k == "short" else -0.05, -0.02 if k != "with a storm" else -0.002) for kinds in T.WAYS.values() for k, c in kinds.items()}
+    for k, v in zip(("first 1", "first 2", "first 3", "first 4"), (-0.03, -0.04, -0.05, -0.06)):
+        curves["long"]["steps"][k] = _about(v)
+    curves["long"] |= {"full": _about(-0.06), "first 8 days": _about(0.5, 0.05), "half there": _about(1, 0), "growth": _about(-0.03)}
+    with_, without = curves["with a storm"]["steps"], curves["without a storm"]["steps"]
+    curves["difference"] = {"steps": {k: _about(with_[k]["estimate"] - without[k]["estimate"]) for k in with_}, "widen": 1.0, "days": {}}
+    lift = {"before": [_about(0.0)] * 4, "after": [_about(0.02 * 0.6**k) for k in range(9)]}
+    one = {"chl": curves, "zone": curves, "area and days in heatwaves": {}}
+
+    class Small(R.Facts):
+        def __init__(self):
+            self.oceans, self.where = ["North Indian"], tmp_path
+    f = Small()
+    f.timeline = {"North Indian": one, "all": one, "cyclone": {"all": {"chl": lift, "zone": lift}}, "steps": {}}
+    text = "\n".join(R._timeline(f))
+    assert "| 25–32 days before the start | −2.3% [−2.5, −2.1] | −2.3% [−2.5, −2.1] | −2.3% [−2.5, −2.1] | −2.3% [−2.5, −2.1] |" in text
+    assert "| days 1–8 of the heatwave |  | −10.9% [−11.1, −10.7] | −6.7% [−6.9, −6.5] |  |" in text and "| 0–7 days after | +4.7% [+4.5, +5.0] | +2.0 [+1.9, +2.1] |" in text
+    assert "| Chlorophyll | −12.9% [−13.1, −12.7] | 50% [45–55%] | 8 [8–8] | −6.7% [−6.9, −6.5] |" in text
+    assert "Long heatwaves take more per day than short ones (yes). Their loss grows over the first 32 days (yes; in every step: yes). At least half of the full loss is there in the first 8 days (yes)." in text
+    assert "something is clearly missing 40 days after (yes), and nothing is clear at 65–72 days (yes)" in text and "in each of the first three steps (yes: yes, yes, yes)" in text
+    assert "(no, at most 25%); more than half left after 72 days (no); no clear difference between the two kinds of end in the first 24 days (no)" in text
+    monkeypatch.setattr(R.figures, "FIG", tmp_path)
+    assert R.figures.course(f.timeline).stat().st_size > 30_000 and R.figures.course(f.timeline, "zone", "figS3").stat().st_size > 30_000

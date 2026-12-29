@@ -469,6 +469,156 @@ def halves(res: dict, together: dict | None = None) -> Path:
     return _save(fig, "fig6_halves")
 
 
+# ---------------------------------------------------------------- 7: hospitable water
+
+GREENS = ("#edf6ec", "#b3dcb4", "#5fb06a", "#157a2e", "#05421a")
+
+
+def zones(z: dict, res: dict) -> Path:
+    """(a) How much of the year each part of the study waters is hospitable when neither extreme is at work; (b) what heatwaves take and cyclones
+    add, in km2 on an average day; (c) the share given back, beside the share in chlorophyll."""
+    import matplotlib.colors as mc
+
+    plt = _plt()
+    names, v = [n for n in ORDER if n in z], np.full(world.LAT.size * world.LON.size, np.nan)
+    for n in names:
+        d = np.load(run.RESULTS / f"zones_{stage.folder(n).name}.npz")
+        v[d["cell"]] = 100 * d["usual"]
+    fig = plt.figure(figsize=(7.2, 5.3))
+    ax, a, b = fig.add_axes((0.065, 0.69, 0.925, 0.27)), fig.add_axes((0.2, 0.105, 0.37, 0.4)), fig.add_axes((0.62, 0.105, 0.355, 0.4))
+    land, roll = stage.depth(load_config(None)) >= 0, -int(WEST / 0.25)
+    ax.imshow(np.where(np.roll(land, roll, axis=1), 1.0, np.nan), origin="lower", extent=(WEST, WEST + 360, -40, 40), cmap=mc.ListedColormap([LAND]), aspect="equal", interpolation="nearest")
+    im = ax.imshow(np.roll(v.reshape(world.SHAPE), roll, axis=1), origin="lower", extent=(WEST, WEST + 360, -40, 40), vmin=0, vmax=100, aspect="equal",
+                   cmap=mc.LinearSegmentedColormap.from_list("rich", GREENS), interpolation="nearest")
+    edge = np.arange(WEST, WEST + 361, 60)
+    ax.set(xticks=edge, yticks=(-30, 0, 30), xlim=(WEST, WEST + 360), ylim=(-37, 37))
+    ax.set_xticklabels([_east(x) for x in edge])
+    ax.set_yticklabels(["30°S", "0°", "30°N"])
+    ax.tick_params(length=2.5, labelsize=9)
+    _letter(ax, "a", "How much of the year the water is hospitable")
+    cb = fig.colorbar(im, cax=fig.add_axes((0.3, 0.635, 0.45, 0.017)), orientation="horizontal", ticks=(0, 25, 50, 75, 100))
+    cb.ax.xaxis.set_major_formatter(lambda x, _: f"{x:.0f}%")
+    cb.ax.tick_params(length=2, labelsize=9)
+    cb.outline.set_visible(False)
+    rows = [*names, "all"]
+    for i, n in enumerate(rows):
+        r, other = z[n], None if n == "all" else res[n]["chl"]["main"]
+        if n != "all":
+            for what, sign, colour, off in (("loss", -1, TAKE, -0.17), ("gain", 1, GIVE, 0.17)):
+                s = sorted(sign * r[what][k] / 1e3 for k in ("lo", "hi"))
+                a.barh(i + off, sign * r[what]["estimate"] / 1e3, height=0.3, color=colour, zorder=2)
+                a.plot(s, [i + off] * 2, color="black", lw=1.1, zorder=3)
+        else:
+            a.annotate(minus(f"-{r['loss']['estimate'] / 1e3:.0f}"), (0, i), xytext=(-6, 0), textcoords="offset points", fontsize=10, va="center", ha="right")
+            a.annotate(f"+{r['gain']['estimate'] / 1e3:.0f}", (0, i), xytext=(6, 0), textcoords="offset points", fontsize=10, va="center", ha="left")
+            other = (read("all") or {}).get("together", {}).get("chl", r)
+        if not readable(r) and not readable(other):
+            b.text(4, i, "neither can be read", fontsize=9, va="center", color=NOTE)
+            continue
+        for q, filled, off in ((r, True, -0.17), (other, False, 0.17)):
+            if readable(q):
+                _dot(b, q["share"], i + off, "black" if filled else NOTE, filled, f=lambda x: 100 * np.minimum(x, 9.99))
+            else:
+                b.text(4, i + off, "cannot be read", fontsize=9, va="center", color=NOTE)
+    for q in (a, b):
+        q.set_ylim(len(rows) - 0.45, -0.55)
+        _bare(q, "x")
+        q.spines["left"].set_visible(False)
+        q.tick_params(axis="y", length=0)
+        q.axhline(len(rows) - 1.5, color="#b9b8b1", lw=0.8)
+    a.axvline(0, color="black", lw=0.8)
+    a.set_yticks(range(len(rows)), ["All six" if n == "all" else n for n in rows])
+    a.xaxis.set_major_locator(plt.MaxNLocator(5, steps=[1, 2, 5, 10]))
+    a.xaxis.set_major_formatter(lambda x, _: minus(f"{x:+.0f}") if abs(x) > 1e-9 else "0")
+    a.set_xlabel("hospitable water, 1,000 km² on an average day", fontsize=10)
+    from matplotlib.patches import Patch
+
+    a.legend(handles=[Patch(color=TAKE, label="heatwaves take"), Patch(color=GIVE, label="cyclones add")], frameon=False, loc="lower left", bbox_to_anchor=(-0.04, 0.985), ncol=2, handlelength=1.0,
+             handletextpad=0.4, columnspacing=1.0, fontsize=9.5)
+    b.axvline(100, color="black", lw=1.0, ls=(0, (4, 3)))
+    b.set_yticks(range(len(rows)), [""] * len(rows))
+    b.set_xlim(0, max(130, 1.04 * b.get_xlim()[1]))
+    b.xaxis.set_major_formatter(lambda x, _: f"{x:.0f}%")
+    b.set_xlabel("share of the loss that cyclones give back", fontsize=10)
+    b.plot([], [], "o", ms=7, color="black", mec="white", label="hospitable water")
+    b.plot([], [], "o", ms=7, color="white", mec=NOTE, mew=1.6, label="chlorophyll")
+    b.legend(frameon=False, loc="lower left", bbox_to_anchor=(-0.05, 0.985), ncol=2, handletextpad=0.2, columnspacing=0.8, fontsize=9.5)
+    for q, letter, dx in ((a, "b", -0.505), (b, "c", -0.1)):
+        _letter(q, letter, "", dx, 1.02)
+    return _save(fig, "fig9_zones")
+
+
+# ---------------------------------------------------------------- 8: how the loss builds up and fades
+
+def course(t: dict, measure: str = "chl", name: str = "fig10_course") -> Path:
+    """(a-c) The loss by the length of the heatwave, (d) by how it ends, (e) the cyclone on the same axis. One step is 8 days; the shaded part is the
+    heatwave itself, drawn as many steps wide as are told apart in it."""
+    plt = _plt()
+    f = percent if measure == "chl" else lambda x: 100 * np.asarray(x, float)
+    got, lift = t["all"][measure], t["cyclone"]["all"][measure]
+    panels = (("short", "5–15 days"), ("medium", "16–40 days"), ("long", "more than 40 days"))
+    inside = lambda c: [k for k in c if k.split()[0] in ("first", "during", "last")]                         # noqa: E731
+
+    def curve(ax, steps: dict, colour: str, label: str | None = None, only: int = 9) -> int:
+        """Draws the steps of a curve; returns how many lie inside the heatwave."""
+        before, mid = [k for k in steps if k.startswith("before")], inside(steps)
+        x = np.array([*(-int(k.split()[1]) + 0.5 for k in before), *(np.arange(len(mid)) + 0.5), *(len(mid) + np.arange(9) + 0.5)])
+        lo, y, hi = (f([steps[k][q] for k in (*before, *mid, *(f"after {i}" for i in range(1, 10)))]) for q in ("lo", "estimate", "hi"))
+        ax.fill_between(x, lo, hi, color=colour, alpha=0.18, lw=0)
+        ax.plot(x, y, "o-", color=colour, lw=2, ms=4.5, mec="white", mew=0.6, label=label)
+        return len(mid)
+
+    fig = plt.figure(figsize=(7.2, 5.6))
+    wide, left, axes = 0.0166, 0.085, []
+    values = [v for k in ("short", "medium", "long", "without a storm", "with a storm") for s in got[k]["steps"].values() for v in (s["lo"], s["hi"])]
+    values += [s[k] for part_ in ("before", "after") for s in lift[part_] for k in ("lo", "hi")]
+    low, high = float(f(min(values))), float(f(max(values)))
+    for (k, title), letter in zip(panels, "abc"):
+        n = len(inside(got[k]["steps"]))
+        ax = fig.add_axes((left, 0.585, wide * (13 + n), 0.34))
+        curve(ax, got[k]["steps"], TAKE)
+        ax.axvspan(0, n, color=TAKE, alpha=0.09, lw=0)
+        ax.set_xlim(-4, n + 9)
+        ax.set_xticks([-3, 0, n, n + 3, n + 6, n + 9], [minus("-24"), "", "", "24", "48", "72"])
+        ax.text(n / 2, high + 0.03 * (high - low), "heatwave", rotation=90, fontsize=9, color=NOTE, ha="center", va="top")
+        _letter(ax, letter, title)
+        left += wide * (13 + n) + 0.022
+        axes.append(ax)
+    d, e = fig.add_axes((0.085, 0.1, 0.44, 0.34)), fig.add_axes((0.575, 0.1, 0.41, 0.34))
+    for k, colour, label in (("without a storm", TAKE, "no cyclone at the end"), ("with a storm", GIVE, "a cyclone at the end")):
+        steps = {s: v for s, v in got[k]["steps"].items() if not s.startswith("before")}
+        n = curve(d, steps, colour, label)
+    d.axvspan(0, n, color=TAKE, alpha=0.09, lw=0)
+    d.set_xlim(0, n + 9)
+    d.text(n / 2, high + 0.03 * (high - low), "heatwave", fontsize=9, color=NOTE, ha="center", va="top")
+    d.set_xticks([n - 1, n, n + 3, n + 6, n + 9], [minus("-8"), "0", "24", "48", "72"])
+    d.legend(frameon=False, loc="lower right", fontsize=10, handlelength=1.4)
+    _letter(d, "d", "All heatwaves, by how they end")
+    x, both = 8 * np.arange(-4, 9) + 4, [*lift["before"], *lift["after"]]
+    lo, y, hi = (f([s[q] for s in both]) for q in ("lo", "estimate", "hi"))
+    e.fill_between(x, lo, hi, color=GIVE, alpha=0.18, lw=0)
+    e.plot(x, y, "o-", color=GIVE, lw=2, ms=4.5, mec="white", mew=0.6)
+    e.axvline(0, color="black", lw=0.8, ls=(0, (2, 2)))
+    e.set_xlim(-32, 72)
+    e.set_xticks((-32, -16, 0, 24, 48, 72), [minus("-32"), minus("-16"), "0", "24", "48", "72"])
+    _letter(e, "e", "The cyclone alone, within 300 km")
+    for ax in (*axes, d, e):
+        ax.axhline(0, color="black", lw=0.8)
+        ax.set_ylim(low - 0.04 * (high - low), high + 0.06 * (high - low))
+        ax.yaxis.set_major_locator(plt.MaxNLocator(5, steps=[1, 2, 5, 10], integer=True))
+        ax.yaxis.set_major_formatter(lambda v, _: minus(f"{v:+.0f}{'%' if measure == 'chl' else ''}") if abs(v) > 1e-9 else "0")
+        _bare(ax, "y")
+        ax.tick_params(labelsize=9.5)
+        if ax not in (axes[0], d):
+            ax.set_yticklabels([])
+    for y in (0.755, 0.27):
+        fig.text(0.0, y, "chlorophyll" if measure == "chl" else "chance of hospitable water, points", fontsize=10, rotation=90, va="center", ha="left")
+    fig.text(0.51, 0.505, "days before its start and after its end (white parts)", fontsize=10, ha="center", va="bottom")
+    fig.text(0.305, 0.02, "days from the end of the heatwave", fontsize=10, ha="center", va="bottom")
+    fig.text(0.78, 0.02, "days from the passage", fontsize=10, ha="center", va="bottom")
+    return _save(fig, name)
+
+
 # ---------------------------------------------------------------- supplement
 
 def wrong_years(res: dict, planned: dict | None = None) -> Path:
@@ -522,7 +672,8 @@ VERSIONS = (("main", "Main analysis"), ("planned", "As planned, before the corre
             ("no period means", "Not compared with other water"), ("to 40 degrees", "Study waters to 40°"),
             ("weighted by normal chlorophyll", "In milligrams of chlorophyll"), ("1998-2011", "1998–2011 only"), ("2012-2025", "2012–2025 only"),
             ("aqua", "One sensor, MODIS-Aqua, 2003–2021*"), ("same", "OC-CCI, same places and times*"),
-            ("bbp", "Backscattering by particles"), ("carbon", "Phytoplankton carbon"))
+            ("bbp", "Backscattering by particles"), ("carbon", "Phytoplankton carbon"),
+            ("zone", "Hospitable water, richer half*"), ("quarter", "Hospitable water, richest quarter*"))
 
 
 def readable(b: dict) -> bool:
@@ -592,6 +743,10 @@ def main(rows: list | None = None) -> list[Path]:
         out.append(lid(got["lid"]))
     if history:
         out.append(since(history))
+    if (z := read("zones")) is not None:
+        out.append(zones(z, res))
+    if (t := read("timeline")) is not None:
+        out += [course(t), course(t, "zone", "figS3_course_zone")]
     return out
 
 

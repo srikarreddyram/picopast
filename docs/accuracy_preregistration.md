@@ -497,7 +497,7 @@ a gain, it should be larger for days 9 to 16, when patches have had time to move
 Added on 29 December 2026, 20:35, when the five networks had been compared for days 1 to 8 and the two larger U-Nets partly for days 9 to 16, before the control below was trained and before the final test.
 
 **Why.** Inside 2012–2019 the networks have a lower error than the trees so far. That alone does not show that *seeing the map* helps. Networks also differ from the trees in how they learn: several are averaged, and each stops when a year left aside
-says so. In Part E smaller trees already had a Brier score 1.6% lower than the published settings for days 9 to 16 (0.3 to 0.4% for days 1 to 8), without seeing more.
+says so. In Part E smaller trees already had a Brier score up to 1.6% lower than the published settings for days 9 to 16 (0.2 to 0.4% for days 1 to 8), without seeing more.
 
 **The control.** *Own cell only*: five layers like the plain network, 96 numbers wide, so that a layer has as many weights as one of the plain network (96 × 96 = 3 × 3 × 32 × 32). Every cell is treated on its own, also in the normalisation. It
 gets what the trees with history inputs get, the two neighbourhood means included. Everything else is as in L3 and L4: loss, steps, passes, hidden rectangles, years left aside, three networks per part, the same four parts of 2012–2019.

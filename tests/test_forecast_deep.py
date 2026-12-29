@@ -83,7 +83,9 @@ def _result(first: float, second: float, half: float = 0.01) -> dict:
         return {"cells": 1000, "passes": [20, 31, 25, 22, 40], **{w: part for w in R.WHERE}, "verdict": D.verdict(over["brier_skill"])}
     choice = [{"name": n, "score": 0.98 + 0.01 * i, **{h: {"brier": 0.083, "right": 0.88, "ratio": 0.98 + 0.01 * i, "parts_better": 3, "parts": 4, "present_brier": 0.0825,
                                                           "present_right": 0.88} for h in ("h1", "h2")}} for i, n in enumerate(["U-Net", *[c for c in D.CANDIDATES if c != "U-Net"]])]
-    return {"choice": choice, "final": {"best": "U-Net", "h1": lead(first), "h2": lead(second)}, "weights": {c: 100_000 for c in D.CANDIDATES}}
+    own = {"brier": {"trees": 0.0825, "best": 0.081, "twin": 0.0815, "control": 0.0821}, "ratio": {"trees": 1.0, "best": 0.982, "twin": 0.988, "control": 0.995}, "reached": 0.27, "behind_in": 4, "parts": 4,
+           "reading": "the map"}
+    return {"choice": choice, "final": {"best": "U-Net", "h1": lead(first), "h2": lead(second)}, "weights": {c: 100_000 for c in D.CANDIDATES}, "control": {"h1": own, "h2": own}}
 
 
 @pytest.mark.parametrize("first, second, said, follows", [
@@ -99,6 +101,40 @@ def test_the_page_says_what_came_out(first, second, said, follows, tmp_path, mon
     monkeypatch.setattr(R, "PAGE", tmp_path / "page.md")
     monkeypatch.setattr(R, "_save", lambda fig, name: tmp_path / name)
     assert R.report(res).read_text().startswith("# Would a deep network")
+
+
+def _control(errors: dict[str, list[float]]) -> dict:
+    """The reading of L7 for made-up errors in four parts; the same at both leads."""
+    parts = [f"{h}|{p}" for h in F.LEADS for p in "abcd"]
+    def told(who, name):
+        return {f"{p}|{name}": {"sse": errors[who][i % 4], "right": 80.0, "n": 100} for i, p in enumerate(parts)}
+    r = D.control(told("best", "U-Net") | told("twin", D.TWIN), told("control", "own cell only"), told("trees", "present settings"), "U-Net")
+    assert r["h1"] == r["h2"]
+    return r["h2"]
+
+
+def test_the_control_is_read_as_its_rule_says():
+    trees, best, twin = [10.0] * 4, [9.6, 9.5, 9.6, 9.5], [9.7] * 4
+    r = _control({"trees": trees, "best": best, "twin": twin, "control": [9.9, 9.9, 9.8, 9.8]})
+    assert r["reading"] == "the map" and r["reached"] == pytest.approx(0.6 / 1.8) and r["behind_in"] == 4 and r["ratio"]["control"] == pytest.approx(39.4 / 40) and r["brier"]["trees"] == pytest.approx(0.1)
+    assert _control({"trees": trees, "best": best, "twin": twin, "control": [9.7, 9.6, 9.7, 9.6]})["reading"] == "not the map"
+    assert _control({"trees": trees, "best": best, "twin": twin, "control": [9.5, 10.1, 9.9, 9.9]})["reading"] == "not settled"                 # less than half, but ahead in one part
+    r = _control({"trees": trees, "best": [10.1] * 4, "twin": twin, "control": [9.9] * 4})
+    assert r["reading"] == "no gain to explain" and r["reached"] is None
+    assert "own cell only" not in D.CANDIDATES and D.KINDS["own cell only"][2] == "history"
+
+
+def test_the_control_gets_what_the_trees_get():
+    assert D.inputs_of("cell", "history") == F.columns(F.HISTORY) and set(D.NEIGHBOURS) <= set(D.SEEN)
+
+
+def test_the_page_says_how_the_control_was_read():
+    res = _result(0.02, 0.025)
+    assert "reaches 27% of the best network's gain over the trees for the next 8 days and 27% for days 9 to 16" in (text := "\n".join(R.lines(res)))
+    assert "At both leads most of the gain comes from seeing the map." in text and "| **own cell only** | 0.0821 | −0.5% | 0.0821 | −0.5% |" in text
+    res["control"]["h1"] = res["control"]["h1"] | {"reached": -0.1, "reading": "not settled"}
+    text = "\n".join(R.lines(res))
+    assert "reaches nothing of the best network's gain" in text and "For the next 8 days, the parts of 2012–2019 disagree" in text
 
 
 def test_a_test_with_another_network_than_the_chosen_one_stops_the_page():

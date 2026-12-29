@@ -1,4 +1,4 @@
-"""Three kinds of convolutional network for maps of the study box (needs PyTorch: the project's `deep` extra).
+"""Three kinds of convolutional network for maps of the study box, and a control that sees one cell only (needs PyTorch: the project's `deep` extra).
 
 Every network takes a batch of input maps (batch, inputs, lat, lon) and gives one map of logits (batch, lat, lon): the
 sigmoid of a logit is the chance that the cell will be hospitable. Rules: ``docs/accuracy_preregistration.md``, Part L.
@@ -58,6 +58,18 @@ class PlainNet(nn.Module):
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         return self.head(self.body(x))[:, 0]
+
+
+class OwnCell(nn.Module):
+    """The control (L7): five layers in which every cell is treated on its own, also in the normalisation, so that nothing of the map gets in."""
+
+    def __init__(self, inputs: int, width: int = 96, drop: float = 0.2):
+        super().__init__()
+        self.body = nn.Sequential(*[m for i in range(5) for m in (nn.Linear(inputs if i == 0 else width, width, bias=False), nn.LayerNorm(width), nn.SiLU())], nn.Dropout(drop))
+        self.head = nn.Linear(width, 1)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return self.head(self.body(x.permute(0, 2, 3, 1)))[..., 0]
 
 
 class ConvLSTM(nn.Module):

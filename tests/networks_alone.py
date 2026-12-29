@@ -46,6 +46,26 @@ def test_every_network_gives_one_map_of_the_size_it_was_given(shape):
         assert N.size(net) > 1000
 
 
+def test_the_control_sees_its_own_cell_and_nothing_of_the_map():
+    """One cell changes: the control changes its answer there and nowhere else, the plain network also around it."""
+    names = ["anom_k", "F_target", "sea there"]
+    x = torch.randn(1, 3, 20, 24)
+    y = x.clone()
+    y[0, 0, 10, 12] += 3
+    for kind, filters, reach in (("cell", 96, 0), ("plain", 32, 5)):
+        net = D.make(kind, filters, names).eval()
+        if kind == "plain":                                                                  # without its normalisation, which reads the whole map
+            for m in net.modules():
+                if isinstance(m, torch.nn.GroupNorm):
+                    m.forward = lambda z: z
+        with torch.no_grad():
+            changed = (net(x) - net(y)).abs()[0] > 1e-6
+        rows, columns = torch.nonzero(changed, as_tuple=True)
+        assert changed[10, 12] and int((rows - 10).abs().max()) == int((columns - 12).abs().max()) == reach
+    cell, plain = (N.size(D.make(k, f, names)) for k, f in (("cell", 96), ("plain", 32)))
+    assert 0.9 < cell / plain < 1.1                                                          # as many weights
+
+
 def test_the_lstm_reads_the_oldest_period_first_and_keeps_the_rest_as_fixed_maps():
     names = ["anom_k", "F_target", "anom_k1", "anom_k2", "anom_k3", "anom_k there", "anom_k1 there", "anom_k2 there", "anom_k3 there", "sea there"]
     assert D.steps_of(names) == [[4, 8], [3, 7], [2, 6], [0, 5]]

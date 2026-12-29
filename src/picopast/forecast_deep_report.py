@@ -18,6 +18,8 @@ KIND = {"small U-Net": "U-Net, 16 filters in the first level", "U-Net": "U-Net, 
 WHERE = {"everywhere": "everywhere", "in heatwaves": "in heatwaves", "after cyclones": "up to 32 days after a cyclone, within 300 km"}
 MODELS = {"network": "the network", "published": "**published model (boosted trees)**", "both": "the average of the two", "climatology": "the season", "persistence": "no change"}
 EXPECTED = 0.03                                                 # L6: no gain in the Brier score above this
+READING = {"the map": "most of the gain comes from seeing the map", "not the map": "most of the gain does not need the map", "not settled": "the parts of 2012–2019 disagree, so the control does not settle it",
+           "no gain to explain": "there is no gain to explain"}
 
 
 def cut(ratio: float) -> str:
@@ -47,12 +49,26 @@ def follows(f: dict) -> str:
     return (f"- **What follows.** {stay}. Seeing the whole map does not help here: boosted trees on 24 numbers per cell already use what the maps hold about the coming days.")
 
 
+def of_the_gain(reached: float | None) -> str:
+    """0.31 -> '31%'; a control that is no better than the trees reaches nothing of the gain."""
+    return "–" if reached is None else "nothing" if reached <= 0 else f"{100 * reached:.0f}%"
+
+
+def is_it_the_map(c: dict) -> str:
+    """L7 in one paragraph, for whatever came out."""
+    one, two = (c[f"h{h}"] for h in D.F.LEADS)
+    said = (f"At both leads {READING[one['reading']]}" if one["reading"] == two["reading"] else f"For the {LEAD[1]}, {READING[one['reading']]}; for {LEAD[2]}, {READING[two['reading']]}")
+    return (f"- **Is it the map, or the way networks learn?** A control with as many weights per layer that sees only its own cell reaches {of_the_gain(one['reached'])} of the best network's gain over the trees for the {LEAD[1]} "
+            f"and {of_the_gain(two['reached'])} for {LEAD[2]}, inside 2012–2019. {said}.")
+
+
 def plot(res: dict) -> Path:
     """The choice on the left, the one test on the right."""
     from matplotlib.lines import Line2D
 
     plt = _plt()
-    rows, f = res["choice"], res["final"]
+    f, c = res["final"], res["control"]
+    rows = [*res["choice"], {"name": "own cell only\n(control)", **{h: {"ratio": c[h]["ratio"]["control"]} for h in ("h1", "h2")}}]
     fig, (a, b) = plt.subplots(1, 2, figsize=(12.6, 4.4))
     fig.subplots_adjust(0.125, 0.15, 0.985, 0.83, wspace=0.42)
     for y, r in enumerate(rows):
@@ -62,6 +78,7 @@ def plot(res: dict) -> Path:
             a.plot(x, y + dy, "o" if fill else "s", ms=8, color=colour if fill else "white", mec=colour, mew=1.7)
     a.set_yticks(range(len(rows)), [r["name"] for r in rows], fontsize=12)
     a.get_yticklabels()[0].set_fontweight("bold")
+    a.axhline(len(rows) - 1.5, color=GREY, lw=0.8, ls=(0, (2, 3)))
     a.set_title("The choice, 2012–2019", loc="left", fontweight="bold", fontsize=13)
     a.set_xlabel("Brier score against the published settings (left is better)", fontsize=12)
     wide = 1.25 * max(abs(100 * (r[f"h{h}"]["ratio"] - 1)) for r in rows for h in D.F.LEADS)
@@ -102,7 +119,7 @@ def lines(res: dict) -> list[str]:
          "**In short**", "",
          f"- **Five networks, compared inside 2012–2019.** The best is the **{best['name']}**, with a Brier score {cut(best['score'])} than that of the published settings; the last is the "
          f"{last['name']} ({cut(last['score'])}).",
-         verdict(f), follows(f),
+         verdict(f), is_it_the_map(res["control"]), follows(f),
          f"- **The average of the network and the trees** has a Brier skill over the trees of {num(both[0], 3)} and {num(both[1], 3)} (without a verdict, as the rule says).", "",
          f"![Networks](figures/{FIGURE})", "", "Lines are 95% intervals. Blue: clearly better than the published model. Orange: clearly worse. Grey: no clear difference.", "",
          "## The choice", "",
@@ -113,7 +130,16 @@ def lines(res: dict) -> list[str]:
         cells = [minus(f"{x['brier']:.4f} | {100 * (x['ratio'] - 1):+.1f}% | {x['parts_better']} of {x['parts']} parts") for x in (r["h1"], r["h2"])]
         L.append(f"| {'**' + r['name'] + '**' if r is best else r['name']} | {KIND[r['name']]} | {res['weights'][r['name']]:,} | {' | '.join(cells)} |")
     L.append(f"| published settings | boosted trees, one cell at a time | – | {best['h1']['present_brier']:.4f} | – | – | {best['h2']['present_brier']:.4f} | – | – |")
-    L += ["", "## The one test, 2020–2026", "", "| Model | Next 8 days: right | Brier | Days 9 to 16: right | Brier |", "| --- | --- | --- | --- | --- |"]
+    c = res["control"]
+    L += ["", "## A control: the map, or the way networks learn?", "",
+          "Networks do not only see more than the trees, they also learn in another way: several are averaged, and each stops when a year left aside says so. The control learns in the same way and has as many weights per "
+          "layer as the plain network, but every cell is treated on its own. It gets what the trees get, the means over 3 × 3 and 7 × 7 cells included. Rule: L7, written before it was trained. It was no candidate.", "",
+          "| Model | Next 8 days: Brier | against the published settings | Days 9 to 16: Brier | against the published settings |", "| --- | --- | --- | --- | --- |"]
+    for k, name in (("trees", "published settings (trees)"), ("control", "**own cell only**"), ("twin", D.TWIN), ("best", f"{best['name']}, the best")):
+        if k != "twin" or best["name"] != D.TWIN:
+            L.append(f"| {name} | " + " | ".join(minus(f"{c[h]['brier'][k]:.4f} | " + ("–" if k == "trees" else f"{100 * (c[h]['ratio'][k] - 1):+.1f}%")) for h in ("h1", "h2")) + " |")
+    L += ["", f"The control was behind the best network in {c['h1']['behind_in']} and {c['h2']['behind_in']} of {c['h1']['parts']} parts. For the {LEAD[1]}: {READING[c['h1']['reading']]}. For {LEAD[2]}: {READING[c['h2']['reading']]}.",
+          "", "## The one test, 2020–2026", "", "| Model | Next 8 days: right | Brier | Days 9 to 16: right | Brier |", "| --- | --- | --- | --- | --- |"]
     for k, name in MODELS.items():
         v = [f[f"h{h}"]["everywhere"]["level"][k] for h in D.F.LEADS]
         L.append(f"| {name} | " + " | ".join(f"{share(x['right'], 1)} | {x['brier']['estimate']:.4f}" for x in v) + " |")

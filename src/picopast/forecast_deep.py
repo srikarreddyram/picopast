@@ -27,9 +27,12 @@ SETTINGS = Path("data/interim/accuracy/settings/forecast.json")          # Part 
 #: candidate -> kind, filters, inputs
 CANDIDATES = {"small U-Net": ("unet", 16, "history"), "U-Net": ("unet", 32, "history"), "U-Net, all inputs": ("unet", 32, "all"),
               "ConvLSTM": ("lstm", 32, "history"), "plain network": ("plain", 32, "history")}
+CONTROL = {"own cell only": ("cell", 96, "history")}                     # L7: no candidate; it has what the trees have and sees no map
+TWIN = "plain network"                                                   # as many weights per layer as the control
+KINDS = CANDIDATES | CONTROL
 LAGS = ("anom_k2", "anom_k3")                                            # for the ConvLSTM only
-NEIGHBOURS = ("anom_3x3", "anom_7x7")                                    # a network sees them itself
-SEEN = ("anom_k", "anom_k1", *LAGS, "last_anom", "last_age")             # what a cloud hides
+NEIGHBOURS = ("anom_3x3", "anom_7x7")                                    # a network that sees the map does not need them
+SEEN = ("anom_k", "anom_k1", *LAGS, *NEIGHBOURS, "last_anom", "last_age")     # what a cloud hides
 PASSES, PATIENCE, BATCH, RATE, DECAY = 60, 15, 8, 1e-3, 1e-2
 MEMBERS, FINAL_MEMBERS = 3, 5
 CLIMATE = ("index", "state", "sst", "mld", "t100", "sss")
@@ -38,8 +41,8 @@ CLIMATE = ("index", "state", "sst", "mld", "t100", "sss")
 # ---------------------------------------------------------------- the maps
 
 def inputs_of(kind: str, use: str) -> list[str]:
-    """Names of a candidate's inputs. The ConvLSTM reads the last four periods instead of "last seen"."""
-    names = [n for n in F.columns(F.HISTORY if use == "history" else F.FULL) if n not in NEIGHBOURS]
+    """Names of a candidate's inputs. The ConvLSTM reads the last four periods instead of "last seen"; the control keeps the neighbourhood means."""
+    names = [n for n in F.columns(F.HISTORY if use == "history" else F.FULL) if kind == "cell" or n not in NEIGHBOURS]
     return [*[n for n in names if n not in ("last_anom", "last_age")], *LAGS] if kind == "lstm" else names
 
 
@@ -127,7 +130,7 @@ def make(kind: str, filters: int, names: list[str]):
 
     if kind == "lstm":
         return N.ConvLSTM(len(names), steps_of(names), filters)
-    return (N.UNet if kind == "unet" else N.PlainNet)(len(names), filters)
+    return {"unet": N.UNet, "plain": N.PlainNet, "cell": N.OwnCell}[kind](len(names), filters)
 
 
 def on_grid(x, cells: np.ndarray):
@@ -214,7 +217,7 @@ def average(name: str, m: dict, learn_years, x_new: np.ndarray, cells: np.ndarra
     """Mean probability of several networks of one candidate on the maps `x_new`, and the pass each one kept. With `keep` the networks are stored."""
     import torch
 
-    kind, filters, use = CANDIDATES[name]
+    kind, filters, use = KINDS[name]
     inside = np.isin(m["year"], learn_years)
     scale = Scale(m["x"][inside], m["names"], inputs_of(kind, use))
     dev = device()
@@ -234,7 +237,7 @@ def stored(path: Path, x: np.ndarray, names: list[str], cells: np.ndarray, on: s
     import torch
 
     s = torch.load(path, weights_only=True, map_location="cpu")
-    kind, filters, use = CANDIDATES[s["network"]]
+    kind, filters, use = KINDS[s["network"]]
     scale, dev, total = Scale.again(names, inputs_of(kind, use), s["mean"], s["spread"], s["gaps"]), torch.device(on) if on else device(), 0.0
     new = torch.as_tensor(scale(x), device=dev)
     for w in s["weights"]:
@@ -252,9 +255,9 @@ def scores(p: np.ndarray, truth: np.ndarray) -> dict:
     return {"sse": float(np.sum((p - y) ** 2)), "right": float(np.sum((p >= 0.5) == (y == 1))), "n": int(len(y))}
 
 
-def compare(d: dict, names=tuple(CANDIDATES)) -> dict:
+def compare(d: dict, names=tuple(CANDIDATES), file: str = "choice.json") -> dict:
     """Every candidate on four parts of two whole years; finished ones are kept. The same cells as in Part E, or it stops."""
-    path = OUT / "choice.json"
+    path = OUT / file
     done = json.loads(path.read_text()) if path.exists() else {}
     present = json.loads(SETTINGS.read_text())
     OUT.mkdir(parents=True, exist_ok=True)
@@ -297,12 +300,28 @@ def table(done: dict, present: dict) -> list[dict]:
     return sorted(out, key=lambda r: r["score"])
 
 
+def control(done: dict, own: dict, present: dict, best: str) -> dict:
+    """L7: how much of the best network's gain does a network reach that sees only its own cell? Read as the rule says, for each lead."""
+    name, out = next(iter(CONTROL)), {}
+    for lead in F.LEADS:
+        parts = [k.rsplit("|", 1)[0] for k in own if k.startswith(f"{lead}|")]
+        error = {who: [s[f"{p}|{n}"]["sse"] for p in parts] for who, s, n in (("trees", present, "present settings"), ("best", done, best), ("twin", done, TWIN), ("control", own, name))}
+        n, total = sum(own[f"{p}|{name}"]["n"] for p in parts), {k: sum(v) for k, v in error.items()}
+        gain = total["trees"] - total["best"]
+        reached = (total["trees"] - total["control"]) / gain if gain > 0 else None
+        behind = sum(c > b for c, b in zip(error["control"], error["best"]))
+        reading = ("no gain to explain" if reached is None else "the map" if reached < 0.5 and behind == len(parts) else "not the map" if reached >= 0.5 else "not settled")
+        out[f"h{lead}"] = {"brier": {k: v / n for k, v in total.items()}, "ratio": {k: v / total["trees"] for k, v in total.items()}, "reached": reached, "behind_in": behind,
+                           "parts": len(parts), "reading": reading}
+    return out
+
+
 def weights(d: dict) -> dict:
     """How many numbers each candidate learns."""
     from picopast import networks as N
 
     m = training_maps(d, F.LEADS[0])
-    return {name: N.size(make(kind, filters, Scale(m["x"], m["names"], inputs_of(kind, use)).names)) for name, (kind, filters, use) in CANDIDATES.items()}
+    return {name: N.size(make(kind, filters, Scale(m["x"], m["names"], inputs_of(kind, use)).names)) for name, (kind, filters, use) in KINDS.items()}
 
 
 # ---------------------------------------------------------------- the final test, once
@@ -356,9 +375,9 @@ def final_lead(d: dict, lead: int, best: str) -> dict:
 
 
 def run(cfg: Config) -> dict:
-    d = F.load(cfg)
+    d, present = F.load(cfg), json.loads(SETTINGS.read_text())
     done = compare(d)
-    rows = table(done, json.loads(SETTINGS.read_text()))
+    rows = table(done, present)
     best = rows[0]["name"]
     path = OUT / "final.json"
     final = json.loads(path.read_text()) if path.exists() else {}
@@ -370,6 +389,7 @@ def run(cfg: Config) -> dict:
             final[f"h{lead}"] = final_lead(d, lead, best)
             path.write_text(json.dumps(final, indent=1, default=float))
             print(f"final test, lead {lead}: {best} is {final[f'h{lead}']['verdict']}", flush=True)
-    res = {"choice": rows, "final": final, "weights": weights(d)}
+    own = compare(d, tuple(CONTROL), "control.json")                          # after the test: it changes nothing there
+    res = {"choice": rows, "final": final, "control": control(done, own, present, best), "weights": weights(d)}
     (OUT / "summary.json").write_text(json.dumps(res, indent=1, default=float))
     return res

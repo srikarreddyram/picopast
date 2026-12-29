@@ -61,6 +61,7 @@ def tested_networks(n: dict) -> str:
     result = (f"at both leads it is {said[one]}" if one == two else f"for the next 8 days it is {said[one]}, for days 9 to 16 {said[two]}")
     after = ("The published forecast stays, because its rules were fixed before, but the next version should use the network." if (one, two) == ("better", "better")
              else "We had asked for a gain at both leads, so the trees stay." if "better" in (one, two) else "So the simpler model stays.")
+    after += " It also forecasts the same days live now, beside the published one; the two are compared once, in June 2027." if n.get("live") else ""
     return (f"We trained {n['tried']} networks that see the whole map, chose the best inside 2012–2019 and scored it once on 2020–2026: {result} "
             f"(Brier skill over them {n['over'][0]} and {n['over'][1]}). {after}")
 

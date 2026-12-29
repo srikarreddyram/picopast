@@ -358,7 +358,8 @@ def test_panel_answers_cover_the_hard_questions(results_root):
     ("worse", "worse", "at both leads it is clearly worse", "next version"),
     ("better", "better", "the next version should use the network", "the trees stay"),
     ("better", "no clear difference", "for days 9 to 16 neither clearly better nor clearly worse", "next version")])
-def test_the_answer_on_deep_learning_follows_the_test(results_root, one, two, says, never):
+def test_the_answer_on_deep_learning_follows_the_test(results_root, tmp_path, monkeypatch, one, two, says, never):
+    monkeypatch.setattr(evidence, "BESIDE", tmp_path / "scores.json")
     N = evidence.facts(results_root)
     assert N["networks"] is None                                                # not run here: the answer says nothing about a test
     question = "Why boosted trees and not deep learning?"
@@ -375,7 +376,9 @@ def test_the_answer_on_deep_learning_follows_the_test(results_root, one, two, sa
     f.write_text(json.dumps({"choice": [{}] * 5, "final": {"best": "U-Net", "h1": lead(one, 0.012), "h2": lead(two, -0.004)}}))
     text = answer(evidence.facts(results_root))
     assert says in text and never not in text
-    assert "5 networks" in text and "+0.012 [+0.002, +0.022] and −0.004 [−0.014, +0.006]" in text
+    assert "5 networks" in text and "+0.012 [+0.002, +0.022] and −0.004 [−0.014, +0.006]" in text and "live" not in text
+    (tmp_path / "scores.json").write_text("{}")
+    assert answer(evidence.facts(results_root)) == text + " It also forecasts the same days live now, beside the published one; the two are compared once, in June 2027."
 
 
 def test_the_backup_slide_on_the_forecast_shows_the_networks_once_they_are_tested(workshop, tmp_path):

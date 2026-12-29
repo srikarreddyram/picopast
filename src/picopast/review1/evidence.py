@@ -31,6 +31,7 @@ ZONE_TESTS = {"Q1": "What heatwaves take: hospitable water, heatwave minus norma
               "Q2": "What cyclones give, normal water: change against no cyclone",
               "Q3": "What cyclones give, heatwave water: change against no cyclone",
               "Q4": "Share of what heatwaves take that cyclones give back"}
+BESIDE = Path("results/forecasts/network/scores.json")          # there once the best network forecasts live, too
 UNCLEAR = "cannot be read: the gain alone is not clearly above zero"
 
 
@@ -133,7 +134,8 @@ def networks(path: Path) -> dict | None:
     leads = [r["final"][h] for h in ("h1", "h2")]
     return {"tried": len(r["choice"]), "best": r["final"]["best"], "verdicts": [x["verdict"] for x in leads],
             "over": [num(x["everywhere"]["network_over"]["published"]["brier_skill"], 3) for x in leads],
-            "right": [_pc(x["everywhere"]["level"]["network"]["right"]["estimate"]) for x in leads]}
+            "right": [_pc(x["everywhere"]["level"]["network"]["right"]["estimate"]) for x in leads],
+            "live": BESIDE.exists()}
 
 
 def six_oceans(folder: Path) -> dict | None:

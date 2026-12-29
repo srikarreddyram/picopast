@@ -165,6 +165,9 @@ def test_the_page_says_what_was_found(world, monkeypatch, tmp_path):
     assert "1 to 8 January 2027" in text and "not seen yet" in text and "Experimental" not in text and "30 September to 26 December 2026" in text
     assert res["after"]["h1"]["periods"] == 11 and "NOAA-20" in text and "nan" not in text
     assert "20 periods from 1 January to 9 June 2027. So far 1 is written down and none is scored." in text and "decided once" in text
+    assert "forecast_beside.md" not in text                                    # the deep network is named only where it forecasts, too
+    (N.ISSUES / "network").mkdir()
+    assert "`forecast_beside.md`" in "\n".join(NR.lines(res))
     res["quick_files"] |= {"enough": False, "same_call": 0.9}
     S["h1"]["passes"] = False
     worse = "\n".join(NR.lines(res))

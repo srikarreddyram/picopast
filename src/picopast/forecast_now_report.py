@@ -105,6 +105,7 @@ def lines(res: dict) -> list[str]:
     L += ["", "The percentages are the share of the study waters expected to be hospitable (the mean chance over all cells), and in brackets the share that is "
           "normal for these days. A cell counts as called hospitable when its chance is 50% or more; the score is the share of cells called right.", "",
           *_series(res["series"]),
+          *(["The deep network of `forecast_deep.md` forecasts the same days beside this one, under a rule of its own: `forecast_beside.md`.", ""] if (N.ISSUES / "network").exists() else []),
           "## Can NOAA-20 stand in for Suomi NPP?", "",
           "The recent state comes from NOAA-20, the truth from Suomi NPP. Target periods from January 2020 to September 2026, "
           f"{S['h1']['periods']} of them.", "",

@@ -551,6 +551,18 @@ def span(block: dict) -> str:
     return f"{block['from']}–{block['to']}"
 
 
+def _warming(path: Path = Path("data/interim/accuracy/moving_normal/moving_normal.json")) -> str:
+    """How much of the rise is the warming itself; with numbers once ``picopast moving-normal`` has run."""
+    from picopast import witnesses
+
+    m = witnesses.moving(json.loads(path.read_text())) if path.exists() else None
+    said = "A heatwave is defined against a fixed 1991–2020 normal, so a sea that has warmed counts more heatwave days."
+    if not m:
+        return f"- **Part of the rise is the warming itself.** {said}"
+    return (f"- **{'The rise' if m['is_the_warming'] else 'Part of the rise'} is the warming itself.** {said} With each cell's warming trend taken out, heatwaves reach {m['then']} of the "
+            f"sea in 1982–1996 and {m['now']} in 2012–2026, and cyclones give back {m['back'] or 'a share that cannot be read'} ([page](moving_normal.md)).")
+
+
 def history_lines(hist: dict) -> list[str]:
     """Was the balance of reach always like this? Exposure only (added after the results, tests nothing)."""
     a, b, c = hist["sea"]["blocks"]
@@ -566,8 +578,7 @@ def history_lines(hist: dict) -> list[str]:
           + f"In {span(c)} heatwaves reached {c['times']['estimate']:.0f} times more.", "",
           "- **Exposure only, added after the results (post-hoc).** It uses sea temperature and storm tracks. "
           "Phytoplankton before 2012 was not measured, so this says nothing about the balance in earlier years.",
-          "- **Part of the rise is the warming itself.** A heatwave is defined against a fixed 1991–2020 normal, so a "
-          "sea that has warmed counts more heatwave days.",
+          _warming(),
           f"- Waters: all sea in the box north of 5°N ({hist['area_km2'] / 1e6:.1f} million km²), because the study "
           f"waters were chosen by recent storm tracks. In the study waters the picture is the same: "
           f"{100 * s[0]['heatwave']['estimate']:.1f}% against {100 * s[0]['cyclone']['estimate']:.1f}% at first, "

@@ -63,6 +63,17 @@ def _networks(n: dict | None) -> str:
             f"(Brier skill over them {n['over'][0]} and {n['over'][1]}). {after}")
 
 
+def _warming(N: dict, first: dict, last: dict) -> str:
+    """How much of the reach of heatwaves is the warming, and what is left of the balance without it."""
+    said = (f"In {first['years']} heatwaves reached {first['heat_only']} of the sea on an average day, in {last['years']} {last['heat_only']}. "
+            f"Cyclones stayed at about {last['cyclone_only']}.")
+    m = N["witnesses"]["moving"]
+    if not m:
+        return f"Partly, yes. A heatwave is counted against a fixed 1991–2020 normal, so a warmer sea has more of them. {said}"
+    return (f"{'Yes' if m['is_the_warming'] else 'Partly, yes'}. {said} {story.rise(N)} {story.without_warming(N)}We keep the fixed normal as our main version: it is the usual "
+            "definition, and phytoplankton live in the water as it is, warming included.")
+
+
 def questions(N: dict, extra: dict | None = None) -> list[tuple[str, list[tuple[str, str]]]]:
     """[(group, [(question, answer), ...]), ...]; `extra` holds the test run and the carbon log."""
     extra = extra or {}
@@ -146,7 +157,7 @@ def questions(N: dict, extra: dict | None = None) -> list[tuple[str, list[tuple[
              f"had no cyclone. As a placebo we moved every cyclone to other years: the change is then {N['placebo_normal']} points in normal "
              f"water and {N['placebo_hot']} in heatwave water. Nothing happens where nothing happened. It is still an association."),
             (f"Is {N['back']} just the result of choosing 150 km and 64 days?", f"No. The interval of that result is {N['back_ci']}. Then we changed "
-             f"the distance, the time, the limit, the satellite record and the way of counting: the share runs from {N['lowest']} to "
+             f"the distance, the time, the limit, the heatwaves, the satellite record and the way of counting: the share runs from {N['lowest']} to "
              f"{N['highest']}. No interval reaches 100%; the highest ends at {N['highest_end']}."),
             (f"You say a cyclone gives {N['give_normal']} points, and elsewhere {_size(N['strength_cyclone'])}. Which one is right?",
              f"Both. {N['give_normal']} is the first 16 days, over normal water. {_size(N['strength_cyclone'])} is the average over 64 days, "
@@ -163,9 +174,7 @@ def questions(N: dict, extra: dict | None = None) -> list[tuple[str, list[tuple[
             ("Clouds hide the sea after a storm. Does that bias you?", f"We tested it for the bloom. Chlorophyll is missing {N['cloud']} points more "
              f"often after storms over heatwaves, and {N['cloud_adjusted']} after allowing for season and sea. The verdict stays the same. "
              f"Clouds do cost us storms: only {N['storms_hot']} over heatwave water have usable maps."),
-            ("Heatwaves reach more water now. Is that not simply warming?", f"Partly, yes. A heatwave is counted against a fixed 1991–2020 normal, so "
-             f"a warmer sea has more of them. In {first['years']} heatwaves reached {first['heat_only']} of the sea on an average day, in "
-             f"{last['years']} {last['heat_only']}. Cyclones stayed at about {last['cyclone_only']}."),
+            ("Heatwaves reach more water now. Is that not simply warming?", _warming(N, first, last)),
             ("Why do you resample whole years?", "Everything in one year is connected: its storms, its heatwaves, El Niño. Resampling single points "
              "would pretend that we have far more independent evidence than we do, and the intervals would be too narrow."),
             ("Is energy stress not high in heatwaves by definition?", f"The demand half is, because heatwaves are warm. So we test the supply half, "

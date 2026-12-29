@@ -1,5 +1,5 @@
-"""What other data say about the steps of the story: floats in the water, NOAA's heatwave maps, heatwave dates from wrong years, other
-teams' plankton maps and the years before 2012.
+"""What other data say about the steps of the story: floats in the water, NOAA's heatwave maps, heatwaves without the warming, heatwave dates
+from wrong years, other teams' plankton maps and the years before 2012.
 
 Every file is optional: the story is told with those that exist, and each is told as it came out. A witness against the story gets the
 same words as one for it. ``tell`` gives one question and answer per witness; ``story`` takes its single sentences and table rows
@@ -18,6 +18,7 @@ from picopast.habitat_report import minus, pts, share
 FILES = {                       # name -> (file under data/interim, its page under docs, the command that writes it)
     "floats": ("accuracy/floats/floats.json", "reports/floats.md", "floats"),
     "others": ("accuracy/other_products/other_products.json", "reports/other_products.md", "other-products"),
+    "moving": ("accuracy/moving_normal/moving_normal.json", "reports/moving_normal.md", "moving-normal"),
     "wrong": ("habitat/wrong_years.json", "reports/habitat_comparison.md", "habitat-compare"),
     "early": ("accuracy/early_years/early_years.json", "reports/early_years.md", "early-years"),
 }
@@ -34,7 +35,7 @@ class Witness:
 def facts(root: Path) -> dict:
     """The numbers of every witness that exists, as text; None for one that does not."""
     R = {k: json.loads((Path(root) / f).read_text()) if (Path(root) / f).exists() else None for k, (f, _, _) in FILES.items()}
-    return {k: make(R[k]) if R[k] else None for k, make in (("floats", floats), ("others", others), ("wrong", wrong), ("early", early))}
+    return {k: make(R[k]) if R[k] else None for k, make in (("floats", floats), ("others", others), ("moving", moving), ("wrong", wrong), ("early", early))}
 
 
 def floats(r: dict) -> dict:
@@ -54,6 +55,23 @@ def others(r: dict) -> dict:
             "back": f"{100 * q4['estimate']:.0f}% [{100 * q4['lo']:.0f}–{100 * q4['hi']:.0f}%]", "holds": bool(h["holds"]),
             "checks": [{"where": k, "reading": v["reading"], "ours": _rho(v["ours"]), "theirs": [_rho(v[m]) for m in ("GREEN", "PICO")]}
                        for k, v in checks.items()]}
+
+
+def moving(r: dict) -> dict | None:
+    """Heatwaves counted without the warming trend, and against the 30 years before each year; None if the control failed."""
+    if r["control"]["flags_that_differ"] or not r["control"]["tests_same"]:
+        return None
+    t, sea = r["tests"], r["reach"]["sea"]
+    flat, before, ours = (t[k]["Q4"] for k in ("flat", "moving", "fixed"))
+    (then, _, now), (was, _, is_) = sea["flat"]["blocks"], sea["fixed"]["blocks"]
+    grew = is_["heatwave"]["estimate"] - was["heatwave"]["estimate"]
+    bay = t["flat"]["by_sea"]["Bay of Bengal"]["Q4"]
+    return {"reading": r["verdict"]["flat"], "before_reading": r["verdict"]["moving"], "warming": f"{r['warming']['per_decade']:.1f}", "ratio": flat, "before_ratio": before,
+            "back": _share(flat), "before": _share(before), "bay": _share(bay), "bay_open": not (bay["readable"] and bay["hi"] < 1),
+            "reach": share(flat["reach"]["heatwave"]).split(" [")[0], "reach_ours": share(ours["reach"]["heatwave"]).split(" [")[0], "reach_before": share(before["reach"]["heatwave"]).split(" [")[0],
+            "strength": f"{abs(100 * flat['strength']['heatwave']['estimate']):.0f}", "times": f"{flat['reach']['times']['estimate']:.1f}", "q1": pts(t["flat"]["Q1"]),
+            "then": share(then["heatwave"], 1), "now": share(now["heatwave"], 1), "then_now": [f"{100 * b['heatwave']['estimate']:.0f}%" for b in (then, now)],
+            "is_the_warming": now["heatwave"]["estimate"] - then["heatwave"]["estimate"] < 0.1 * grew}
 
 
 def wrong(r: dict) -> dict:
@@ -104,6 +122,8 @@ def tell(w: dict) -> list[Witness]:
         out.append(Witness("Does it hang on our own heatwave dates?",
                            f"{'No' if n['holds'] else 'Yes'}. With NOAA's own heatwave maps the loss is {n['q1']} points, and cyclones give back {n['back']}. "
                            f"The two maps give the same answer for {n['same']} of all places and days.", FILES["others"][1]))
+    if m := w["moving"]:
+        out.append(Witness("And if the warming of the sea is not counted as heatwaves?", without_warming(m), FILES["moving"][1]))
     if x := w["wrong"]:
         out.append(Witness("Could heatwave dates picked by chance do the same?",
                            f"{'No' if x['stands'] else 'Yes, so the step is not safe'}. With the dates of {x['years']} wrong years the change is between {x['lowest']} and {x['highest']} points. "
@@ -130,6 +150,16 @@ def in_short(w: dict) -> str:
 
 def _and(x: list[str]) -> str:
     return x[0] if len(x) == 1 else f"{', '.join(x[:-1])} and {x[-1]}"
+
+
+PART = {"holds": "still only a part", "open": "and the data cannot tell that from all of it", "falls": "more than heatwaves take"}
+
+
+def without_warming(m: dict) -> str:
+    """The balance with each place's warming trend taken out first, in two or three sentences."""
+    said = (f"Then heatwaves reach {m['reach']} of these waters on an average day instead of {m['reach_ours']}, and cyclones give back {m['back']}: {PART[m['reading']]}. " if m["back"] else
+            f"Then heatwaves reach {m['reach']} of these waters on an average day instead of {m['reach_ours']}, and the balance cannot be read. ")
+    return said + (f"Against a normal that always takes the last 30 years it is {m['before']}." if m["before"] else "Against a normal that always takes the last 30 years the balance cannot be read.")
 
 
 def before(e: dict) -> str:

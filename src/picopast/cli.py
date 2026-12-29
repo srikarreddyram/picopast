@@ -520,6 +520,14 @@ def _forecast_deep(args):
     print(forecast_deep_report.report())
 
 
+def _moving_normal(args):
+    from picopast import moving_normal, moving_normal_report
+
+    if not args.report_only:
+        moving_normal.run(load_config(args.config))
+    print(moving_normal_report.write())
+
+
 def _second_program(args):
     from picopast import second_look
 
@@ -704,6 +712,9 @@ def main(argv=None):
     c = sub.add_parser("forecast-deep", help="compare five networks that see the whole map with the published forecast (pre-registered; hours; needs the `deep` extra)")
     c.add_argument("--report-only", action="store_true", help="rewrite the report from the saved scores")
     c.set_defaults(func=_forecast_deep)
+    c = sub.add_parser("moving-normal", help="the story's tests with heatwaves counted without the warming trend, and against the 30 years before each year (rule written first)")
+    c.add_argument("--report-only", action="store_true", help="rewrite the page from the saved results")
+    c.set_defaults(func=_moving_normal)
     c = sub.add_parser("second-program", help="the headline numbers again, by programs that share no code with this one (about twelve minutes)")
     c.add_argument("--report-only", action="store_true", help="rewrite the page from the saved results")
     c.add_argument("--keep-record", action="store_true", help="do not build the index record again from the raw files (saves eight minutes)")

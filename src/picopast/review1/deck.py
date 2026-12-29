@@ -153,8 +153,8 @@ def reach(D: Deck, N: dict, F: dict):
         f"So why do the books not balance? Because of reach. We counted, for every day since 1982, how much of the sea was in a "
         f"heatwave and how much had had a cyclone in the last two months. In the eighties and nineties the two were about the "
         f"same, {first['heat_only']} and {first['cyclone_only']}. Now heatwaves reach {last['heat_only']} on an average day; cyclones are "
-        f"still at {last['cyclone_only']}.\n\nBe open about this: a heatwave is counted against a fixed normal, 1991 to 2020. So part "
-        f"of the rise is the warming itself. {story.look_back(N)}"), f"Numbers: {COMPARE}, section \"Was it always like this?\"")
+        f"still at {last['cyclone_only']}.\n\nBe open about this. {story.rise(N)} {story.without_warming(N)}{story.look_back(N)}"),
+        f"Numbers: {COMPARE}, section \"Was it always like this?\"" + ("; docs/reports/moving_normal.md" if N["witnesses"]["moving"] else ""))
     _, y, w, h = s.picture(FIG / "habitat_reach_history.png", MARGIN, TOP + 0.1, 22.6, 9.6, "Share of the sea reached on an average day, "
                            "1982 to 2026. Heatwaves rise from about 2 to 17 percent; cyclones stay near 3 percent", "left")
     x = MARGIN + w + 0.7
@@ -164,6 +164,7 @@ def reach(D: Deck, N: dict, F: dict):
                                                                   f"{last['cyclone_only']}."], "heat", 18)
     s.text(MARGIN, y + h + 0.7, BODY_W, [
         "**So the difference is mostly how much water each one reaches,** not how strongly it acts where it strikes.",
+        "**The rise is the warming itself.**" + story.rise(N, short=True) if story.the_warming(N) else
         "Part of the rise is the warming itself: a heatwave is counted against a fixed 1991–2020 normal."], 20)
 
 
@@ -476,7 +477,7 @@ def closing(D: Deck, N: dict, F: dict):
 def backup(D: Deck, N: dict, F: dict):
     s = D.slide("Backup: every way of counting says only part comes back", (
         f"Use this if someone asks whether {N['back']} depends on our choices. We changed the distance, the time window, the threshold, the "
-        f"satellite record and the way of counting. The share given back runs from {N['lowest']} to {N['highest']}, and no interval "
+        f"heatwaves, the satellite record and the way of counting. The share given back runs from {N['lowest']} to {N['highest']}, and no interval "
         f"reaches 100%. {_words(len(N['counted']) - N['readable']).capitalize()} cases cannot be read, because there the gain alone is not clearly above zero."),
         f"Numbers: {COMPARE}. The cell-by-cell counts and the cyclone-season run were added after the main result (post-hoc)")
     _, y, _, h = s.picture(F["choices"], MARGIN, TOP - 0.1, BODY_W, 13.2, f"Share given back under {len(N['counted'])} choices, with 95% intervals; none "

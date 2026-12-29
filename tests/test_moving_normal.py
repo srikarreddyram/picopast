@@ -84,3 +84,49 @@ def test_other_flags_reach_every_part_of_the_tests():
     assert out["pts"]["E"].tolist() == [1.0, 0.0]                                                # hot three days before the first storm, not before the second
     with pytest.raises(ValueError):
         M.with_flags(d, hot[:20], days[:20])
+
+
+def result(flat=(0.32, 0.11, 0.69), then=0.078, now=0.078, differ=0, verdict="holds"):
+    """Made-up results in the shape that ``run`` writes."""
+    def s(x, lo=None, hi=None):
+        return {"estimate": x, "lo": x - 0.02 if lo is None else lo, "hi": x + 0.02 if hi is None else hi}
+
+    def test(share, reach):
+        q4 = {**dict(zip(("estimate", "lo", "hi"), share)), "readable": share[1] > 0, "strength": {"heatwave": s(-0.13), "cyclone": s(0.1)},
+              "reach": {"heatwave": s(reach), "cyclone": s(0.036), "times": s(reach / 0.036)}}
+        one = {"Q1": s(-0.15), "Q3": s(0.2), "Q4": q4, "counts": {"B": {"storms": 20}, "C": {"storms": 40}}}
+        return one | {"by_sea": {m: {"Q4": q4} for m in ("Arabian Sea", "Bay of Bengal")}}
+
+    def blocks(*reach):
+        years = ((1982, 1996), (1997, 2011), (2012, 2026))[-len(reach):]
+        return {"blocks": [{"from": a, "to": b, "heatwave": s(r), "cyclone": s(0.03)} for (a, b), r in zip(years, reach)], "yearly": [{"year": 2012, "heatwave": reach[-1]}]}
+    return {"control": {"flags_that_differ": differ, "flags": 1000, "tests_same": not differ}, "warming": {"per_decade": 0.2, "lowest": 0.1, "highest": 0.3},
+            "still_hot": {"moving": 0.9, "flat": 0.5}, "tests": {"fixed": test((0.15, 0.05, 0.32), 0.18), "moving": test((0.14, 0.05, 0.28), 0.2), "flat": test(flat, 0.08)},
+            "verdict": {"fixed": "holds", "moving": "holds", "flat": verdict},
+            "reach": {"sea": {"fixed": blocks(0.02, 0.05, 0.17), "moving": blocks(0.19), "flat": blocks(then, 0.06, now)}}}
+
+
+def test_the_words_follow_the_numbers():
+    from picopast import story, witnesses
+
+    N = {"witnesses": {"moving": witnesses.moving(result())}, "back": "15%"}
+    assert story.the_warming(N) and story.rise(N).startswith("That rise is the warming itself") and "8% then and now" in story.rise(N)
+    assert "32% [11–69%]: more, but still only a part" in story.without_warming(N) and len(story.balance_rows(N | {"witnesses": N["witnesses"] | {"others": None}})) == 2
+    grew = {"witnesses": {"moving": witnesses.moving(result(then=0.05, now=0.12))}}
+    assert not story.the_warming(grew) and story.rise(grew).startswith("Part of that rise") and "5% then and 12% now" in story.rise(grew)
+    unsure = {"witnesses": {"moving": witnesses.moving(result((0.6, 0.2, 1.4), verdict="open"))}, "back": "15%"}
+    assert "cannot tell that from all of it" in story.without_warming(unsure) and "In the Bay of Bengal alone" in story.heatwave_choice(unsure)[0]
+    none = {"witnesses": {"moving": None}}
+    assert story.without_warming(none) == "" and "Part of that rise" in story.rise(none) and story.rise_rows(none) == [] and story.heatwave_choice(none) == []
+    assert witnesses.moving(result(differ=3)) is None                                            # a failed control: nothing is told
+
+
+def test_the_page_says_what_came_out(tmp_path, monkeypatch):
+    from picopast import moving_normal_report as R
+
+    monkeypatch.setattr(R, "REPORT", tmp_path / "page.md")
+    monkeypatch.setattr(R, "plot", lambda res: None)
+    text = R.write(result()).read_text()
+    assert "32% [11, 69]" in text and "the claim that only a part comes back **holds**" in text and "needs 30 years before" in text
+    text = R.write(result((0.6, 0.2, 1.4), verdict="open")).read_text()
+    assert "is **open**: the data cannot tell the share from all of it" in text

@@ -379,11 +379,11 @@ def steps(N: dict) -> list[Step]:
              f"reach. Where they strike, a heatwave takes {N['strength_heat'].lstrip(MINUS)} points and a cyclone, averaged "
              f"over two months, adds {N['strength_cyclone'].lstrip('+')}. But on an average day {N['reach_heat']} of "
              f"these waters is in a heatwave, while only {N['reach_cyclone']} has had a cyclone within the past two "
-             "months. The heat itself tells the same story: "
+             f"months. {without_warming(N)}The heat itself tells the same story: "
              f"heatwave water under a cyclone is {N['ends_times']} times as likely to leave the heatwave that day, yet "
              f"cyclones account for only {N['ends_share_only']} of heatwave endings in the North Indian Ocean since 1982.",
              f"**Yet the books do not balance:** only about {N['back']} {N['back_ci']} comes back, mostly because "
-             f"heatwaves reach about {N['times']} times as much water.",
+             f"heatwaves reach about {N['times']} times as much water.{without_warming(N, short=True)}",
              (("Q4: share given back", N["back_num"], "pre-registered, clear", zone),
               ("Strength where it happens: heatwave (points)", N["strength_heat_ci"], "descriptive", zone),
               ("Strength where it happens: cyclone (points)", N["strength_cyclone_ci"], "descriptive", zone),
@@ -404,15 +404,14 @@ def steps(N: dict) -> list[Step]:
               ("storms make heatwaves end more often",
                R["ends"]["W1"]["primary"]["north"]["verdict"] == "storms make heatwaves end more often"),
               ("but cause under 1% of the endings", R["ends"]["W1"]["primary"]["north"]["all"]["share"]["hi"] < 0.01))),
-        Step("The gap in reach is recent",
+        Step("The gap in reach is recent" + (", and it comes from the warming" if the_warming(N) else ""),
              f"In {a['years']} heatwaves and cyclones reached about the same share of the sea on an average day "
              f"({a['heat_only']} and {a['cyclone_only']}). In {c['years']} heatwaves reach {c['heat_only']} and cyclones "
-             f"still {c['cyclone_only']}. Part of that rise is the warming itself, because a heatwave is counted against "
-             f"a fixed 1991–2020 normal.{balance_then(N)}",
+             f"still {c['cyclone_only']}. {rise(N)}{balance_then(N)}",
              f"**The gap is recent:** in {a['years']} both reached about the same share of the sea; in {c['years']} "
-             f"heatwaves reach {c['heat_only']} and cyclones {c['cyclone_only']}.{balance_then(N, short=True)}",
+             f"heatwaves reach {c['heat_only']} and cyclones {c['cyclone_only']}.{rise(N, short=True)}{balance_then(N, short=True)}",
              (*((f"Reach {b['years']}: heatwaves; cyclones", f"{b['heat']}; {b['cyclone']}", "descriptive, post-hoc", zone)
-                for b in N["blocks"]), *then_rows(N)),
+                for b in N["blocks"]), *rise_rows(N), *then_rows(N)),
              (("reach was not detectably different at first", _contains(first["times"], 1.0)),
               ("heatwaves reach further now", _above(last["times"], 1.0)),
               ("the reach of cyclones has not clearly changed", first["cyclone"]["lo"] <= last["cyclone"]["hi"]
@@ -477,8 +476,47 @@ def cyclone_rows(N: dict) -> list[tuple]:
 
 
 def balance_rows(N: dict) -> list[tuple]:
-    n = N["witnesses"]["others"]
-    return [("Q4 with NOAA's own heatwave maps: share given back", n["back"], f"pre-registered, {'holds' if n['holds'] else 'does not hold'}", witnesses.FILES["others"][1])] if n else []
+    n, m, words = N["witnesses"]["others"], N["witnesses"]["moving"], {"holds": "holds", "open": "open", "falls": "does not hold"}
+    return ([("Q4 with NOAA's own heatwave maps: share given back", n["back"], f"pre-registered, {'holds' if n['holds'] else 'does not hold'}", witnesses.FILES["others"][1])] if n else []) + \
+        ([(what, m[k] or "cannot be read", f"added later, rule written first; {words[m[r]]}", witnesses.FILES["moving"][1])
+          for what, k, r in (("Q4 with each place's warming trend taken out first: share given back", "back", "reading"),
+                             ("Q4 with heatwaves counted against the 30 years before each year: share given back", "before", "before_reading"))] if m else [])
+
+
+def without_warming(N: dict, short: bool = False) -> str:
+    """The share given back when the warming itself is not counted as heatwaves; ends with a blank (``short``: starts with one), empty where it was not worked out."""
+    m = N["witnesses"]["moving"]
+    if not m:
+        return ""
+    if short:
+        return f" If the warming itself is not counted as heatwaves, it is {m['back']}." if m["back"] else ""
+    if not m["back"]:
+        return f"If the warming of the sea is not counted as heatwaves, they reach {m['reach']} of these waters, and the balance cannot be read. "
+    ends = {"holds": "more, but still only a part", "open": "the data cannot tell that from all of it", "falls": "more than they take"}[m["reading"]]
+    return f"If the warming of the sea is not counted as heatwaves, they reach {m['reach']} of these waters and cyclones give back {m['back']}: {ends}. "
+
+
+def the_warming(N: dict) -> bool:
+    """Whether the growth of the reach vanishes when each place's warming trend is taken out."""
+    return bool(N["witnesses"]["moving"] and N["witnesses"]["moving"]["is_the_warming"])
+
+
+def rise(N: dict, short: bool = False) -> str:
+    """Why heatwaves reach more of the sea than they did."""
+    m = N["witnesses"]["moving"]
+    if not m:
+        return "" if short else "Part of that rise is the warming itself, because a heatwave is counted against a fixed 1991–2020 normal."
+    then, now = m["then_now"]
+    both = f"{now} then and now" if then == now else f"{then} then and {now} now"
+    if short:
+        return f" With each place's warming trend taken out, heatwaves reach {both}."
+    return (f"{'That rise is' if m['is_the_warming'] else 'Part of that rise is'} the warming itself. This sea warms by {m['warming']} °C per decade, and a heatwave is counted against a fixed "
+            f"1991–2020 normal. With each place's warming trend taken out, heatwaves reach {both}.")
+
+
+def rise_rows(N: dict) -> list[tuple]:
+    m = N["witnesses"]["moving"]
+    return [("Reach of heatwaves with each place's warming trend taken out, 1982–1996; 2012–2026", f"{m['then']}; {m['now']}", "descriptive, rule written first", witnesses.FILES["moving"][1])] if m else []
 
 
 def then_rows(N: dict) -> list[tuple]:
@@ -700,6 +738,16 @@ def failures(N: dict) -> list[str]:
             f"share given back is {N['back_bay']}."]
 
 
+def heatwave_choice(N: dict) -> list[str]:
+    """The limit that moves the number most: what counts as a heatwave."""
+    m = N["witnesses"]["moving"]
+    if not m or not m["back"]:
+        return []
+    bay = f" In the Bay of Bengal alone it is {m['bay']}, which the data cannot tell from all of it." if m["bay"] and m["bay_open"] else ""
+    return [f"**What counts as a heatwave is the choice that moves the number most.** Against a fixed normal the warming of the sea counts as heatwaves. With each place's warming trend taken out first, "
+            f"{m['back']} comes back instead of {N['back']}.{bay} We keep the fixed normal, the usual definition, because phytoplankton live in the water as it is."]
+
+
 def years_before(N: dict) -> str:
     """What is known about the years before the record."""
     e = N["witnesses"]["early"]
@@ -752,6 +800,7 @@ def limits(N: dict) -> list[str]:
             f"every crossed cell once instead gives {N['cells_gain']} points in the first 16 days and {N['cells_back']} given "
             f"back. Counting only the level afterwards, not the change, gives {N['level_back']}. Every way of counting says "
             "that only a small part comes back.",
+            *heatwave_choice(N),
             f"**How far a cyclone reaches is a choice.** We count water within 150 km for 64 days. With 300 km the share "
             f"given back is {N['back_300']}: larger, still well short of all of it.",
             years_before(N),

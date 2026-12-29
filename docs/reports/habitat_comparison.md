@@ -2,7 +2,7 @@
 
 *How Marine Heatwaves and Cyclones Reshape Ecosystem Energy Stress and Phytoplankton in the North Indian Ocean*
 
-Generated 2026-12-28 by `picopast habitat-compare`. Rules: `docs/habitat_preregistration.md` (committed 27 December 2026, before any value here was computed).
+Generated 2026-12-29 by `picopast habitat-compare`. Rules: `docs/habitat_preregistration.md` (committed 27 December 2026, before any value here was computed).
 
 **Hospitable water** is water where the picoeukaryote relative index is above its sea's 2012–2019 median. Changes are in percentage points of area against the same place and season. The index is a satellite estimate of one phytoplankton group, not a cell count.
 
@@ -141,7 +141,7 @@ Copernicus ARMOR3D, the same discs and contrasts. It combines satellites with Ar
 Share of the sea on an average day. In 1982–1996 the two reached about the same share of the sea. In 2012–2026 heatwaves reached 5 times more.
 
 - **Exposure only, added after the results (post-hoc).** It uses sea temperature and storm tracks. Phytoplankton before 2012 was not measured, so this says nothing about the balance in earlier years.
-- **Part of the rise is the warming itself.** A heatwave is defined against a fixed 1991–2020 normal, so a sea that has warmed counts more heatwave days.
+- **The rise is the warming itself.** A heatwave is defined against a fixed 1991–2020 normal, so a sea that has warmed counts more heatwave days. With each cell's warming trend taken out, heatwaves reach 7.8% [4.6, 11.3] of the sea in 1982–1996 and 7.8% [5.2, 10.9] in 2012–2026, and cyclones give back 32% [11–69%] ([page](moving_normal.md)).
 - Waters: all sea in the box north of 5°N (8.1 million km²), because the study waters were chosen by recent storm tracks. In the study waters the picture is the same: 2.0% against 3.0% at first, 17.2% against 3.7% now.
 - 234 storms, 1982 to 14 November 2026. Storm winds before about 2000 are less certain.
 

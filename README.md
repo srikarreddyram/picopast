@@ -21,8 +21,8 @@ A marine heatwave puts a warm lid on the sea and keeps nutrients below. A cyclon
 2. **Heatwaves take:** 15 points less of the sea is hospitable, and phytoplankton supply is 11% lower.
 3. **Cyclones give back:** hospitable water rises by 18 points for a few weeks, and energy stress falls by 33%.
 4. **A heatwave does not spoil the gift,** as far as we can see: three tests found no difference, and heated water goes from 11 points below normal to 13 above.
-5. **Yet the books do not balance:** only about 15% [5–32%] comes back, mostly because heatwaves reach about 5 times as much water.
-6. **The gap is recent:** in 1982–1996 both reached about the same share of the sea; in 2012–2026 heatwaves reach 17% and cyclones 3%. In 1997–2011 cyclones gave back 49% [14–101%].
+5. **Yet the books do not balance:** only about 15% [5–32%] comes back, mostly because heatwaves reach about 5 times as much water. If the warming itself is not counted as heatwaves, it is 32% [11–69%].
+6. **The gap is recent:** in 1982–1996 both reached about the same share of the sea; in 2012–2026 heatwaves reach 17% and cyclones 3%. With each place's warming trend taken out, heatwaves reach 8% then and now. In 1997–2011 cyclones gave back 49% [14–101%].
 7. **We can see it coming, though less well after a cyclone:** the forecast is right for 88% of the sea over the next 8 days and 86% for days 9 to 16; the season alone gets 83%. The forecast for 1 to 8 January 2027 was written down before those days began.
 
 **Other data agree:** floats in the water (34% [20–45%] less chlorophyll in heatwaves), the same floats after a cyclone (105% [63–158%] more), NOAA's own heatwave maps (11% [4–23%] given back) and the years 1997–2011.
@@ -66,6 +66,7 @@ that heatwaves take away?** Definitions, tests and predictions were fixed before
 | 4. The bloom (final) | [final test](docs/reports/cyclone_heatwave_final.md), [cloud check](docs/reports/cloud_bias.md) | [cyclones and heatwaves](docs/cyclone_heatwave_preregistration.md) |
 | 5. Heatwave endings | [1982–2026](docs/appendix_cyclone_heatwave/heatwave_end.md) | same file |
 | 6. Reach since 1982 | [hospitable water](docs/reports/habitat_comparison.md#has-the-reach-always-been-so-uneven) | descriptive, added afterwards |
+| 5–6. Without the warming | [heatwaves without the warming trend](docs/reports/moving_normal.md): 32% given back instead of 15%, and the reach has not grown | [accuracy](docs/accuracy_preregistration.md), Part M, added afterwards |
 | 7. The forecast | [forecast](docs/reports/habitat_forecast.md); [the coming days](docs/reports/forecast_now.md), written down before they begin | [hospitable water](docs/habitat_preregistration.md), Parts B and C |
 | What failed | [stress model](docs/reports/stress_model.md), [monthly forecast](docs/reports/forecast.md), [harmonisation](docs/reports/harmonisation.md) | one file each in [docs/](docs/) |
 
@@ -199,6 +200,7 @@ The Copernicus water column needs its own free login and environment; `picopast 
 | `picopast climate`, `climate-maps`, `forecast` | El Niño and Indian Ocean Dipole links; the failed monthly forecast |
 | `picopast fetch-copernicus`, `copernicus-check` | The ARMOR3D water column and its check against Argo floats |
 | `picopast serve`, `zone-explorer-build`, `storm-explorer-build`, `explorer-build` | The app and its data |
+| `picopast moving-normal` | The story's four tests with heatwaves counted without the warming trend, and against the 30 years before each year |
 | `picopast second-program` | The headline numbers again, by programs that share no code with this one |
 | `picopast review-docs`, `carbon-test` | Review I documents into `docs/review1/`; one CodeCarbon run (provisional) |
 

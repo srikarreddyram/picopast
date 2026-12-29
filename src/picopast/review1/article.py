@@ -402,7 +402,7 @@ def results(P: Paper, N: dict, F: dict):
     P.figure(FIG / "habitat_balance.png", "Strength, reach and balance of heatwaves and cyclones, with 95% intervals. The balance is "
              "the area of hospitable water taken or given on an average day.")
     P.body(
-        f"The answer does not depend on one choice (Fig. 4). We changed the distance, the time window, the threshold, the satellite "
+        f"No choice brings all of it back, but some move the number (Fig. 4). We changed the distance, the time window, the threshold, the heatwaves, the satellite "
         f"record and the way of counting. The share given back runs from {N['lowest']} to {N['highest']}, and no interval reaches "
         f"100%; the highest ends at {N['highest_end']}. Another {len(N['counted']) - N['readable']} cases cannot be read, because there "
         f"the gain alone is not clearly above zero. One of them is the Arabian Sea alone, which has few cyclones.{_second(N)}",
@@ -415,8 +415,7 @@ def results(P: Paper, N: dict, F: dict):
         f"In {first['years']}, heatwaves and cyclones reached about the same share of the sea on an average day: "
         f"{first['heat']} and {first['cyclone']} (Fig. 5; descriptive, post-hoc). This counts all sea in the box north of 5°N, because "
         f"the study waters were chosen by recent storm tracks. In {last['years']} heatwaves reach {last['heat']} "
-        f"and cyclones {last['cyclone']}. Part of this rise is the warming itself, because heatwaves are counted against a fixed "
-        "1991–2020 normal. " + story.look_back(N))
+        f"and cyclones {last['cyclone']}. {story.rise(N)} {story.without_warming(N)}" + story.look_back(N))
     P.figure(FIG / "habitat_reach_history.png", "Share of the sea in a heatwave, and share within 64 days of a cyclone, on an average "
              "day of each year. Thick lines are means of 15 years.", 13.5)
     P.subhead("Hospitable water can be forecast")

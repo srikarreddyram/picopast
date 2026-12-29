@@ -57,7 +57,7 @@ def facts(root: Path = story.ROOT) -> dict:
         "zone_tests": [[k, text, num(z["main"][k], 2, sign=False) if k == "Q4" else pts(z["main"][k]),
                         f"{z['verdicts'][k]['holm_p']:.3f}", z["verdicts"][k]["reading"]] for k, text in ZONE_TESTS.items()],
         "stress_tests": [_stress_row(R["stress"], h, text) for h, text in STRESS_TESTS.items()],
-        "counted": counted(z, N["second"]),
+        "counted": counted(z, N["second"], N["witnesses"]["moving"]),
         # the ruler
         "stations": ship["n"], "cruises": ship["n_clusters"], "periods": f["periods"] - f["missing_periods"],
         "record_months": _record(v.loc["temporal"]), "record_places": _record(v.loc["spatial"]),
@@ -182,7 +182,7 @@ def _stress_row(s: dict, h: str, text: str) -> dict:
             "q3": "passes" if ok[1] else "fails", "passes": all(ok)}
 
 
-def counted(z: dict, second: dict | None = None) -> list[dict]:
+def counted(z: dict, second: dict | None = None, moving: dict | None = None) -> list[dict]:
     """The share given back under every choice we tried, main result first. `ratio` is None where the rule forbids reading it."""
     def q4(x):
         return x.get("Q4", x)
@@ -206,6 +206,8 @@ def counted(z: dict, second: dict | None = None) -> list[dict]:
             ("2018–2026 alone (VIIRS on NOAA-20)", q4(rec["main record, NOAA-20, 2018-2026"]))]
     if second:
         rows.insert(11, ("Record made with more satellites", second["ratio"]))
+    if moving:
+        rows[5:5] = [("Heatwaves after the warming trend is taken out", moving["ratio"]), ("Heatwaves against the 30 years before each year", moving["before_ratio"])]
     out = []
     for label, x in rows:
         ratio = x.get("ratio", x)

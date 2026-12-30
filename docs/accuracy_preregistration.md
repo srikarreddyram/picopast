@@ -649,10 +649,35 @@ No result here changes the story's four tests.
 
 ---
 
+## Part P. Do floats in the water see the shelter of the fresh Bay?
+
+Written on 30 December 2026, 09:58, after Part O was known and before any measured value of a float was split by salinity.
+
+**Why.** Part O rests on ocean colour. Rivers bring dissolved matter that a satellite can take for algae, so a loss in the fresh north could be hidden. Floats measure the glow of chlorophyll in the water itself. Dissolved
+matter can add a little to that glow too, but the floats do not depend on the colour of the sea.
+
+**What we already know, so this is not blind.** Over the whole Bay the floats lose 21% [8–34%] of their chlorophyll near the surface in heatwaves, the satellite 9% at the same profiles. Only places and dates were counted for this part: 74, 99 and 67
+heatwave profiles in the freshest, middle and saltiest third, from 15, 18 and 13 floats, and 496, 567 and 349 in normal water.
+
+- **Profiles:** those of Part I in the Bay (5°N or higher, storm-free). **Thirds:** the salinity of ARMOR3D in the profile's cell and 8 days, with the cut points of Part O. Profiles without one are left out.
+- **Statistic (P1):** the regression of Part I (each float against itself, month, the satellite's usual chlorophyll), with a level and a heatwave step for each third. The step in the freshest third minus that in the saltiest, chlorophyll at 0–20 m (log10).
+  2,000 draws of whole years.
+- **Chance:** the same with the heatwave state of 27 other years. In Part I that spread was wider than the interval; so here too the wider of the two intervals is the one that is read.
+- **P2, does the satellite hide a loss?** On profiles with both, the heatwave step of the floats minus that of the satellite, in the freshest third.
+- **Reading.** *The floats see the shelter:* P1 is above 0, interval clear. *The satellite hides a loss:* the floats' own step in the freshest third is clearly below 0 and P2 is clearly below 0. If both or neither holds, the page says so: with neither, *the
+  floats cannot tell*, and the finding of Part O keeps its warning about river water.
+- **Beside it, without a verdict:** the three steps for floats and satellite, light scatter by particles, night profiles, and how large a difference these floats could have shown (2.8 times the spread by chance).
+
+**Expected:** P1 above 0, but with so few heatwave profiles it will most likely stay open.
+
+No result here changes the story's four tests.
+
+---
+
 ## Outputs
 
 `docs/reports/zone_maps.md`, `confusion_matrices.md`, `ship_checks_new.md`, `new_inputs.md`, `other_seas.md`,
-`model_settings.md`; for Parts G to K `early_years.md`, `floats.md` and `other_products.md`; for Part L `forecast_deep.md`; for Part M `moving_normal.md`; for Part N `event_size.md`; for Part A7 `bay_counts.md`; for Part O `fresh_lid.md`; each written by a `picopast` command.
+`model_settings.md`; for Parts G to K `early_years.md`, `floats.md` and `other_products.md`; for Part L `forecast_deep.md`; for Part M `moving_normal.md`; for Part N `event_size.md`; for Part A7 `bay_counts.md`; for Parts O and P `fresh_lid.md`; each written by a `picopast` command.
 
 ## Change log
 
@@ -695,3 +720,4 @@ No result here changes the story's four tests.
 | 2026-12-30, 09:09 | Part O added: does the fresh surface layer of the Bay of Bengal change what heatwaves take and cyclones give? Written before the index was split by salinity | added later, before its results |
 | 2026-12-30, 09:10 | Results of Part O are in (`docs/reports/fresh_lid.md`). O1 is clear and as expected: heatwaves take 2.0 points in the freshest third of the Bay and 19.6 in the saltiest, a difference of 17.5 [12.4, 21.2]. Against each place's own usual salinity it is +2.4 [−1.2, +4.8], not clear, so it goes with the region. O2 stays open (39 storms) | result |
 | 2026-12-30, 09:10 | Looked at **after** the results of Part O, and labelled so on the page: chlorophyll-a; the normal share of hospitable water, latitude, distance from land and heatwave strength held; the same year only; heatwaves moved to wrong years. The difference stands in all of them (11 to 20 points). What they cannot rule out is river-borne dissolved matter that a satellite takes for algae | post hoc |
+| 2026-12-30, 09:58 | Part P added: do floats in the water see the shelter of the fresh Bay? Written before any measured value was split by salinity | added later, before its results |

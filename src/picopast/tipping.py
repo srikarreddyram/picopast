@@ -51,15 +51,15 @@ def in_heatwaves(k: dict, hot: np.ndarray, normal: np.ndarray, W: np.ndarray) ->
     group = np.where(hot, 1, np.where(normal, 0, -1))[1:]
     out = {}
     for what, y in turns(k["I"][:-1], k["I"][1:]).items():
-        s, w = E.heat_sums(y, group, k["free"][1:], k["area"], k["year"][1:], k["stratum"][1:], k["n_years"], 24, 2)
+        s, w = E.heat_sums(y, group, k["free"][1:], k["area"], k["year"][1:], k["stratum"][1:], k["n_years"], k.get("n_strata", 24), 2)
         out[what] = rate(s, w, W, 1, 0) + (int((np.isfinite(y) & k["free"][1:] & (group == 1)).sum()),)
     return out
 
 
 def after_storms(k: dict, crossed, far: np.ndarray, W: np.ndarray) -> dict:
     """Storm-free (0) and crossed (1) cells over 2 or 3 periods."""
-    T, Y = k["I"].shape[0], k["n_years"]
-    total = {w: (np.zeros((Y, 2, 48)), np.zeros((Y, 2, 48)), 0) for w in (LOSE, GAIN)}
+    T, Y, N = k["I"].shape[0], k["n_years"], k.get("n_strata", 24)
+    total = {w: (np.zeros((Y, 2, 2 * N)), np.zeros((Y, 2, 2 * N)), 0) for w in (LOSE, GAIN)}
     for j, gap in enumerate(GAPS):
         clear = np.logical_and.reduce([far[i:T - gap + i] for i in range(gap + 1)])
         r = crossed[(crossed["post1"] - crossed["pre"] == gap) & (crossed["post1"] < T)]
@@ -67,12 +67,12 @@ def after_storms(k: dict, crossed, far: np.ndarray, W: np.ndarray) -> dict:
         free, hit = turns(k["I"][:-gap], k["I"][gap:]), turns(k["I"][a, c], k["I"][b, c])
         for what in total:
             s, w, n = total[what]
-            fs, fw = E.heat_sums(free[what], np.zeros(clear.shape, int), clear, k["area"], k["year"][gap:], k["stratum"][gap:], Y, 24, 1)
-            s[:, 0, 24 * j:24 * j + 24] += fs[:, 0]
-            w[:, 0, 24 * j:24 * j + 24] += fw[:, 0]
+            fs, fw = E.heat_sums(free[what], np.zeros(clear.shape, int), clear, k["area"], k["year"][gap:], k["stratum"][gap:], Y, N, 1)
+            s[:, 0, N * j:N * j + N] += fs[:, 0]
+            w[:, 0, N * j:N * j + N] += fw[:, 0]
             y = hit[what]
             ok = np.isfinite(y)
-            at = (k["year"][b[ok]], 1, 24 * j + k["stratum"][b[ok], c[ok]])
+            at = (k["year"][b[ok]], 1, N * j + k["stratum"][b[ok], c[ok]])
             np.add.at(s, at, k["area"][c[ok]] * y[ok])
             np.add.at(w, at, k["area"][c[ok]])
             total[what] = (s, w, n + int(ok.sum()))
@@ -133,3 +133,68 @@ def run(cfg: Config | None = None, n_boot: int = C.N_BOOT) -> dict:
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "tipping.json").write_text(json.dumps(res, indent=1, default=float))
     return res
+
+
+# ---------------------------------------------------------------- checks chosen after the result was seen
+
+def within_years(k: dict) -> dict:
+    """The same cube, every comparison held inside its own year."""
+    n = k.get("n_strata", 24)
+    return {**k, "stratum": k["stratum"] + n * k["year"][:, None], "n_strata": n * k["n_years"]}
+
+
+def by_onset(k: dict, hot: np.ndarray, normal: np.ndarray, W: np.ndarray) -> dict:
+    """Heatwave water against normal water, by what the period before was: normal (just begun) or already a heatwave (going on)."""
+    before = {"just begun": normal, "going on": hot}
+    out = {}
+    for name, was in before.items():
+        mine = hot.copy()
+        mine[1:] &= was[:-1]
+        out[name] = in_heatwaves(k, mine, normal, W)
+    return out
+
+
+def wrong_years(k: dict, crossed, far: np.ndarray, W: np.ndarray, shifts=range(1, 15)) -> dict[str, list[float]]:
+    """The storms' tracks laid over other years. Cells that a real storm was near then are left out."""
+    T, out = k["I"].shape[0], {LOSE: [], GAIN: []}
+    for n in shifts:
+        a = (crossed["pre"].to_numpy() + 46 * n) % T
+        c, gap = crossed["cell"].to_numpy(), (crossed["post1"] - crossed["pre"]).to_numpy()
+        ok = a + gap < T
+        for i in range(int(gap.max()) + 1):
+            ok &= (i > gap) | far[np.minimum(a + i, T - 1), c]
+        r = after_storms(k, crossed.assign(pre=a, post1=a + gap)[ok], far, W[:1])
+        for what in out:
+            out[what].append(float(r[what][0][0] - r[what][1][0]))
+    return out
+
+
+def checks(cfg: Config | None = None, n_boot: int = C.N_BOOT) -> dict:
+    """Attempts to break the four results; none changes a verdict."""
+    from picopast import moving_normal as M
+
+    cfg = cfg or load_config()
+    d = C.inputs(cfg)
+    sc = C.scene_for(d)
+    W, crossed, far = C.year_weights(len(sc["years"]), n_boot), C.crossed(sc), sc["cell_dist"] > H.FREE_KM
+    hot, normal = sc["hw_cells"] >= storms.HOT, sc["hw_cells"] < storms.NORMAL
+    k = cube(H.zone(d["values"], d["cells"], d["lon"], d["starts"], d["base"]), sc)
+    y = within_years(k)
+    b = M.build(cfg)
+    flat = M.with_flags(d, b["flat"], b["days"])["hw"][:, sc["cells"]]
+    onset = by_onset(k, hot, normal, W)
+    was = sc["hw_cells"][crossed["pre"].to_numpy(), crossed["cell"].to_numpy()]
+    heat = {"only within the same year": in_heatwaves(y, hot, normal, W),
+            "heatwaves counted without the warming trend": in_heatwaves(k, flat >= storms.HOT, flat < storms.NORMAL, W),
+            "heatwave just begun": onset["just begun"], "heatwave going on": onset["going on"]}
+    storm = {"only within the same year": after_storms(y, crossed, far, W),
+             "water not in a heatwave before the storm": after_storms(k, crossed[was < storms.NORMAL], far, W),
+             "water in a heatwave before the storm": after_storms(k, crossed[was >= storms.HOT], far, W)}
+    out = {"heatwave": {n: {w: words(r[w]) for w in (LOSE, GAIN)} for n, r in heat.items()},
+           "cyclone": {n: {w: words(r[w]) for w in (LOSE, GAIN)} for n, r in storm.items()},
+           "storms_in_wrong_years": wrong_years(k, crossed, far, W)}
+    path = OUT / "tipping.json"
+    res = json.loads(path.read_text())
+    res["post_hoc"] = out
+    path.write_text(json.dumps(res, indent=1, default=float))
+    return out

@@ -63,3 +63,21 @@ def test_the_long_run_share_is_where_the_two_cancel():
 
 def test_how_often_water_is_normally_hospitable():
     assert T.usual_class(np.array([0.0, 0.3, 0.5, 0.66, 0.7, 1.0])).tolist() == [0, 0, 1, 1, 2, 2]
+
+
+def test_storms_laid_over_wrong_years_do_nothing(sea):
+    k, _, rows, far, W = sea
+    r = T.wrong_years(k, rows, far, W, range(1, 6))
+    assert abs(np.mean(r[T.GAIN])) < 0.03 and abs(np.mean(r[T.LOSE])) < 0.03
+
+
+def test_holding_a_comparison_within_years_keeps_a_true_effect(sea):
+    k, hot, _, _, W = sea
+    r = T.words(T.in_heatwaves(T.within_years(k), hot, ~hot, W)[T.GAIN])
+    assert r["difference"]["estimate"] == pytest.approx(-0.2, abs=0.03)
+
+
+def test_begun_and_going_on_share_the_heatwave_water(sea):
+    k, hot, _, _, W = sea
+    whole, parts = T.in_heatwaves(k, hot, ~hot, W), T.by_onset(k, hot, ~hot, W)
+    assert sum(p[T.GAIN][2] for p in parts.values()) == whole[T.GAIN][2]

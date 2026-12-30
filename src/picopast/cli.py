@@ -546,6 +546,16 @@ def _event_size(args):
     print(event_size_report.write())
 
 
+def _tipping(args):
+    from picopast import tipping, tipping_report
+
+    if not args.report_only:
+        cfg = load_config(args.config)
+        tipping.run(cfg)
+        tipping.checks(cfg)
+    print(tipping_report.write())
+
+
 def _bay_counts(args):
     from picopast import bay_counts, bay_counts_report
 
@@ -774,6 +784,9 @@ def main(argv=None):
     c = sub.add_parser("fresh-lid", help="does the fresh surface layer of the Bay of Bengal change what heatwaves take and cyclones give? (rule written first)")
     c.add_argument("--report-only", action="store_true", help="rewrite the page from the saved results")
     c.set_defaults(func=_fresh_lid)
+    c = sub.add_parser("tipping", help="do heatwaves tip hospitable water over or hold poor water down, and do cyclones rescue or protect? (rule written first)")
+    c.add_argument("--report-only", action="store_true", help="rewrite the page from the saved results")
+    c.set_defaults(func=_tipping)
     c = sub.add_parser("second-program", help="the headline numbers again, by programs that share no code with this one (about twelve minutes)")
     c.add_argument("--report-only", action="store_true", help="rewrite the page from the saved results")
     c.add_argument("--keep-record", action="store_true", help="do not build the index record again from the raw files (saves eight minutes)")

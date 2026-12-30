@@ -88,3 +88,70 @@ def run(cfg: Config | None = None, n_boot: int = C.N_BOOT) -> dict:
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "fresh_lid.json").write_text(json.dumps(res, indent=1, default=float))
     return res
+
+
+# ---------------------------------------------------------------- attempts to break it (post hoc)
+
+def held(x: np.ndarray, use: np.ndarray) -> np.ndarray:
+    """0, 1, 2: the third of ``x`` among the cell-periods in ``use`` (0 elsewhere; they do not enter)."""
+    cuts = np.percentile(x[use & np.isfinite(x)], [100 / 3, 200 / 3])
+    return np.where(use & np.isfinite(x), np.searchsorted(cuts, np.nan_to_num(x), side="left"), 0)
+
+
+def checks(cfg: Config | None = None, n_boot: int = C.N_BOOT) -> dict:
+    """Looked at after the result: is it the salt, or something else that differs between the fresh and the salty side of the Bay?"""
+    from picopast import habitat_ocean as O
+
+    cfg = cfg or load_config()
+    d = C.inputs(cfg)
+    sc, cells = C.scene_for(d), d["cells"]
+    Y, W = len(sc["years"]), C.year_weights(len(sc["years"]), n_boot)
+    z = H.zone(d["values"], cells, d["lon"], d["starts"], d["base"])
+    chl, _, _ = H.load_record(cfg, "chl", d["starts"])
+    fields = {"zone": z["A"], "chlorophyll zone": H.zone(chl, cells, d["lon"], d["starts"], d["base"])["A"]}
+    sss, bay = O.build(cfg)["sss"].values[:, cells], sc["cell_sea"] == 1
+    season = pd.Series(H.four_seasons(d["starts"].month)).map({s: i for i, s in enumerate(C.FOUR)}).to_numpy(int)
+    area, hw = sc["area"][cells], sc["hw_cells"]
+    hot, normal = hw >= storms.HOT, hw < storms.NORMAL
+    t, _ = thirds_by_season(sss, season, bay)
+    base = np.broadcast_to(season[:, None], hw.shape)
+    la, lo = np.meshgrid(d["lat"], d["lon"], indexing="ij")
+    land = ~d["is_ocean"]
+    coast = np.min([storms.haversine_km(a, b, la[cells], lo[cells]) for a, b in zip(la[land], lo[land])], axis=0)
+    wide = {"normal share of hospitable water": z["F"][z["slot"]][:, cells], "latitude": np.broadcast_to(la[cells], hw.shape),
+            "distance from land": np.broadcast_to(coast, hw.shape)}
+    use = np.broadcast_to(bay, hw.shape) & (hot | normal)
+    out = {}
+
+    def sums_of(field, g, stratum=base, n=4):
+        return E.heat_sums(field[:, cells], g, sc["cell_free"], area, sc["year_of_period"], stratum, Y, n, 6)
+
+    g = np.where((t >= 0) & (hot | normal), 2 * t + hot, -1)
+    out["as planned"] = C.summary(fresh_minus_salty(*sums_of(fields["zone"], g), W))
+    out["zone built from chlorophyll-a"] = C.summary(fresh_minus_salty(*sums_of(fields["chlorophyll zone"], g), W))
+    for name, x in wide.items():
+        out[f"{name} held within its third"] = C.summary(fresh_minus_salty(*sums_of(fields["zone"], g, base + 4 * held(x, use), 12), W))
+    # strong heatwaves only against normal water, weak ones only against normal water: each third of strength by itself
+    power = E.thirds(E.heat_measures(cfg, d)["strength"], hot & bay)[0]
+    parts = []
+    for i in range(3):
+        parts.append(fresh_minus_salty(*sums_of(fields["zone"], np.where(hot & (power != i), -1, g)), W))
+        out[f"{('weakest', 'middle', 'strongest')[i]} third of heatwaves only"] = C.summary(parts[-1])
+    s, w = sums_of(fields["zone"], g)                                                     # inside one year at a time
+    m = C.mean_of(s, w)
+    gap, k = (m[:, 1] - m[:, 0]) - (m[:, 5] - m[:, 4]), w[:, [0, 1, 4, 5]].min(axis=1)
+    k = np.where(np.isfinite(gap), k, 0.0)
+    out["only within the same year"] = C.summary(C.mean_of((W @ (np.nan_to_num(gap) * k)).sum(axis=1), (W @ k).sum(axis=1)))
+    # the heatwaves moved to a wrong year, the salinity left where it is
+    moved = []
+    for n in range(1, 15):
+        h, c = np.roll(hot, 46 * n, axis=0), np.roll(normal, 46 * n, axis=0)
+        moved.append(float(fresh_minus_salty(*sums_of(fields["zone"], np.where((t >= 0) & (h | c), 2 * t + h, -1)), W[:1])[0]))
+    describe = {n: [float(np.nanmedian(x[(t == i) & hot])) for i in range(3)] for n, x in wide.items()}
+    path = OUT / "fresh_lid.json"
+    res = json.loads(path.read_text())
+    if abs(res["O1"]["test"]["estimate"] - out["as planned"]["estimate"]) > 1e-9:
+        raise ValueError("the checks do not start from the published result")
+    res["post_hoc"] = {"checks": out, "moved": moved, "water": describe}
+    path.write_text(json.dumps(res, indent=1, default=float))
+    return res["post_hoc"]

@@ -1,0 +1,88 @@
+"""Figure and page for ``picopast fresh-lid`` (rules: ``docs/accuracy_preregistration.md``, Part O)."""
+
+from __future__ import annotations
+
+import json
+from datetime import date
+from pathlib import Path
+
+import numpy as np
+
+from picopast import habitat as H
+from picopast.fresh_lid import OUT
+from picopast.habitat_report import GREY, MINUS, TAKE, _bare, _plt, _save, num, pts
+
+REPORT = Path("docs/reports/fresh_lid.md")
+FIGURE = "fresh_lid.png"
+THIRDS = ("freshest third", "middle third", "saltiest third")
+
+
+def plot(res: dict) -> Path:
+    """The heatwave step by salinity in both seas, and where in the Bay it happens, with the mean salinity on top."""
+    import xarray as xr
+
+    from picopast import coast
+
+    plt = _plt()
+    fig = plt.figure(figsize=(12.8, 4.6))
+    for j, (name, r) in enumerate((("Bay of Bengal", res["O1"]), ("Arabian Sea", res["beside"]["Arabian Sea"]))):
+        ax = fig.add_axes((0.05 + 0.27 * j, 0.13, 0.22, 0.68))
+        for x, s in enumerate(r["steps"]):
+            ax.plot([x, x], [100 * s["lo"], 100 * s["hi"]], color=TAKE, lw=2.4, solid_capstyle="butt")
+            ax.plot(x, 100 * s["estimate"], "o", ms=9, color=TAKE, mec="white", mew=1.2)
+            ax.text(x + 0.13, 100 * s["estimate"], f"{MINUS}{abs(100 * s['estimate']):.0f}", va="center", fontsize=12, fontweight="bold")
+        ax.axhline(0, color="black", lw=0.9)
+        ax.set_xticks(range(3), ["freshest\nthird", "middle\nthird", "saltiest\nthird"], fontsize=11)
+        ax.set(xlim=(-0.4, 2.65), ylim=(-25, 2))
+        ax.set_title(name, loc="left", fontweight="bold", fontsize=12.5)
+        _bare(ax, "y")
+    fig.text(0.05, 0.93, "What heatwaves take, by surface salinity (points of hospitable water)", fontsize=12.5)
+    ax = fig.add_axes((0.62, 0.08, 0.36, 0.78))
+    with xr.open_dataset(H.OUT / "zone_maps.nc") as m, xr.open_dataset(H.OUT / "ocean_8D.nc") as o:
+        bay = (m["lon"] >= 77.5) & np.isfinite(m["cyclone reach"])
+        step = (100 * (m["heatwave anomaly"] - m["normal anomaly"])).where(bay)
+        im = ax.pcolormesh(m["lon"], m["lat"], step, cmap="PuOr", vmin=-40, vmax=40, shading="nearest", rasterized=True)
+        sal = o["sss"].median("time").where(bay)
+        lines = ax.contour(sal["lon"], sal["lat"], sal, levels=[32, 33, 34], colors="black", linewidths=[1, 1.8, 1])
+        ax.clabel(lines, fmt="%g", fontsize=10)
+    coast.draw(ax)
+    ax.set(xlim=(77.5, 99), ylim=(5, 23), aspect=1.02)
+    ax.set_title("Heatwave minus normal water, points; lines: usual salinity", loc="left", fontweight="bold", fontsize=12)
+    fig.colorbar(im, ax=ax, shrink=0.8, pad=0.02).outline.set_edgecolor(GREY)
+    return _save(fig, FIGURE)
+
+
+def write(res: dict | None = None, path: Path = REPORT) -> Path:
+    res = res or json.loads((OUT / "fresh_lid.json").read_text())
+    plot(res)
+    a, b, s = res["O1"], res["O2"]["test"], res["beside"]
+    own, P = s["salinity against its own normal"]["test"], res["post_hoc"]
+    ok = a["test"]["clear"] and a["test"]["as_expected"]
+    m = P["moved"]
+    p = "< 0.01" if a["test"]["holm_p"] < 0.01 else f"{a['test']['holm_p']:.2f}"
+    L = ["# Does the fresh lid of the Bay of Bengal matter?", "",
+         f"Generated {date.today()} by `picopast fresh-lid`. Rules: `docs/accuracy_preregistration.md`, Part O, written before the index was split by salinity.", "", "## In short", "",
+         f"- **{'Heatwaves take far less where the Bay is fresh.' if ok else 'No clear shelter in fresh water.'}** {pts(a['steps'][0])} points in the freshest third of the Bay, {pts(a['steps'][2])} in the saltiest. "
+         f"The difference is {pts(a['test'])} points (corrected p {p}).",
+         f"- **It goes with the fresh region, not with a fresh spell.** When each place is compared with its own usual salinity, the difference is {pts(own)}, "
+         + ("which is not clear." if own["lo"] <= 0 <= own["hi"] else "which is clear as well."),
+         f"- **The Arabian Sea shows no such thing:** {pts(s['Arabian Sea']['test'])}. It has no river-fed lid.",
+         f"- **Cyclones: {'no detectable link' if not b['clear'] else 'a clear link'}** between the salinity before a storm and what it adds ({num(b)}, {b['storms']} storms).", "",
+         f"![Fresh lid](figures/{FIGURE})", "", "## The steps", "",
+         "| Water | " + " | ".join(THIRDS) + " | Freshest minus saltiest |", "| --- | --- | --- | --- | --- |"]
+    for name, r in (("**Bay of Bengal** (the test)", a), ("Bay, salinity against its own normal", s["salinity against its own normal"]), ("Arabian Sea", s["Arabian Sea"]),
+                    ("Bay, the index in hundredths of SD", s["index (SD)"])):
+        L.append(f"| {name} | " + " | ".join(pts(x) for x in r["steps"]) + f" | {pts(r['test'])} |")
+    L += ["", "Heatwave minus normal water inside each season, points of area. The thirds are made in each season by itself.", "",
+          "## Attempts to break it (post hoc)", "", "Chosen after the result was seen; no verdict changes.", "", "| Check | Freshest minus saltiest (points) |", "| --- | --- |"]
+    L += [f"| {k} | {pts(v)} |" for k, v in P["checks"].items()]
+    L.append(f"| heatwaves moved to a wrong year (mean, lowest, highest of 14) | {num({'estimate': float(np.mean(m)), 'lo': min(m), 'hi': max(m)}, 1, 100)} |")
+    w = P["water"]
+    L += ["", f"The freshest third lies further north (middle latitude {w['latitude'][0]:.0f}°N against {w['latitude'][2]:.0f}°N) and nearer to land ({w['distance from land'][0]:.0f} against {w['distance from land'][2]:.0f} km).", "",
+          "## What this does not show", "",
+          "- **That salt itself is the reason.** Fresh water, the north and the coast go together. Holding each in thirds does not separate them fully, and the test against a place's own usual salinity is not clear.",
+          "- **That the algae there are safe.** Rivers also bring dissolved matter that colours the water, and a satellite can take it for algae. The colour could then hide a loss in the fresh north. Chlorophyll from the same satellite has the same weakness, so its agreement does not settle this.",
+          "- **That the index is right there.** Ship counts do not support it in the Bay ([page](bay_counts.md)).",
+          "- **Cause.** A lid that is there all year fits the result, but this is an association.", ""]
+    path.write_text("\n".join(L))
+    return path

@@ -554,6 +554,16 @@ def _bay_counts(args):
     print(bay_counts_report.write())
 
 
+def _fresh_lid(args):
+    from picopast import fresh_lid, fresh_lid_report
+
+    if not args.report_only:
+        cfg = load_config(args.config)
+        fresh_lid.run(cfg)
+        fresh_lid.checks(cfg)
+    print(fresh_lid_report.write())
+
+
 def _release(args):
     from picopast import release
 
@@ -758,6 +768,9 @@ def main(argv=None):
     c = sub.add_parser("bay-counts", help="ship counts of the Bay of Bengal, 2018 and 2015, against the index (rule written first; the file is fetched by hand)")
     c.add_argument("--report-only", action="store_true", help="rewrite the page from the saved results")
     c.set_defaults(func=_bay_counts)
+    c = sub.add_parser("fresh-lid", help="does the fresh surface layer of the Bay of Bengal change what heatwaves take and cyclones give? (rule written first)")
+    c.add_argument("--report-only", action="store_true", help="rewrite the page from the saved results")
+    c.set_defaults(func=_fresh_lid)
     c = sub.add_parser("second-program", help="the headline numbers again, by programs that share no code with this one (about twelve minutes)")
     c.add_argument("--report-only", action="store_true", help="rewrite the page from the saved results")
     c.add_argument("--keep-record", action="store_true", help="do not build the index record again from the raw files (saves eight minutes)")

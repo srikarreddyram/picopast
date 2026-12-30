@@ -70,10 +70,11 @@ SPRING = {
                                   ("2019-03-20", "2019-06-06")),
 }
 I09N = "I09N 2016"
+BOB2018, BOB2015 = "MISO-BOB 2018", "Bay of Bengal 2015"
 SK364, SK373, SK374 = "SK364 2019–20", "SK373 2021", "SK374 2021"
 #: cruises without a day per station: first and last day of the mean of the record that stands beside them
 WINDOWS = {**{cruise: days for cruise, (_, _, _, days) in SPRING.items()},
-           SK373: ("2021-09-01", "2021-10-23"), SK374: ("2021-10-24", "2021-11-18")}
+           SK373: ("2021-09-01", "2021-10-23"), SK374: ("2021-10-24", "2021-11-18"), BOB2015: ("2015-08-01", "2015-09-30")}
 TARA = "Tara Pacific"
 #: name of each South China Sea cruise in its table -> ours
 SOUTH_CHINA_SEA = {"2006Win": "November–December 2006", "Summer": "July–August 2009", "Winter": "January 2010",

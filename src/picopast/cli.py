@@ -546,6 +546,14 @@ def _event_size(args):
     print(event_size_report.write())
 
 
+def _bay_counts(args):
+    from picopast import bay_counts, bay_counts_report
+
+    if not args.report_only:
+        bay_counts.run(load_config(args.config))
+    print(bay_counts_report.write())
+
+
 def _release(args):
     from picopast import release
 
@@ -747,6 +755,9 @@ def main(argv=None):
     c = sub.add_parser("event-size", help="does the size of a heatwave or a cyclone matter for hospitable water? (rule written first)")
     c.add_argument("--report-only", action="store_true", help="rewrite the page from the saved results")
     c.set_defaults(func=_event_size)
+    c = sub.add_parser("bay-counts", help="ship counts of the Bay of Bengal, 2018 and 2015, against the index (rule written first; the file is fetched by hand)")
+    c.add_argument("--report-only", action="store_true", help="rewrite the page from the saved results")
+    c.set_defaults(func=_bay_counts)
     c = sub.add_parser("second-program", help="the headline numbers again, by programs that share no code with this one (about twelve minutes)")
     c.add_argument("--report-only", action="store_true", help="rewrite the page from the saved results")
     c.add_argument("--keep-record", action="store_true", help="do not build the index record again from the raw files (saves eight minutes)")

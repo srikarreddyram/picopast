@@ -628,7 +628,7 @@ No result here changes the story's four tests.
 ## Outputs
 
 `docs/reports/zone_maps.md`, `confusion_matrices.md`, `ship_checks_new.md`, `new_inputs.md`, `other_seas.md`,
-`model_settings.md`; for Parts G to K `early_years.md`, `floats.md` and `other_products.md`; for Part L `forecast_deep.md`; for Part M `moving_normal.md`; for Part N `event_size.md`; each written by a `picopast` command.
+`model_settings.md`; for Parts G to K `early_years.md`, `floats.md` and `other_products.md`; for Part L `forecast_deep.md`; for Part M `moving_normal.md`; for Part N `event_size.md`; for Part A7 `bay_counts.md`; each written by a `picopast` command.
 
 ## Change log
 
@@ -667,3 +667,4 @@ No result here changes the story's four tests.
 | 2026-12-30, 08:53 | Results of Part N are in (`docs/reports/event_size.md`). Stronger and longer heatwaves go with more loss, both clear: highest minus lowest third −7.8 [−9.4, −5.0] and −5.5 [−7.0, −2.9] points. No detectable link of what a cyclone adds with wind, speed or sea level over 56 storms; the sign for speed was opposite to what we expected. Our expectation that N2 stays open was right | result |
 | 2026-12-30, 08:53 | Looked at **after** the results of Part N, and labelled so on the page: the same year only, each sea, the other measure held, chlorophyll-a, and heatwaves moved to wrong years. The link with strength stands in all of them; that with length is mostly strength and is not clear in the Bay of Bengal alone. No verdict changes | post hoc |
 | 2026-12-30, 09:07 | Part A7 added: ship counts of the Bay of Bengal, June 2018 and August–September 2015 (Grone et al. 2024). Written before any count was read | added later, before its results |
+| 2026-12-30, 09:08 | Results of Part A7 are in (`docs/reports/bay_counts.md`). Cloud left 13 of 27 stations of 2018: ρ = +0.26 [−0.35, +0.78] for the index, no verdict. With SK374 and this cruise added to A3 it is −0.04 [−0.25, +0.17] at 93 stations. The control fails as well. The index stays without support from ship counts in the Bay | result |

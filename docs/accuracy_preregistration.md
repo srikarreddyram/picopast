@@ -797,10 +797,33 @@ No result here changes the story's four tests.
 
 ---
 
+## Part V. Do the refuges help the forecast?
+
+Written on 30 December 2026, 11:46, after Parts A to U were known and before any forecast was scored by refuge or given the map.
+
+**What we already know, so this is not blind.** The published forecast (trees, `habitat_forecast.md`) has been scored on 2020–2026: 88% and 86% of cells right. Telling it about heatwaves did not help. It knows latitude and longitude, so it can already
+have learned much of what the map says. The refuges themselves were tested on 2020–2026 (Part T). The deep network is not touched: its final test was run once.
+
+- **V1, does the map help the model?** The published model with its own settings, against the same model with two more inputs: the loss of the place in heatwaves (Part T, 1°), and that loss times the share of heatwave days now. Places without a value get the mean of their sea.
+  Compared **inside 2012–2019 only**, one year held out at a time (Part E's rule: test years that have been seen are not used to choose a model). The map given to a year is always made without that year and without the held-out year. Both models learn from the same 600,000 rows per fold, drawn at random.
+  Score: Brier skill of the model with the map over the one without, days 1–8 and days 9–16.
+- **V2, is the forecast better in refuges?** The published forecasts of 2020–2026 as they were saved, in water that is in a heatwave in the target period (at least 50% of days): share of cells called right in refuges minus that in other good water, within sea, days 1–8 and days 9–16.
+- **V3, a rule of thumb without a satellite view.** The chance of good water is the normal share for the season, plus the mean loss of the place's class (refuge or other good water, per sea, 2012–2019) when the place is in a heatwave. Against the same rule with one loss for the whole sea.
+  Scored on the heatwave cells of 2020–2026 among the candidates of Part T. Score: Brier skill. This is the use a map has for someone who only knows the temperature.
+- **Intervals:** 2,000 draws of blocks of 64 days, as for the published forecast; two-sided p from the draws; Holm over the five tests (V1 and V2 at two leads, V3), 5%. For V1 also the number of the 8 years in which the map helps.
+- **Beside it, without a verdict:** V2 as Brier skill over the season, because a place that is nearly always good is easy to call; V1 in heatwave water only.
+- **Reading.** *The map improves the forecast* only if V1 is clear and above 0. If V1 is not clear, the published and live forecasts stay as they are and we say that the map adds nothing we can detect. V3 clear: *the map is useful on its own*.
+
+**Expected:** V1 not clear at either lead, or a gain below 1%, because the model already knows the place; V2 above 0 at both leads; V3 above 0 and small.
+
+The published forecast, the live series and the story do not change, whatever comes out.
+
+---
+
 ## Outputs
 
 `docs/reports/zone_maps.md`, `confusion_matrices.md`, `ship_checks_new.md`, `new_inputs.md`, `other_seas.md`,
-`model_settings.md`; for Parts G to K `early_years.md`, `floats.md` and `other_products.md`; for Part L `forecast_deep.md`; for Part M `moving_normal.md`; for Part N `event_size.md`; for Part A7 `bay_counts.md`; for Parts O to R `fresh_lid.md`; for Part S `tipping.md`; for Part T `refuges.md`; for Part U `rescued.md`; each written by a `picopast` command.
+`model_settings.md`; for Parts G to K `early_years.md`, `floats.md` and `other_products.md`; for Part L `forecast_deep.md`; for Part M `moving_normal.md`; for Part N `event_size.md`; for Part A7 `bay_counts.md`; for Parts O to R `fresh_lid.md`; for Part S `tipping.md`; for Part T `refuges.md`; for Part U `rescued.md`; for Part V `refuge_forecast.md`; each written by a `picopast` command.
 
 ## Change log
 
@@ -855,3 +878,4 @@ No result here changes the story's four tests.
 | 2026-12-30, 10:39 | Results of Part T are in (`docs/reports/refuges.md`): *there are refuges, and they are more than good places*. A map of 2012–2019 holds in 2020–2026: T1 ρ = +0.33 [+0.02, +0.64], T2 +9.7 [+5.0, +14.5] points, T3 +6.7 [+3.2, +10.2], all clear. Post hoc, compared within the same year only, T2 is +4.5 [+1.9, +7.0], about half; both numbers are to be given together. Alone, the Bay without its freshest third cannot show refuges, and the Arabian Sea cannot show that they are more than good places (as we expected for T3) | result |
 | 2026-12-30, 11:16 | Part U added: do different cyclones do the same at the same place, and do refuges gain less? Written before what cyclones add was worked out for a single place; the numbers of storms per place were known | added later, before its results |
 | 2026-12-30, 11:18 | Results of Part U are in (`docs/reports/rescued.md`): *it cannot be shown that the place matters* (U1 +0.03 [−0.08, +0.14], 64 storms). U2 is clear by the rule, but only just: cyclones add +11.7 [+1.1, +22.4] points more in other good water than in refuges. Post hoc, with season, state before and usual share held, it is +7.6 [−1.9, +17.8], not clear; the difference lies in water that was poor before (+21.2 [+5.2, +37.2]). To be told as a lead, not as a finding | result |
+| 2026-12-30, 11:46 | Part V added: does the refuge map help the forecast, is the forecast better in refuges, and is the map useful without a satellite view? Written before any forecast was scored by refuge or given the map | added later, before its results |

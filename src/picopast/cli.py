@@ -555,13 +555,14 @@ def _bay_counts(args):
 
 
 def _fresh_lid(args):
-    from picopast import fresh_floats, fresh_lid, fresh_lid_report
+    from picopast import fresh_early, fresh_floats, fresh_lid, fresh_lid_report
 
     if not args.report_only:
         cfg = load_config(args.config)
         fresh_lid.run(cfg)
         fresh_lid.checks(cfg)
         fresh_floats.run(cfg)
+        fresh_early.run(cfg)
     print(fresh_lid_report.write())
 
 

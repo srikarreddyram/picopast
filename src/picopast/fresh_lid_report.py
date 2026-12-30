@@ -72,6 +72,21 @@ def floats_section(r: dict) -> list[str]:
     return [*L, "", "Change in heatwave water, each float against itself. The interval is the wider of two: whole years redrawn, or the spread over heatwaves of 27 wrong years."]
 
 
+def early_section(r: dict) -> list[str]:
+    """Part Q: the same split in years the finding never touched."""
+    e, b = r["early"], r["beside"]
+    word = {"holds": "it holds", "cannot tell": "it cannot be told", "contradicts": "it does not hold"}.get(r["reading"], r["reading"])
+    L = ["", "## Was it so in 1997 to 2011? (Part Q)", "", f"Other years, satellites, heatwaves and storms. **By the rule: {word}.**", "",
+         f"- Freshest minus saltiest third: {pts(e['difference'])} points in 1997–2011, against {pts(r['control']['difference'])} for the same record in 2012–2026"
+         + (", which lies inside the interval." if r["later_inside"] else ", which lies outside the interval: the gap was smaller then."),
+         f"- **The fresh part is not untouched.** In 1997–2011 it lost {pts(e['steps'][0])} points in heatwaves" + (", which is clear." if e["steps"][0]["hi"] < 0 else ", which is not clear."), "",
+         "| Record and years | " + " | ".join(THIRDS) + " | Freshest minus saltiest |", "| --- | --- | --- | --- | --- |"]
+    rows = (("The story's record, 2012–2026", r["story"]), ("Control: early record, 2012–2026", r["control"]), ("**Early record, 1997–2011** (the test)", e),
+            ("Early record, July 2002 to 2011", b["July 2002 to 2011"]), ("Early record, 1997–2011, hundredths of SD", b["index (SD)"]), ("Arabian Sea, 1997–2011", b["Arabian Sea"]))
+    L += [f"| {n} | " + " | ".join(pts(x) for x in v["steps"]) + f" | {pts(v['difference'])} |" for n, v in rows]
+    return [*L, "", "Here the water is split by the usual salinity of each place and season (2012–2026), because the project has no salinity maps for the early years. The last column gives the wider of two intervals: whole years redrawn, or heatwaves moved to wrong years."]
+
+
 def write(res: dict | None = None, path: Path = REPORT) -> Path:
     res = res or json.loads((OUT / "fresh_lid.json").read_text())
     plot(res)
@@ -102,6 +117,9 @@ def write(res: dict | None = None, path: Path = REPORT) -> Path:
     more = OUT / "fresh_floats.json"
     if more.exists():
         L += floats_section(json.loads(more.read_text()))
+    old = OUT / "fresh_early.json"
+    if old.exists():
+        L += early_section(json.loads(old.read_text()))
     L += ["", "## What this does not show", "",
           "- **That salt itself is the reason.** Fresh water, the north and the coast go together. Holding each in thirds does not separate them fully, and the test against a place's own usual salinity is not clear.",
           "- **That the algae there are safe.** Rivers also bring dissolved matter that colours the water, and a satellite can take it for algae. The colour could then hide a loss in the fresh north. Chlorophyll from the same satellite has the same weakness, so its agreement does not settle this.",

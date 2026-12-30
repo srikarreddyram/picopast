@@ -59,6 +59,24 @@ A satellite can take river water for algae; a float measures chlorophyll in the 
 
 Change in heatwave water, each float against itself. The interval is the wider of two: whole years redrawn, or the spread over heatwaves of 27 wrong years.
 
+## Was it so in 1997 to 2011? (Part Q)
+
+Other years, satellites, heatwaves and storms. **By the rule: it holds.**
+
+- Freshest minus saltiest third: +5.0 [+0.6, +12.4] points in 1997–2011, against +14.1 [+9.5, +18.7] for the same record in 2012–2026, which lies outside the interval: the gap was smaller then.
+- **The fresh part is not untouched.** In 1997–2011 it lost −4.7 [−6.0, −3.3] points in heatwaves, which is clear.
+
+| Record and years | freshest third | middle third | saltiest third | Freshest minus saltiest |
+| --- | --- | --- | --- | --- |
+| The story's record, 2012–2026 | −2.0 [−4.4, +0.3] | −11.4 [−15.0, −8.3] | −18.2 [−22.0, −14.7] | +16.6 [+11.5, +21.7] |
+| Control: early record, 2012–2026 | −3.7 [−6.4, −1.0] | −14.1 [−18.2, −10.8] | −18.4 [−21.8, −15.4] | +14.1 [+9.5, +18.7] |
+| **Early record, 1997–2011** (the test) | −4.7 [−6.0, −3.3] | −7.3 [−10.8, −4.9] | −10.0 [−17.1, −5.7] | +5.0 [+0.6, +12.4] |
+| Early record, July 2002 to 2011 | −4.9 [−7.2, −3.4] | −6.8 [−12.6, −3.0] | −12.0 [−19.3, −6.1] | +7.1 [+2.0, +14.3] |
+| Early record, 1997–2011, hundredths of SD | −6.9 [−9.0, −5.0] | −11.2 [−15.5, −7.8] | −16.3 [−23.3, −12.4] | +9.4 [+3.4, +15.4] |
+| Arabian Sea, 1997–2011 | −10.0 [−12.1, −7.6] | −12.0 [−17.3, −8.2] | −10.4 [−12.7, −8.3] | +0.7 [−5.5, +6.9] |
+
+Here the water is split by the usual salinity of each place and season (2012–2026), because the project has no salinity maps for the early years. The last column gives the wider of two intervals: whole years redrawn, or heatwaves moved to wrong years.
+
 ## What this does not show
 
 - **That salt itself is the reason.** Fresh water, the north and the coast go together. Holding each in thirds does not separate them fully, and the test against a place's own usual salinity is not clear.

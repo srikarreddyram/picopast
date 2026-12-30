@@ -64,3 +64,9 @@ def test_refuges_against_other_water_within_each_sea():
 def test_three_kinds_of_water():
     k = S.kinds_of_water(np.array([2, 0, 1, -1]), np.array([0.5, 0.4, 0.1, 0.9]), np.zeros(4), np.zeros(4), np.zeros(4), np.ones(4))
     assert [k[n]["squares"] for n in ("refuge", "often reached", "seldom reached")] == [1, 1, 1]
+
+
+def test_a_comparison_may_be_held_within_any_kind_of_crossing():
+    g = pd.DataFrame({"cell": [0, 1, 0, 1], "at": 0, "x": [0.0, 0.2, 1.0, 1.2]})
+    s, w = S.by_group(g, np.array([0, 1]), np.ones(2), np.array([0]), np.zeros(2, int), 1, np.array([0, 0, 3, 3]))
+    assert s.shape == (1, 2, 4) and S.R.E.between(s, w, np.ones((1, 1)), 1, 0)[0] == pytest.approx(0.2)

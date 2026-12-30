@@ -566,6 +566,16 @@ def _refuges(args):
     print(refuges_report.write(cfg=cfg))
 
 
+def _rescued(args):
+    from picopast import rescued, rescued_report
+
+    cfg = load_config(args.config)
+    if not args.report_only:
+        rescued.run(cfg)
+        rescued.checks(cfg)
+    print(rescued_report.write(cfg=cfg))
+
+
 def _bay_counts(args):
     from picopast import bay_counts, bay_counts_report
 
@@ -800,6 +810,9 @@ def main(argv=None):
     c = sub.add_parser("refuges", help="places that keep their hospitable water in heatwaves: a map of 2012-2019 tested on 2020-2026 (rule written first)")
     c.add_argument("--report-only", action="store_true", help="rewrite the page from the saved results")
     c.set_defaults(func=_refuges)
+    c = sub.add_parser("rescued", help="do different cyclones do the same at the same place, and do refuges gain less? After refuges (rule written first)")
+    c.add_argument("--report-only", action="store_true", help="rewrite the page from the saved results")
+    c.set_defaults(func=_rescued)
     c = sub.add_parser("second-program", help="the headline numbers again, by programs that share no code with this one (about twelve minutes)")
     c.add_argument("--report-only", action="store_true", help="rewrite the page from the saved results")
     c.add_argument("--keep-record", action="store_true", help="do not build the index record again from the raw files (saves eight minutes)")

@@ -53,7 +53,7 @@ def added(rows: pd.DataFrame, state: np.ndarray, kind: np.ndarray, should: np.nd
     ok = np.isfinite(before) & np.isfinite(after)
     r, a, b, c, before, after = r[ok], a[ok], b[ok], c[ok], before[ok].astype(int), after[ok]
     x = after - should[(b - a) - GAPS[0], kind[b, c] * 2 + before]
-    return r.assign(x=x, at=b)[np.isfinite(x)].reset_index(drop=True)
+    return r.assign(x=x, at=b, before=before, kind=kind[b, c])[np.isfinite(x)].reset_index(drop=True)
 
 
 # ---------------------------------------------------------------- the same place, another storm
@@ -108,12 +108,15 @@ def same_place(t: pd.DataFrame, n_places: int, n_years: int, n_boot: int = C.N_B
 
 # ---------------------------------------------------------------- refuges against other good water
 
-def by_group(g: pd.DataFrame, group: np.ndarray, area: np.ndarray, year: np.ndarray, sea: np.ndarray, n_years: int) -> tuple[np.ndarray, np.ndarray]:
-    """(sums, areas): year x group x sea. ``group`` per cell: 0 refuge, 1 other good water, -1 left out."""
-    s, w = np.zeros((n_years, 2, 2)), np.zeros((n_years, 2, 2))
+def by_group(g: pd.DataFrame, group: np.ndarray, area: np.ndarray, year: np.ndarray, sea: np.ndarray, n_years: int,
+             kind: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray]:
+    """(sums, areas): year x group x stratum. ``group`` per cell: 0 refuge, 1 other good water, -1 left out. Strata are the seas, or ``kind`` per crossing."""
     c = g["cell"].to_numpy()
+    kind = sea[c] if kind is None else kind
+    n = max(2, int(kind.max()) + 1) if kind.size else 2
+    s, w = np.zeros((n_years, 2, n)), np.zeros((n_years, 2, n))
     m = group[c] >= 0
-    at = (year[g["at"].to_numpy()[m]], group[c[m]], sea[c[m]])
+    at = (year[g["at"].to_numpy()[m]], group[c[m]], kind[m])
     np.add.at(s, at, (area[c] * g["x"].to_numpy())[m])
     np.add.at(w, at, area[c[m]])
     return s, w
@@ -146,6 +149,21 @@ def kinds_of_water(third: np.ndarray, reached: np.ndarray, place_sea: np.ndarray
 
 # ---------------------------------------------------------------- the run
 
+def ready(p: dict, values: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """State, stratum and what storm-free water does, for the study cells."""
+    d, sc, k = p["d"], p["sc"], p["k"]
+    z = H.zone(values, d["cells"], d["lon"], d["starts"], d["base"])
+    kind = (sc["cell_sea"][None, :] * 4 + k["season"][:, None]) * 3 + usual_class(z["F"][z["slot"]][:, sc["cells"]])
+    state = z["I"][:, sc["cells"]]
+    return state, kind, expected(state, kind, sc["cell_dist"] > H.FREE_KM, k["area"])
+
+
+def water_of(k: dict) -> tuple[np.ndarray, np.ndarray]:
+    """Per cell: 0 in a refuge of Part T, 1 in other good water, -1 elsewhere; and the thirds of the map per square."""
+    third = np.array(json.loads((R.OUT / "refuges.json").read_text())["map"]["third"])
+    return np.where(third == 2, 0, np.where(third >= 0, 1, -1))[k["place"]], third
+
+
 def run(cfg: Config | None = None, n_boot: int = C.N_BOOT) -> dict:
     cfg = cfg or load_config()
     p = R.pieces(cfg)
@@ -154,23 +172,15 @@ def run(cfg: Config | None = None, n_boot: int = C.N_BOOT) -> dict:
     rows, far, W = C.crossed(sc), sc["cell_dist"] > H.FREE_KM, C.year_weights(k["n_years"], n_boot)
     chl, _, _ = H.load_record(cfg, "chl", d["starts"])
 
-    def ready(values):
-        z = H.zone(values, d["cells"], d["lon"], d["starts"], d["base"])
-        kind = (sea[None, :] * 4 + k["season"][:, None]) * 3 + usual_class(z["F"][z["slot"]][:, cells])
-        state = z["I"][:, cells]
-        return state, kind, expected(state, kind, far, area)
-
     def squares(g, size=SIZE):
         place, corner = R.places(p["lat"], p["lon"], size)
         west = np.bincount(place, area * sea) / np.bincount(place, area)
         return per_square(g, place, corner, area, year, (west >= 0.5).astype(int)), len(corner)
 
-    index = ready(d["values"])
+    index = ready(p, d["values"])
     g = added(rows, *index)
     t, n = squares(g)
-    refuges = json.loads((R.OUT / "refuges.json").read_text())
-    third = np.array(refuges["map"]["third"])
-    group = np.where(third == 2, 0, np.where(third >= 0, 1, -1))[k["place"]]
+    group, third = water_of(k)
 
     def u2(g, W, only=None):
         s, w = by_group(g, group if only is None else np.where(sea == only, group, -1), area, year, sea, Y)
@@ -190,7 +200,7 @@ def run(cfg: Config | None = None, n_boot: int = C.N_BOOT) -> dict:
     for i, name in enumerate(H.SEAS):
         res["beside"][name] = {"U1": same_place(t[t["sea"] == i].reset_index(drop=True), n, Y, n_boot), "U2": C.summary(u2(g, W, i))}
     res["beside"]["squares of 3°"] = {"U1": same_place(*squares(g, 3), Y, n_boot)}
-    gc = added(rows, *ready(chl))
+    gc = added(rows, *ready(p, chl))
     res["beside"]["zone from chlorophyll-a"] = {"U1": same_place(*squares(gc), Y, n_boot), "U2": C.summary(u2(gc, W))}
 
     # how often cyclones come, seen by the satellite or not
@@ -207,3 +217,49 @@ def run(cfg: Config | None = None, n_boot: int = C.N_BOOT) -> dict:
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "rescued.json").write_text(json.dumps(res, indent=1, default=float))
     return res
+
+
+# ---------------------------------------------------------------- checks chosen after the result was seen
+
+def checks(cfg: Config | None = None, n_boot: int = C.N_BOOT) -> dict:
+    """Is it the refuge, or only that good water has less room to gain? And does it hang on one storm? None changes a verdict."""
+    cfg = cfg or load_config()
+    p = R.pieces(cfg)
+    k, sea = p["k"], p["sc"]["cell_sea"]
+    index, W, rows, far = ready(p, p["d"]["values"]), C.year_weights(k["n_years"], n_boot), C.crossed(p["sc"]), p["sc"]["cell_dist"] > H.FREE_KM
+    group, _ = water_of(k)
+    storm_no = {x: i for i, x in enumerate(sorted(rows["sid"].unique()))}
+
+    def like(g, how):
+        same = {"sea": sea[g["cell"]], "kind": g["kind"] * 2 + g["before"], "storm": g["sid"].map(storm_no)}[how]
+        return same.to_numpy() if hasattr(same, "to_numpy") else same
+
+    def gap(g, how, W=W):
+        return R.E.between(*by_group(g, group, k["area"], k["year"], sea, k["n_years"], like(g, how)), W, 1, 0)
+
+    g = added(rows, *index)
+    late = k["years"][k["year"][g["at"]]] > R.LAST_OF_MAP
+    cuts = {"as planned": (g, "sea"), "poor before the storm (rescue)": (g[g["before"] == 0], "sea"), "good before the storm (protection)": (g[g["before"] == 1], "sea"),
+            "same season, same state before, equally often good": (g, "kind"), "of these, poor before the storm": (g[g["before"] == 0], "kind"),
+            "of these, good before the storm": (g[g["before"] == 1], "kind"),
+            "within the same storm": (g, "storm"), "storms of 2020–2026 only": (g[late], "sea")}
+    moved = [added(r, *index) for r in wrong_years(rows, far)]
+    out = {}
+    for name, (x, how) in cuts.items():
+        def cut(m, name=name):
+            return m[m["before"] == 0] if "poor" in name else m[m["before"] == 1] if name.startswith(("good", "of these, good")) else m
+        draws = gap(x, how)
+        chance = [float(gap(cut(m), how, W[:1])[0]) for m in moved] if how != "storm" and "2020" not in name else []
+        in_group = group[x["cell"]]
+        out[name] = (quoted(draws, chance) | {"moved": chance} if chance else C.summary(draws)) | {"crossings": [int((in_group == i).sum()) for i in (0, 1)]}
+    one_less = {sid: float(gap(g[g["sid"] != sid], "sea", W[:1])[0]) for sid in g["sid"].unique()}
+    worst = min(one_less, key=one_less.get)
+    # the room there was: how far the expected share lies below 1
+    room = {n: float(np.average((1 - (g["before"] + 0.0))[group[g["cell"]] == i], weights=k["area"][g["cell"]][group[g["cell"]] == i])) for i, n in enumerate(("refuges", "others"))}
+    path = OUT / "rescued.json"
+    res = json.loads(path.read_text())
+    if abs(out["as planned"]["estimate"] - res["tests"]["U2"]["estimate"]) > 1e-9:
+        raise ValueError("the checks do not start from the published result")
+    res["post_hoc"] = {"U2": out, "one_storm_less": {"lowest": one_less[worst], "highest": max(one_less.values()), "storm": str(worst)}, "poor_before": room}
+    path.write_text(json.dumps(res, indent=1, default=float))
+    return res["post_hoc"]

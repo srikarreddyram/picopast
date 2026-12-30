@@ -25,28 +25,34 @@ def load(path: Path = OUT / "refuges.json") -> dict | None:
     return json.loads(path.read_text()) if path.exists() else None
 
 
-def plot(res: dict, cfg: Config) -> Path:
-    """Where the refuges are, and what heatwaves took there in years the map had not seen."""
+def squares_map(ax, cfg: Config, corner: np.ndarray, kind: np.ndarray, colours: list[str]) -> None:
+    """The 1-degree squares in the colour of their kind (0, 1, 2 ...), with the land over them."""
     from matplotlib.colors import ListedColormap
-    from matplotlib.patches import Patch
 
     from picopast.heatwave_end import cube_dir
 
-    plt = _plt()
     g = np.load(cube_dir(cfg) / "grid.npz")
-    corner, third = np.array(res["corner"]), np.array(res["map"]["third"])
-    fig = plt.figure(figsize=(12.6, 4.1))
-    ax = fig.add_axes((0.04, 0.13, 0.57, 0.80))
     lat0, lon0 = corner.min(axis=0).astype(int)
     grid = np.full((corner[:, 0].max().astype(int) - lat0 + 1, corner[:, 1].max().astype(int) - lon0 + 1), np.nan)
-    grid[corner[:, 0].astype(int) - lat0, corner[:, 1].astype(int) - lon0] = np.where(third == 2, 2, np.where(third >= 0, 1, 0))
-    ax.pcolormesh(np.arange(grid.shape[1] + 1) + lon0, np.arange(grid.shape[0] + 1) + lat0, grid, cmap=ListedColormap([NONE, REST, REFUGE]), vmin=0, vmax=2,
+    grid[corner[:, 0].astype(int) - lat0, corner[:, 1].astype(int) - lon0] = kind
+    ax.pcolormesh(np.arange(grid.shape[1] + 1) + lon0, np.arange(grid.shape[0] + 1) + lat0, grid, cmap=ListedColormap(colours), vmin=-0.5, vmax=len(colours) - 0.5,
                   edgecolors="white", linewidth=0.4)
     ax.pcolormesh(g["lon"], g["lat"], np.where(g["ocean"], np.nan, 1.0), cmap=ListedColormap([LAND]), shading="nearest", rasterized=True)
     ax.set(xlim=(lon0, lon0 + grid.shape[1]), ylim=(lat0, lat0 + grid.shape[0]), aspect=1.04)
     ax.set_xticks(range(50, 101, 10), [f"{x}°E" for x in range(50, 101, 10)])
     ax.set_yticks(range(5, 26, 5), [f"{y}°N" for y in range(5, 26, 5)])
     ax.tick_params(length=0)
+
+
+def plot(res: dict, cfg: Config) -> Path:
+    """Where the refuges are, and what heatwaves took there in years the map had not seen."""
+    from matplotlib.patches import Patch
+
+    plt = _plt()
+    third = np.array(res["map"]["third"])
+    fig = plt.figure(figsize=(12.6, 4.1))
+    ax = fig.add_axes((0.04, 0.13, 0.57, 0.80))
+    squares_map(ax, cfg, np.array(res["corner"]), np.where(third == 2, 2, np.where(third >= 0, 1, 0)), [NONE, REST, REFUGE])
     ax.set_title(f"Refuges, mapped from 2012–{LAST_OF_MAP}", loc="left", fontweight="bold", fontsize=13)
     ax.legend(handles=[Patch(color=REFUGE, label="refuge"), Patch(color=REST, label="other good water"), Patch(color=NONE, label="seldom good or too little data"), Patch(color=LAND, label="land")],
               loc="upper center", bbox_to_anchor=(0.5, -0.06), ncol=4, frameon=False, fontsize=11)

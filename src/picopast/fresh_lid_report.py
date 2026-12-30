@@ -87,6 +87,22 @@ def early_section(r: dict) -> list[str]:
     return [*L, "", "Here the water is split by the usual salinity of each place and season (2012–2026), because the project has no salinity maps for the early years. The last column gives the wider of two intervals: whole years redrawn, or heatwaves moved to wrong years."]
 
 
+def why_section(r: dict) -> list[str]:
+    """Part R: a lid that is there anyway, or water below that stays cool."""
+    f, m, left = r["floats"], r["maps"], r["left"]
+    n = f["layering"]["normal"]
+    rows = (("**Layering, floats** (R1; log10 of kg/m³)", f["layering"], 2), ("Barrier layer, floats (m)", f["barrier"], 0),
+            ("**Temperature at 100 m** (R2; °C)", m["t100"], 2), ("Mixed-layer depth (m)", m["mld"], 1))
+    L = ["", "## Why? (Part R)", "", "Two explanations were put to the test: a lid of fresh water that is there with or without a heatwave, or heatwaves that warm the deeper water of the south and push the nutrients down there. "
+         f"**By the rule: {r['reading']}.**", "",
+         f"- **The fresh water is more layered, as textbooks say.** In normal water the density step between 10 and 60 m is {10 ** n[0]:.1f} kg/m³ in the freshest third and {10 ** n[2]:.1f} in the saltiest; the barrier layer is {f['barrier']['normal'][0]:.0f} m against {f['barrier']['normal'][2]:.0f} m thick (middle values).",
+         "- **But no difference in how heatwaves change the layers can be shown,** in the floats or in the maps. The floats' interval is wide, so a real difference could be missed.",
+         f"- **Warmth at 100 m does not explain the shelter.** With it held, {left['temperature at 100 m held']:.0%} of the difference between fresh and salty water stays; with the mixed-layer depth held, {left['mixed-layer depth held']:.0%}.", "",
+         "| Change in heatwave water | " + " | ".join(THIRDS) + " | Freshest minus saltiest |", "| --- | --- | --- | --- | --- |"]
+    L += [f"| {name} | " + " | ".join(num(x, k) for x in v["steps"]) + f" | {num(v['difference'], k)} |" for name, v, k in rows]
+    return [*L, "", "So the shelter is an observation without a shown reason."]
+
+
 def write(res: dict | None = None, path: Path = REPORT) -> Path:
     res = res or json.loads((OUT / "fresh_lid.json").read_text())
     plot(res)
@@ -120,10 +136,13 @@ def write(res: dict | None = None, path: Path = REPORT) -> Path:
     old = OUT / "fresh_early.json"
     if old.exists():
         L += early_section(json.loads(old.read_text()))
+    why = OUT / "fresh_why.json"
+    if why.exists():
+        L += why_section(json.loads(why.read_text()))
     L += ["", "## What this does not show", "",
           "- **That salt itself is the reason.** Fresh water, the north and the coast go together. Holding each in thirds does not separate them fully, and the test against a place's own usual salinity is not clear.",
           "- **That the algae there are safe.** Rivers also bring dissolved matter that colours the water, and a satellite can take it for algae. The colour could then hide a loss in the fresh north. Chlorophyll from the same satellite has the same weakness, so its agreement does not settle this.",
           "- **That the index is right there.** Ship counts do not support it in the Bay ([page](bay_counts.md)).",
-          "- **Cause.** A lid that is there all year fits the result, but this is an association.", ""]
+          "- **Cause.** This is an association, and Part R could not show why it is there.", ""]
     path.write_text("\n".join(L))
     return path

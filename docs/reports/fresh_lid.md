@@ -77,9 +77,26 @@ Other years, satellites, heatwaves and storms. **By the rule: it holds.**
 
 Here the water is split by the usual salinity of each place and season (2012–2026), because the project has no salinity maps for the early years. The last column gives the wider of two intervals: whole years redrawn, or heatwaves moved to wrong years.
 
+## Why? (Part R)
+
+Two explanations were put to the test: a lid of fresh water that is there with or without a heatwave, or heatwaves that warm the deeper water of the south and push the nutrients down there. **By the rule: no explanation is shown.**
+
+- **The fresh water is more layered, as textbooks say.** In normal water the density step between 10 and 60 m is 1.8 kg/m³ in the freshest third and 0.8 in the saltiest; the barrier layer is 32 m against 17 m thick (middle values).
+- **But no difference in how heatwaves change the layers can be shown,** in the floats or in the maps. The floats' interval is wide, so a real difference could be missed.
+- **Warmth at 100 m does not explain the shelter.** With it held, 98% of the difference between fresh and salty water stays; with the mixed-layer depth held, 87%.
+
+| Change in heatwave water | freshest third | middle third | saltiest third | Freshest minus saltiest |
+| --- | --- | --- | --- | --- |
+| **Layering, floats** (R1; log10 of kg/m³) | +0.04 [−0.08, +0.15] | +0.01 [−0.16, +0.18] | −0.05 [−0.33, +0.22] | +0.09 [−0.23, +0.41] |
+| Barrier layer, floats (m) | −5 [−15, +5] | −3 [−10, +4] | −1 [−12, +10] | −4 [−20, +12] |
+| **Temperature at 100 m** (R2; °C) | −0.09 [−0.26, +0.08] | −0.10 [−0.25, +0.08] | −0.16 [−0.40, +0.21] | +0.08 [−0.17, +0.32] |
+| Mixed-layer depth (m) | −1.1 [−1.3, −0.8] | −1.9 [−2.4, −1.3] | −1.4 [−2.3, −0.6] | +0.3 [−1.1, +1.7] |
+
+So the shelter is an observation without a shown reason.
+
 ## What this does not show
 
 - **That salt itself is the reason.** Fresh water, the north and the coast go together. Holding each in thirds does not separate them fully, and the test against a place's own usual salinity is not clear.
 - **That the algae there are safe.** Rivers also bring dissolved matter that colours the water, and a satellite can take it for algae. The colour could then hide a loss in the fresh north. Chlorophyll from the same satellite has the same weakness, so its agreement does not settle this.
 - **That the index is right there.** Ship counts do not support it in the Bay ([page](bay_counts.md)).
-- **Cause.** A lid that is there all year fits the result, but this is an association.
+- **Cause.** This is an association, and Part R could not show why it is there.

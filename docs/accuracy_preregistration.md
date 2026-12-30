@@ -625,10 +625,34 @@ No result here changes the story's four tests.
 
 ---
 
+## Part O. Does the fresh lid of the Bay of Bengal matter?
+
+Written on 30 December 2026, 09:09, after Parts A to N were known, and before the index was split by surface salinity.
+
+**Why.** Rivers and rain put a layer of light, fresh water on the Bay. It shuts the nutrients below off with or without a heatwave. If so, a heatwave should have less left to take where the
+surface is fresh, and a cyclone should find it harder to bring nutrients up there. The Bay is also where our answer is least sure.
+
+**What we already know, so this is not blind.** The Bay and the Arabian Sea do not differ detectably in what heatwaves take or cyclones give, so there is no difference between the seas to explain. In 56 storms of both
+seas, a rise in surface salinity after the storm went with more hospitable water (rank correlation +0.28); the salinity *before* the storm was not looked at.
+
+- **Salinity:** Copernicus ARMOR3D surface salinity, the 8-day means already used for the water column, study cells of the Bay only.
+- **O1, heatwaves.** All study cell-periods of the Bay with a salinity are split into three equal groups by salinity, separately in each of the four seasons, without a look at the index. In each group: zone anomaly of heatwave water minus normal
+  water, storm-free as in the loss. *Statistic:* this step in the freshest third minus that in the saltiest third, within each season, averaged with the weights of Part N built from the smallest of the four areas. 2,000 draws of whole years.
+- **O2, cyclones.** Rank correlation over the Bay's storms between the mean salinity of the storm's usable discs in the period before it and what the storm adds. 2,000 draws of whole storms.
+- **Reading:** Holm over the two tests, 5%, *clear* as in Part N.
+- **Beside it, without a verdict:** the three steps themselves; O1 with salinity *anomalies* (against the same cell and time of year), which takes the place out of it, since the fresh water lies in the north; O1 for the Arabian Sea;
+  O1 with the index in SD units, which cannot run out of room as a yes-or-no zone can.
+
+**Expected:** a smaller loss in the freshest third (O1 above 0) and less gain over fresh water (O2 above 0). With about 30 storms O2 will very likely stay open.
+
+No result here changes the story's four tests.
+
+---
+
 ## Outputs
 
 `docs/reports/zone_maps.md`, `confusion_matrices.md`, `ship_checks_new.md`, `new_inputs.md`, `other_seas.md`,
-`model_settings.md`; for Parts G to K `early_years.md`, `floats.md` and `other_products.md`; for Part L `forecast_deep.md`; for Part M `moving_normal.md`; for Part N `event_size.md`; for Part A7 `bay_counts.md`; each written by a `picopast` command.
+`model_settings.md`; for Parts G to K `early_years.md`, `floats.md` and `other_products.md`; for Part L `forecast_deep.md`; for Part M `moving_normal.md`; for Part N `event_size.md`; for Part A7 `bay_counts.md`; for Part O `fresh_lid.md`; each written by a `picopast` command.
 
 ## Change log
 
@@ -668,3 +692,4 @@ No result here changes the story's four tests.
 | 2026-12-30, 08:53 | Looked at **after** the results of Part N, and labelled so on the page: the same year only, each sea, the other measure held, chlorophyll-a, and heatwaves moved to wrong years. The link with strength stands in all of them; that with length is mostly strength and is not clear in the Bay of Bengal alone. No verdict changes | post hoc |
 | 2026-12-30, 09:07 | Part A7 added: ship counts of the Bay of Bengal, June 2018 and August–September 2015 (Grone et al. 2024). Written before any count was read | added later, before its results |
 | 2026-12-30, 09:08 | Results of Part A7 are in (`docs/reports/bay_counts.md`). Cloud left 13 of 27 stations of 2018: ρ = +0.26 [−0.35, +0.78] for the index, no verdict. With SK374 and this cruise added to A3 it is −0.04 [−0.25, +0.17] at 93 stations. The control fails as well. The index stays without support from ship counts in the Bay | result |
+| 2026-12-30, 09:09 | Part O added: does the fresh surface layer of the Bay of Bengal change what heatwaves take and cyclones give? Written before the index was split by salinity | added later, before its results |

@@ -674,10 +674,30 @@ No result here changes the story's four tests.
 
 ---
 
+## Part Q. Was the fresh Bay sheltered in 1997 to 2011 as well?
+
+Written on 30 December 2026, 09:59, after Parts O and P were known and before the early record was split by salinity.
+
+**Why.** Part O was found in 2012–2026 and every check of it used the same years. The early record of Part G covers 14 other years, with other satellites, heatwaves and storms. A finding that is real should be there too.
+
+**What we already know, so this is not blind.** In 1997–2011 heatwaves took 7.5 [5.0–10.5] points over both seas and 7.1 [3.8–10.4] in the Bay, about half of the loss of 2012–2026.
+
+- **Salinity.** There is no 8-day salinity for those years in the project. So the water is split by the *usual* salinity of each place: the mean of ARMOR3D over 2012–2026 in each of the four seasons, in thirds as in Part O.
+- **A control first.** The same split on the story's record and on the early record, both in 2012–2026. If the early record does not show the shelter there (difference above 0, interval clear), the result for 1997–2011 is shown without a reading.
+- **Statistic:** as O1, freshest third minus saltiest third, Bay only, with the waters, storms and normal state of 1997–2011 as in Part G. 2,000 draws of whole years; and heatwaves moved by 1 to 13 years. The wider of the two intervals is the one that is read.
+- **Reading.** *Holds:* above 0, interval clear. *Contradicts:* below 0, interval clear. Otherwise *cannot tell*, and the page says whether the value of 2012–2026 lies inside the interval.
+- **Beside it, without a verdict:** the three steps; the index in SD units; July 2002 to 2011 only; the Arabian Sea.
+
+**Expected:** above 0, about half as large as in 2012–2026 because the whole loss was half as large. Heatwaves were rarer, so it may not be clear.
+
+No result here changes the story's four tests.
+
+---
+
 ## Outputs
 
 `docs/reports/zone_maps.md`, `confusion_matrices.md`, `ship_checks_new.md`, `new_inputs.md`, `other_seas.md`,
-`model_settings.md`; for Parts G to K `early_years.md`, `floats.md` and `other_products.md`; for Part L `forecast_deep.md`; for Part M `moving_normal.md`; for Part N `event_size.md`; for Part A7 `bay_counts.md`; for Parts O and P `fresh_lid.md`; each written by a `picopast` command.
+`model_settings.md`; for Parts G to K `early_years.md`, `floats.md` and `other_products.md`; for Part L `forecast_deep.md`; for Part M `moving_normal.md`; for Part N `event_size.md`; for Part A7 `bay_counts.md`; for Parts O, P and Q `fresh_lid.md`; each written by a `picopast` command.
 
 ## Change log
 
@@ -722,3 +742,4 @@ No result here changes the story's four tests.
 | 2026-12-30, 09:10 | Looked at **after** the results of Part O, and labelled so on the page: chlorophyll-a; the normal share of hospitable water, latitude, distance from land and heatwave strength held; the same year only; heatwaves moved to wrong years. The difference stands in all of them (11 to 20 points). What they cannot rule out is river-borne dissolved matter that a satellite takes for algae | post hoc |
 | 2026-12-30, 09:58 | Part P added: do floats in the water see the shelter of the fresh Bay? Written before any measured value was split by salinity | added later, before its results |
 | 2026-12-30, 09:58 | Results of Part P are in (`docs/reports/fresh_lid.md`): *the floats cannot tell*. Their steps are −3%, −22% and −33% from the freshest to the saltiest third, the same order as the satellite's, but the difference (+45% [−7, +125]) is not clear. In the freshest third floats and satellite agree (−3% and −4%), so no sign that river water hides a loss there; one of moderate size could be missed | result |
+| 2026-12-30, 09:59 | Part Q added: was the fresh Bay sheltered from heatwaves in 1997 to 2011 as well? Written before the early record was split by salinity | added later, before its results |

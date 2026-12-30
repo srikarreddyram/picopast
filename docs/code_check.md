@@ -35,7 +35,7 @@ same headline numbers.
 
 ## A second program (29 December 2026)
 
-Six short programs in `scripts/second_program/` compute the headline numbers again. They were written from the text of the rules,
+Seven short programs in `scripts/second_program/` compute the headline numbers again. They were written from the text of the rules,
 not from our code, and import nothing from it. They read the raw files: NOAA's temperatures, the storm tracks, the colours seen by
 Suomi NPP, the ship counts. Ship counts, heatwaves, cyclones, the balance, energy stress and the forecast all come out as published,
 and with a record that the second program makes itself the share given back is 17% instead of 15%. For the deep network only the

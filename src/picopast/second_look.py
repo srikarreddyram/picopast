@@ -166,10 +166,10 @@ def later_results(second: dict, published: dict | None) -> list[str]:
     rows = []
     for k, v in published["results"].items():
         scale, digits = (1, 2) if k.startswith("T1") else (100, 1)
-        rows.append(f"| {k} | " + " | ".join(worded([scale * x for x in w], digits, True) if w else "" for w in (v, a[k], b and b[k])) + " |")
+        rows.append(f"| {k} | " + " | ".join(worded([scale * x for x in w], digits, True) for w in ((v, a[k], b[k]) if b else (v, a[k]))) + " |")
     text = ["", "## Strength, fresh water, tipping and refuges", "",
             "Parts N, O, S and T of the [rules](../accuracy_preregistration.md), computed again on 30 December 2026, after their results were known. In points; T1 is a correlation.", "",
-            "| What | Published | Second program, same record | Second program, own record |", "| --- | --- | --- | --- |", *rows, "",
+            "| What | Published | Second program, same record |" + (" Second program, own record |" if b else ""), "| --- | --- | --- |" + (" --- |" if b else ""), *rows, "",
             f"- **The map of refuges:** {shared[0]} of the {len(ours)} published refuges are found again on the same record" + (f", and {shared[1]} with the record made from the raw files." if b else "."),
             "- **It found a slip.** The first comparison did not fit in S1: +8.7 published, +9.4 here. Where it is not known how often water is usually good, the first program had counted it as seldom good. "
             "Such water belongs to no class. This was corrected in Parts S and U; no reading changed. The table shows the corrected values."]

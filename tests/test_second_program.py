@@ -182,8 +182,9 @@ def test_the_page_follows_the_results(tmp_path, monkeypatch):
         second["network_1"]["chances"]["brier"] += 0.001
         assert "They are the same." not in second_look.report(second).read_text()
     second.pop("network_1", None)
-    assert "deep network" not in second_look.report(second).read_text() and "five short programs" in (tmp_path / "page.md").read_text()
+    assert "deep network" not in second_look.report(second).read_text() and "six short programs" in (tmp_path / "page.md").read_text()
     second.pop("balance_own_record", None)
+    second.pop("extremes_own_record", None)
     assert "own record" not in second_look.report(second).read_text().split("## The programs")[0]
 
 

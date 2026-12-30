@@ -36,7 +36,7 @@ def expected(state: np.ndarray, kind: np.ndarray, far: np.ndarray, area: np.ndar
         s, w = np.zeros(N), np.zeros(N)
         for t in range(T - gap):
             a, b = state[t], state[t + gap]
-            m = np.isfinite(a) & np.isfinite(b) & far[t:t + gap + 1].all(axis=0)
+            m = np.isfinite(a) & np.isfinite(b) & (kind[t + gap] >= 0) & far[t:t + gap + 1].all(axis=0)
             key = kind[t + gap][m] * 2 + a[m].astype(int)
             s += np.bincount(key, (area * b)[m], N)
             w += np.bincount(key, area[m], N)
@@ -50,7 +50,7 @@ def added(rows: pd.DataFrame, state: np.ndarray, kind: np.ndarray, should: np.nd
     r = rows[gap.isin(GAPS) & (rows["post1"] < state.shape[0]) & (rows["pre"] >= 0)]
     a, b, c = (r[x].to_numpy() for x in ("pre", "post1", "cell"))
     before, after = state[a, c], state[b, c]
-    ok = np.isfinite(before) & np.isfinite(after)
+    ok = np.isfinite(before) & np.isfinite(after) & (kind[b, c] >= 0)
     r, a, b, c, before, after = r[ok], a[ok], b[ok], c[ok], before[ok].astype(int), after[ok]
     x = after - should[(b - a) - GAPS[0], kind[b, c] * 2 + before]
     return r.assign(x=x, at=b, before=before, kind=kind[b, c])[np.isfinite(x)].reset_index(drop=True)
@@ -153,7 +153,8 @@ def ready(p: dict, values: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarr
     """State, stratum and what storm-free water does, for the study cells."""
     d, sc, k = p["d"], p["sc"], p["k"]
     z = H.zone(values, d["cells"], d["lon"], d["starts"], d["base"])
-    kind = (sc["cell_sea"][None, :] * 4 + k["season"][:, None]) * 3 + usual_class(z["F"][z["slot"]][:, sc["cells"]])
+    often = usual_class(z["F"][z["slot"]][:, sc["cells"]])
+    kind = np.where(often < 0, -1, (sc["cell_sea"][None, :] * 4 + k["season"][:, None]) * 3 + often)
     state = z["I"][:, sc["cells"]]
     return state, kind, expected(state, kind, sc["cell_dist"] > H.FREE_KM, k["area"])
 

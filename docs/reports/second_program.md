@@ -1,8 +1,8 @@
 # The headline numbers, computed twice
 
-Generated 2026-12-29 by `picopast second-program`. Made on 29 December 2026, after the results were known. It is a check of the code, not a new result.
+Generated 2026-12-30 by `picopast second-program`. Made on 29 December 2026, after the results were known. It is a check of the code, not a new result.
 
-**Why.** One slip in the code could move every number of the story. So six short programs in
+**Why.** One slip in the code could move every number of the story. So seven short programs in
 [scripts/second_program/](../../scripts/second_program/) compute the headline numbers again. They were written from the text of the
 [rules](../habitat_preregistration.md), import nothing from the project's own code and find heatwaves, storms, coast and normal values themselves.
 
@@ -68,6 +68,29 @@ every second pixel in both directions, so each cell of 0.25° rests on 9 pixels 
 | After a cyclone, heatwave water, points | +19.0 [+9.2, +27.6] | +21.8 [+12.6, +31.8] |
 | Share given back, % | 15.4 [4.8, 32.0] | 16.5 [5.0, 34.3] |
 
+## Strength, fresh water, tipping and refuges
+
+Parts N, O, S and T of the [rules](../accuracy_preregistration.md), computed again on 30 December 2026, after their results were known. In points; T1 is a correlation.
+
+| What | Published | Second program, same record | Second program, own record |
+| --- | --- | --- | --- |
+| N1 strongest minus weakest third | −7.8 [−9.4, −5.0] | −8.0 [−9.5, −5.3] | −7.4 [−8.8, −5.2] |
+| N1 weakest third against normal water | −8.6 [−10.5, −6.9] | −8.5 [−10.2, −6.7] | −8.9 [−10.4, −7.4] |
+| N1 strongest third against normal water | −17.9 [−20.3, −13.7] | −17.8 [−20.3, −13.7] | −17.4 [−19.7, −13.9] |
+| O1 freshest minus saltiest third | +17.5 [+12.4, +21.2] | +17.5 [+12.2, +21.3] | +16.8 [+11.8, +20.4] |
+| S1 good water turns poor in heatwaves | +9.4 [+7.7, +11.3] | +9.4 [+7.8, +11.5] | +9.5 [+8.1, +11.4] |
+| S2 poor water recovers in heatwaves | −7.0 [−8.4, −5.6] | −7.0 [−8.4, −5.6] | −7.0 [−8.1, −5.9] |
+| S3 poor water recovers after a cyclone | +22.9 [+16.2, +30.0] | +23.0 [+16.6, +30.6] | +24.3 [+17.8, +31.7] |
+| S4 good water turns poor after a cyclone | −8.7 [−13.0, −3.2] | −8.7 [−13.0, −3.3] | −11.2 [−14.7, −6.2] |
+| T refuges, change in heatwaves | −6.2 [−9.3, −4.3] | −6.2 [−9.1, −4.4] | −7.8 [−10.1, −5.8] |
+| T others, change in heatwaves | −15.5 [−16.9, −11.1] | −15.6 [−16.9, −11.3] | −15.0 [−16.3, −10.9] |
+| T2 refuges minus the others | +9.7 [+5.0, +14.5] | +9.8 [+5.0, +14.6] | +8.0 [+3.0, +13.0] |
+| T3 the same among equally good places | +6.7 [+3.2, +10.2] | +6.6 [+3.2, +10.1] | +5.1 [+1.9, +8.3] |
+| T1 same places, rank correlation | +0.33 [+0.02, +0.64] | +0.33 [+0.02, +0.64] | +0.36 [+0.03, +0.70] |
+
+- **The map of refuges:** 159 of the 159 published refuges are found again on the same record, and 133 with the record made from the raw files.
+- **It found a slip.** The first comparison did not fit in S1: +8.7 published, +9.4 here. Where it is not known how often water is usually good, the first program had counted it as seldom good. Such water belongs to no class. This was corrected in Parts S and U; no reading changed. The table shows the corrected values.
+
 ## The programs
 
 | File | What it computes again | Starts from |
@@ -76,6 +99,7 @@ every second pixel in both directions, so each cell of 0.25° rests on 9 pixels 
 | `ships.py` | the check against ship counts | the table of counts, our MOANA maps from PACE |
 | `balance.py` | what heatwaves take, what cyclones give, the share given back, with and without the warming trend | NOAA's daily temperatures, storm tracks, the index record |
 | `stress.py` | energy stress along the storms | chlorophyll and organic carbon of Suomi NPP, temperatures, storm tracks |
+| `extremes.py` | strength of heatwaves, the fresh Bay, tipping and holding down, refuges | temperatures, storm tracks, daily salinity, the index record |
 | `forecast.py` | the forecast of hospitable water and its scores | the index record, storm tracks |
 | `network.py` | the scores of the deep network, not its training | the chances it stored, the index record |
 

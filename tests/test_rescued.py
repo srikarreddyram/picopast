@@ -70,3 +70,10 @@ def test_a_comparison_may_be_held_within_any_kind_of_crossing():
     g = pd.DataFrame({"cell": [0, 1, 0, 1], "at": 0, "x": [0.0, 0.2, 1.0, 1.2]})
     s, w = S.by_group(g, np.array([0, 1]), np.ones(2), np.array([0]), np.zeros(2, int), 1, np.array([0, 0, 3, 3]))
     assert s.shape == (1, 2, 4) and S.R.E.between(s, w, np.ones((1, 1)), 1, 0)[0] == pytest.approx(0.2)
+
+
+def test_water_without_a_kind_has_nothing_to_be_compared_with():
+    state, kind = np.ones((6, 2)), np.array([[0, -1]] * 6)
+    should = S.expected(state, kind, np.ones((6, 2), bool), np.ones(2))
+    rows = pd.DataFrame({"sid": "a", "pre": [0, 0], "post1": [2, 2], "cell": [0, 1]})
+    assert S.added(rows, state, kind, should)["cell"].tolist() == [0]

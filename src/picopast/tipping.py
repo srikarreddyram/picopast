@@ -34,8 +34,8 @@ def turns(before: np.ndarray, after: np.ndarray) -> dict[str, np.ndarray]:
 
 
 def usual_class(f: np.ndarray) -> np.ndarray:
-    """0, 1, 2: normally hospitable less than a third, one to two thirds, more than two thirds of the time."""
-    return (np.nan_to_num(f) >= 1 / 3).astype(int) + (np.nan_to_num(f) > 2 / 3)
+    """0, 1, 2: normally hospitable less than a third, one to two thirds, more than two thirds of the time. -1: not known, belongs to no class."""
+    return np.where(np.isfinite(f), (np.nan_to_num(f) >= 1 / 3).astype(int) + (np.nan_to_num(f) > 2 / 3), -1)
 
 
 def rate(s: np.ndarray, w: np.ndarray, W: np.ndarray, a: int, b: int) -> tuple[np.ndarray, np.ndarray]:
@@ -61,7 +61,7 @@ def after_storms(k: dict, crossed, far: np.ndarray, W: np.ndarray) -> dict:
     T, Y, N = k["I"].shape[0], k["n_years"], k.get("n_strata", 24)
     total = {w: (np.zeros((Y, 2, 2 * N)), np.zeros((Y, 2, 2 * N)), 0) for w in (LOSE, GAIN)}
     for j, gap in enumerate(GAPS):
-        clear = np.logical_and.reduce([far[i:T - gap + i] for i in range(gap + 1)])
+        clear = np.logical_and.reduce([far[i:T - gap + i] for i in range(gap + 1)] + ([k["known"][gap:]] if "known" in k else []))
         r = crossed[(crossed["post1"] - crossed["pre"] == gap) & (crossed["post1"] < T)]
         a, b, c = r["pre"].to_numpy(), r["post1"].to_numpy(), r["cell"].to_numpy()
         free, hit = turns(k["I"][:-gap], k["I"][gap:]), turns(k["I"][a, c], k["I"][b, c])
@@ -71,7 +71,7 @@ def after_storms(k: dict, crossed, far: np.ndarray, W: np.ndarray) -> dict:
             s[:, 0, N * j:N * j + N] += fs[:, 0]
             w[:, 0, N * j:N * j + N] += fw[:, 0]
             y = hit[what]
-            ok = np.isfinite(y)
+            ok = np.isfinite(y) & (k["known"][b, c] if "known" in k else True)
             at = (k["year"][b[ok]], 1, N * j + k["stratum"][b[ok], c[ok]])
             np.add.at(s, at, k["area"][c[ok]] * y[ok])
             np.add.at(w, at, k["area"][c[ok]])
@@ -86,9 +86,11 @@ def long_run(lose: float, gain: float) -> float:
 
 def cube(z: dict, sc: dict, sea: int | None = None) -> dict:
     cells = sc["cells"]
-    stratum = (sc["cell_sea"][None, :] * 4 + seasons(sc["starts"])[:, None]) * 3 + usual_class(z["F"][z["slot"]][:, cells])
+    often = usual_class(z["F"][z["slot"]][:, cells])
+    known = often >= 0                                                  # where the usual share is not known there is nothing alike to compare with
+    stratum = (sc["cell_sea"][None, :] * 4 + seasons(sc["starts"])[:, None]) * 3 + np.maximum(often, 0)
     state = z["I"][:, cells] if sea is None else np.where(sc["cell_sea"] == sea, z["I"][:, cells], np.nan)
-    return {"I": state, "free": sc["cell_free"], "area": sc["area"][cells], "year": sc["year_of_period"], "n_years": len(sc["years"]), "stratum": stratum}
+    return {"I": state, "free": sc["cell_free"] & known, "known": known, "area": sc["area"][cells], "year": sc["year_of_period"], "n_years": len(sc["years"]), "stratum": stratum}
 
 
 def words(pair: tuple) -> dict:

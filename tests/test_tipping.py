@@ -62,7 +62,7 @@ def test_the_long_run_share_is_where_the_two_cancel():
 
 
 def test_how_often_water_is_normally_hospitable():
-    assert T.usual_class(np.array([0.0, 0.3, 0.5, 0.66, 0.7, 1.0])).tolist() == [0, 0, 1, 1, 2, 2]
+    assert T.usual_class(np.array([0.0, 0.3, 0.5, 0.66, 0.7, 1.0, np.nan])).tolist() == [0, 0, 1, 1, 2, 2, -1]
 
 
 def test_storms_laid_over_wrong_years_do_nothing(sea):
@@ -81,3 +81,13 @@ def test_begun_and_going_on_share_the_heatwave_water(sea):
     k, hot, _, _, W = sea
     whole, parts = T.in_heatwaves(k, hot, ~hot, W), T.by_onset(k, hot, ~hot, W)
     assert sum(p[T.GAIN][2] for p in parts.values()) == whole[T.GAIN][2]
+
+
+def test_water_whose_usual_share_is_not_known_is_left_out(sea):
+    """The slip that the second program found on 30 December 2026: such water was counted as seldom good."""
+    k, _, rows, far, W = sea
+    known = np.ones(k["I"].shape, bool)
+    known[:, :150] = False
+    some, all_ = (T.after_storms(q, rows, far, W)[T.GAIN][2] for q in ({**k, "known": known}, k))
+    right = rows[rows["cell"] >= 150]
+    assert some == T.after_storms(k, right, far, W)[T.GAIN][2] < all_

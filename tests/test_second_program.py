@@ -31,7 +31,7 @@ def part(name):
 
 def test_it_shares_no_code_with_the_package():
     files = sorted(FOLDER.glob("*.py"))
-    assert [f.stem for f in files] == ["balance", "forecast", "network", "record", "ships", "stress"]
+    assert [f.stem for f in files] == ["balance", "extremes", "forecast", "network", "record", "ships", "stress"]
     for f in files:
         for node in ast.walk(ast.parse(f.read_text())):
             names = [a.name for a in node.names] if isinstance(node, ast.Import) else [node.module] if isinstance(node, ast.ImportFrom) else []
@@ -185,3 +185,27 @@ def test_the_page_follows_the_results(tmp_path, monkeypatch):
     assert "deep network" not in second_look.report(second).read_text() and "five short programs" in (tmp_path / "page.md").read_text()
     second.pop("balance_own_record", None)
     assert "own record" not in second_look.report(second).read_text().split("## The programs")[0]
+
+
+def test_the_later_results_agree_too():
+    """Parts N, O, S and T on the same record: every estimate within a tenth of the width of its published interval, and the same refuges."""
+    second, published = second_look.load(), second_look.newer()
+    if second is None or "extremes" not in second or published is None:
+        pytest.skip("not run on this computer")
+    mine = second["extremes"]
+    for name, (mid, lo, hi) in published["results"].items():
+        assert abs(mine[name][0] - mid) < 0.1 * (hi - lo), name
+    ours = {tuple(x) for x in published["squares"]}
+    assert len(ours & {tuple(x) for x in mine["squares"]}) >= 0.95 * len(ours)
+
+
+def test_its_step_between_heatwave_and_normal_water_agrees_with_ours():
+    from picopast import event_size
+
+    rng, n = np.random.default_rng(2), 4000
+    f = pd.DataFrame({"y": rng.integers(0, 15, n), "k": rng.integers(0, 3, n), "g": rng.integers(0, 2, n), "area": rng.random(n), "v": rng.random(n)})
+    theirs = part("extremes")
+    t = theirs.tally(f, "v", "k", "g", 3)
+    W = np.ones((1, 15))
+    s, w = (np.moveaxis(t[..., i], 1, 2) for i in (1, 0))
+    assert theirs.pooled(*theirs.step(t, W))[0] == pytest.approx(event_size.between(s, w, W, 1, 0)[0])

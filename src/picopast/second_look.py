@@ -45,6 +45,10 @@ def run(rebuild: bool = True) -> None:
         group["balance_own_record"] = _start("balance", str(OUT / "record.npy"))
     _finish(group)
     _finish({"ships": _start("ships"), "balance_flat": _start("balance", "without-the-trend")})
+    group = {"extremes": _start("extremes")}
+    if (OUT / "record.npy").exists():
+        group["extremes_own_record"] = _start("extremes", str(OUT / "record.npy"))
+    _finish(group)
     group = {"stress": _start("stress")}
     if all((forecast_deep.OUT / f"final_h{lead}.npz").exists() for lead in (1, 2)):                     # the chances of the deep network, from its one final test
         group |= {f"network_{lead}": _start("network", str(lead)) for lead in (1, 2)}
@@ -137,6 +141,41 @@ def compare(second: dict, raw: dict, flat: dict | None = None, deep: dict | None
     return [{"step": a, "what": w, "first": p, "second": q, "digits": d, "sign": sign} for a, w, p, q, d, sign in rows]
 
 
+def newer() -> dict | None:
+    """The published results of Parts N, O, S and T, under the names the second program gives them; None where one has not been run."""
+    files = {n: Path("data/interim/accuracy") / n / f"{n}.json" for n in ("event_size", "fresh_lid", "tipping", "refuges")}
+    if not all(f.exists() for f in files.values()):
+        return None
+    r = {n: json.loads(f.read_text()) for n, f in files.items()}
+    heat, tip, place = r["event_size"]["heat"]["strength"], {k: x["difference"] for k, x in r["tipping"]["tests"].items()}, r["refuges"]["tests"]
+    found = {"N1 strongest minus weakest third": heat["test"], "N1 weakest third against normal water": heat["against_normal"][0], "N1 strongest third against normal water": heat["against_normal"][2],
+             "O1 freshest minus saltiest third": r["fresh_lid"]["O1"]["test"], "S1 good water turns poor in heatwaves": tip["S1"], "S2 poor water recovers in heatwaves": tip["S2"],
+             "S3 poor water recovers after a cyclone": tip["S3"], "S4 good water turns poor after a cyclone": tip["S4"], "T refuges, change in heatwaves": r["refuges"]["refuges"],
+             "T others, change in heatwaves": r["refuges"]["others"], "T2 refuges minus the others": place["T2"], "T3 the same among equally good places": place["T3"], "T1 same places, rank correlation": place["T1"]}
+    squares = [[int(v) for v in c] for c, t in zip(r["refuges"]["corner"], r["refuges"]["map"]["third"]) if t == 2]
+    return {"results": {k: _three(v) for k, v in found.items()}, "squares": squares}
+
+
+def later_results(second: dict, published: dict | None) -> list[str]:
+    """The section on the results of 30 December: published, second program on the same record, and on its own."""
+    if not published or "extremes" not in second:
+        return []
+    a, b = second["extremes"], second.get("extremes_own_record")
+    ours = {tuple(x) for x in published["squares"]}
+    shared = [len(ours & {tuple(x) for x in r["squares"]}) for r in (a, b) if r]
+    rows = []
+    for k, v in published["results"].items():
+        scale, digits = (1, 2) if k.startswith("T1") else (100, 1)
+        rows.append(f"| {k} | " + " | ".join(worded([scale * x for x in w], digits, True) if w else "" for w in (v, a[k], b and b[k])) + " |")
+    text = ["", "## Strength, fresh water, tipping and refuges", "",
+            "Parts N, O, S and T of the [rules](../accuracy_preregistration.md), computed again on 30 December 2026, after their results were known. In points; T1 is a correlation.", "",
+            "| What | Published | Second program, same record | Second program, own record |", "| --- | --- | --- | --- |", *rows, "",
+            f"- **The map of refuges:** {shared[0]} of the {len(ours)} published refuges are found again on the same record" + (f", and {shared[1]} with the record made from the raw files." if b else "."),
+            "- **It found a slip.** The first comparison did not fit in S1: +8.7 published, +9.4 here. Where it is not known how often water is usually good, the first program had counted it as seldom good. "
+            "Such water belongs to no class. This was corrected in Parts S and U; no reading changed. The table shows the corrected values."]
+    return text
+
+
 def worded(v: list[float], digits: int, sign: bool) -> str:
     one = lambda x: f"{x:{'+' if sign else ''}.{digits}f}".replace("-", "−")                                       # noqa: E731
     return one(v[0]) + (f" [{one(v[1])}, {one(v[2])}]" if len(v) == 3 else "")
@@ -168,7 +207,7 @@ def report(second: dict | None = None, raw: dict | None = None) -> Path:
 
 Generated {date.today()} by `picopast second-program`. Made on 29 December 2026, after the results were known. It is a check of the code, not a new result.
 
-**Why.** One slip in the code could move every number of the story. So {'six' if network else 'five'} short programs in
+**Why.** One slip in the code could move every number of the story. So {'seven' if network else 'six'} short programs in
 [scripts/second_program/](../../scripts/second_program/) compute the headline numbers again. They were written from the text of the
 [rules](../habitat_preregistration.md), import nothing from the project's own code and find heatwaves, storms, coast and normal values themselves.
 
@@ -205,6 +244,7 @@ every second pixel in both directions, so each cell of 0.25° rests on 9 pixels 
         first = [_three(raw["zone"]["main"][k], 100) for k in ("Q1", "Q2", "Q3")] + [_three(raw["zone"]["main"]["Q4"]["ratio"], 100)]
         text += [f"| {n} | {worded(p, 1, k < 3)} | {worded(own[key], 1, k < 3)} |" for k, (n, p, key) in enumerate(zip(
             ("Hospitable water in heatwaves, points", "After a cyclone, normal water, points", "After a cyclone, heatwave water, points", "Share given back, %"), first, RAW))]
+    text += later_results(second, newer())
     text.append("""
 ## The programs
 
@@ -214,6 +254,7 @@ every second pixel in both directions, so each cell of 0.25° rests on 9 pixels 
 | `ships.py` | the check against ship counts | the table of counts, our MOANA maps from PACE |
 | `balance.py` | what heatwaves take, what cyclones give, the share given back, with and without the warming trend | NOAA's daily temperatures, storm tracks, the index record |
 | `stress.py` | energy stress along the storms | chlorophyll and organic carbon of Suomi NPP, temperatures, storm tracks |
+| `extremes.py` | strength of heatwaves, the fresh Bay, tipping and holding down, refuges | temperatures, storm tracks, daily salinity, the index record |
 | `forecast.py` | the forecast of hospitable water and its scores | the index record, storm tracks |""" + ("""
 | `network.py` | the scores of the deep network, not its training | the chances it stored, the index record |""" if network else "") + """
 

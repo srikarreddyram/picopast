@@ -10,7 +10,7 @@ import numpy as np
 
 from picopast import habitat as H
 from picopast.fresh_lid import OUT
-from picopast.habitat_report import GREY, MINUS, TAKE, _bare, _plt, _save, num, pts
+from picopast.habitat_report import GREY, MINUS, TAKE, _bare, _plt, _save, minus, num, pts
 
 REPORT = Path("docs/reports/fresh_lid.md")
 FIGURE = "fresh_lid.png"
@@ -52,6 +52,26 @@ def plot(res: dict) -> Path:
     return _save(fig, FIGURE)
 
 
+def _change(x: dict) -> str:
+    return minus("{:+.0f}% [{:+.0f}, {:+.0f}]".format(*(100 * (10 ** x[k] - 1) for k in ("estimate", "lo", "hi"))))
+
+
+def floats_section(r: dict) -> list[str]:
+    """Part P: the same split for chlorophyll measured in the water."""
+    names = {"floats": "**Floats, chlorophyll 0–20 m** (the test)", "satellite": "Satellite chlorophyll at the floats", "scatter": "Floats, light scatter by particles",
+             "night": "Floats, night profiles only", "floats minus satellite": "Floats against satellite, profiles with both"}
+    m, hot = r["measures"], [c["profiles"] for c in r["counts"] if c["heat"] == 1]
+    f = m["floats"]
+    L = ["", "## Do floats in the water see it? (Part P)", "",
+         f"A satellite can take river water for algae; a float measures chlorophyll in the water itself. **By the rule: {r['reading']}.**", "",
+         f"- The floats' steps are {_change(f['steps'][0])} in the freshest third, {_change(f['steps'][1])} in the middle and {_change(f['steps'][2])} in the saltiest. The difference between the first and the last is not {'clear' if f['difference']['lo'] <= 0 else 'open'}.",
+         f"- Only {hot[0]}, {hot[1]} and {hot[2]} profiles lie in heatwaves. A difference would have to reach {10 ** r['could_show'] - 1:+.0%} to be seen four times in five; the one measured is {10 ** f['difference']['estimate'] - 1:+.0%}.",
+         f"- In the freshest third floats and satellite differ by {_change(m['floats minus satellite']['steps'][0])}: no sign that the satellite hides a loss there, but one of moderate size could be missed.", "",
+         "| Measure | " + " | ".join(THIRDS) + " | Freshest against saltiest |", "| --- | --- | --- | --- | --- |"]
+    L += [f"| {label} | " + " | ".join(_change(x) for x in m[k]["steps"]) + f" | {_change(m[k]['difference'])} |" for k, label in names.items()]
+    return [*L, "", "Change in heatwave water, each float against itself. The interval is the wider of two: whole years redrawn, or the spread over heatwaves of 27 wrong years."]
+
+
 def write(res: dict | None = None, path: Path = REPORT) -> Path:
     res = res or json.loads((OUT / "fresh_lid.json").read_text())
     plot(res)
@@ -78,8 +98,11 @@ def write(res: dict | None = None, path: Path = REPORT) -> Path:
     L += [f"| {k} | {pts(v)} |" for k, v in P["checks"].items()]
     L.append(f"| heatwaves moved to a wrong year (mean, lowest, highest of 14) | {num({'estimate': float(np.mean(m)), 'lo': min(m), 'hi': max(m)}, 1, 100)} |")
     w = P["water"]
-    L += ["", f"The freshest third lies further north (middle latitude {w['latitude'][0]:.0f}°N against {w['latitude'][2]:.0f}°N) and nearer to land ({w['distance from land'][0]:.0f} against {w['distance from land'][2]:.0f} km).", "",
-          "## What this does not show", "",
+    L += ["", f"The freshest third lies further north (middle latitude {w['latitude'][0]:.0f}°N against {w['latitude'][2]:.0f}°N) and nearer to land ({w['distance from land'][0]:.0f} against {w['distance from land'][2]:.0f} km)."]
+    more = OUT / "fresh_floats.json"
+    if more.exists():
+        L += floats_section(json.loads(more.read_text()))
+    L += ["", "## What this does not show", "",
           "- **That salt itself is the reason.** Fresh water, the north and the coast go together. Holding each in thirds does not separate them fully, and the test against a place's own usual salinity is not clear.",
           "- **That the algae there are safe.** Rivers also bring dissolved matter that colours the water, and a satellite can take it for algae. The colour could then hide a loss in the fresh north. Chlorophyll from the same satellite has the same weakness, so its agreement does not settle this.",
           "- **That the index is right there.** Ship counts do not support it in the Bay ([page](bay_counts.md)).",

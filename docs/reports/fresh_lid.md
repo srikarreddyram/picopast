@@ -41,6 +41,24 @@ Chosen after the result was seen; no verdict changes.
 
 The freshest third lies further north (middle latitude 15°N against 8°N) and nearer to land (196 against 391 km).
 
+## Do floats in the water see it? (Part P)
+
+A satellite can take river water for algae; a float measures chlorophyll in the water itself. **By the rule: the floats cannot tell.**
+
+- The floats' steps are −3% [−31, +38] in the freshest third, −22% [−44, +8] in the middle and −33% [−58, +8] in the saltiest. The difference between the first and the last is not clear.
+- Only 74, 99 and 67 profiles lie in heatwaves. A difference would have to reach +88% to be seen four times in five; the one measured is +45%.
+- In the freshest third floats and satellite differ by +0% [−27, +39]: no sign that the satellite hides a loss there, but one of moderate size could be missed.
+
+| Measure | freshest third | middle third | saltiest third | Freshest against saltiest |
+| --- | --- | --- | --- | --- |
+| **Floats, chlorophyll 0–20 m** (the test) | −3% [−31, +38] | −22% [−44, +8] | −33% [−58, +8] | +45% [−7, +125] |
+| Satellite chlorophyll at the floats | −4% [−12, +5] | −11% [−21, −1] | −11% [−30, +13] | +8% [−12, +32] |
+| Floats, light scatter by particles | −4% [−15, +9] | −6% [−18, +7] | −2% [−15, +14] | −2% [−20, +20] |
+| Floats, night profiles only | −12% [−49, +12] | −30% [−55, +9] | −23% [−54, +30] | +14% [−34, +97] |
+| Floats against satellite, profiles with both | +0% [−27, +39] | −10% [−43, +43] | −25% [−50, +13] | +34% [−18, +118] |
+
+Change in heatwave water, each float against itself. The interval is the wider of two: whole years redrawn, or the spread over heatwaves of 27 wrong years.
+
 ## What this does not show
 
 - **That salt itself is the reason.** Fresh water, the north and the coast go together. Holding each in thirds does not separate them fully, and the test against a place's own usual salinity is not clear.

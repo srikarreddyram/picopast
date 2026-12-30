@@ -694,10 +694,36 @@ No result here changes the story's four tests.
 
 ---
 
+## Part R. Why is the fresh Bay sheltered: a lid that is there anyway, or water below that stays cool?
+
+Written on 30 December 2026, 10:22, after Parts O to Q were known and before layering or the temperature at 100 m was split by salinity in heatwaves.
+
+**Two explanations that predict different things.**
+- *The lid.* Fresh water on top already separates the surface from the water below. A heatwave adds warmth, but that changes the layering little where it is strong already, and much where it is weak.
+- *The rival: warmth from below.* In the south heatwaves may come with a thicker warm layer (weak winds, El Niño, the Indian Ocean Dipole). That pushes the cold, nutrient-rich water down. Then the south loses more because of what happens at depth, and the salt is a bystander.
+
+**What we already know, so this is not blind.** That fresh water makes strong layers is textbook knowledge and is not tested. Over both seas together heatwave water has a mixed layer 2.1 m thinner and is not warmer at 100 m (−0.04 °C [−0.29, +0.20]). Neither was
+looked at by salinity.
+
+- **R1, the lid.** Floats of the Bay as in Part P. *Layering* is the density at 60 m minus that at 10 m (at least 0.01 kg/m³), in log10, from the float's own temperature and salt. The heatwave step in the freshest third minus that in the saltiest.
+  *The lid explanation predicts a value below 0.*
+- **R2, warmth from below.** ARMOR3D temperature at 100 m, as anomaly from the usual state, on all cells of the Bay, thirds of usual salinity as in Part Q. The heatwave step in the freshest third minus that in the saltiest. *The rival predicts a value below 0.*
+- **Intervals:** the wider of whole years redrawn and heatwaves of wrong years, as before. Holm over the two tests, 5%, on the p-values of the redrawn years; *clear* needs both.
+- **Reading.** Only R1 clear and below 0: *the lid fits, the rival does not*. Only R2: *the rival fits, the lid does not*. Both: *both fit*. Neither: *no explanation is shown*.
+- **R3, how much of the shelter goes with each?** Beside it, without a verdict: the difference of Part O (usual salinity) with the anomaly at 100 m held within its third, and with the anomaly of the mixed-layer depth held within its third. If the shelter shrinks by more than half, the text says that this measure
+  goes with most of it. This is bookkeeping and not proof of a cause.
+- **Also beside it:** the layering itself in normal water of each third, the thickness of the barrier layer (between the bottom of the mixed layer and the depth where the temperature is 0.5 °C below that at 10 m), and the three steps of each measure.
+
+**Expected:** R1 below 0. For R2 we do not know.
+
+No result here changes the story's four tests.
+
+---
+
 ## Outputs
 
 `docs/reports/zone_maps.md`, `confusion_matrices.md`, `ship_checks_new.md`, `new_inputs.md`, `other_seas.md`,
-`model_settings.md`; for Parts G to K `early_years.md`, `floats.md` and `other_products.md`; for Part L `forecast_deep.md`; for Part M `moving_normal.md`; for Part N `event_size.md`; for Part A7 `bay_counts.md`; for Parts O, P and Q `fresh_lid.md`; each written by a `picopast` command.
+`model_settings.md`; for Parts G to K `early_years.md`, `floats.md` and `other_products.md`; for Part L `forecast_deep.md`; for Part M `moving_normal.md`; for Part N `event_size.md`; for Part A7 `bay_counts.md`; for Parts O to R `fresh_lid.md`; each written by a `picopast` command.
 
 ## Change log
 
@@ -744,3 +770,4 @@ No result here changes the story's four tests.
 | 2026-12-30, 09:58 | Results of Part P are in (`docs/reports/fresh_lid.md`): *the floats cannot tell*. Their steps are −3%, −22% and −33% from the freshest to the saltiest third, the same order as the satellite's, but the difference (+45% [−7, +125]) is not clear. In the freshest third floats and satellite agree (−3% and −4%), so no sign that river water hides a loss there; one of moderate size could be missed | result |
 | 2026-12-30, 09:59 | Part Q added: was the fresh Bay sheltered from heatwaves in 1997 to 2011 as well? Written before the early record was split by salinity | added later, before its results |
 | 2026-12-30, 10:00 | Results of Part Q are in (`docs/reports/fresh_lid.md`): it *holds* in 1997–2011, freshest minus saltiest +5.0 [+0.6, +12.4] points, only just clear and smaller than in 2012–2026 (+14.1 [+9.5, +18.7] for the same record). The control shows the shelter. The fresh part is not untouched: it lost 4.7 [3.3, 6.0] points in the early years | result |
+| 2026-12-30, 10:22 | Part R added: why the fresh Bay is sheltered, a lid that is there anyway or water below that stays cool. Written before layering or the temperature at 100 m was split by salinity in heatwaves | added later, before its results |

@@ -556,6 +556,16 @@ def _tipping(args):
     print(tipping_report.write())
 
 
+def _refuges(args):
+    from picopast import refuges, refuges_report
+
+    cfg = load_config(args.config)
+    if not args.report_only:
+        refuges.run(cfg)
+        refuges.checks(cfg)
+    print(refuges_report.write(cfg=cfg))
+
+
 def _bay_counts(args):
     from picopast import bay_counts, bay_counts_report
 
@@ -787,6 +797,9 @@ def main(argv=None):
     c = sub.add_parser("tipping", help="do heatwaves tip hospitable water over or hold poor water down, and do cyclones rescue or protect? (rule written first)")
     c.add_argument("--report-only", action="store_true", help="rewrite the page from the saved results")
     c.set_defaults(func=_tipping)
+    c = sub.add_parser("refuges", help="places that keep their hospitable water in heatwaves: a map of 2012-2019 tested on 2020-2026 (rule written first)")
+    c.add_argument("--report-only", action="store_true", help="rewrite the page from the saved results")
+    c.set_defaults(func=_refuges)
     c = sub.add_parser("second-program", help="the headline numbers again, by programs that share no code with this one (about twelve minutes)")
     c.add_argument("--report-only", action="store_true", help="rewrite the page from the saved results")
     c.add_argument("--keep-record", action="store_true", help="do not build the index record again from the raw files (saves eight minutes)")

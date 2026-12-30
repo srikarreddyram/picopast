@@ -49,3 +49,18 @@ def test_the_test_years_do_not_enter_the_map():
     years = np.arange(2012, 2027)
     W = R.half_weights(years, years <= 2019, 50, 1)
     assert (W[:, years > 2019] == 0).all() and (W.sum(axis=1) == 8).all()
+
+
+def test_a_comparison_within_years_does_not_see_a_step_between_years():
+    s, w = np.zeros((2, 2, 1, 4)), np.zeros((2, 2, 1, 4))
+    w[0, 0], w[1, 1], w[0, 1], w[1, 0] = 9, 9, 1, 1                      # heatwaves mostly in the second year, which is lower anyway by 1
+    s[1] = -w[1]
+    W = np.ones((1, 2))
+    assert R.of_places(*R.change(s, w, W))[0, 0] == pytest.approx(-0.8) and R.of_places(*R.change_within_years(s, w, W))[0, 0] == pytest.approx(0)
+
+
+def test_distance_to_land():
+    lat, lon = np.arange(0, 11.0), np.arange(70, 81.0)
+    ocean = np.ones((11, 11), bool)
+    ocean[:, 0] = False
+    assert R.km_to_land(np.array([0.0]), np.array([73.0]), {"lat": lat, "lon": lon, "is_ocean": ocean})[0] == pytest.approx(333.6, abs=0.5)

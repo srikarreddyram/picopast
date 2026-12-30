@@ -28,9 +28,9 @@ USUAL, SEEN = 1 / 3, 100                         # a candidate: normally good th
 NAMES = ("T1", "T2", "T3")
 
 
-def places(lat: np.ndarray, lon: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """The 1-degree square of every cell, and the south-west corner of every square."""
-    corner, block = np.unique(np.stack([np.floor(lat), np.floor(lon)], axis=1), axis=0, return_inverse=True)
+def places(lat: np.ndarray, lon: np.ndarray, size: int = 1) -> tuple[np.ndarray, np.ndarray]:
+    """The square of ``size`` degrees of every cell, and the south-west corner of every square."""
+    corner, block = np.unique(np.stack([np.floor(lat / size), np.floor(lon / size)], axis=1) * size, axis=0, return_inverse=True)
     return block.ravel(), corner
 
 
@@ -47,6 +47,16 @@ def change(s: np.ndarray, w: np.ndarray, W: np.ndarray) -> tuple[np.ndarray, np.
     with np.errstate(invalid="ignore", divide="ignore"):
         k = np.where((w0 > 0) & (w1 > 0), w0 * w1 / (w0 + w1), 0.0)
     return np.nan_to_num(C.mean_of(s1, w1) - C.mean_of(s0, w0)), k
+
+
+def change_within_years(s: np.ndarray, w: np.ndarray, W: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """As ``change``, but heatwave and normal water are compared within the same year only."""
+    a, b = w[:, 0], w[:, 1]
+    with np.errstate(invalid="ignore", divide="ignore"):
+        k = np.where((a > 0) & (b > 0), a * b / (a + b), 0.0)
+    d = np.nan_to_num(C.mean_of(s[:, 1], b) - C.mean_of(s[:, 0], a))
+    total = np.tensordot(W, k, axes=1)
+    return np.nan_to_num(C.mean_of(np.tensordot(W, k * d, axes=1), total)), total
 
 
 def of_places(d: np.ndarray, k: np.ndarray) -> np.ndarray:
@@ -96,7 +106,7 @@ def half_weights(years: np.ndarray, use: np.ndarray, n_boot: int, seed: int) -> 
 
 
 def scored(z: dict, hot: np.ndarray, normal: np.ndarray, k: dict, learn: np.ndarray, test: np.ndarray, n_boot: int = C.N_BOOT, shifts=range(1, 15),
-           allowed: np.ndarray | None = None) -> dict:
+           allowed: np.ndarray | None = None, compare=change) -> dict:
     """The map from the years ``learn``, its three tests on the years ``test``."""
     W1, W2 = half_weights(k["years"], learn, n_boot, C.SEED), half_weights(k["years"], test, n_boot, C.SEED + 1)
     s, w = by_place(z["A"], hot, normal, k)
@@ -106,7 +116,7 @@ def scored(z: dict, hot: np.ndarray, normal: np.ndarray, k: dict, learn: np.ndar
     who = (np.nan_to_num(usual) >= USUAL) & (seen[learn].sum(axis=0) >= SEEN) & (seen[test].sum(axis=0) >= SEEN)
     if allowed is not None:
         who &= allowed
-    first, (d, kk) = of_places(*change(s, w, W1)), change(s, w, W2)
+    first, (d, kk) = of_places(*compare(s, w, W1)), compare(s, w, W2)
     third = thirds(np.nan_to_num(first[0]), who, k["place_sea"])
     refuge, rest = third == 2, (third == 0) | (third == 1)
     good = thirds(np.nan_to_num(usual), who, k["place_sea"])
@@ -114,7 +124,7 @@ def scored(z: dict, hot: np.ndarray, normal: np.ndarray, k: dict, learn: np.ndar
     draws = {"T1": rank_link(first[:, who], of_places(d, kk)[:, who])} | {n: gap(d, kk, refuge, rest, v) for n, v in strata.items()}
     chance = {n: [] for n in draws}
     for n in shifts:
-        dm, km = change(*by_place(z["A"], np.roll(hot, 46 * n, axis=0), np.roll(normal, 46 * n, axis=0), k), W2[:1])
+        dm, km = compare(*by_place(z["A"], np.roll(hot, 46 * n, axis=0), np.roll(normal, 46 * n, axis=0), k), W2[:1])
         chance["T1"].append(float(rank_link(first[:1, who], of_places(dm, km)[:, who])[0]))
         for t, v in strata.items():
             chance[t].append(float(gap(dm, km, refuge, rest, v)[0]))
@@ -128,18 +138,18 @@ def scored(z: dict, hot: np.ndarray, normal: np.ndarray, k: dict, learn: np.ndar
             "map": {"first": first[0].tolist(), "second": of_places(d[:1], kk[:1])[0].tolist(), "usual": usual.tolist(), "third": third.tolist()}}
 
 
-def pieces(cfg: Config) -> dict:
+def pieces(cfg: Config, size: int = 1) -> dict:
     """The record cut into places."""
     d = C.inputs(cfg)
     sc = C.scene_for(d)
     cells = sc["cells"]
     lat, lon = (np.broadcast_to(x, cells.shape)[cells] for x in (d["lat"][:, None], d["lon"][None, :]))
-    place, corner = places(lat, lon)
+    place, corner = places(lat, lon, size)
     area = sc["area"][cells]
     share = np.bincount(place, area * sc["cell_sea"]) / np.bincount(place, area)
     k = {"free": sc["cell_free"], "area": area, "year": sc["year_of_period"], "years": np.asarray(sc["years"]), "n_years": len(sc["years"]),
          "season": seasons(sc["starts"]), "place": place, "n_places": len(corner), "place_sea": (share >= 0.5).astype(int)}
-    return {"d": d, "sc": sc, "k": k, "corner": corner, "hot": sc["hw_cells"] >= storms.HOT, "normal": sc["hw_cells"] < storms.NORMAL}
+    return {"d": d, "sc": sc, "k": k, "corner": corner, "lat": lat, "lon": lon, "hot": sc["hw_cells"] >= storms.HOT, "normal": sc["hw_cells"] < storms.NORMAL}
 
 
 def zone_of(d: dict, values: np.ndarray, cells: np.ndarray) -> dict:
@@ -178,3 +188,58 @@ def run(cfg: Config | None = None, n_boot: int = C.N_BOOT) -> dict:
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "refuges.json").write_text(json.dumps(res, indent=1, default=float))
     return res
+
+
+# ---------------------------------------------------------------- checks chosen after the result was seen
+
+def km_to_land(lat: np.ndarray, lon: np.ndarray, sea: dict) -> np.ndarray:
+    """Distance of every cell to the nearest cell of the temperature grid that is not sea."""
+    from scipy.spatial import cKDTree
+
+    def xyz(la, lo):
+        la, lo = np.radians(la), np.radians(lo)
+        return np.stack([np.cos(la) * np.cos(lo), np.cos(la) * np.sin(lo), np.sin(la)], axis=1)
+
+    la, lo = np.meshgrid(sea["lat"], sea["lon"], indexing="ij")
+    land = ~sea["is_ocean"]
+    chord = cKDTree(xyz(la[land], lo[land])).query(xyz(lat, lon))[0]
+    return 2 * 6371.0 * np.arcsin(chord / 2)
+
+
+def checks(cfg: Config | None = None, n_boot: int = C.N_BOOT, open_sea_km: float = 200.0) -> dict:
+    """Attempts to break the result; none changes a verdict."""
+    from picopast import moving_normal as M
+
+    cfg = cfg or load_config()
+    p, two = pieces(cfg), pieces(cfg, 2)
+    d, k, cells, hot, normal = p["d"], p["k"], p["sc"]["cells"], p["hot"], p["normal"]
+    z = zone_of(d, d["values"], cells)
+    learn = k["years"] <= LAST_OF_MAP
+    b = M.build(cfg)
+    flat = M.with_flags(d, b["flat"], b["days"])["hw"][:, cells]
+    strength = E.heat_measures(cfg, d)["strength"]
+    g, cuts = E.thirds(strength, hot)
+    tested = ~learn[k["year"]]
+    strongest = np.where(tested[:, None], g == 2, hot)
+    km = km_to_land(p["lat"], p["lon"], d)
+    far = np.bincount(k["place"], km) / np.bincount(k["place"])
+    jobs = {"only within the same year": (hot, normal, k, {"compare": change_within_years}),
+            "heatwaves counted without the warming trend": (flat >= storms.HOT, flat < storms.NORMAL, k, {}),
+            "squares of 2°": (hot, normal, two["k"], {}),
+            "tested on the strongest third of heatwave water only": (strongest, normal, k, {}),
+            f"open sea only, over {open_sea_km:.0f} km from land": (hot, normal, k, {"allowed": far > open_sea_km})}
+    out = {}
+    for name, (h, n, kk, more) in jobs.items():
+        r = scored(z, h, n, kk, learn, ~learn, n_boot, **more)
+        out[name] = {key: r[key] for key in ("tests", "refuges", "others", "candidates", "n_refuges")}
+    path = OUT / "refuges.json"
+    res = json.loads(path.read_text())
+    third = np.array(res["map"]["third"])[k["place"]]
+    use = p["sc"]["cell_free"] & hot & tested[:, None] & np.isfinite(z["A"])
+    who = {"refuges": third == 2, "others": (third == 0) | (third == 1)}
+    res["post_hoc"] = {"checks": out, "strongest_from": cuts[1],
+                       "strength": {n: float(np.nanmean(strength[use & w])) for n, w in who.items()},
+                       "km_to_land": {n: float(np.median(km[w])) for n, w in who.items()},
+                       "hot_share": {n: float(hot[tested][:, w].mean()) for n, w in who.items()}}
+    path.write_text(json.dumps(res, indent=1, default=float))
+    return res["post_hoc"]

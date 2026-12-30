@@ -154,6 +154,30 @@ say more: **does the colour rule, learned in our two seas, rank real cells in th
 - **A control:** satellite chlorophyll against the chlorophyll measured in the same bottles. If that fails too, the satellite
   does not see the water of the bottles, and a failure of the index would say little.
 
+### A7. Real counts in the Bay of Bengal, June 2018 and August–September 2015
+
+Added on 30 December 2026, 09:07, when the results of A1 to A6 were known and **before any of these counts was read or put beside a satellite value**. Found on 28 December; the publisher refuses
+automatic downloads, so the user fetched the files by hand. **Does the index of the story rank real picoeukaryotes in the Bay itself?**
+
+- **Counts:** Grone et al. (2024), Environmental Microbiology 26, e16605, Datasheets A and B, CC BY-NC. The tables stay out of the repository.
+
+| Cruise | Counts | Stations at 10 m or shallower | Time used |
+| --- | --- | --- | --- |
+| **MISO-BOB 2018**, 6 to 22 June 2018 | all three groups | 27, 13.0–15.1°N, 84.5–89.0°E | the 8-day period of the station's date, then the one before, then the one after |
+| **Bay of Bengal 2015** | *Prochlorococcus* and *Synechococcus* only | 29, 13.3–18.1°N, 84.1–90.0°E | mean of the record from 1 August to 30 September 2015: the table has no dates, the paper says August/September |
+
+- **What we looked at first:** places, dates, depths, the ship's temperatures and salinities, and which cells hold a number. We have also read in the supplement that *Synechococcus* was more
+  abundant in 2015 than in 2018. Nothing about picoeukaryotes.
+- Everything else as in A3 and A4: one value per station from its shallowest bottle, at least 25 km offshore, 3 × 3 median with at least 5 valid pixels, ranks inside each cruise, stations redrawn 2,000 times, seed 0.
+- **Reading for picoeukaryotes:** the 2018 cruise has 27 stations and our rule asks for 30 from 3 cruises. So alone it gets **no verdict**: ρ and its interval are shown as they are. The verdict of A3
+  stays. Beside it stands the same statistic with SK374 and this cruise added.
+- **Neighbours are alike,** so the interval is also given with runs of five stations in a row redrawn in place of single ones. If the two disagree about 0, the wider one is quoted.
+- **Beside it:** satellite chlorophyll at the same stations; the spread of the counts and of the index; and, as a control, satellite chlorophyll against the ship's fluorescence of the same bottles (Datasheet B). If the control
+  fails too, a failure of the index says little.
+- The other two groups are exploratory, as before.
+
+**Expected:** June is the monsoon and cloud will take many stations, perhaps half. With so few in one part of one sea we expect an interval that contains 0.
+
 ---
 
 ## Part B. Can other satellites make the index more accurate?
@@ -642,3 +666,4 @@ No result here changes the story's four tests.
 | 2026-12-29, 23:44 | Part N added: does the size of the event matter? Strength and age of heatwaves; wind, speed and sea level of cyclones. Written before the index was split by any of them | added later, before its results |
 | 2026-12-30, 08:53 | Results of Part N are in (`docs/reports/event_size.md`). Stronger and longer heatwaves go with more loss, both clear: highest minus lowest third −7.8 [−9.4, −5.0] and −5.5 [−7.0, −2.9] points. No detectable link of what a cyclone adds with wind, speed or sea level over 56 storms; the sign for speed was opposite to what we expected. Our expectation that N2 stays open was right | result |
 | 2026-12-30, 08:53 | Looked at **after** the results of Part N, and labelled so on the page: the same year only, each sea, the other measure held, chlorophyll-a, and heatwaves moved to wrong years. The link with strength stands in all of them; that with length is mostly strength and is not clear in the Bay of Bengal alone. No verdict changes | post hoc |
+| 2026-12-30, 09:07 | Part A7 added: ship counts of the Bay of Bengal, June 2018 and August–September 2015 (Grone et al. 2024). Written before any count was read | added later, before its results |

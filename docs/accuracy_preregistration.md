@@ -720,10 +720,36 @@ No result here changes the story's four tests.
 
 ---
 
+## Part S. Tipped over or held down?
+
+Written on 30 December 2026, 10:31, after Parts A to R were known and before any change of state from one period to the next was split by heatwave or cyclone.
+
+**The question.** Heatwave water is less often hospitable. That can come about in two ways: hospitable water turns poor more often (*tipped over*), or poor water recovers less often (*held down*). In the same way a cyclone can
+turn poor water good (*rescue*) or keep good water from turning poor (*protection*). The story only gives the sum of the two.
+
+**What we already know, so this is not blind.** The sums: −15 points in heatwaves, +18 and +19 after cyclones. So at least one of the two ways must show in each case. Which one, and how much, is not known.
+
+- **State:** hospitable or not, per 0.25° study cell and 8 days, as in the story. A change needs both periods seen; nothing is filled in.
+- **Heatwaves.** Two periods in a row, storm-free as in the loss. Class of the *second* period: heatwave (at least 50% of days) or normal (below 10%).
+  - **S1, tipped over:** the share of hospitable cells that are poor one period later, heatwave minus normal.
+  - **S2, held down:** the share of poor cells that are hospitable one period later, heatwave minus normal.
+- **Cyclones.** Cells crossed by a storm: the last period before it and the first after it, 2 or 3 periods apart. Compared with cells free of storms over the same number of periods.
+  - **S3, rescue:** the share of poor cells that are hospitable afterwards, crossed minus storm-free.
+  - **S4, protection:** the share of hospitable cells that are poor afterwards, crossed minus storm-free.
+- **Like with like.** All comparisons are made within sea × season × how often the cell is normally hospitable at that time of year (below 1/3, 1/3 to 2/3, above 2/3), for cyclones also within the same number of periods. Averaged with the weights of Part N.
+- **Intervals:** 2,000 draws of whole years. For S1 and S2 also heatwaves moved by 1 to 14 years; the wider interval is read. Holm over the four tests, 5%; *clear* as before.
+- **Beside it, without a verdict:** the rates themselves; how long poor water lasts at these rates (8 days divided by the chance to recover); the zone from chlorophyll-a; each sea; and how the long-run share of hospitable water would change if a heatwave changed only one of the two rates.
+
+**Expected:** S1 above 0, S2 below 0, S3 above 0, S4 below 0. We expect the larger part of the heatwave loss to come from water held down, because a heatwave lasts longer than one period; that guess can fail.
+
+No result here changes the story's four tests.
+
+---
+
 ## Outputs
 
 `docs/reports/zone_maps.md`, `confusion_matrices.md`, `ship_checks_new.md`, `new_inputs.md`, `other_seas.md`,
-`model_settings.md`; for Parts G to K `early_years.md`, `floats.md` and `other_products.md`; for Part L `forecast_deep.md`; for Part M `moving_normal.md`; for Part N `event_size.md`; for Part A7 `bay_counts.md`; for Parts O to R `fresh_lid.md`; each written by a `picopast` command.
+`model_settings.md`; for Parts G to K `early_years.md`, `floats.md` and `other_products.md`; for Part L `forecast_deep.md`; for Part M `moving_normal.md`; for Part N `event_size.md`; for Part A7 `bay_counts.md`; for Parts O to R `fresh_lid.md`; for Part S `tipping.md`; each written by a `picopast` command.
 
 ## Change log
 
@@ -772,3 +798,4 @@ No result here changes the story's four tests.
 | 2026-12-30, 10:00 | Results of Part Q are in (`docs/reports/fresh_lid.md`): it *holds* in 1997–2011, freshest minus saltiest +5.0 [+0.6, +12.4] points, only just clear and smaller than in 2012–2026 (+14.1 [+9.5, +18.7] for the same record). The control shows the shelter. The fresh part is not untouched: it lost 4.7 [3.3, 6.0] points in the early years | result |
 | 2026-12-30, 10:22 | Part R added: why the fresh Bay is sheltered, a lid that is there anyway or water below that stays cool. Written before layering or the temperature at 100 m was split by salinity in heatwaves | added later, before its results |
 | 2026-12-30, 10:23 | Results of Part R are in (`docs/reports/fresh_lid.md`): *no explanation is shown*. R1 +0.09 [−0.23, +0.41] in log10, R2 +0.08 °C [−0.17, +0.32]; we had expected R1 below 0, and that did not come out. With the temperature at 100 m held 98% of the shelter stays, with the mixed-layer depth held 87% | result |
+| 2026-12-30, 10:31 | Part S added: do heatwaves tip hospitable water over or hold poor water down, and do cyclones rescue or protect? Written before any change of state was split by either | added later, before its results |

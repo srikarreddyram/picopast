@@ -773,10 +773,34 @@ No result here changes the story's four tests.
 
 ---
 
+## Part U. Are there places that cyclones bring back?
+
+Written on 30 December 2026, 11:16, after Parts A to T were known and before what cyclones add was worked out for a single place. Only the number of storms per place was looked at: 68 storms with a look before and after,
+in 104 of 190 squares of 2° by at least two of them, but in only 28 squares by two storms in each half of the record. A map from the early years tested on the later ones, as in Part T, would therefore be too weak. This part asks the question in another way.
+
+**What we already know, so this is not blind.** Cyclones rescue poor water and protect good water on average (Part S). What a storm adds shows no link with the salinity below it (Part O) nor with its wind, speed or sea level (Part N). So a clear answer here is not to be expected.
+
+- **What a storm adds to a cell:** the state after it (1 hospitable, 0 not), minus the share of storm-free cells that were hospitable after the same number of periods, starting from the same state, in the same sea and season and among cells
+  equally often hospitable (the strata of Part S). So water that was poor before, and would have recovered anyway, does not count as a rescue.
+- **Places:** squares of 2° by 2°. One value per storm and square: the area mean over its cells, at least 4 of them.
+- **Tests:**
+  - **U1, the same place, another storm:** the correlation between what two storms of *different years* add in the same square, over all such pairs (values centred within each sea). Expected above 0. Chance: every storm's values are pushed along its own row of squares by a random number
+    of places, 2,000 times. That keeps the strength of each storm and the likeness of neighbours, and breaks only the tie to the place.
+  - **U2, refuges:** what cyclones add in the other good water minus what they add in the refuges of Part T (1° map of 2012–2019), cell by cell, within sea. Expected above 0: water that suffers more from a lid should gain more when it is broken. We are not sure of the sign.
+- **Intervals:** 2,000 draws of whole years; for U2 also storms laid over 14 wrong years, and the wider is read. Holm over the two tests, 5%. *Clear:* corrected p below 0.05 and the interval without 0.
+- **How weak a tie could we see?** The smallest correlation U1 could tell from chance is given beside the result, so that "not clear" cannot be read as "none".
+- **Beside it, without a verdict:** each sea; squares of 3°; the zone from chlorophyll-a.
+- **The three kinds of water** (a description, no test): on the 1° map, *refuges*; other good water *often reached* by cyclones (within 150 km of a storm in at least a third of the years 2012–2026); and other good water *seldom reached*. For each: its share of the area, its time in heatwaves, its loss.
+- **Reading.** If U1 is clear and above 0: *cyclones help more in some places than in others*. If not: *it cannot be shown that the place matters*; then the map shows only how often cyclones come, and says so.
+
+No result here changes the story's four tests.
+
+---
+
 ## Outputs
 
 `docs/reports/zone_maps.md`, `confusion_matrices.md`, `ship_checks_new.md`, `new_inputs.md`, `other_seas.md`,
-`model_settings.md`; for Parts G to K `early_years.md`, `floats.md` and `other_products.md`; for Part L `forecast_deep.md`; for Part M `moving_normal.md`; for Part N `event_size.md`; for Part A7 `bay_counts.md`; for Parts O to R `fresh_lid.md`; for Part S `tipping.md`; for Part T `refuges.md`; each written by a `picopast` command.
+`model_settings.md`; for Parts G to K `early_years.md`, `floats.md` and `other_products.md`; for Part L `forecast_deep.md`; for Part M `moving_normal.md`; for Part N `event_size.md`; for Part A7 `bay_counts.md`; for Parts O to R `fresh_lid.md`; for Part S `tipping.md`; for Part T `refuges.md`; for Part U `rescued.md`; each written by a `picopast` command.
 
 ## Change log
 
@@ -829,3 +853,4 @@ No result here changes the story's four tests.
 | 2026-12-30, 10:35 | Results of Part S are in (`docs/reports/tipping.md`): all four clear, as expected. In a heatwave good water turns poor more often (22.5% against 13.8% in 8 days, +8.7 [+7.1, +10.6]) and poor water recovers less often (7.1% against 13.9%, −6.8 [−8.2, −5.5]); after a cyclone poor water recovers more often (+23.4 [+16.5, +30.4]) and good water turns poor less often (−8.9 [−13.0, −3.8], not clear in the Arabian Sea alone). Holding down counts more than tipping over, as guessed. Post hoc checks (same year, no warming trend, wrong years, begun or going on) change no verdict | result |
 | 2026-12-30, 10:36 | Part T added: are there places that keep their hospitable water in heatwaves, and does a map of 2012–2019 hold in 2020–2026? Written before any loss was worked out for a single place | added later, before its results |
 | 2026-12-30, 10:39 | Results of Part T are in (`docs/reports/refuges.md`): *there are refuges, and they are more than good places*. A map of 2012–2019 holds in 2020–2026: T1 ρ = +0.33 [+0.02, +0.64], T2 +9.7 [+5.0, +14.5] points, T3 +6.7 [+3.2, +10.2], all clear. Post hoc, compared within the same year only, T2 is +4.5 [+1.9, +7.0], about half; both numbers are to be given together. Alone, the Bay without its freshest third cannot show refuges, and the Arabian Sea cannot show that they are more than good places (as we expected for T3) | result |
+| 2026-12-30, 11:16 | Part U added: do different cyclones do the same at the same place, and do refuges gain less? Written before what cyclones add was worked out for a single place; the numbers of storms per place were known | added later, before its results |

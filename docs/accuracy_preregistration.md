@@ -746,10 +746,37 @@ No result here changes the story's four tests.
 
 ---
 
+## Part T. Are there refuges?
+
+Written on 30 December 2026, 10:36, after Parts A to S were known and before any loss in heatwaves was worked out for a single place. Only the number of observations per place was looked at.
+
+**The question.** Heatwaves take hospitable water on average. Are there places that keep theirs, and is it the same places again years later? A map made from one set of years always has better and worse places, by chance alone.
+It is worth something only if it holds in years that did not go into it.
+
+**What we already know, so this is not blind.** In the Bay of Bengal the fresh waters lose less (Part O), in both 2012–2026 and 1997–2011 (Part Q). So some persistence in the Bay is likely. The Arabian Sea showed no such link.
+
+- **Places:** squares of 1° by 1° with study cells. **The map** is made from 2012–2019, **the test** from 2020–2026. Nothing of the test years enters the map.
+- **Loss of a place:** the hospitable-water anomaly of the story in heatwave water (at least 50% of days) minus normal water (below 10%), storm-free, within season, averaged over the seasons with the weights of Part N, in points.
+- **Candidates:** places whose normal water was hospitable at least a third of the time in 2012–2019 (a place with nothing to lose is no refuge), with at least 100 cell-periods in heatwaves in each of the two sets of years.
+- **Refuges:** in each sea, the third of the candidates with the smallest loss in 2012–2019.
+- **Tests**, all in 2020–2026:
+  - **T1:** rank correlation over all candidates between the loss in 2012–2019 and in 2020–2026. Expected above 0.
+  - **T2:** the change in heatwaves in the refuges minus that in the other candidates, in points, within sea. Expected above 0 (refuges lose less).
+  - **T3:** T2 again, among places that are equally often hospitable in normal water (thirds within each sea, 2012–2019). Expected above 0. This asks if the map knows more than *where the water is usually good*.
+- **Intervals:** 2,000 draws of whole years (T1: in each set of years on its own; T2 and T3: the map is fixed, the test years are drawn), and the heatwaves of the test years moved by 1 to 14 years; the wider interval is read. Holm over the three tests, 5%; *clear* as before.
+- **Beside it, without a verdict:** each sea; the Bay without its freshest third (Part O); the map made from the later years and tested on the earlier; the zone from chlorophyll-a; how much of the hospitable water left in heatwaves lies in the refuges, against their share of the area; the map itself.
+- **Reading.** *There are refuges* if T2 is clear and above 0; *and they are more than good places* if T3 is too. If T2 is not clear: *no lasting refuges can be shown*, and no map is offered.
+
+**Expected:** all three above 0; we are least sure of T3, and expect the Arabian Sea alone to stay open.
+
+No result here changes the story's four tests.
+
+---
+
 ## Outputs
 
 `docs/reports/zone_maps.md`, `confusion_matrices.md`, `ship_checks_new.md`, `new_inputs.md`, `other_seas.md`,
-`model_settings.md`; for Parts G to K `early_years.md`, `floats.md` and `other_products.md`; for Part L `forecast_deep.md`; for Part M `moving_normal.md`; for Part N `event_size.md`; for Part A7 `bay_counts.md`; for Parts O to R `fresh_lid.md`; for Part S `tipping.md`; each written by a `picopast` command.
+`model_settings.md`; for Parts G to K `early_years.md`, `floats.md` and `other_products.md`; for Part L `forecast_deep.md`; for Part M `moving_normal.md`; for Part N `event_size.md`; for Part A7 `bay_counts.md`; for Parts O to R `fresh_lid.md`; for Part S `tipping.md`; for Part T `refuges.md`; each written by a `picopast` command.
 
 ## Change log
 
@@ -800,3 +827,4 @@ No result here changes the story's four tests.
 | 2026-12-30, 10:23 | Results of Part R are in (`docs/reports/fresh_lid.md`): *no explanation is shown*. R1 +0.09 [−0.23, +0.41] in log10, R2 +0.08 °C [−0.17, +0.32]; we had expected R1 below 0, and that did not come out. With the temperature at 100 m held 98% of the shelter stays, with the mixed-layer depth held 87% | result |
 | 2026-12-30, 10:31 | Part S added: do heatwaves tip hospitable water over or hold poor water down, and do cyclones rescue or protect? Written before any change of state was split by either | added later, before its results |
 | 2026-12-30, 10:35 | Results of Part S are in (`docs/reports/tipping.md`): all four clear, as expected. In a heatwave good water turns poor more often (22.5% against 13.8% in 8 days, +8.7 [+7.1, +10.6]) and poor water recovers less often (7.1% against 13.9%, −6.8 [−8.2, −5.5]); after a cyclone poor water recovers more often (+23.4 [+16.5, +30.4]) and good water turns poor less often (−8.9 [−13.0, −3.8], not clear in the Arabian Sea alone). Holding down counts more than tipping over, as guessed. Post hoc checks (same year, no warming trend, wrong years, begun or going on) change no verdict | result |
+| 2026-12-30, 10:36 | Part T added: are there places that keep their hospitable water in heatwaves, and does a map of 2012–2019 hold in 2020–2026? Written before any loss was worked out for a single place | added later, before its results |

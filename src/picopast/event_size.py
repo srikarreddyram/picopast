@@ -82,6 +82,78 @@ def per_storm(pts: pd.DataFrame, sid: np.ndarray, usable: np.ndarray, n: int) ->
     return out
 
 
+# ---------------------------------------------------------------- attempts to break the heatwave result (post hoc)
+
+def same_year(s: np.ndarray, w: np.ndarray, W: np.ndarray, a: int, b: int) -> np.ndarray:
+    """Group a minus group b within one year and stratum, so that a poor year cannot pass for a strong heatwave."""
+    diff = C.mean_of(s[:, a], w[:, a]) - C.mean_of(s[:, b], w[:, b])
+    with np.errstate(invalid="ignore", divide="ignore"):
+        k = np.where(np.isfinite(diff), w[:, a] * w[:, b] / (w[:, a] + w[:, b]), 0.0)
+    return C.mean_of((W @ (np.nan_to_num(diff) * k)).sum(axis=1), (W @ k).sum(axis=1))
+
+
+def moved(g: np.ndarray, years: int) -> np.ndarray:
+    """The heatwaves with their sizes, moved in a circle by whole years of 46 periods."""
+    return np.roll(g, 46 * years, axis=0)
+
+
+def _check(job) -> tuple[str, dict]:
+    """One field against both measures, in a process of its own."""
+    label, A, k, shifts, n_boot = job
+    W = C.year_weights(k["n_years"], n_boot)
+
+    def add(g, stratum=k["stratum"], n=8):
+        return heat_sums(A, g, k["free"], k["area"], k["year"], stratum, k["n_years"], n)
+
+    out = {}
+    for name in HEAT:
+        g, other = k["group"][name], k["group"][HEAT[1 - HEAT.index(name)]]
+        s, w = add(g)
+        r = {"test": C.summary(between(s, w, W, 2, 0)), "same_year": C.summary(same_year(s, w, W, 2, 0))}
+        for i, sea in enumerate(H.SEAS):
+            r[sea] = C.summary(between(s[:, :, 4 * i:4 * i + 4], w[:, :, 4 * i:4 * i + 4], W, 2, 0))
+        # within one third of the other measure, so that long heatwaves cannot pass for strong ones
+        r["other_held"] = C.summary(between(*add(g, k["stratum"] + 8 * np.clip(other, 0, 2) * (other < 3), 24), W, 2, 0))
+        r["moved"] = [float(between(*add(moved(g, n)), W[:1], 2, 0)[0]) for n in shifts]
+        out[name] = r
+    return label, out
+
+
+def checks(cfg: Config | None = None, n_boot: int = C.N_BOOT) -> dict:
+    """Looked at after the result; each could have taken it away. Added to the saved results under ``post_hoc``."""
+    from concurrent.futures import ProcessPoolExecutor
+    from multiprocessing import get_context
+
+    cfg = cfg or load_config()
+    d = C.inputs(cfg)
+    cells = d["cells"]
+    la, lo = np.meshgrid(d["lat"], d["lon"], indexing="ij")
+    far = H.nearest_fix_km(la[cells], lo[cells], d["fixes"], d["starts"], d["ends"]) > H.FREE_KM
+    free = np.zeros_like(far)
+    free[2:] = far[2:] & far[1:-1] & far[:-2]
+    four = pd.Series(H.four_seasons(d["starts"].month)).map({s: i for i, s in enumerate(C.FOUR)}).to_numpy(int)
+    hw = d["hw"][:, cells]
+    years, year = np.unique(d["starts"].year, return_inverse=True)
+    k = {"free": free, "area": H.cell_area_km2(d["lat"], d["lon"])[cells], "year": year, "n_years": len(years),
+         "stratum": (lo[cells] >= storms.SPLIT_LON).astype(int)[None, :] * 4 + four[:, None],
+         "group": {n: np.where(hw < storms.NORMAL, 3, thirds(x, hw >= storms.HOT)[0]) for n, x in heat_measures(cfg, d).items()}}
+    chl, _, _ = H.load_record(cfg, "chl", d["starts"])
+    fields = {"zone": H.zone(d["values"], cells, d["lon"], d["starts"], d["base"])["A"],
+              "chlorophyll zone": H.zone(chl, cells, d["lon"], d["starts"], d["base"])["A"],
+              "index (SD)": H.index_anomaly(d["values"], cells, d["starts"], d["base"])}
+    jobs = [(n, x[:, cells], k, range(1, 15) if n == "zone" else (), n_boot) for n, x in fields.items()]
+    with ProcessPoolExecutor(3, mp_context=get_context("spawn")) as pool:
+        got = dict(pool.map(_check, jobs))
+    path = OUT / "event_size.json"
+    res = json.loads(path.read_text())
+    for n in HEAT:
+        if abs(res["heat"][n]["test"]["estimate"] - got["zone"][n]["test"]["estimate"]) > 1e-6:
+            raise ValueError("the checks do not start from the published result")
+    res["post_hoc"] = got
+    path.write_text(json.dumps(res, indent=1, default=float))
+    return got
+
+
 # ---------------------------------------------------------------- the run
 
 def heat_measures(cfg: Config, d: dict) -> dict:
@@ -101,9 +173,12 @@ def heat_measures(cfg: Config, d: dict) -> dict:
     out = {k: np.full((T, int(cells.sum())), np.nan, np.float32) for k in HEAT}
     with xr.open_dataset(cfg.path("interim") / "storms" / "oisst_daily_mhw.nc") as src:
         when = pd.DatetimeIndex(src["time"].values)
+        step = src["ssta"].encoding.get("chunksizes", (1831,))[0]                     # each block of the file is unpacked once
+        ssta, excess = (np.concatenate([src[v][i:i + step].values[:, cells].astype(np.float32) for i in range(0, len(when), step)])
+                        for v in ("ssta", "excess"))
         for t, (a, b) in enumerate(zip(d["starts"], d["ends"])):
             i, j = when.searchsorted(a), when.searchsorted(b + pd.Timedelta(days=1))
-            out["strength"][t] = strength_of(src["ssta"][i:j].values[:, cells], src["excess"][i:j].values[:, cells])
+            out["strength"][t] = strength_of(ssta[i:j], excess[i:j])
             i, j = days.searchsorted(a), days.searchsorted(b + pd.Timedelta(days=1))
             last = hot[i:j].shape[0] - 1 - np.argmax(hot[i:j][::-1] > 0, axis=0)          # the last heatwave day of the period
             out["age"][t] = np.take_along_axis(age_day[i:j], last[None], axis=0)[0]

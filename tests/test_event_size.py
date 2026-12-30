@@ -52,3 +52,21 @@ def test_storm_measures_use_only_the_usable_discs():
 def test_break_even_turns_the_interval_round():
     r = E.break_even({"estimate": 0.2, "lo": 0.1, "hi": 0.5})
     assert (r["estimate"], r["lo"], r["hi"]) == (5.0, 2.0, 10.0)
+
+
+def test_poor_years_do_not_pass_for_strong_heatwaves():
+    rng = np.random.default_rng(2)
+    T, N, years = 300, 80, 10
+    year = np.arange(T) * years // T
+    strong = rng.random((T, N)) < 0.1 + 0.08 * year[:, None]                      # strong ones are common in late years,
+    A = -0.05 * year[:, None] + rng.normal(0, 0.3, (T, N))                        # which are poorer for another reason
+    s, w = E.heat_sums(A, np.where(strong, 2, 0), np.ones((T, N), bool), np.ones(N), year, np.zeros((T, N), int), years)
+    W = C.year_weights(years, 200)
+    assert E.between(s, w, W, 2, 0)[0] < -0.05
+    assert E.same_year(s, w, W, 2, 0)[0] == pytest.approx(0, abs=0.015)
+
+
+def test_moving_by_years_keeps_the_heatwaves_whole():
+    g = np.arange(138).reshape(138, 1)
+    np.testing.assert_array_equal(np.sort(E.moved(g, 1), axis=0), g)
+    assert E.moved(g, 1)[46, 0] == 0

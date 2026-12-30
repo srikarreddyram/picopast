@@ -536,6 +536,16 @@ def _moving_normal(args):
     print(moving_normal_report.write())
 
 
+def _event_size(args):
+    from picopast import event_size, event_size_report
+
+    if not args.report_only:
+        cfg = load_config(args.config)
+        event_size.run(cfg)
+        event_size.checks(cfg)
+    print(event_size_report.write())
+
+
 def _release(args):
     from picopast import release
 
@@ -734,6 +744,9 @@ def main(argv=None):
     c = sub.add_parser("moving-normal", help="the story's tests with heatwaves counted without the warming trend, and against the 30 years before each year (rule written first)")
     c.add_argument("--report-only", action="store_true", help="rewrite the page from the saved results")
     c.set_defaults(func=_moving_normal)
+    c = sub.add_parser("event-size", help="does the size of a heatwave or a cyclone matter for hospitable water? (rule written first)")
+    c.add_argument("--report-only", action="store_true", help="rewrite the page from the saved results")
+    c.set_defaults(func=_event_size)
     c = sub.add_parser("second-program", help="the headline numbers again, by programs that share no code with this one (about twelve minutes)")
     c.add_argument("--report-only", action="store_true", help="rewrite the page from the saved results")
     c.add_argument("--keep-record", action="store_true", help="do not build the index record again from the raw files (saves eight minutes)")

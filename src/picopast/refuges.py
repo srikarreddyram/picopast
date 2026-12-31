@@ -138,10 +138,8 @@ def scored(z: dict, hot: np.ndarray, normal: np.ndarray, k: dict, learn: np.ndar
             "map": {"first": first[0].tolist(), "second": of_places(d[:1], kk[:1])[0].tolist(), "usual": usual.tolist(), "third": third.tolist()}}
 
 
-def pieces(cfg: Config, size: int = 1) -> dict:
-    """The record cut into places."""
-    d = C.inputs(cfg)
-    sc = C.scene_for(d)
+def cut(d: dict, sc: dict, size: int = 1) -> dict:
+    """A record and its scene cut into places."""
     cells = sc["cells"]
     lat, lon = (np.broadcast_to(x, cells.shape)[cells] for x in (d["lat"][:, None], d["lon"][None, :]))
     place, corner = places(lat, lon, size)
@@ -150,6 +148,12 @@ def pieces(cfg: Config, size: int = 1) -> dict:
     k = {"free": sc["cell_free"], "area": area, "year": sc["year_of_period"], "years": np.asarray(sc["years"]), "n_years": len(sc["years"]),
          "season": seasons(sc["starts"]), "place": place, "n_places": len(corner), "place_sea": (share >= 0.5).astype(int)}
     return {"d": d, "sc": sc, "k": k, "corner": corner, "lat": lat, "lon": lon, "hot": sc["hw_cells"] >= storms.HOT, "normal": sc["hw_cells"] < storms.NORMAL}
+
+
+def pieces(cfg: Config, size: int = 1) -> dict:
+    """The story's record cut into places."""
+    d = C.inputs(cfg)
+    return cut(d, C.scene_for(d), size)
 
 
 def zone_of(d: dict, values: np.ndarray, cells: np.ndarray) -> dict:

@@ -566,6 +566,15 @@ def _refuges(args):
     print(refuges_report.write(cfg=cfg))
 
 
+def _old_refuges(args):
+    from picopast import old_refuges, old_refuges_report
+
+    cfg = load_config(args.config)
+    if not args.report_only:
+        old_refuges.run(cfg)
+    print(old_refuges_report.write(cfg=cfg))
+
+
 def _rescued(args):
     from picopast import rescued, rescued_report
 
@@ -818,6 +827,9 @@ def main(argv=None):
     c = sub.add_parser("refuges", help="places that keep their hospitable water in heatwaves: a map of 2012-2019 tested on 2020-2026 (rule written first)")
     c.add_argument("--report-only", action="store_true", help="rewrite the page from the saved results")
     c.set_defaults(func=_refuges)
+    c = sub.add_parser("old-refuges", help="were the refuges there in 1997-2011, and do they give less shelter now? After refuges and early-years (rule written first)")
+    c.add_argument("--report-only", action="store_true")
+    c.set_defaults(func=_old_refuges)
     c = sub.add_parser("rescued", help="do different cyclones do the same at the same place, and do refuges gain less? After refuges (rule written first)")
     c.add_argument("--report-only", action="store_true", help="rewrite the page from the saved results")
     c.set_defaults(func=_rescued)

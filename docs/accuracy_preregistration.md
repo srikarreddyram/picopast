@@ -820,10 +820,38 @@ The published forecast, the live series and the story do not change, whatever co
 
 ---
 
+## Part W. Were the refuges there in 1997 to 2011, and do they give less shelter now?
+
+Written on 31 December 2026, 08:43, after Parts A to V were known and before any loss in 1997–2011 was worked out for a single place. Only the number of observations per place and era was looked at.
+
+**The question.** The refuge map of Part T comes from 2012–2019 and held in 2020–2026. If it shows something lasting, the same squares should have lost less in 1997–2011 too, with other satellites and other heatwaves. And if refuges exist, are they wearing out?
+
+**What we already know, so this is not blind.** In 1997–2011 heatwaves took about half of what they take now (Part G: −7.5 against −13.2 points in the same record). The fresh Bay lost less then as well, but only just clearly (Part Q: +5.0 [+0.6, +12.4]), and much of the Bay's map is that fresh water. So some agreement in the Bay is likely.
+All 477 candidate squares have at least 100 cell-periods in heatwaves in 1997–2011. Two years, 1998 and 2010, hold 37% of that heatwave water.
+
+- **The map is not made again.** Refuges, other good water and the thirds of usual share are those saved by Part T. **The record** is the early record of Part G (OC-CCI), in the story's own waters, so that the squares are the same ones. Candidates need 100 cell-periods in heatwaves in 1997–2011.
+- **A control first.** The difference of T2 in 2020–2026, worked out with the early record. If it is not above 0 with a clear interval, this record cannot see refuges and the results are shown without a reading.
+- **Tests in 1997–2011**, normal state from 1997–2011 as in Part G, loss of a place as in Part T:
+  - **W1:** rank correlation over the candidates between the loss in 2012–2019 (the map) and in 1997–2011. Expected above 0.
+  - **W2:** the change in heatwaves in the refuges minus that in the other candidates, in points, within sea. Expected above 0.
+  - **W3:** W2 among places that are equally often hospitable (thirds of Part T). Expected above 0.
+- **W4, less shelter now?** The change in heatwaves in the refuges in 2020–2026 minus the same in 1997–2011, in points. Both from the early record, both against one normal state, 2012–2019, which belongs to neither era. Below 0: refuges lose more now. Expected below 0, because losses grew everywhere.
+- **Intervals:** 2,000 draws of whole years (W4: each era on its own; W1: the map is fixed), and the heatwaves moved to wrong years inside their own era (1997–2011: 1 to 13 years; 2020–2026 as in Part T); the wider interval is read. Holm over the four tests, 5%; *clear* as before.
+- **Reading.** *The refuges are older than the map* if W2 is clear and above 0; *and were more than good places* if W3 is too. If W2 is clear and below 0: *the map does not hold in the past*. Otherwise: *it cannot be shown that the refuges were there*. The number compared only within the same year is given in the same sentence as W2, as Part T taught us, and if it is not clear the page says that the result is not secure.
+  W4 clear and below 0: *refuges lose more than they did*. Otherwise: *no wearing out can be shown*, which is not the same as *none*.
+- **Beside it, without a verdict:** each sea; the Bay without its freshest third; July 2002 to 2011 only; without 1998 and 2010; W2 within the same year; the same loss growth in the other good water and in the difference between the two; W4 with heatwaves of equal strength (thirds of the mean temperature anomaly of the early years);
+  a map made from 1997–2011 alone and tested on 2012–2026, with how many of its refuges are those of Part T; the share of refuge water still good in a heatwave in each era.
+
+**Expected:** W1 to W3 above 0 but smaller than in 2020–2026, W3 least sure, the Arabian Sea alone not clear; W4 below 0.
+
+No result here changes the story's four tests or the reading of Part T. If the map does not hold in the past, the page of Part T says so.
+
+---
+
 ## Outputs
 
 `docs/reports/zone_maps.md`, `confusion_matrices.md`, `ship_checks_new.md`, `new_inputs.md`, `other_seas.md`,
-`model_settings.md`; for Parts G to K `early_years.md`, `floats.md` and `other_products.md`; for Part L `forecast_deep.md`; for Part M `moving_normal.md`; for Part N `event_size.md`; for Part A7 `bay_counts.md`; for Parts O to R `fresh_lid.md`; for Part S `tipping.md`; for Part T `refuges.md`; for Part U `rescued.md`; for Part V `refuge_forecast.md`; each written by a `picopast` command.
+`model_settings.md`; for Parts G to K `early_years.md`, `floats.md` and `other_products.md`; for Part L `forecast_deep.md`; for Part M `moving_normal.md`; for Part N `event_size.md`; for Part A7 `bay_counts.md`; for Parts O to R `fresh_lid.md`; for Part S `tipping.md`; for Part T `refuges.md`; for Part U `rescued.md`; for Part V `refuge_forecast.md`; for Part W `old_refuges.md`; each written by a `picopast` command.
 
 ## Change log
 
@@ -881,3 +909,4 @@ The published forecast, the live series and the story do not change, whatever co
 | 2026-12-30, 11:46 | Part V added: does the refuge map help the forecast, is the forecast better in refuges, and is the map useful without a satellite view? Written before any forecast was scored by refuge or given the map | added later, before its results |
 | 2026-12-30, 11:50 | Results of Part V are in (`docs/reports/refuge_forecast.md`): *the map adds nothing to the forecast that we can detect*. None of the five tests is clear: V1 +0.02% [−0.11, +0.15] and −0.08% [−0.24, +0.09], V2 +2.8 [−0.5, +6.5] and +3.1 [−1.6, +7.8] points, V3 +0.7% [−1.4, +2.2]. We had expected V2 and V3 above 0; that cannot be shown. Nothing published changes | result |
 | 2026-12-30, 12:55 | **Correction to Parts S and U**, found when a second program computed Parts N, O, S and T again (`docs/reports/second_program.md`). Cell-periods whose usual share of good water is not known (4% of the record) had been counted as *seldom good*; they belong to no class and are now left out. S1 +8.7 → +9.4 [+7.7, +11.3], S2 −6.8 → −7.0 [−8.4, −5.6], S3 +23.4 → +22.9 [+16.2, +30.0], S4 −8.9 → −8.7 [−13.0, −3.2]; U1 +0.03 [−0.10, +0.16]; U2 +11.7 → +12.7 [+2.0, +23.3], like with like +8.3 [−1.3, +19.1]. No reading changes. The refuges of Part T are found again square by square (159 of 159) | correction |
+| 2026-12-31, 08:43 | Part W added: were the refuges there in 1997–2011, and do they give less shelter now? Written before any loss of those years was worked out for a single place; the numbers of observations were known | added later, before its results |

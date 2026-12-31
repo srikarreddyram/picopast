@@ -83,6 +83,14 @@ def _row(label: str, r: dict) -> str:
     return f"| {label} | {num(t['T1'])} | {pts(t['T2'])} | {pts(t['T3'])} | {pts(r['refuges'])} | {pts(r['others'])} |"
 
 
+def older(path: Path = Path("data/interim/accuracy/old_refuges/old_refuges.json")) -> list[str]:
+    """One line on the years before the map (Part W), if they have been looked at."""
+    if not path.exists():
+        return []
+    r = json.loads(path.read_text())
+    return [f"- **Older than the map?** Held against 1997–2011, by Part W: {r['reading']}. The difference then: {pts(r['tests']['W2'])} points, and {pts(r['beside'][SAME]['gap'])} within the same year (`old_refuges.md`)."]
+
+
 def write(res: dict | None = None, path: Path = REPORT, cfg: Config | None = None) -> Path:
     res = res or load()
     plot(res, cfg or load_config())
@@ -98,7 +106,7 @@ def write(res: dict | None = None, path: Path = REPORT, cfg: Config | None = Non
          f"- **The careful number is smaller.** With heatwave and normal water compared only within the same year, the difference is {pts(same['tests']['T2'])} points. It is still clear, but about {same['tests']['T2']['estimate'] / T['T2']['estimate']:.0%} of the first one.",
          f"- In the strongest third of heatwave water the refuges lost {pts(strong['refuges'])} points and the others {pts(strong['others'])}. Refuges lose less; they are not untouched.",
          f"- The refuges held {res['share_of_good_hot_water']:.0%} of the good water left in heatwaves on {res['share_of_hot_water']:.0%} of the area in heatwaves. {kept['refuges']['heatwave']:.0%} of refuge water was still good in a heatwave, against {kept['others']['heatwave']:.0%} elsewhere.",
-         "", f"![Refuges](figures/{FIGURE})", "", "## The three tests", "", "| Test | Result [95%] | Corrected p | Reading |", "| --- | --- | --- | --- |"]
+         *older(), "", f"![Refuges](figures/{FIGURE})", "", "## The three tests", "", "| Test | Result [95%] | Corrected p | Reading |", "| --- | --- | --- | --- |"]
     for n, t in T.items():
         read = ("clear, as expected" if t["as_expected"] else "clear, opposite to what was expected") if t["clear"] else "not clear"
         L.append(f"| {n}. {WHAT[n]} | {num(t) if n == 'T1' else pts(t)} | {_p(t['holm_p'])} | {read} |")
@@ -115,6 +123,6 @@ def write(res: dict | None = None, path: Path = REPORT, cfg: Config | None = Non
           "## What this does not show", "", "- **Why a place is a refuge.** In the Bay it goes with fresh water, and Part R found no explanation for that.",
           "- **A safe place for all life.** The index is a satellite estimate of one group of phytoplankton. Nothing here is about fish or corals.",
           "- **A single square.** The map holds as a whole. One square can be on the wrong side by chance.",
-          "- **The far future.** The map held for seven years, in heatwaves of the strength seen so far.", ""]
+          "- **The far future.** The map held in the years looked at, in heatwaves of the strength seen so far.", ""]
     path.write_text("\n".join(L))
     return path

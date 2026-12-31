@@ -189,3 +189,114 @@ def remade(cfg: Config, ds, own: dict, m: dict, values: np.ndarray, starts, n_bo
     same = int(((third == 2) & (m["third"] == 2)).sum())
     by_luck = sum(((third == 2) & both & (m["sea"] == s)).sum() * ((m["third"] == 2) & both & (m["sea"] == s)).sum() / max((both & (m["sea"] == s)).sum(), 1) for s in (0, 1))
     return {n: r[n] for n in ("tests", "refuges", "others", "candidates", "n_refuges")} | {"same": same, "by_luck": float(by_luck), "third": third.tolist()}
+
+
+# ---------------------------------------------------------------- checks chosen after the result was seen
+
+def ratio(f: dict) -> np.ndarray:
+    """Green over the brightest blue, as a logarithm: rises with chlorophyll. No model, no place, no season."""
+    with np.errstate(invalid="ignore", divide="ignore"):
+        return -np.log10(np.fmax(np.fmax(f["Rrs_443"], f["Rrs_490"]), f["Rrs_510"]) / f["Rrs_560"])
+
+
+def _colour_year(job) -> np.ndarray:
+    from picopast import new_inputs as I
+    from picopast import reconstruct as Rec
+    from picopast.climate_maps import CELL, coarsen
+
+    cfg, starts = job
+    lat, lon, offshore = Rec._grid_and_offshore(cfg)
+    out = np.full((len(starts), lat.size // CELL, lon.size // CELL), np.nan, np.float32)
+    for i, t in enumerate(starts):
+        f = I.fields(cfg, "occci", t)
+        if f is not None:
+            bands = {f"Rrs_{b}": np.where(f[f"occci_{b}"] > 0, f[f"occci_{b}"], np.nan) for b in (443, 490, 510, 560)}
+            x = ratio(bands)
+            ok = np.isfinite(x) & offshore & np.logical_and.reduce([np.isfinite(b) for b in bands.values()])
+            out[i] = coarsen(np.where(ok, x, np.nan), ok)[::-1]
+    return out
+
+
+def colour(cfg: Config, workers: int = 6) -> tuple[np.ndarray, object]:
+    """The colour ratio on the cells of the record, 1997-2026. Cached."""
+    from concurrent.futures import ProcessPoolExecutor
+    from multiprocessing import get_context
+
+    starts, _ = H.calendar(Y.FIRST, H.LAST)
+    path = OUT / "colour.npy"
+    if not path.exists():
+        OUT.mkdir(parents=True, exist_ok=True)
+        with ProcessPoolExecutor(workers, mp_context=get_context("spawn")) as pool:
+            x = np.concatenate(list(pool.map(_colour_year, [(cfg, starts[starts.year == y]) for y in np.unique(starts.year)])))
+        np.save(path, x)
+    return np.load(path), starts
+
+
+def clumps(value: np.ndarray, xy: np.ndarray, sea: np.ndarray) -> tuple[float, float]:
+    """(share that varies smoothly, length in degrees) of an exponential correlation fitted to the ranks of ``value``."""
+    from scipy.stats import norm, rankdata
+
+    z = np.empty(len(value))
+    for s in np.unique(sea):
+        z[sea == s] = norm.ppf((rankdata(value[sea == s]) - 0.5) / (sea == s).sum())
+    dist = np.sqrt(((xy[:, None] - xy[None]) ** 2).sum(-1))
+    pair = np.triu(sea[:, None] == sea[None], 1) & (dist < 12)
+    b = np.floor(dist[pair]).astype(int)
+    n = np.bincount(b)
+    r = np.bincount(b, (z[:, None] * z[None])[pair]) / np.maximum(n, 1)
+    h = np.bincount(b, dist[pair]) / np.maximum(n, 1)
+    grid = [(float((n * (r - a * np.exp(-h / L)) ** 2).sum()), a, L) for a in np.linspace(0.05, 1, 20) for L in np.linspace(0.5, 12, 47)]
+    return min(grid)[1:]
+
+
+def clumpy_maps(m: dict, n: int = 2000, seed: int = C.SEED, wider: float = 1.0) -> tuple[np.ndarray, tuple[float, float]]:
+    """Made-up maps of loss, as clumpy as the real one, for the candidates. ``wider``: clumps this many times as wide."""
+    who, xy = m["who"], m["corner"][m["who"]] * [1.0, np.cos(np.radians(15))]
+    a, L = clumps(m["loss"][who], xy, m["sea"][who])
+    L *= wider
+    dist = np.sqrt(((xy[:, None] - xy[None]) ** 2).sum(-1))
+    S = np.linalg.cholesky(a * np.exp(-dist / L) + (1 - a + 1e-9) * np.eye(len(xy)))
+    out = np.full((n, len(who)), np.nan)
+    out[:, who] = np.random.default_rng(seed).standard_normal((n, len(xy))) @ S.T
+    return out, (a, L)
+
+
+def by_luck(m: dict, A: np.ndarray, hot: np.ndarray, normal: np.ndarray, k: dict, use: np.ndarray, maps: np.ndarray) -> dict:
+    """How often a made-up map does as well as the real one."""
+    d, kk = R.change(*R.by_place(A, hot, normal, k), use.astype(float)[None])
+    now = R.of_places(d, kk)[:, m["who"]]
+
+    def measures(loss, third):
+        refuge, rest = third == 2, (third == 0) | (third == 1)
+        return (float(R.rank_link(loss[None, m["who"]], now)[0]), float(R.gap(d, kk, refuge, rest, m["sea"])[0]), float(R.gap(d, kk, refuge, rest, m["sea"] * 3 + m["good"])[0]))
+
+    real = measures(m["loss"], np.where(m["who"], m["third"], -1))
+    fake = np.array([measures(x, R.thirds(np.nan_to_num(x), m["who"], m["sea"])) for x in maps])
+    return {n: {"real": real[i], "as_good": float((fake[:, i] >= real[i]).mean()), "highest_5": float(np.percentile(fake[:, i], 95))} for i, n in enumerate(("rank", "gap", "gap_good"))}
+
+
+def checks(cfg: Config | None = None, n_boot: int = C.N_BOOT, n_maps: int = 2000) -> dict:
+    """Attempts to break the result; none changes a verdict."""
+    cfg = cfg or load_config()
+    m = saved_map(json.loads((R.OUT / "refuges.json").read_text()))
+    ds, own = Y.build(cfg), C.inputs(cfg)
+    d = Y.years_of(cfg, ds, cells=own["cells"])
+    old, new, cells = R.cut(d, scene_of(d)), R.cut(own, C.scene_for(own)), own["cells"]
+    x, starts = colour(cfg)
+    then, now = x[np.isin(starts, d["starts"])], x[np.isin(starts, own["starts"])]
+    late = new["k"]["years"] > R.LAST_OF_MAP
+    zone = {"then": H.zone(then, cells, own["lon"], d["starts"], d["base"])["A"][:, cells], "now": H.zone(now, cells, own["lon"], own["starts"], own["base"])["A"][:, cells]}
+    a = (old["hot"], old["normal"], old["k"])
+    b = (new["hot"], new["normal"], new["k"])
+    res = {"colour": {"1997–2011": looked_at(m, zone["then"], *a, range(1, len(d["starts"]) // 46), n_boot=n_boot)[0],
+                      "1997–2011, only within the same year": looked_at(m, zone["then"], *a, range(1, len(d["starts"]) // 46), n_boot=n_boot, compare=R.change_within_years)[0],
+                      "2020–2026": looked_at(m, zone["now"], *b, range(1, 15), use=late, n_boot=n_boot, seed=C.SEED + 1)[0]}}
+    everything = np.ones(old["k"]["n_years"], bool)
+    A = {"early": H.zone(d["values"], cells, own["lon"], d["starts"], d["base"])["A"][:, cells], "story": H.zone(own["values"], cells, own["lon"], own["starts"], own["base"])["A"][:, cells]}
+    for name, wider in (("clumpy", 1.0), ("clumps twice as wide", 2.0)):
+        maps, shape = clumpy_maps(m, n_maps, wider=wider)
+        res[name] = {"smooth_share": shape[0], "length_deg": shape[1], "maps": n_maps, "1997–2011": by_luck(m, A["early"], *a, everything, maps),
+                     "2020–2026 (Part T)": by_luck(m, A["story"], *b, late, maps)}
+    path = OUT / "old_refuges.json"
+    path.write_text(json.dumps(json.loads(path.read_text()) | {"post_hoc": res}, indent=1, default=float))
+    return res

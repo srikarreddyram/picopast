@@ -13,7 +13,7 @@ import pytest
 from picopast import mhw, moving_normal, moving_normal_report, second_look, storms, story
 
 FOLDER = Path(__file__).parent.parent / "scripts/second_program"
-ALLOWED = {"json", "sys", "pathlib", "concurrent", "numpy", "pandas", "xarray", "lightgbm", "balance", "forecast"}
+ALLOWED = {"json", "sys", "pathlib", "concurrent", "numpy", "pandas", "xarray", "lightgbm", "balance", "forecast", "extremes", "record"}                # the last four: its own files
 
 
 def part(name):
@@ -31,7 +31,7 @@ def part(name):
 
 def test_it_shares_no_code_with_the_package():
     files = sorted(FOLDER.glob("*.py"))
-    assert [f.stem for f in files] == ["balance", "extremes", "forecast", "network", "record", "ships", "stress"]
+    assert [f.stem for f in files] == ["balance", "extremes", "forecast", "network", "old_refuges", "record", "ships", "stress"]
     for f in files:
         for node in ast.walk(ast.parse(f.read_text())):
             names = [a.name for a in node.names] if isinstance(node, ast.Import) else [node.module] if isinstance(node, ast.ImportFrom) else []
@@ -182,7 +182,7 @@ def test_the_page_follows_the_results(tmp_path, monkeypatch):
         second["network_1"]["chances"]["brier"] += 0.001
         assert "They are the same." not in second_look.report(second).read_text()
     second.pop("network_1", None)
-    assert "deep network" not in second_look.report(second).read_text() and "six short programs" in (tmp_path / "page.md").read_text()
+    assert "deep network" not in second_look.report(second).read_text() and "seven short programs" in (tmp_path / "page.md").read_text()
     second.pop("balance_own_record", None)
     second.pop("extremes_own_record", None)
     assert "own record" not in second_look.report(second).read_text().split("## The programs")[0]
@@ -198,6 +198,19 @@ def test_the_later_results_agree_too():
         assert abs(mine[name][0] - mid) < 0.1 * (hi - lo), name
     ours = {tuple(x) for x in published["squares"]}
     assert len(ours & {tuple(x) for x in mine["squares"]}) >= 0.95 * len(ours)
+
+
+def test_the_old_refuges_agree_too():
+    """Part W: every estimate within a tenth of the width of its published interval."""
+    import json
+
+    second = second_look.load()
+    if second is None or "old_refuges" not in second or not second_look.OLD.exists():
+        pytest.skip("not run on this computer")
+    ours, theirs = json.loads(second_look.OLD.read_text())["tests"], second["old_refuges"]
+    for name, t in ours.items():
+        found = next(v for k, v in theirs.items() if k.startswith(name))
+        assert abs(found[0] - t["estimate"]) < 0.1 * (t["hi"] - t["lo"]), name
 
 
 def test_its_step_between_heatwave_and_normal_water_agrees_with_ours():

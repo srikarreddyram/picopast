@@ -1,8 +1,8 @@
 # The headline numbers, computed twice
 
-Generated 2026-12-30 by `picopast second-program`. Made on 29 December 2026, after the results were known. It is a check of the code, not a new result.
+Generated 2026-12-31 by `picopast second-program`. Made on 29 December 2026, after the results were known. It is a check of the code, not a new result.
 
-**Why.** One slip in the code could move every number of the story. So seven short programs in
+**Why.** One slip in the code could move every number of the story. So eight short programs in
 [scripts/second_program/](../../scripts/second_program/) compute the headline numbers again. They were written from the text of the
 [rules](../habitat_preregistration.md), import nothing from the project's own code and find heatwaves, storms, coast and normal values themselves.
 
@@ -91,6 +91,21 @@ Parts N, O, S and T of the [rules](../accuracy_preregistration.md), computed aga
 - **The map of refuges:** 159 of the 159 published refuges are found again on the same record, and 133 with the record made from the raw files.
 - **It found a slip.** The first comparison did not fit in S1: +8.7 published, +9.4 here. Where it is not known how often water is usually good, the first program had counted it as seldom good. Such water belongs to no class. This was corrected in Parts S and U; no reading changed. The table shows the corrected values.
 
+## The refuges in 1997 to 2011
+
+Part W, computed again on 31 December 2026, after its results were known. The map of refuges is taken as it is, because it is the thing that is tested. The last two columns use no index at all, only the blue and green light in the raw files of ESA.
+
+| What | Published | Second program, early record | Published, colour alone | Second program, colour alone |
+| --- | --- | --- | --- | --- |
+| W1 same places, rank correlation | +0.37 [+0.07, +0.67] | +0.37 [+0.07, +0.67] | +0.31 [+0.01, +0.62] | +0.30 [+0.01, +0.60] |
+| W2 refuges minus the others, 1997-2011 | +6.9 [+3.6, +10.1] | +6.9 [+3.7, +10.1] | +7.2 [+2.7, +11.7] | +7.0 [+2.7, +11.3] |
+| W3 the same among equally good places | +5.3 [+2.9, +7.7] | +5.3 [+2.9, +7.7] | +5.6 [+2.0, +9.3] | +5.5 [+2.0, +9.1] |
+| W4 refuges, 2020-2026 minus 1997-2011 | −2.8 [−6.1, +0.0] | −2.8 [−5.8, −0.0] |  | −3.6 [−7.8, +0.4] |
+| refuges, 1997-2011 | −6.3 [−7.9, −4.5] | −6.3 [−8.0, −4.6] | −9.2 [−11.7, −6.4] | −9.3 [−11.8, −6.4] |
+| others, 1997-2011 | −13.5 [−17.0, −10.0] | −13.5 [−17.0, −10.0] | −16.7 [−21.5, −12.0] | −16.6 [−21.3, −12.0] |
+
+- W4 lies on the edge: a tiny difference between two programs moves the end of its interval across 0. It is not to be used as a finding.
+
 ## The programs
 
 | File | What it computes again | Starts from |
@@ -100,6 +115,7 @@ Parts N, O, S and T of the [rules](../accuracy_preregistration.md), computed aga
 | `balance.py` | what heatwaves take, what cyclones give, the share given back, with and without the warming trend | NOAA's daily temperatures, storm tracks, the index record |
 | `stress.py` | energy stress along the storms | chlorophyll and organic carbon of Suomi NPP, temperatures, storm tracks |
 | `extremes.py` | strength of heatwaves, the fresh Bay, tipping and holding down, refuges | temperatures, storm tracks, daily salinity, the index record |
+| `old_refuges.py` | the refuges in 1997–2011 | temperatures, storm tracks, the early record or the raw colours of OC-CCI, the map of refuges |
 | `forecast.py` | the forecast of hospitable water and its scores | the index record, storm tracks |
 | `network.py` | the scores of the deep network, not its training | the chances it stored, the index record |
 

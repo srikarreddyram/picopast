@@ -18,6 +18,7 @@ from picopast import forecast_deep
 PROGRAMS = Path("scripts/second_program")
 OUT = Path("data/interim/second")
 REPORT = Path("docs/reports/second_program.md")
+OLD = Path("data/interim/accuracy/old_refuges/old_refuges.json")
 RAW = ("Q1 heatwaves take", "Q2 cyclones give, normal water", "Q3 cyclones give, heatwave water", "Q4 share given back")
 
 
@@ -49,6 +50,8 @@ def run(rebuild: bool = True) -> None:
     if (OUT / "record.npy").exists():
         group["extremes_own_record"] = _start("extremes", str(OUT / "record.npy"))
     _finish(group)
+    if all(f.exists() for f in (OLD, Path("data/interim/accuracy/refuges/refuges.json"))):
+        _finish({"old_refuges": _start("old_refuges"), "old_refuges_colour": _start("old_refuges", "colour")})
     group = {"stress": _start("stress")}
     if all((forecast_deep.OUT / f"final_h{lead}.npz").exists() for lead in (1, 2)):                     # the chances of the deep network, from its one final test
         group |= {f"network_{lead}": _start("network", str(lead)) for lead in (1, 2)}
@@ -176,6 +179,26 @@ def later_results(second: dict, published: dict | None) -> list[str]:
     return text
 
 
+def older_refuges(second: dict, ours: dict | None) -> list[str]:
+    """The section on Part W: published, second program on the early record, and on the plain colour of the raw files."""
+    if not ours or not {"old_refuges", "old_refuges_colour"} <= set(second):
+        return []
+    a, b, t, c = second["old_refuges"], second["old_refuges_colour"], ours["tests"], ours["post_hoc"]["colour"]
+    rows = (("W1 same places, rank correlation", t["W1"], c["1997–2011"]["rank"]), ("W2 refuges minus the others, 1997-2011", t["W2"], c["1997–2011"]["gap"]),
+            ("W3 the same among equally good places", t["W3"], c["1997–2011"]["gap_good"]), ("W4 refuges, 2020-2026 minus 1997-2011", t["W4"], None),
+            ("refuges, 1997-2011", ours["main"]["refuges"], c["1997–2011"]["refuges"]), ("others, 1997-2011", ours["main"]["others"], c["1997–2011"]["others"]))
+
+    def cell(name, v):
+        scale, digits = (1, 2) if name.startswith("W1") else (100, 1)
+        return worded([scale * x for x in v], digits, True)
+
+    return ["", "## The refuges in 1997 to 2011", "", "Part W, computed again on 31 December 2026, after its results were known. The map of refuges is taken as it is, because it is the thing that is tested. "
+            "The last two columns use no index at all, only the blue and green light in the raw files of ESA.", "",
+            "| What | Published | Second program, early record | Published, colour alone | Second program, colour alone |", "| --- | --- | --- | --- | --- |",
+            *[f"| {n} | {cell(n, _three(p))} | {cell(n, a[n])} | {cell(n, _three(q)) if q else ''} | {cell(n, b[n])} |" for n, p, q in rows], "",
+            "- W4 lies on the edge: a tiny difference between two programs moves the end of its interval across 0. It is not to be used as a finding."]
+
+
 def worded(v: list[float], digits: int, sign: bool) -> str:
     one = lambda x: f"{x:{'+' if sign else ''}.{digits}f}".replace("-", "−")                                       # noqa: E731
     return one(v[0]) + (f" [{one(v[1])}, {one(v[2])}]" if len(v) == 3 else "")
@@ -207,7 +230,7 @@ def report(second: dict | None = None, raw: dict | None = None) -> Path:
 
 Generated {date.today()} by `picopast second-program`. Made on 29 December 2026, after the results were known. It is a check of the code, not a new result.
 
-**Why.** One slip in the code could move every number of the story. So {'seven' if network else 'six'} short programs in
+**Why.** One slip in the code could move every number of the story. So {'eight' if network else 'seven'} short programs in
 [scripts/second_program/](../../scripts/second_program/) compute the headline numbers again. They were written from the text of the
 [rules](../habitat_preregistration.md), import nothing from the project's own code and find heatwaves, storms, coast and normal values themselves.
 
@@ -245,6 +268,7 @@ every second pixel in both directions, so each cell of 0.25° rests on 9 pixels 
         text += [f"| {n} | {worded(p, 1, k < 3)} | {worded(own[key], 1, k < 3)} |" for k, (n, p, key) in enumerate(zip(
             ("Hospitable water in heatwaves, points", "After a cyclone, normal water, points", "After a cyclone, heatwave water, points", "Share given back, %"), first, RAW))]
     text += later_results(second, newer())
+    text += older_refuges(second, json.loads(OLD.read_text()) if OLD.exists() else None)
     text.append("""
 ## The programs
 
@@ -255,6 +279,7 @@ every second pixel in both directions, so each cell of 0.25° rests on 9 pixels 
 | `balance.py` | what heatwaves take, what cyclones give, the share given back, with and without the warming trend | NOAA's daily temperatures, storm tracks, the index record |
 | `stress.py` | energy stress along the storms | chlorophyll and organic carbon of Suomi NPP, temperatures, storm tracks |
 | `extremes.py` | strength of heatwaves, the fresh Bay, tipping and holding down, refuges | temperatures, storm tracks, daily salinity, the index record |
+| `old_refuges.py` | the refuges in 1997–2011 | temperatures, storm tracks, the early record or the raw colours of OC-CCI, the map of refuges |
 | `forecast.py` | the forecast of hospitable water and its scores | the index record, storm tracks |""" + ("""
 | `network.py` | the scores of the deep network, not its training | the chances it stored, the index record |""" if network else "") + """
 

@@ -83,3 +83,27 @@ def test_the_saved_map_is_taken_as_it_is():
            "salinity": [33, 35, 34, float("nan")], "corner": [[5, 80]] * 4}
     m = O.saved_map(res)
     assert m["who"].tolist() == [True, True, True, False] and m["good"].tolist() == [2, 0, 1, -1] and m["fresh"].tolist() == [True, False, False, False]
+
+
+def test_the_colour_ratio_rises_with_chlorophyll():
+    clear_water = {"Rrs_443": np.array([0.010]), "Rrs_490": np.array([0.007]), "Rrs_510": np.array([0.004]), "Rrs_560": np.array([0.0015])}
+    green_water = {"Rrs_443": np.array([0.002]), "Rrs_490": np.array([0.003]), "Rrs_510": np.array([0.0035]), "Rrs_560": np.array([0.003])}
+    assert O.ratio(green_water)[0] > O.ratio(clear_water)[0] == pytest.approx(-np.log10(0.010 / 0.0015))
+
+
+def test_made_up_maps_are_as_clumpy_as_asked():
+    lat, lon = np.meshgrid(np.arange(16.0), np.arange(16.0), indexing="ij")
+    xy = np.stack([lat.ravel(), lon.ravel()], axis=1)
+    dist = np.sqrt(((xy[:, None] - xy[None]) ** 2).sum(-1))
+    x = np.linalg.cholesky(np.exp(-dist / 3) + 1e-9 * np.eye(256)) @ np.random.default_rng(0).standard_normal((256, 40))
+    fit = np.array([O.clumps(x[:, i], xy, np.zeros(256, int)) for i in range(40)])
+    alone = O.clumps(np.random.default_rng(1).standard_normal(256), xy, np.zeros(256, int))
+    assert 1.5 < np.median(fit[:, 1]) < 4 and np.median(fit[:, 0]) > 0.7 and (alone[0] < 0.3 or alone[1] < 1)
+
+
+def test_a_map_that_only_shares_its_clumps_is_found_out():
+    m = the_map() | {"corner": np.stack([np.arange(60) // 10, np.arange(60) % 10], axis=1).astype(float)}
+    maps, _ = O.clumpy_maps(m, 200)
+    use = np.ones(10, bool)
+    true, none = (O.by_luck(m, *era(a, b, 8), use, maps)["gap"]["as_good"] for a, b in ((0.05, 0.3), (0.2, 0.2)))
+    assert true == 0 and none > 0.05

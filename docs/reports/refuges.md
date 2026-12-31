@@ -1,6 +1,6 @@
 # Are there refuges?
 
-Generated 2026-12-30 by `picopast refuges`. Rules: `docs/accuracy_preregistration.md`, Part T, written before any loss was worked out for a single place.
+Generated 2026-12-31 by `picopast refuges`. Rules: `docs/accuracy_preregistration.md`, Part T, written before any loss was worked out for a single place.
 
 A *refuge* is a square of 1° by 1° that is often hospitable and lost least in the heatwaves of 2012–2019: the best third of each sea. The map was then tested on 2020–2026, which it had not seen.
 
@@ -11,6 +11,7 @@ A *refuge* is a square of 1° by 1° that is often hospitable and lost least in 
 - **The careful number is smaller.** With heatwave and normal water compared only within the same year, the difference is +4.5 [+1.9, +7.0] points. It is still clear, but about 46% of the first one.
 - In the strongest third of heatwave water the refuges lost −10.3 [−15.4, −7.7] points and the others −23.8 [−25.9, −16.2]. Refuges lose less; they are not untouched.
 - The refuges held 43% of the good water left in heatwaves on 33% of the area in heatwaves. 52% of refuge water was still good in a heatwave, against 35% elsewhere.
+- **Older than the map?** Held against 1997–2011, by Part W: the refuges are older than the map, and were more than good places. The difference then: +6.9 [+3.6, +10.1] points, and +4.7 [+2.6, +7.3] within the same year (`old_refuges.md`).
 
 ![Refuges](figures/refuges.png)
 
@@ -58,4 +59,4 @@ Chosen after the results were seen; no verdict changes.
 - **Why a place is a refuge.** In the Bay it goes with fresh water, and Part R found no explanation for that.
 - **A safe place for all life.** The index is a satellite estimate of one group of phytoplankton. Nothing here is about fish or corals.
 - **A single square.** The map holds as a whole. One square can be on the wrong side by chance.
-- **The far future.** The map held for seven years, in heatwaves of the strength seen so far.
+- **The far future.** The map held in the years looked at, in heatwaves of the strength seen so far.

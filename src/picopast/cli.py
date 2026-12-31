@@ -572,6 +572,7 @@ def _old_refuges(args):
     cfg = load_config(args.config)
     if not args.report_only:
         old_refuges.run(cfg)
+        old_refuges.checks(cfg)
     print(old_refuges_report.write(cfg=cfg))
 
 

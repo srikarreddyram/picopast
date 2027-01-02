@@ -1,5 +1,5 @@
 {
- "newest": "2026-12-26",
+ "newest": "2026-12-31",
  "check": {
   "best": "U-Net",
   "h1": {
@@ -747,7 +747,7 @@
  },
  "series": {
   "periods": 20,
-  "made": 1,
+  "made": 2,
   "scored": 0,
   "over": false
  },
@@ -760,7 +760,25 @@
    "start": "2026-12-27",
    "end": "2026-12-31",
    "before_it_began": false,
-   "score": null
+   "score": {
+    "cells": 7149,
+    "network": {
+     "right": 0.8813820114701357,
+     "brier": 0.0845789834856987
+    },
+    "published": {
+     "right": 0.8784445376975801,
+     "brier": 0.08419724553823471
+    },
+    "season": {
+     "right": 0.8594208980276962,
+     "brier": 0.09666737914085388
+    },
+    "stays": {
+     "right": 0.8773255000699398,
+     "brier": 0.12251007556915283
+    }
+   }
   },
   {
    "file": "forecast_from_2026-12-26.nc",
@@ -769,6 +787,26 @@
    "lead": 2,
    "start": "2027-01-01",
    "end": "2027-01-08",
+   "before_it_began": true,
+   "score": null
+  },
+  {
+   "file": "forecast_from_2026-12-31.nc",
+   "made_at_utc": "2027-01-02 04:11",
+   "data_until": "2026-12-31",
+   "lead": 1,
+   "start": "2027-01-01",
+   "end": "2027-01-08",
+   "before_it_began": false,
+   "score": null
+  },
+  {
+   "file": "forecast_from_2026-12-31.nc",
+   "made_at_utc": "2027-01-02 04:11",
+   "data_until": "2026-12-31",
+   "lead": 2,
+   "start": "2027-01-09",
+   "end": "2027-01-16",
    "before_it_began": true,
    "score": null
   }

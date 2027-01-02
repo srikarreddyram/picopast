@@ -1,6 +1,6 @@
 # The deep network's live forecast beside the published one
 
-Generated 2026-12-29 by `picopast forecast-beside`. Rules: `docs/habitat_preregistration.md`, Part C8, committed before the networks' final test was run.
+Generated 2027-01-02 by `picopast forecast-beside`. Rules: `docs/habitat_preregistration.md`, Part C8, committed before the networks' final test was run.
 
 The U-Net won its one test on past years (`forecast_deep.md`). A test on past years can be run only once, so the two meet again on days that had not happened yet: from the same data, for the same days, both stored on GitHub before days 9 to 16 begin. The published forecast stays the forecast of this project (`forecast_now.md`).
 
@@ -34,11 +34,13 @@ No network has seen the 11 periods from 2026-09-30 to 2026-12-26. They were fore
 
 | Days | Days ahead | Written (UTC) | Before they began? | Network right | Published right | Season right | Brier: network | Brier: published |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 2026-12-27 to 2026-12-31 | 1 to 8 | 2026-12-29 17:14 | no | not seen yet |  |  |  |  |
+| 2026-12-27 to 2026-12-31 | 1 to 8 | 2026-12-29 17:14 | no | 88.1% | 87.8% | 85.9% | 0.0846 | 0.0842 |
+| 2027-01-01 to 2027-01-08 | 1 to 8 | 2027-01-02 04:11 | no | not seen yet |  |  |  |  |
 | 2027-01-01 to 2027-01-08 | 9 to 16 | 2026-12-29 17:14 | yes | not seen yet |  |  |  |  |
+| 2027-01-09 to 2027-01-16 | 9 to 16 | 2027-01-02 04:11 | yes | not seen yet |  |  |  |  |
 
 ## The one comparison
 
-Days 9 to 16 of 20 periods, 2027-01-01 to 2027-06-09. Stored so far: 1; seen by the satellite: 0.
+Days 9 to 16 of 20 periods, 2027-01-01 to 2027-06-09. Stored so far: 2; seen by the satellite: 0.
 
 There is no verdict before the last of these days has been seen, and none with fewer than 12 scored periods.

@@ -2,14 +2,14 @@
 
 *How Marine Heatwaves and Cyclones Reshape Ecosystem Energy Stress and Phytoplankton in the North Indian Ocean*
 
-Generated 2026-12-29 by `picopast forecast-now`. Rules: `docs/habitat_preregistration.md`, Part C, committed before any number here existed.
+Generated 2027-01-02 by `picopast forecast-now`. Rules: `docs/habitat_preregistration.md`, Part C, committed before any number here existed.
 
 **In short**
 
-- **1 to 8 January 2027:** the forecast expects 76% of the study waters in the Arabian Sea and 73% in the Bay of Bengal to be hospitable. Normal for these days: 79% and 73%.
-- **It was written down first.** Made on 28 December 2026 from satellite data up to 26 December 2026. It is stored in `results/forecasts/` and never changed; when the satellite has seen the days, its score appears below, whatever it is.
+- **9 to 16 January 2027:** the forecast expects 76% of the study waters in the Arabian Sea and 72% in the Bay of Bengal to be hospitable. Normal for these days: 80% and 78%.
+- **It was written down first.** Made on 2 January 2027 from satellite data up to 31 December 2026. It is stored in `results/forecasts/` and never changed; when the satellite has seen the days, its score appears below, whatever it is.
 - **It runs on another satellite.** Suomi NPP, which made our record, was switched off on 2 November 2026. NOAA-20 stands in. On 2020–2026 it can: 88% (the next 8 days) and 86% (days 9 to 16) of cells right, against 83% for the season alone.
-- **It held after the study ended.** For the 11 periods from 30 September to 26 December 2026, which no model had seen, it called 86% (the next 8 days) and 83% (days 9 to 16) of cells right; the season alone 81%.
+- **It held after the study ended.** For the 12 periods from 30 September to 31 December 2026, which no model had seen, it called 86% (the next 8 days) and 84% (days 9 to 16) of cells right; the season alone 82%.
 
 ![Forecast](figures/forecast_now.png)
 
@@ -19,14 +19,16 @@ Left: the forecast chance that the water is hospitable. Right: what is normal fo
 
 | Made on | Data up to | For | Ahead | Arabian Sea, forecast (normal) | Bay of Bengal, forecast (normal) | Score |
 | --- | --- | --- | --- | --- | --- | --- |
+| 2 Jan 2027 | 31 Dec 2026 | 9 to 16 January 2027 | days 9 to 16 | 76% (80%) | 72% (78%) | not seen yet |
+| 2 Jan 2027 | 31 Dec 2026 | 1 to 8 January 2027, already running when it was made | the next 8 days | 76% (79%) | 70% (73%) | not seen yet |
 | 28 Dec 2026 | 26 Dec 2026 | 1 to 8 January 2027 | days 9 to 16 | 76% (79%) | 73% (73%) | not seen yet |
-| 28 Dec 2026 | 26 Dec 2026 | 27 to 31 December 2026, already running when it was made | the next 8 days | 73% (78%) | 65% (69%) | not seen yet |
+| 28 Dec 2026 | 26 Dec 2026 | 27 to 31 December 2026, already running when it was made | the next 8 days | 73% (78%) | 65% (69%) | 88% right of 7,149 cells (season 86%) |
 
 The percentages are the share of the study waters expected to be hospitable (the mean chance over all cells), and in brackets the share that is normal for these days. A cell counts as called hospitable when its chance is 50% or more; the score is the share of cells called right.
 
 ## The live series
 
-One forecast is made from every 8-day period until 24 May 2027 (rules: Part C7). What counts are the forecasts for days 9 to 16, because they are written down before their days begin: 20 periods from 1 January to 9 June 2027. So far 1 is written down and none is scored.
+One forecast is made from every 8-day period until 24 May 2027 (rules: Part C7). What counts are the forecasts for days 9 to 16, because they are written down before their days begin: 20 periods from 1 January to 9 June 2027. So far 2 are written down and none is scored.
 
 Whether the forecast holds is decided once, when the last of these periods has been seen.
 
@@ -64,9 +66,10 @@ Our record ends on 29 September 2026. Every 8-day period since then was forecast
 | 3 to 10 December 2026 | 7,857 | 88% | 86% | 87% | 87% |
 | 11 to 18 December 2026 | 8,132 | 90% | 88% | 87% | 89% |
 | 19 to 26 December 2026 | 7,176 | 91% | 90% | 90% | 86% |
-| **All** | 82,578 | **86.0%** | **83.4%** | 81.3% | 82.2% |
+| 27 to 31 December 2026 | 7,149 | 88% | 88% | 86% | 88% |
+| **All** | 89,727 | **86.1%** | **83.8%** | 81.7% | 82.7% |
 
-Brier score (0 is perfect): 0.100 and 0.116, against 0.132 for the season.
+Brier score (0 is perfect): 0.099 and 0.114, against 0.129 for the season.
 
 ## How it is made
 
